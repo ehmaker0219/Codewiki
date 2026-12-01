@@ -9,7 +9,7 @@
     if (typeof block === 'string') return [plain(block)];
     if (Array.isArray(block)) return block.flatMap(blockText);
     if (!block || typeof block !== 'object') return [];
-    return Object.entries(block).filter(([key]) => !['type','style','id','widgetId','sourceDocId','example'].includes(key))
+    return Object.entries(block).filter(([key]) => !['type','style','id','widgetId','sourceDocId','example','src','alt'].includes(key))
       .flatMap(([key, value]) => key === 'code' ? [String(value)] : blockText(value));
   }
   function indexDocuments(documents) {

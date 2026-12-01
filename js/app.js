@@ -253,6 +253,13 @@
             values.push(block.caption);
             walkNested(block.root);
             break;
+          case "image":
+            values.push(block.badge, block.title, block.caption);
+            break;
+          case "gallery":
+            values.push(block.title);
+            (block.items || []).forEach(item => values.push(item.badge, item.caption));
+            break;
         }
       };
       (doc.sections || []).forEach(section => (section.blocks || []).forEach(walk));
@@ -361,11 +368,24 @@
     });
   }
 
+  function syncSidebarTabs() {
+    document.querySelectorAll('.sb-doc-tab-link[data-doc-tab]').forEach(link => {
+      const docId = link.dataset.doc;
+      const active = currentDocId === docId && link.dataset.docTab === (activeDocTabs.get(docId) || window.WIKI_DOCS[docId]?.defaultTab);
+      link.classList.toggle('active', active);
+      if (active) {
+        link.setAttribute('aria-current', 'page');
+        const group = link.closest('details');
+        if (group) group.open = true;
+      } else link.removeAttribute('aria-current');
+    });
+  }
+
   // 좌측 고정 사이드바 렌더링 (불필요한 빈 요소 자동 숨김)
   function renderNavigation() {
     const esc = window.CodeWikiLearning.escape;
     document.getElementById('sbScheduleItem')?.classList.toggle('active', currentDocId === 'education-schedule');
-    document.getElementById('sbThinkingFlowItem')?.classList.toggle('active', currentDocId === 'abap-thinking-flow');
+    syncSidebarTabs();
     document.getElementById('sbProgramCatalogItem')?.classList.toggle('active', currentDocId === 'sap-gui-programs');
     document.getElementById('sbBasicSessionItem')?.classList.toggle('active', currentDocId === 'basic-session-review');
     syncSqlSidebarActive();
@@ -653,6 +673,50 @@
         `;
       }
 
+      case "image": {
+        const src = typeof block.src === "string" && /^assets\/guides\/[a-z0-9][a-z0-9._-]*\.(?:png|jpe?g|webp)$/i.test(block.src) ? block.src : "";
+        if (!src) return "";
+        const alt = esc(block.alt || window.CodeWikiLearning.plain(block.caption || block.title || "SAP GUI 화면"));
+        const plainCap = esc(window.CodeWikiLearning.plain(block.caption || block.title || ""));
+        return `
+          <figure class="block-figure${block.compact ? " is-compact" : ""}">
+            ${block.badge || block.title ? `<div class="figure-header">${block.badge ? `<span class="figure-badge">${parseInline(block.badge)}</span>` : ""}${block.title ? `<span class="figure-title">${parseInline(block.title)}</span>` : ""}</div>` : ""}
+            <button type="button" class="figure-zoom-trigger" data-lightbox-src="${esc(src)}" data-lightbox-caption="${plainCap}" aria-label="${alt} 크게 보기">
+              <img src="${esc(src)}" alt="${alt}" loading="lazy" decoding="async" />
+              <span class="figure-zoom-hint" aria-hidden="true">크게 보기</span>
+            </button>
+            ${block.caption ? `<figcaption class="figure-caption">${parseInline(block.caption)}</figcaption>` : ""}
+          </figure>
+        `;
+      }
+
+      case "gallery": {
+        const items = (block.items || []).filter(item => typeof item?.src === "string" && /^assets\/guides\/[a-z0-9][a-z0-9._-]*\.(?:png|jpe?g|webp)$/i.test(item.src));
+        if (!items.length) return "";
+        const colsClass = block.columns === 3 ? " cols-3" : block.columns === 1 ? " cols-1" : "";
+        return `
+          <div class="block-gallery-wrap">
+            ${block.title ? `<div class="gallery-header">${parseInline(block.title)}</div>` : ""}
+            <div class="block-gallery${colsClass}">
+              ${items.map(item => {
+                const alt = esc(item.alt || window.CodeWikiLearning.plain(item.caption || "SAP GUI 화면"));
+                const plainCap = esc(window.CodeWikiLearning.plain(item.caption || ""));
+                return `
+                  <figure class="block-figure gallery-item">
+                    ${item.badge ? `<div class="figure-header"><span class="figure-badge">${parseInline(item.badge)}</span></div>` : ""}
+                    <button type="button" class="figure-zoom-trigger" data-lightbox-src="${esc(item.src)}" data-lightbox-caption="${plainCap}" aria-label="${alt} 크게 보기">
+                      <img src="${esc(item.src)}" alt="${alt}" loading="lazy" decoding="async" />
+                      <span class="figure-zoom-hint" aria-hidden="true">크게 보기</span>
+                    </button>
+                    ${item.caption ? `<figcaption class="figure-caption">${parseInline(item.caption)}</figcaption>` : ""}
+                  </figure>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      }
+
       default:
         return "";
     }
@@ -662,7 +726,9 @@
   const activeDocTabs = new Map();
   const activeDocModes = new Map();
   function renderDocument(docId) {
+    closeGuideLightbox(false);
     const parsed = parseDocHash(docId);
+    if (parsed.redirectTab) activeDocTabs.set(parsed.docId, parsed.redirectTab);
     if (parsed.modeHint && window.WIKI_DOCS[parsed.docId]?.syntaxModes?.some(m => m.id === parsed.modeHint)) {
       activeDocModes.set(parsed.docId, parsed.modeHint);
     }
@@ -731,7 +797,7 @@
         : (doc.syntaxModes.some(m => m.id === doc.defaultSyntaxMode) ? doc.defaultSyntaxMode : doc.syntaxModes[0].id))
       : null;
     const syntaxModeMap = hasSyntaxModes ? new Map(doc.syntaxModes.map(m => [m.id, m])) : null;
-    const hasMetaTop = Boolean(doc.categoryId || doc.stepNum || (doc.tcodes && doc.tcodes.length > 0));
+    const hasMetaTop = !doc.hideIntro && Boolean(doc.categoryId || doc.stepNum || (doc.tcodes && doc.tcodes.length > 0));
     const showFooter = !doc.isHome;
 
     // Preserve the shared TOC node before replacing the current document.
@@ -764,13 +830,15 @@
           : ""
       }
 
-      <h1 class="article-main-title">${esc(doc.title)}</h1>
-      ${doc.subtitle ? `<div class="article-subtitle">${esc(doc.subtitle)}</div>` : `<div style="margin-bottom:20px;"></div>`}
-      ${renderUnitMetaBanner(doc)}
-      ${renderTextbookReferences(doc)}
+      <h1 class="${doc.hideIntro ? "visually-hidden" : "article-main-title"}">${esc(doc.title)}</h1>
+      ${doc.hideIntro ? "" : `
+        ${doc.subtitle ? `<div class="article-subtitle">${esc(doc.subtitle)}</div>` : `<div style="margin-bottom:20px;"></div>`}
+        ${renderUnitMetaBanner(doc)}
+        ${renderTextbookReferences(doc)}
+      `}
 
       ${
-        doc.summary
+        doc.summary && !doc.hideIntro
           ? `
         <div class="summary-hero-box">
           <div class="summary-hero-text">${parseInline(doc.summary)}</div>
@@ -805,7 +873,7 @@
           : ""
       }
       ${
-        hasSectionTabs
+        hasSectionTabs && !doc.sidebarTabs
           ? `
         <div class="doc-tab-shell">
           <div class="doc-tab-bar" role="tablist" aria-label="${esc(doc.title)} 주제 탭">
@@ -825,7 +893,7 @@
           : ""
       }
       ${doc.tabsAboveToc ? '<div id="documentTocSlot"></div>' : ""}
-      <div class="doc-sections-wrap"${hasSectionTabs ? ' role="tabpanel" id="docTabPanel"' : ""}${hasSyntaxModes ? ` data-active-mode="${esc(initialMode)}"` : ""}>
+      <div class="doc-sections-wrap"${hasSectionTabs ? (doc.sidebarTabs ? ` role="region" aria-label="${esc(doc.title)}"` : ' role="tabpanel" id="docTabPanel"') : ""}${hasSyntaxModes ? ` data-active-mode="${esc(initialMode)}"` : ""}>
         ${
           sections.length === 0
             ? `
@@ -979,6 +1047,13 @@
         if (hasSectionTabs) {
           currentTab = (allowAllTab && nextTabId === "all") || tabMap.has(nextTabId) ? nextTabId : defaultTabId;
           activeDocTabs.set(doc.id, currentTab);
+          if (doc.sidebarTabs) {
+            syncSidebarTabs();
+            const expectedHash = `#doc/${doc.id}/${currentTab}`;
+            if (window.location.hash.startsWith(`#doc/${doc.id}`) && window.location.hash !== expectedHash) {
+              history.replaceState(null, "", expectedHash);
+            }
+          }
           tabButtons.forEach(btn => {
             const id = btn.dataset.docTab;
             const active = id === currentTab;
@@ -1180,8 +1255,12 @@
     const parts = String(rawTarget || "").split("/");
     const rawId = parts[0] || "";
     const modeHint = parts[1] || null;
-    const redirectTab = window.WIKI_DOC_REDIRECT_TABS?.[rawId] || null;
     const docId = window.WIKI_DOC_REDIRECTS?.[rawId] || rawId;
+    const doc = window.WIKI_DOCS[docId];
+    const sidebarTab = doc?.sidebarTabs
+      ? (doc.sectionTabs.find(tab => tab.id === modeHint)?.id || doc.defaultTab)
+      : null;
+    const redirectTab = window.WIKI_DOC_REDIRECT_TABS?.[rawId] || sidebarTab;
     return { rawId, docId, redirectTab, modeHint };
   }
   const STUDENT_ONLY_HASHES = new Set(["#map", "#study", "#mentoring", "#data-game", "#foundation"]);
@@ -1238,14 +1317,24 @@
     if (window.CodeWikiBoard) window.CodeWikiBoard.closeIfActive();
     const targetDoc = window.WIKI_DOCS[docId];
     const validMode = modeId && targetDoc?.syntaxModes?.some(m => m.id === modeId) ? modeId : null;
-    const hash = validMode ? `#doc/${docId}/${validMode}` : `#doc/${docId}`;
+    const sidebarTab = targetDoc?.sidebarTabs
+      ? (targetDoc.sectionTabs.find(tab => tab.id === modeId)?.id || activeDocTabs.get(docId) || targetDoc.defaultTab)
+      : null;
+    const viewId = validMode || sidebarTab;
+    const hash = viewId ? `#doc/${docId}/${viewId}` : `#doc/${docId}`;
+    // Sidebar destinations get their own history entry; back/forward restores the view.
+    if (sidebarTab && window.location.hash !== hash) {
+      pendingNavigation = `${docId}/${sidebarTab}`;
+      window.location.hash = hash;
+      return;
+    }
     const shellEl = typeof appShell !== "undefined" ? appShell : null;
     const articleEl = typeof articleContainer !== "undefined" ? articleContainer : null;
     const appHidden = shellEl?.classList.contains('object-game-hidden') || shellEl?.classList.contains('mentoring-hidden') || shellEl?.classList.contains('foundation-hidden') || shellEl?.classList.contains('study-hidden') || shellEl?.classList.contains('members-hidden') || shellEl?.classList.contains('board-mode-shell') || shellEl?.classList.contains('map-hidden');
     if (typeof currentDocId !== "undefined" && docId === currentDocId && !appHidden) {
-      if (validMode && typeof articleEl?._applyDocView === "function") {
+      if ((validMode || sidebarTab) && typeof articleEl?._applyDocView === "function") {
         if (window.location.hash !== hash) history.replaceState(null, "", hash);
-        articleEl._applyDocView(null, validMode);
+        articleEl._applyDocView(sidebarTab, validMode);
         if (!consumePendingSection(docId)) window.scrollTo({ top: 0, behavior: "smooth" });
         return;
       }
@@ -1256,11 +1345,11 @@
       }
     }
     if (window.location.hash !== hash) {
-      pendingNavigation = validMode ? `${docId}/${validMode}` : docId;
+      pendingNavigation = viewId ? `${docId}/${viewId}` : docId;
       window.location.hash = hash;
       return;
     }
-    renderDocument(validMode ? `${docId}/${validMode}` : docId);
+    renderDocument(viewId ? `${docId}/${viewId}` : docId);
     if (!consumePendingSection(docId)) window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -1276,7 +1365,7 @@
     const nextTab = tabId || parsed.redirectTab;
     const nextMode = modeId || parsed.modeHint;
     pendingSectionTarget = sectionId ? { docId, sectionId, tabId: nextTab || null, modeId: nextMode || null } : null;
-    if (nextTab && !sectionId && typeof activeDocTabs !== "undefined") activeDocTabs.set(docId, nextTab);
+    if (nextTab && (!sectionId || window.WIKI_DOCS[docId].sidebarTabs) && typeof activeDocTabs !== "undefined") activeDocTabs.set(docId, nextTab);
     if (nextMode && typeof activeDocModes !== "undefined" && window.WIKI_DOCS[docId].syntaxModes?.some(m => m.id === nextMode)) {
       activeDocModes.set(docId, nextMode);
     }
@@ -1309,6 +1398,7 @@
     getTrack: () => currentTrack,
     selectTrack,
     syncAccess: () => {
+      closeGuideLightbox(false);
       const user = window.CodeWikiAuth?.getCurrentUser?.();
       const isAdmin = user?.role === "admin" && !window.CodeWikiAuth?.isAdminPreviewMode?.();
       const h = window.location.hash;
@@ -1329,6 +1419,84 @@
       }
     }
   };
+
+  let guideLightboxEl = null;
+  let guideLightboxTrigger = null;
+  let guideLightboxBackground = [];
+
+  function closeGuideLightbox(restoreFocus = true) {
+    if (!guideLightboxEl || guideLightboxEl.hidden) return;
+    guideLightboxEl.hidden = true;
+    document.body.classList.remove("guide-lightbox-open");
+    guideLightboxBackground.forEach(el => { el.inert = false; });
+    guideLightboxBackground = [];
+    if (restoreFocus && guideLightboxTrigger?.isConnected && typeof guideLightboxTrigger.focus === "function") {
+      guideLightboxTrigger.focus();
+    }
+    guideLightboxTrigger = null;
+  }
+
+  function openGuideLightbox(src, caption, triggerEl) {
+    if (!src || !/^assets\/guides\/[a-z0-9][a-z0-9._-]*\.(?:png|jpe?g|webp)$/i.test(src)) return;
+    if (!guideLightboxEl) {
+      guideLightboxEl = document.createElement("div");
+      guideLightboxEl.id = "guideLightboxModal";
+      guideLightboxEl.className = "guide-lightbox-backdrop";
+      guideLightboxEl.setAttribute("role", "dialog");
+      guideLightboxEl.setAttribute("aria-modal", "true");
+      guideLightboxEl.setAttribute("aria-label", "SAP GUI 화면 크게 보기");
+      guideLightboxEl.hidden = true;
+      guideLightboxEl.innerHTML = `
+        <div class="guide-lightbox-dialog">
+          <div class="guide-lightbox-bar">
+            <span class="guide-lightbox-caption" id="guideLightboxCaption"></span>
+            <button type="button" class="guide-lightbox-close" id="guideLightboxCloseBtn" aria-label="닫기">닫기 (Esc)</button>
+          </div>
+          <div class="guide-lightbox-stage">
+            <img id="guideLightboxImg" src="" alt="" />
+          </div>
+        </div>
+      `;
+      document.body.appendChild(guideLightboxEl);
+      guideLightboxEl.addEventListener("click", ev => {
+        if (ev.target === guideLightboxEl || ev.target.closest?.("#guideLightboxCloseBtn")) closeGuideLightbox();
+      });
+      document.addEventListener("keydown", ev => {
+        if (!guideLightboxEl || guideLightboxEl.hidden) return;
+        if (ev.key === "Escape") {
+          ev.preventDefault();
+          ev.stopPropagation();
+          closeGuideLightbox();
+        } else if (ev.key === "Tab") {
+          // The close button is the lightbox's only interactive control.
+          ev.preventDefault();
+          guideLightboxEl.querySelector("#guideLightboxCloseBtn")?.focus();
+        }
+      }, true);
+      document.addEventListener("focusin", ev => {
+        if (!guideLightboxEl.hidden && !guideLightboxEl.contains(ev.target)) {
+          guideLightboxEl.querySelector("#guideLightboxCloseBtn")?.focus();
+        }
+      });
+    }
+    const imgEl = guideLightboxEl.querySelector("#guideLightboxImg");
+    const capEl = guideLightboxEl.querySelector("#guideLightboxCaption");
+    const closeBtn = guideLightboxEl.querySelector("#guideLightboxCloseBtn");
+    if (imgEl) {
+      imgEl.src = src;
+      imgEl.alt = caption || "SAP GUI 화면";
+    }
+    if (capEl) capEl.textContent = caption || "SAP GUI 화면";
+    guideLightboxTrigger = triggerEl || null;
+    if (guideLightboxEl.hidden) {
+      // Restore only elements that this lightbox made inert; preserve other dialogs.
+      guideLightboxBackground = Array.from(document.body.children).filter(el => el !== guideLightboxEl && !el.inert);
+      guideLightboxBackground.forEach(el => { el.inert = true; });
+    }
+    guideLightboxEl.hidden = false;
+    document.body.classList.add("guide-lightbox-open");
+    closeBtn?.focus?.();
+  }
 
   function initWikiLinks() {
     // Delegate once so newly rendered document/sidebar links need no rebinding.
@@ -1388,7 +1556,7 @@
     const searchDropdown = document.getElementById("searchDropdown");
 
     window.addEventListener("keydown", e => {
-      const modalOpen = Boolean(document.querySelector?.("dialog[open], .admin-modal-backdrop:not(.hidden)"));
+      const modalOpen = Boolean(document.querySelector?.("dialog[open], .admin-modal-backdrop:not(.hidden), #guideLightboxModal:not([hidden])"));
       if (e.key === "/" && !modalOpen && document.activeElement !== searchInput && !document.activeElement?.isContentEditable && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) {
         e.preventDefault();
         searchInput.focus();
@@ -1483,6 +1651,7 @@
     });
 
     window.addEventListener("hashchange", () => {
+      closeGuideLightbox(false);
       const h = window.location.hash;
       const requested = pendingNavigation;
       pendingNavigation = null;
@@ -1507,6 +1676,7 @@
         const resolved = parsed.docId;
         const targetDoc = window.WIKI_DOCS[resolved];
         const validMode = parsed.modeHint && targetDoc?.syntaxModes?.some(m => m.id === parsed.modeHint) ? parsed.modeHint : null;
+        const sidebarTab = targetDoc?.sidebarTabs ? parsed.redirectTab : null;
         if (isAdmin && (!targetDoc || !isDocAccessible(targetDoc))) {
           if (window.CodeWikiBoard) window.CodeWikiBoard.closeIfActive();
           window.CodeWikiAdminMembers?.openHome?.();
@@ -1519,8 +1689,8 @@
           window.scrollTo({ top: 0, behavior: "smooth" });
           return;
         }
-        if (targetDoc && validMode && resolved === currentDocId && !appHidden && typeof articleContainer._applyDocView === "function") {
-          articleContainer._applyDocView(null, validMode);
+        if (targetDoc && (validMode || sidebarTab) && resolved === currentDocId && !appHidden && typeof articleContainer._applyDocView === "function") {
+          articleContainer._applyDocView(sidebarTab, validMode);
           if (!consumePendingSection(resolved)) window.scrollTo({ top: 0, behavior: "smooth" });
           return;
         }
@@ -1588,6 +1758,14 @@
       const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
       applyTheme(next);
       try { localStorage.setItem(THEME_STORAGE_KEY, next); } catch {}
+    });
+
+    document.addEventListener("click", e => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      const zoomBtn = e.target.closest?.(".figure-zoom-trigger[data-lightbox-src]");
+      if (!zoomBtn) return;
+      e.preventDefault();
+      openGuideLightbox(zoomBtn.getAttribute("data-lightbox-src"), zoomBtn.getAttribute("data-lightbox-caption"), zoomBtn);
     });
   }
 

@@ -123,7 +123,8 @@ window.WIKI_DOCS = {
             ["Shift + F1", "Pretty Printer", "들여쓰기와 코드 형식 정리"],
             ["Ctrl + ,", "주석 처리", "선택한 코드 줄을 주석으로 전환"],
             ["Ctrl + .", "주석 해제", "선택한 코드 줄의 주석 해제"],
-            ["F5", "Text Elements", "Text Element 화면으로 이동 · 해당 편집기 화면 기준"]
+            ["Ctrl + Shift + F9", "Technical Settings", "SE11 Transparent Table 화면에서 Data Class · Size Category · Buffering 설정 열기"],
+      ["F5", "Text Elements", "Text Element 화면으로 이동 · 해당 편집기 화면 기준"]
           ] },
           { type: "text", paragraphs: ["중복된 항목은 한 번씩 정리했습니다. 위 표는 수업에서 사용하는 SAP GUI 기반 ABAP Editor 기준입니다. 편집기 종류·키보드 설정·현재 화면에 따라 키 배정이 다를 수 있으므로 메뉴에 표시된 단축키를 우선 확인하세요. 예를 들어 디버거에서는 F5가 다른 기능으로 동작합니다."] }
         ]
@@ -147,7 +148,7 @@ window.WIKI_DOCS = {
         { type: "table", headers: ["문서", "내용"], rows: [
           ["[[abap-textbook|교재 목차 (BC400 · BC430)]]", "BC400 (Unit 1–13) · BC430 ABAP Dictionary (Unit 1–9) 교재별 탭 목차 및 페이지 색인"],
           ["[[abap-sql-guide|ABAP SQL 가이드]]", "Open SQL 구문법(Classic) · 신문법(7.40+) 분리 레퍼런스"],
-          ["[[abap-thinking-flow|ABAP 사고 흐름]]", "전체 그림 · Process · Report 구조별 사고 프로세스"],
+            ["[[abap-thinking-flow|ABAP 사고 흐름]]", "Internal Table 구조 · 사고 흐름 · 데이터 삽입 · 검색조건"],
           ["[[sap-gui-programs|SAP GUI 프로그램 정리표]]", "SE80 · Package ZBC400_F## 실습 Program 파트별 가이드"],
           ["[[basic-session-review|Basic Session Review]]", "ABAP 시험 대비 Basic Session 핵심 강조점 · 실전 코드 리뷰 · 모범 개선안"],
           ["[[sap-tcode-reference|T-Code 모음]]", "개발 도구 · ABAP Dictionary · 시스템 조회 · 전송 관리"],
@@ -227,21 +228,23 @@ window.WIKI_DOC_REDIRECT_TABS = {
     ["Program과 화면 개발", [
       ["SE38", "ABAP Editor", "ABAP Program 생성·소스 편집·검사·활성화·실행"],
       ["SE37", "Function Builder", "Function Module 생성·유지보수·테스트"],
+      ["BAPI", "BAPI Explorer", "BOR(Business Object Repository) 기준 표준 BAPI 목록·인터페이스·문서 탐색"],
       ["SE24", "Class Builder", "Global Class와 Interface 등 객체지향 개발 객체 관리"],
       ["SE91", "Message Maintenance", "Message Class 생성·메시지 번호(000~999)·문구 관리"],
       ["SE41", "Menu Painter", "메뉴·툴바·기능 키를 구성하는 GUI 상태와 제목 관리"],
       ["SE51", "Screen Painter", "Dynpro 화면의 레이아웃과 흐름 로직 편집"]
     ]],
     ["Change Request와 실행 코드 관리", [
-      ["SE09", "Transport Organizer", "Change Request와 Task 생성·조회·관리"],
-      ["SE93", "Transaction Maintenance", "Transaction Code(T-Code) 생성·변경 및 실행 대상 연결"]
+      ["SE09", "Transport Organizer", "Change Request와 Task 생성·조회·관리·Release"],
+      ["STMS", "Transport Management System", "DEV → QAS → PRD 시스템 간 Release된 Change Request 전송(Import) 관리"],
+      ["SE93", "Transaction Maintenance", "Report · Dialog · OO · Parameter Transaction Code(T-Code) 생성·변경"]
     ]]
   ];
   const entries = groups.flatMap(([, rows]) => rows);
   window.WIKI_DOCS["sap-tcode-reference"] = {
     id: "sap-tcode-reference", track: "abap", stepNum: "",
     title: "자주 쓰는 T-Code 모음", subtitle: "개발 도구·데이터 조회·시스템 점검 빠른 찾기",
-    categoryId: "abap-tcode", aliases: ["트랜잭션 코드", ...entries.map(([code]) => code)],
+    categoryId: "abap-tcode", aliases: ["트랜잭션 코드", ...entries.map(([code]) => code).filter(code => code !== "BAPI")],
     tcodes: entries.map(([code]) => code), specs: {},
     summary: "SAP GUI 명령 필드에 T-Code를 입력하면 해당 도구로 이동합니다. 현재 창에서 이동할 때는 /nSE38, 새 창에서 열 때는 /oSE38처럼 사용합니다.",
     sections: [
@@ -260,8 +263,8 @@ window.WIKI_DOC_REDIRECT_TABS = {
 (function () {
   const connections = {
     "abap-useful-syntax": [[], ["unit-03", "unit-05", "sap-gui-shortcuts"]],
-    "sap-gui-shortcuts": [["명령 필드", "Pretty Printer", "Activate"], ["sap-tcode-reference", "unit-01", "unit-02", "abap-useful-syntax"]],
-    "sap-tcode-reference": [["T-Code", "ABAP Editor", "Function Builder", "Class Builder", "Message Maintenance", "Transaction Maintenance", "Transport Organizer", "Data Browser"], ["unit-02", "unit-03", "unit-04", "unit-06", "bc430-01", "sap-gui-shortcuts"]]
+    "sap-gui-shortcuts": [["명령 필드", "Pretty Printer", "Activate", "Ctrl + Shift + F9"], ["sap-tcode-reference", "unit-01", "unit-02", "bc430-03", "abap-useful-syntax"]],
+    "sap-tcode-reference": [["T-Code", "ABAP Editor", "Function Builder", "Class Builder", "Message Maintenance", "Transaction Maintenance", "Transport Organizer", "Data Browser", "Transport Management System", "BAPI Explorer"], ["unit-02", "unit-03", "unit-04", "unit-06", "bc430-01", "bc430-08", "sap-gui-shortcuts"]]
   };
   for (const [id, [aliases, related]] of Object.entries(connections)) {
     const doc = window.WIKI_DOCS[id];

@@ -249,8 +249,8 @@ assert.ok(!JSON.stringify(docs['sap-gui-programs']).toLowerCase().includes('f22'
 assert.ok(JSON.stringify(docs['abap-thinking-flow']).includes("sy-datum(4) && '0101'"));
 const overview=docs['abap-thinking-flow'].sections[0].blocks[0];
 assert.equal(overview.type,'nested');
-assert.equal(overview.root.title,'TABLE');
-assert.equal(overview.root.children[0].title,'STRUCTURE · WORK AREA');
+assert.equal(overview.root.title,'INTERNAL TABLE');
+assert.equal(overview.root.children[0].title,'WORK AREA');
 const structure=overview.root.children[0];
 assert.deepEqual(Array.from(structure.children,node=>node.title),['DATA ELEMENT','DATA']);
 const domain=structure.children[0].children[0];
@@ -264,5 +264,23 @@ let codes=0;
 for(const doc of Object.values(docs).filter(d=>d.track==='abap'))for(const sec of doc.sections||[])for(const b of sec.blocks||[])if(b.type==='code'){
  codes++;assert.ok(b.example?.kind && b.example.expected && b.example.input,b.label);assert.equal(b.example.verification,'SAP 실행 미확인');
 }
-assert.ok(codes>=17);
-console.log('PASS: full-text/code search, safe highlights, exact lesson dates, related groups, example guidance');
+assert.ok(codes>=20);
+const guideSrcs=new Set();
+for(const doc of Object.values(docs).filter(d=>d.track==='abap'))for(const sec of doc.sections||[])for(const b of sec.blocks||[]){
+  const imgs=b.type==='image'?[b]:b.type==='gallery'?(b.items||[]):[];
+  for(const item of imgs){
+    assert.match(item.src,/^assets\/guides\/[a-z0-9][a-z0-9._-]*\.(?:png|jpe?g|webp)$/i,`unsafe guide image src: ${item.src}`);
+    assert.ok(fs.existsSync(item.src),`missing guide image on disk: ${item.src}`);
+    guideSrcs.add(item.src);
+  }
+}
+const diskGuides=fs.readdirSync('assets/guides').filter(f=>/\.(?:png|jpe?g|webp)$/i.test(f)).map(f=>'assets/guides/'+f);
+assert.ok(guideSrcs.size>=30,`expected >=30 embedded guide images, got ${guideSrcs.size}`);
+assert.deepEqual([...guideSrcs].sort(),diskGuides.sort(),'every file in assets/guides must be embedded in WIKI_DOCS');
+assert.ok(tools.search(index,'assets/guides/').length===0,'guide image file paths must not pollute search index');
+assert.ok(tools.search(index,'TYPE-POOL').some(r=>r.doc.id==='bc430-02'));
+assert.ok(tools.search(index,'Active(Revised)').some(r=>r.doc.id==='bc430-06'));
+assert.ok(tools.search(index,'STMS').some(r=>r.doc.id==='sap-tcode-reference'));
+assert.ok(tools.search(index,'Parameter Transaction').some(r=>r.doc.id==='bc430-08'));
+assert.ok(tools.search(index,'COLLECT').some(r=>r.doc.id==='unit-05'));
+console.log('PASS: full-text/code search, safe highlights, exact lesson dates, related groups, example guidance, guide images');

@@ -7,17 +7,19 @@
   <link rel="icon" type="image/svg+xml" href="assets/logo-symbol.svg?v=32baec3f0703" />
   <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=094c664a31e5" />
+  <link rel="stylesheet" href="css/style.css?v=08db807b4e8b" />
   <link rel="stylesheet" href="css/theme.css?v=c98735960bf9" />
   <link rel="stylesheet" href="css/profile.css?v=6aca51bce008" />
   <link rel="stylesheet" href="css/admin-members.css?v=b1b5e148f306" />
   <link rel="stylesheet" href="css/birthdays.css?v=af6aabee8ae3" />
-  <link rel="stylesheet" href="css/schedule.css?v=94e44bd6da32" />
+  <link rel="stylesheet" href="css/schedule.css?v=f6dc0589983d" />
   <link rel="stylesheet" href="css/study.css?v=39cb323a015c" />
   <link rel="stylesheet" href="css/mentoring.css?v=430b68d944da" />
   <link rel="stylesheet" href="css/object-game.css?v=00bc89dd4d0b" />
   <link rel="stylesheet" href="css/knowledge-map.css?v=b174e530cc8f" />
   <link rel="stylesheet" href="css/sql-practice.css?v=2fd268ae68f7" />
+  <link rel="stylesheet" href="css/decision-tree.css?v=155af40ef576" />
+  <link rel="stylesheet" href="css/selection-tree.css?v=5e022da1acd0" />
 </head>
 <body>
   <!-- 로그인 후 전체 레이아웃: 좌측 고정 일체형 사이드바 + 우측 워크스페이스 -->
@@ -71,10 +73,19 @@
               </svg>
               <span>개념 지도</span>
             </a>
-            <a href="#doc/abap-thinking-flow" class="sb-menu-item" id="sbThinkingFlowItem" data-doc="abap-thinking-flow" hidden>
+            <details class="sidebar-menu-group" id="sbThinkingFlowItem" open hidden>
+              <summary class="sb-menu-item">
               <svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="5" rx="1.5"/><rect x="14" y="4" width="7" height="5" rx="1.5"/><rect x="8.5" y="15" width="7" height="5" rx="1.5"/><path d="M10 6.5h4M17.5 9v2.5a1.5 1.5 0 0 1-1.5 1.5H12v2"/></svg>
               <span>ABAP 사고 흐름</span>
-            </a>
+                <svg class="sidebar-group-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+              </summary>
+              <div class="sidebar-submenu">
+                <a href="#doc/abap-thinking-flow/overview" class="sb-menu-item nav-doc-link sb-doc-tab-link" data-doc="abap-thinking-flow" data-doc-tab="overview"><svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10" rx="1"/><path d="M10 10h4v4h-4z"/></svg><span>Internal Table 구조</span></a>
+                <a href="#doc/abap-thinking-flow/flow" class="sb-menu-item nav-doc-link sb-doc-tab-link" data-doc="abap-thinking-flow" data-doc-tab="flow"><svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="6" rx="1"/><rect x="7" y="15" width="10" height="6" rx="1"/><path d="M12 9v6m-3-3 3 3 3-3"/></svg><span>사고 흐름</span></a>
+                <a href="#doc/abap-thinking-flow/decision-tree" class="sb-menu-item nav-doc-link sb-doc-tab-link" data-doc="abap-thinking-flow" data-doc-tab="decision-tree"><svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5H5v5m7-5h7v5"/></svg><span>데이터 삽입</span></a>
+                <a href="#doc/abap-thinking-flow/selection-conditions" class="sb-menu-item nav-doc-link sb-doc-tab-link" data-doc="abap-thinking-flow" data-doc-tab="selection-conditions"><svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5H5v5m7-5h7v5"/></svg><span>검색조건</span></a>
+              </div>
+            </details>
             <a href="#doc/sap-gui-programs" class="sb-menu-item" id="sbProgramCatalogItem" data-doc="sap-gui-programs" hidden>
               <svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>
               <span>SAP GUI 프로그램 정리표</span>
@@ -239,7 +250,7 @@
           </div>
         </aside>
       </div>
-      <footer class="site-footer">최근 업데이트 <time id="siteUpdatedAt" datetime="2026-11-28T10:36:04.705Z" data-version="18d90ed4aae22c11">2026.11.28 19:36 (KST)</time></footer>
+      <footer class="site-footer">최근 업데이트 <time id="siteUpdatedAt" datetime="2026-12-01T05:37:48.687Z" data-version="f280eae7664bd041">2026.12.01 14:37 (KST)</time></footer>
     </div>
   </div>
 
@@ -273,21 +284,25 @@
   </dialog>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 
-  <script src="js/data.js?v=b153ffe630c6"></script>
-  <script src="js/class-notes.js?v=f95542f8dfbe"></script>
+  <script src="js/data.js?v=eec3fcfebaae"></script>
+  <script src="js/class-notes.js?v=1831303600a9"></script>
   <script src="js/lesson-days.js?v=7b412cc28cf2"></script>
-  <script src="js/textbook.js?v=71463d569e39"></script>
-  <script src="js/example-notes.js?v=b87de6ffa139"></script>
-  <script src="js/learning-tools.js?v=e22556e4c836"></script>
+  <script src="js/textbook.js?v=951d9c8399be"></script>
+  <script src="js/example-notes.js?v=116abef848e7"></script>
+  <script src="js/learning-tools.js?v=3f75a55906da"></script>
   <script src="js/profile.js?v=46bd49e1c604"></script>
   <script src="js/birthdays.js?v=6a0a2208af45"></script>
   <script src="js/progress.js?v=b7f8969118e4"></script>
   <script src="js/visualizers.js?v=8d536050355f"></script>
+  <script src="js/decision-tree-data.js?v=b1f4ec87d015"></script>
+  <script src="js/decision-tree.js?v=7f4158e16892"></script>
+  <script src="js/selection-tree-data.js?v=25aab72c8eaf"></script>
+  <script src="js/selection-tree.js?v=c1d87aacb2aa"></script>
   <script src="js/sql-practice-bank.js?v=6784ba12af23"></script>
   <script src="js/sql-practice.js?v=4a2ad5ec602e"></script>
   <script src="js/schedule-data.js?v=03cf62a15b32"></script>
-  <script src="js/schedule.js?v=c90d69ce0ad8"></script>
-  <script src="js/app.js?v=679cddb4d188"></script>
+  <script src="js/schedule.js?v=90b6a382cd18"></script>
+  <script src="js/app.js?v=b4e74b5f263c"></script>
   <script src="js/admin.js?v=caa22f8b764f"></script>
   <script src="js/admin-insights.js?v=bc57a2da60d1"></script>
   <script src="js/admin-members.js?v=45c73ca6441c"></script>

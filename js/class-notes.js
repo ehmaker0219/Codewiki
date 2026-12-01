@@ -5,6 +5,8 @@
   const text = (...paragraphs) => ({ type: 'text', paragraphs });
   const table = (headers, rows) => ({ type: 'table', headers, rows });
   const code = (label, code) => ({ type: 'code', label, code });
+  const image = (src, caption, opts = {}) => ({ type: 'image', src, caption, ...opts });
+  const gallery = (title, items, columns = 2) => ({ type: 'gallery', title, items, columns });
   const section = (title, ...blocks) => ({ title, blocks });
   const related = ids => section('관련 문서', text(ids.map(id => `[[${id}|${docs[id].title}]]`).join(' · ')));
   const source = (dates, programs = []) => section('필기와 참고 자료',
@@ -15,7 +17,18 @@
     raw[id] = { id, title, summary, aliases, sections: [...sections, source(dates, programs)], dates, programs: programs || [] };
   }
   put('sap-architecture', 'SAP 시스템 구조', '사용자 요청이 처리되는 흐름과 서버 구성 요소의 역할을 구분합니다.', ['Dispatcher', 'Work Process', '워크 프로세스', 'Message Server', 'Gateway', 'ICM', 'SAP GUI'], [
-    section('요청 처리 흐름', text('SAP GUI → Dispatcher → 사용 가능한 Work Process → 필요한 경우 데이터베이스 접근 → 결과 반환 순서로 이해할 수 있습니다. 모든 요청이 데이터베이스 작업을 수행하는 것은 아닙니다.', 'Dispatcher는 요청을 받아 작업을 배분합니다. 큐를 단순한 처리 순서 예제로 이해하되, 실제 스케줄링 전체를 항상 FIFO라고 단정하지 않습니다.')),
+    section('요청 처리 흐름',
+      text('SAP 시스템은 **Presentation Layer → Application Layer → Database Layer**의 3-Tier Architecture로 구성됩니다. 사용자 요청은 `SAP GUI` → `Dispatcher` → 사용 가능한 `Work Process` → 필요한 경우 데이터베이스 접근 → 결과 반환 순서로 처리됩니다. 모든 요청이 데이터베이스 작업을 수행하는 것은 아닙니다.',
+        'Dispatcher는 요청을 받아 작업을 배분합니다. 큐를 단순한 처리 순서 예제로 이해하되, 실제 스케줄링 전체를 항상 FIFO라고 단정하지 않습니다.'),
+      table(['3-Tier Layer', '역할', '대표 구성 요소'], [
+        ['Presentation Layer', '사용자 화면(UI) 표시 및 입력 전달', 'SAP GUI, Web Browser (Fiori)'],
+        ['Application Layer', 'ABAP Program 실행 · 업무 로직 처리 · 버퍼 관리', 'AS ABAP (Dispatcher, Work Process, Table Buffer)'],
+        ['Database Layer', '데이터 영구 저장 및 SQL 질의 처리', 'SAP HANA 등 RDBMS']
+      ]),
+      table(['데이터 영역 구분', 'Client 종속 여부', '저장 대상 및 구조'], [
+        ['Repository (개발 저장소)', 'Cross-Client (모든 Client 공유)', 'Program, ABAP Dictionary, Function Module, Global Class 등 (`Application Component → Sub Application Component → Package → Repository Objects`)'],
+        ['Application / Customizing Data', 'Client-Specific (Client별 분리)', '업무 트랜잭션·마스터 데이터(`MANDT` 키 포함) 및 회사별 Customizing 설정']
+      ])),
     section('Work Process와 잠금', table(['구분', '역할'], [
       ['Dialog', '사용자의 대화형 요청 처리'], ['Background', '예약된 배치 작업과 비대화형 처리'], ['Update', '업데이트 Task의 데이터 변경 처리'], ['Spool', '인쇄 요청 처리'], ['Enqueue', 'SAP 논리 잠금 관리. 현대 구성에서는 ASCS의 별도 Enqueue Server가 담당하며 과거 Enqueue Work Process와 구분']
     ]), text('SM50에서 현재 애플리케이션 서버의 프로세스를, SM04에서 해당 서버의 사용자·세션을 확인합니다. 잠금은 동시에 같은 업무 데이터를 변경할 때 충돌을 조정하는 장치입니다.')),
@@ -48,7 +61,12 @@
           { step: '3', action: 'Short Description · Software Component · Transport Layer 확인', detail: '설명을 입력하고 Software Component(보통 HOME 또는 실습 환경 기본값)와 Transport Layer가 올바른지 확인합니다.' },
           { step: '4', action: 'Change Request (CTS) 연결 후 저장', detail: '저장 팝업에서 SE09로 미리 만들어 둔 Workbench Request를 선택(Own Requests 버튼 활용)해 연결합니다.' }
         ]
-      }
+      },
+      gallery('SAP GUI 화면 가이드 · SE09 Change Request와 SE80 Package 생성', [
+        { badge: 'SE09', src: 'assets/guides/se09-display-request.png', caption: '`SE09` Display Request: Workbench Request 번호 아래에 사용자(`RCODE-F-##`)의 하위 Task가 함께 생성됩니다.' },
+        { badge: 'SE80', src: 'assets/guides/se80-create-package.png', caption: '`SE80` Repository Browser에서 `Package` 선택 후 `ZBC400_F##` 입력 → 생성 확인 팝업에서 `Yes`를 클릭합니다.' },
+        { badge: 'SE09 트리', src: 'assets/guides/se09-transport-tree.png', caption: '`SE09` Transport Organizer 트리: 생성한 `Package`(`ZBC400_F##`)가 Workbench Request 하위 `Development/Correction` Task에 기록된 모습입니다. 전송 시에는 반드시 **하위 Task 먼저 Release → 상위 Change Request Release → `STMS` Import** 순서를 따릅니다.' }
+      ], 2)
     ),
     section('작성에서 전송까지', text('Package와 Change Request 확인 → Program 작성 → 문법 검사 → 활성화 → 실행·디버깅 → Task와 Change Request 릴리스 → 대상 시스템으로 임포트하는 흐름입니다.', '저장은 편집 내용을 보관하고, 활성화는 실행 가능한 활성 버전을 만드는 과정입니다. 릴리스만으로 운영 반영이 끝나는 것은 아니며, 임포트와 검증 절차가 따릅니다. 단축키는 [[sap-gui-shortcuts|단축키 모음]]을 참고하세요.'),
       {
@@ -62,7 +80,13 @@
         ]
       }
     ),
-    section('Transaction Code 생성', text('SE93에서 실행 대상에 맞는 트랜잭션 유형을 선택합니다. 클래식 실행 가능 Report는 Report Transaction, 화면 번호를 시작점으로 사용하는 Program은 대화형 트랜잭션을 검토합니다.', '선택 항목의 순서 번호 대신 유형 이름과 실행 대상을 확인하세요. Program 이름과 T-Code 이름을 같게 하는 것은 팀의 명명 관례이며 필수 조건은 아닙니다.'),
+    section('Transaction Code 생성', text('SE93에서 실행 대상에 맞는 Transaction 유형을 선택합니다. 클래식 실행 가능 Report는 Report Transaction, 화면 번호를 시작점으로 사용하는 Program은 Dialog Transaction, SM30 같은 기존 Transaction에 기본 파라미터를 채워 바로 실행할 때는 Parameter Transaction을 사용합니다.', '선택 항목의 순서 번호 대신 유형 이름과 실행 대상을 확인하세요. Program 이름과 T-Code 이름을 같게 하는 것은 팀의 명명 관례이며 필수 조건은 아닙니다.'),
+      table(['SE93 Transaction 유형', 'Start Object (라디오 버튼)', '주요 용도와 예시'], [
+        ['Dialog Transaction', '`Program and screen (dialog transaction)`', 'Module Pool Program과 시작 Dynpro Screen 번호를 지정해 실행'],
+        ['Report Transaction', '`Program and selection screen (report transaction)`', '실행 가능 Report Program과 기본 Selection Screen(`1000`)을 연결 (가장 흔함)'],
+        ['OO Transaction', '`Method of a class (OO transaction)`', 'Global Class(`SE24`)의 Method를 직접 시작점으로 호출'],
+        ['Parameter Transaction', '`Transaction with parameters (parameter transaction)`', '기존 Transaction(예: `SM30`)에 `VIEWNAME` · `UPDATE=X` 같은 기본값을 채워 초기 화면을 건너뛰고 실행 ([[bc430-08|BC430 Unit 8 · SM30 바로가기]] 참고)']
+      ]),
       {
         type: 'practice',
         title: 'SE93에서 Report Transaction Code (T-Code) 만드는 법',
@@ -93,7 +117,8 @@ DATA lv_double TYPE i.
 START-OF-SELECTION.
   lv_double = p_count * 2.
   WRITE: / '입력:', p_count,
-         / '두 배:', lv_double.`), text('PARAMETERS는 Report의 Selection Screen 입력 필드를 정의합니다. WRITE는 클래식 리스트 출력을 만듭니다. 문자열 함수와 조건 표현은 [[abap-useful-syntax|유용한 함수 · 문법 모음]]으로 연결됩니다.'))
+         / '두 배:', lv_double.`), text('PARAMETERS는 Report의 Selection Screen 입력 필드를 정의합니다. WRITE는 클래식 리스트 출력을 만듭니다. 문자열 함수와 조건 표현은 [[abap-useful-syntax|유용한 함수 · 문법 모음]]으로 연결됩니다.',
+      '숫자형 음수를 `WRITE`로 출력하면 ABAP 기본 설정에서는 마이너스(`-`) 부호가 숫자 **오른쪽**에 붙어 표시됩니다(예: `15-`). 출력 형식은 `USING EDIT MASK`로 지정할 수 있습니다. 줄바꿈은 `WRITE /` 또는 `NEW-LINE.`, 가로 구분선은 `ULINE.`으로 출력할 수 있습니다.'))
   ], '11/11 · 11/12', [
     ['`ZABAP_F##_01`', 'ABAP Write statement'],
     ['`ZABAP_F##_02`', 'ABAP Syntax'],
@@ -104,12 +129,19 @@ START-OF-SELECTION.
   ]);
 
   put('abap-types', '자료형과 초기값', '문자형·숫자형·바이트형을 구분하고 길이와 소수 자릿수를 명시합니다.', ['자료형', 'DATA TYPE', '초기값', 'DECFLOAT16', 'DECFLOAT34', 'XSTRING'], [
-    section('주요 기본 타입', table(['타입', '용도', '주의점'], [
-      ['d / t', '날짜 YYYYMMDD / 시간 HHMMSS', '초기값은 각각 00000000 / 000000'], ['i / int8', '4바이트 / 8바이트 정수', 'i 범위는 -2,147,483,648 ~ 2,147,483,647'], ['f', '8바이트 이진 부동소수점', '십진 소수를 정확히 표현하지 못할 수 있음'], ['decfloat16 / decfloat34', '16자리 / 34자리 십진 부동소수점', '자리 수는 고정 소수점 이하 자릿수가 아니라 유효 숫자'], ['string / xstring', '가변 길이 문자열 / 바이트 문자열', '길이가 가변인 타입도 완전 타입일 수 있음']
+    section('주요 기본 타입', table(['분류', '타입', '용도', '주의점'], [
+      ['Complete Type', 'd / t', '날짜 YYYYMMDD / 시간 HHMMSS', '고정 길이(8 / 6). 초기값은 각각 00000000 / 000000'],
+      ['Complete Type', 'i / int8', '4바이트 / 8바이트 정수', 'i 범위는 -2,147,483,648 ~ 2,147,483,647'],
+      ['Complete Type', 'f', '8바이트 이진 부동소수점', '십진 소수를 정확히 표현하지 못할 수 있음'],
+      ['Complete Type', 'decfloat16 / decfloat34', '16자리 / 34자리 십진 부동소수점', '자리 수는 고정 소수점 이하 자릿수가 아니라 유효 숫자'],
+      ['Complete Type', 'string / xstring', '가변 길이 문자열 / 바이트 문자열', '길이가 가변이어도 별도 길이 지정이 필요 없는 Complete Type']
     ])),
-    section('길이를 지정하는 타입', table(['타입', '예', '의미'], [
-      ['c', 'TYPE c LENGTH 10', '고정 길이 문자'], ['n', 'TYPE n LENGTH 6', '숫자 문자. 계산용 정수와 구분'], ['x', 'TYPE x LENGTH 4', '고정 길이 바이트'], ['p', 'TYPE p LENGTH 8 DECIMALS 2', '패킹 십진수. 길이는 바이트, DECIMALS는 소수 자릿수']
-    ]), text('p의 총 숫자 자릿수는 길이를 L바이트라 할 때 2L−1입니다. 마지막 반바이트는 부호에 사용됩니다. LENGTH 8 DECIMALS 2이면 총 15자리 중 소수 2자리입니다.', '완전 타입은 필요한 타입 속성이 정해진 타입을 뜻합니다. “완전 타입 = 고정 길이”로 외우지 마세요. c/n/x/p는 선언 맥락에 기본 길이가 적용될 수도 있지만 의도를 드러내려면 길이를 명시하는 편이 좋습니다.')),
+    section('길이를 지정하는 타입', table(['분류', '타입', '예', '의미'], [
+      ['Incomplete Type', 'c', 'TYPE c LENGTH 10', '고정 길이 문자 (기본 길이 1)'],
+      ['Incomplete Type', 'n', 'TYPE n LENGTH 6', '숫자 문자. 계산용 정수와 구분 (기본 길이 1)'],
+      ['Incomplete Type', 'x', 'TYPE x LENGTH 4', '고정 길이 바이트 (기본 길이 1)'],
+      ['Incomplete Type', 'p', 'TYPE p LENGTH 8 DECIMALS 2', '패킹 십진수. 길이는 바이트(1~16), DECIMALS는 소수 자릿수']
+    ]), text('p의 총 숫자 자릿수는 길이를 L바이트라 할 때 2L−1입니다. 마지막 반바이트는 부호에 사용됩니다. LENGTH 8 DECIMALS 2이면 총 15자리 중 소수 2자리입니다.', 'Complete Type은 선언 시 길이·소수 자릿수를 따로 적지 않아도 타입 속성이 완결된 타입을 뜻합니다. “Complete Type = 고정 길이”로 외우지 마세요. Incomplete Type(c/n/x/p)은 생략 시 기본 길이가 적용될 수 있지만 의도를 드러내려면 길이를 명시하는 편이 좋습니다.')),
     section('초기값 확인', code('문자와 숫자의 초기값', `DATA lv_number TYPE i VALUE 7.
 DATA lv_text TYPE c LENGTH 5 VALUE 'ABAP'.
 DATA lv_digits TYPE n LENGTH 4.
@@ -130,7 +162,9 @@ WRITE / lv_digits.`), text('숫자형은 0, c는 공백, n은 길이만큼의 �
         ]
       },
       code('Text Symbol 사용', `WRITE / text-001.
-WRITE / '안녕하세요'(002).`))
+WRITE / '안녕하세요'(002).`),
+      text('**문법 주의**: `\'안녕하세요\'(002)`처럼 문자열 리터럴과 `(002)` 사이에는 **공백을 넣지 않고 바로 붙여 써야** 합니다. 공백을 넣으면 구문 오류가 발생합니다.'),
+      image('assets/guides/se38-text-symbols.png', '`SE38`/`SE80` Text Elements 화면의 `Text Symbols` 탭: 3자리 ID(`Sym`)별 문구와 길이(`Length`/`Max.`)를 등록하고 별도 Activate(`Ctrl + F3`)합니다.', { badge: 'SE38 · Text Symbols', compact: true }))
   ], '11/12', [
     ['`ZABAP_F##_03`', 'ABAP Data Type & Elementary Data Objects'],
     ['`ZABAP_F##_13`', 'ABAP Structure Variable'],
@@ -162,21 +196,30 @@ ENDDO.`), text('출력은 1, 3, 5입니다. CONTINUE는 현재 반복의 남은 
 
   put('abap-debug-messages', '디버깅과 메시지', '중단점에서 값을 추적하고 Message Class 생성·REPORT 선언과 예외의 목적을 구분합니다.', ['디버깅', 'Debugger', '중단점', 'Message Class', 'MESSAGE-ID', '메시지 클래스', 'MESSAGE'], [
     section('디버깅 순서', text('SE38 또는 SE80에서 중단점을 설정하고 실행합니다. 중단된 위치에서 변수 값, 호출 스택, 조건식의 결과를 확인합니다.', '디버거의 F5는 한 단계 실행(Single Step)입니다. 편집 화면의 F5는 Text Element 등 다른 기능일 수 있으므로 화면 맥락을 확인하세요. 런타임 오류는 ST22에서 덤프를 확인합니다.')),
-    section('메시지 유형', table(['유형', '의도와 동작'], [
-      ['S', '성공 또는 상태 안내'], ['I', '정보 안내'], ['W', '경고'], ['E', '오류 처리'], ['A', '처리 중단'], ['X', '런타임 오류와 숏덤프 발생']
-    ]), text('팝업·상태바 표시와 이후 제어 흐름은 메시지 유형뿐 아니라 Selection Screen, 화면 PAI, 배치 등 실행 맥락에 따라 달라집니다. E/W를 “항상 하단 바에만 표시”라고 외우지 않습니다.')),
+    section('메시지 유형', table(['유형', '의미', '대표 Dialog 동작', '주요 표시 위치'], [
+      ['I', 'Information (정보)', '메시지 확인 후 현재 위치에서 계속 진행', '팝업 창 (Dialog Box)'],
+      ['S', 'Success / Status (성공·상태)', '현재 처리를 계속 진행하고 다음 화면에 표시', '하단 상태바 (Status Bar)'],
+      ['W', 'Warning (경고)', '주의 안내 후 Enter로 무시하고 진행하거나 값 수정 가능', '하단 상태바 (문맥에 따라 팝업)'],
+      ['E', 'Error (오류)', '오류 지점에서 중단하고 입력 수정 대기 (Selection Screen 유지 등)', '하단 상태바 (문맥에 따라 팝업)'],
+      ['A', 'Abort / Termination (중단)', '현재 Program·Transaction 실행을 즉시 강제 종료', '팝업 창 (종료 후 초기 화면)'],
+      ['X', 'Exit (런타임 덤프)', 'Short Dump(`MESSAGE_TYPE_X`)를 발생시키고 즉시 중단 (`ST22` 확인)', 'ABAP Runtime Error 화면']
+    ]), text('팝업·상태바 표시와 이후 제어 흐름은 메시지 유형뿐 아니라 Selection Screen, 화면 PAI, 배치 등 실행 문맥에 따라 달라집니다. E/W를 “항상 하단 바에만 표시”라고 단정하지 않습니다.')),
     section('직접 문구와 Message Class (SE91 · REPORT 선언)',
       text('`Message Class`는 `SE91`에서 `000`~`999` 번호로 메시지 문구를 중앙 관리하고 다국어 번역까지 지원하는 저장소 객체입니다. 문구 안의 `&` 자리표시자(또는 `&1`~`&4`)에 `WITH`의 값을 최대 4개까지 전달할 수 있습니다.'),
       {
         type: 'practice',
         title: 'SE91에서 Message Class 생성 절차 (4단계)',
         steps: [
-          { step: '1', action: 'SE91 실행 → Z/Y 이름 입력 후 Create', detail: 'T-Code SE91(Message Maintenance)을 열고 고객 네임스페이스 규칙에 따라 Z 또는 Y로 시작하는 Message Class 이름(예: ZCW, ZBASIC_MSG_F_##)을 입력한 뒤 Create를 클릭합니다.' },
+          { step: '1', action: 'SE91 실행 → Z/Y 이름 입력 후 Create', detail: 'T-Code SE91(Message Maintenance)을 열고 고객 네임스페이스 규칙에 따라 Z 또는 Y로 시작하는 Message Class 이름(예: ZCW, ZBASIC_MSG_F_##)을 입력한 뒤 Create를 클릭합니다. (SE80에서 Package 우클릭 → Create → Other (1) → Message Class로도 생성할 수 있습니다.)' },
           { step: '2', action: 'Short Text 입력 후 Messages 탭 이동', detail: 'Message Class 설명(Short Text)을 입력하고 Messages 탭으로 이동합니다.' },
-          { step: '3', action: '000~999 번호별 메시지 문구 작성 (& 자리표시자 활용)', detail: '예: 000 = 입력값을 입력해주세요., 001 = 안녕하세요 & 처럼 번호별 문구를 작성합니다. &는 문장당 최대 4개까지 WITH 값으로 치환할 수 있습니다.' },
+          { step: '3', action: '000~999 번호별 메시지 문구 작성 (& 자리표시자 활용)', detail: '예: 000 = 입력값을 입력해주세요., 001 = 안녕하세요 & 처럼 번호별 문구를 작성합니다. &는 문장당 최대 4개까지 WITH 값으로 치환할 수 있으며, 순서를 바꿀 때는 &1 &2 &3 &4처럼 번호를 지정합니다.' },
           { step: '4', action: '저장(Ctrl + S) 시 Package · Change Request 지정', detail: 'Package와 Change Request(CTS)를 지정해 저장합니다. SE91의 Message Class 항목은 별도 Activate 버튼 없이 저장으로 반영됩니다.' }
         ]
       },
+      gallery('SAP GUI 화면 가이드 · Message Class 생성과 자리표시자(& / &1~&4)', [
+        { badge: 'SE80 메뉴', src: 'assets/guides/se80-create-message-class.png', caption: '`SE80`에서 `Package`(`ZBC400_F##`) 우클릭 → `Create` → `Other (1)` → `Message Class` 경로로도 바로 생성할 수 있습니다.' },
+        { badge: 'SE91 Messages', src: 'assets/guides/se91-message-class.png', caption: '`SE91` `Messages` 탭(`ZMESSAGE_F##`): `000` 고정 문구, `001` 단일 `&`, `002` 순서 지정 `&1 &2 &3 &4`, `003` 순차 `& & & &` 작성 예시입니다.' }
+      ], 2),
       table(['Report Program에서 Message Class 선언 · 호출 방식', '문법 예시', '언제 사용하는가'], [
         ['**방법 1 · `REPORT` 선언부 `MESSAGE-ID` 지정 (권장)**', '`REPORT zabap_f##_## MESSAGE-ID zcw.`<br>본문: `MESSAGE e000.` / `MESSAGE i001 WITH sy-uname.`', 'Program 전체에서 같은 `Message Class`를 반복 사용할 때. 호출할 때마다 `(zcw)`를 생략할 수 있어 가장 깔끔합니다.'],
         ['**방법 2 · 개별 `MESSAGE` 문에 직접 지정**', '`MESSAGE i001(zcw) WITH sy-uname.`<br>또는 `MESSAGE ID \'ZCW\' TYPE \'E\' NUMBER \'000\'.`', '`REPORT` 줄에 `MESSAGE-ID`를 선언하지 않았거나, 다른 `Message Class`의 번호를 일회성으로 호출할 때 사용합니다.'],
@@ -196,7 +239,29 @@ AT SELECTION-SCREEN.
 START-OF-SELECTION.
   MESSAGE i001 WITH sy-uname. " zcw의 001번 문구(&)에 sy-uname 전달`)
     ),
-    section('예외와 반환 코드', text('클래식 예외는 호출 시 EXCEPTIONS에 번호를 매핑하고 sy-subrc로 처리하는 방식을 볼 수 있습니다. Class 기반 예외는 TRY … CATCH … ENDTRY로 처리합니다.', '같은 인터페이스의 예외 선언 방식은 해당 문법의 제약을 따릅니다. Program 전체에서 두 방식이 절대 공존할 수 없다는 뜻은 아닙니다.'))
+    section('예외와 반환 코드',
+      text('ABAP의 예외 처리는 **Classic Exception**(`EXCEPTIONS` 번호 매핑 → `sy-subrc` 검사)과 **Class-Based Exception**(`CX_...` 예외 객체 → `TRY ~ CATCH ~ ENDTRY`) 두 가지로 나뉩니다. 하나의 Function Module이나 Method 인터페이스 안에서는 두 예외 방식을 동시에 선언할 수 없습니다.',
+        '모든 예외 Class의 최상위 부모는 `CX_ROOT`이며, `CATCH cx_root INTO gx_root.`로 예외 객체를 받아 `gx_root->get_text( )`로 오류 설명 문구를 꺼낼 수 있습니다.'),
+      code('Class-Based Exception (TRY ~ CATCH ~ ENDTRY)', `REPORT zabap_f##_##.
+
+PARAMETERS: p_num1 TYPE i DEFAULT 10,
+            p_num2 TYPE i DEFAULT 0.
+
+DATA: gv_result TYPE i,
+      gv_msg    TYPE string,
+      gx_root   TYPE REF TO cx_root.
+
+START-OF-SELECTION.
+  TRY.
+      gv_result = p_num1 / p_num2.
+      WRITE: / '나눗셈 결과:', gv_result.
+    CATCH cx_sy_zerodivide INTO gx_root.
+      gv_msg = gx_root->get_text( ).
+      WRITE: / '0으로 나눌 수 없습니다:', gv_msg.
+    CATCH cx_root INTO gx_root.
+      gv_msg = gx_root->get_text( ).
+      WRITE: / '기타 예외:', gv_msg.
+  ENDTRY.`))
   ], '11/12 · 11/13 · 11/16 · 11/17');
 
   put('abap-modularization', '프로그램 모듈화', 'Subroutine, Function Module, Method를 구분하고 매개변수 전달 방향을 읽습니다.', ['프로그램 모듈화', '서브루틴', 'FORM', 'PERFORM', 'Function Module', '함수 모듈'], [
@@ -236,9 +301,13 @@ ENDFORM.`)),
           { step: '2', action: '미리 만든 Function Group과 Short Text 지정', detail: '팝업에서 소속 Function Group 이름과 설명을 입력하고 Save를 누릅니다.' },
           { step: '3', action: '인터페이스 탭 정의 (Import · Export · Changing · Exceptions)', detail: 'Import(입력), Export(출력), Changing(입출력), Exceptions(예외 이름)를 등록합니다. Associated Type에는 Local Type을 쓸 수 없으므로 반드시 ABAP Dictionary Global Type(Data Element · Global Structure · Table Type)이나 Built-in Type을 지정하세요.' },
           { step: '4', action: 'Source Code 작성 후 Activate (Function Group 함께 활성)', detail: 'Source Code 탭에 로직을 작성하고 필요 시 RAISE <예외명>.을 넣은 뒤, Ctrl + F3으로 Function Module과 Function Group 관련 Include를 모두 활성화합니다.' },
-          { step: '5', action: 'F8 단독 테스트 및 SE38 Pattern(Ctrl + F6)으로 호출', detail: 'SE37에서 F8로 값을 직접 넣어 테스트합니다. Report에서 호출할 때는 SE38 툴바의 Pattern 버튼(Ctrl + F6) → CALL FUNCTION을 이용하면 파라미터 방향(EXPORTING/IMPORTING)과 EXCEPTIONS 틀이 자동 생성됩니다.' }
+          { step: '5', action: 'F8 단독 테스트 및 SE38 Pattern(Ctrl + F6)으로 호출', detail: 'SE37에서 F8로 값을 직접 넣어 테스트합니다. Report에서는 호출문을 넣을 위치에 커서를 두고 Pattern 버튼(Ctrl + F6) → CALL FUNCTION을 선택합니다. 이름을 입력하거나 F4 Input Help로 검색·선택한 뒤 Continue를 누르면 호출문이 삽입됩니다. 필요한 항목의 주석을 해제하고 = 오른쪽에 내 변수를 연결한 뒤 EXCEPTIONS와 sy-subrc 처리를 확인합니다. [[abap-thinking-flow|ABAP 사고 흐름]]의 Decision Tree에서도 호출 순서와 예제를 볼 수 있습니다.' }
         ]
-      }
+      },
+      gallery('SAP GUI 화면 가이드 · Function Group과 Function Module 생성', [
+        { badge: 'SE37 메뉴', src: 'assets/guides/se37-create-func-group.png', caption: '`SE37` 상단 메뉴 `Goto → Function Groups → Create Group` 경로로 Function Group을 바로 만들 수 있습니다.' },
+        { badge: 'SE80 생성 · Include 구조', src: 'assets/guides/se80-create-func-module.png', caption: '`SE80`에서 Function Group(`ZFUNC_GROUP_F##`) 우클릭 → `Create → Function Module`. 오른쪽 편집기에서 자동 생성된 마스터 Program(`SAPLZFUNC_GROUP_F##`)과 `TOP`(글로벌 데이터)·`UXX`(Function Module 구현 목록) Include 구조를 확인할 수 있습니다.' }
+      ], 2)
     ),
     section('호출자와 함수의 방향', table(['함수 인터페이스', '호출 문장', '방향'], [
       ['IMPORTING', 'EXPORTING', '호출자가 함수에 입력 전달'], ['EXPORTING', 'IMPORTING', '함수 결과를 호출자가 수신'], ['CHANGING', 'CHANGING', '값을 전달하고 변경 결과 수신']
@@ -253,8 +322,23 @@ ENDFORM.`)),
   ]);
 
   put('abap-bapi', 'BAPI와 RFC', '원격 호출 기술인 RFC와 업무 API인 BAPI를 구분합니다.', ['BAPI', 'RFC', 'RETURN'], [
-    section('BAPI와 RFC의 관계', text('RFC는 시스템 간 함수 호출 기술입니다. BAPI는 표준화된 업무 객체 인터페이스이며 전통적인 BAPI 구현에는 원격 호출 가능 Function Module이 사용됩니다. 모든 RFC 함수가 BAPI인 것은 아닙니다.', 'GetList, GetDetail, Create, Change 등은 업무 동작의 예입니다. 실제 제공 Method와 이름은 업무 객체별로 확인합니다.')),
-    section('입출력과 오류 처리', text('BAPI는 화면 팝업 대신 RETURN 구조 또는 테이블로 성공·오류 메시지를 전달하도록 설계합니다. 호출자는 RETURN의 TYPE과 메시지 내용을 확인해야 합니다.', '원격 함수의 인터페이스는 RFC 지원 타입과 값 전달 제약을 따릅니다. 일반 로컬 함수의 모든 설정에 그대로 적용할 규칙으로 이해하지 마세요.', '변경 BAPI의 커밋·롤백 책임은 개별 BAPI 문서를 확인해야 합니다. 호출 성공 여부만 보고 저장 완료라고 판단하지 않습니다.'))
+    section('BAPI와 RFC의 관계',
+      text('RFC(Remote Function Call)는 SAP 시스템 간 또는 외부 시스템과 함수 호출을 주고받는 통신 기술입니다. **BAPI(Business Application Programming Interface)**는 SAP의 업무 객체를 외부·내부에서 표준화된 방식으로 다룰 수 있게 제공하는 API이며, **BOR(Business Object Repository)**에 등록된 Business Object의 Method를 `Remote-Enabled Function Module`로 구현합니다. 모든 RFC Function Module이 BAPI인 것은 아닙니다.',
+        '표준 BAPI 목록과 인터페이스·문서는 **`T-Code: BAPI` (BAPI Explorer)**에서 업무 영역별로 탐색할 수 있습니다.'),
+      table(['표준 BAPI Method', '대표 역할'], [
+        ['`GetList` / `GetDetail`', '업무 객체 목록 조회 / 단건 상세 정보 조회'],
+        ['`Create` / `Change` / `Delete` / `Cancel`', '업무 데이터 신규 생성 / 수정 / 삭제 / 취소'],
+        ['`AddItem` / `RemoveItem`', '전표·주문 등 하위 항목(Item) 추가 및 제거']
+      ])),
+    section('입출력과 오류 처리',
+      text('BAPI는 화면 없이 외부 시스템이나 배치에서도 안전하게 호출될 수 있도록 아래 4가지 설계 제약을 따릅니다.'),
+      table(['BAPI 설계 제약', '설명'], [
+        ['`Remote-Enabled Module` 속성', '원격 호출(RFC)이 가능하도록 Function Module Attributes에서 반드시 체크해야 합니다.'],
+        ['`Pass by Value` 필수', '원격 시스템과 메모리를 공유할 수 없으므로 모든 파라미터는 참조 전달이 아닌 값 전달(`Pass Value`)로 정의합니다.'],
+        ['화면 · 팝업 출력 금지', '`WRITE`, `CALL SCREEN`, Dialog 팝업이나 `MESSAGE` 중단 대신 호출자에게 결과 데이터만 반환합니다.'],
+        ['`RETURN` 파라미터로 오류 전달', 'Classic `EXCEPTIONS`를 사용하지 않고 `BAPIRET2` 구조 또는 테이블(`RETURN`)의 `TYPE`(`S`/`E`/`W`/`I`/`A`)과 메시지로 결과를 알립니다.']
+      ]),
+      text('변경 BAPI의 커밋·롤백 책임은 개별 BAPI 문서(`BAPI_TRANSACTION_COMMIT` / `BAPI_TRANSACTION_ROLLBACK` 호출 필요 여부)를 확인해야 합니다. 호출 성공 여부만 보고 저장 완료라고 판단하지 않습니다.'))
   ], '11/17');
 
   put('abap-objects', 'Class와 Method', 'Class 자체의 Static Method와 객체의 Instance Method를 구분합니다.', ['Global Class', 'Local Class', 'Static Method', 'Instance Method', '정적 메서드', '인스턴스 메서드', '참조 변수', 'TYPE REF TO'], [
@@ -340,7 +424,8 @@ DATA lv_carrname TYPE ts_carrier-carrname.
 gs_carrier-carrid = 'LH'.
 gs_carrier-carrname = 'Lufthansa'.
 lv_carrname = gs_carrier-carrname.
-WRITE: / gs_carrier-carrid, gs_carrier-carrname, / lv_carrname.`), text('TYPE ts_carrier-carrname은 Structure Type의 컴포넌트 타입을 참조합니다. ABAP Dictionary의 구조·테이블 필드도 TYPE scarr-carrid, TYPE spfli-connid처럼 글로벌타입-필드명으로 참조할 수 있습니다. 기존 변수의 컴포넌트를 기준으로 선언할 때는 LIKE gs_carrier-carrname을 사용합니다.')),
+WRITE: / gs_carrier-carrid, gs_carrier-carrname, / lv_carrname.`), text('TYPE ts_carrier-carrname은 Structure Type의 컴포넌트 타입을 참조합니다. ABAP Dictionary의 구조·테이블 필드도 TYPE scarr-carrid, TYPE spfli-connid처럼 글로벌타입-필드명으로 참조할 수 있습니다. 기존 변수의 컴포넌트를 기준으로 선언할 때는 LIKE gs_carrier-carrname을 사용합니다.',
+      '참고(`ZABAP_F##_21`): `DATA: BEGIN OF gs_data, carrid TYPE sbook-carrid, connid TYPE sbook-connid, fldate TYPE sbook-fldate, END OF gs_data.`처럼 `TYPES` 없이 Work Area를 바로 선언할 수 있으며, 포함된 모든 컴포넌트가 문자형(`CHAR`/`NUMC`/`DATS` 등 Character-like)이면 하이픈(`-`) 없이 `WRITE gs_data.`로 한 줄에 연속 출력할 수 있습니다.')),
     section('Structure 간 MOVE-CORRESPONDING', text('이름이 같은 컴포넌트끼리 값을 전달합니다. 이름이 다른 대상 컴포넌트는 그대로 남으며, 같은 이름이어도 타입이 다르면 변환 가능 여부를 확인해야 합니다.'),
       code('같은 이름의 필드만 복사', `TYPES: BEGIN OF ts_spfli,
          carrid   TYPE spfli-carrid,
@@ -425,10 +510,13 @@ DATA gt_hashed TYPE HASHED TABLE OF ts_spfli
     section('행 추가·조회·수정·삭제', table(['문장', '역할'], [
       ['APPEND ... TO', 'Standard Table의 끝에 행 추가'],
       ['INSERT ... INTO TABLE', '테이블 종류와 키 규칙에 따라 행 추가'],
-      ['READ TABLE ... INTO', '조건에 맞는 행을 Work Area에 복사'],
-      ['MODIFY TABLE ... FROM', '기본 키로 찾은 행 수정'],
-      ['DELETE TABLE ... WITH TABLE KEY', '기본 키로 찾은 행 삭제']
-    ]), text('INSERT INTO TABLE을 항상 특정 위치에 넣는 명령이라고 생각하지 마세요. Index Table에서 위치를 지정하는 형식은 INSERT ... INTO ... INDEX n입니다. Sorted Table은 정렬 순서를 지켜야 합니다. READ TABLE 후에는 [[abap-loops|sy-subrc]]를 확인합니다.'),
+      ['COLLECT ... INTO', 'Primary Key가 같은 행이 있으면 키가 아닌 숫자형 컬럼을 합산하고, 없으면 새 행 추가'],
+      ['READ TABLE ... INTO', '조건에 맞는 행을 Work Area에 복사 (`WITH KEY` / `WITH TABLE KEY` / `INDEX n`)'],
+      ['LOOP AT ... FROM n TO m / WHERE ...', '인덱스 범위(`FROM 2 TO 4`, `FROM 3`, `TO 3`) 또는 조건(`WHERE`)에 맞는 행만 순회'],
+      ['MODIFY ... FROM ... TRANSPORTING', '지정한 컬럼만 선택적으로 수정 (`MODIFY gt_tab FROM gs_wa INDEX sy-tabix TRANSPORTING fltime.`)'],
+      ['DELETE TABLE ... WITH TABLE KEY', '기본 키로 찾은 행 삭제 (조건 일괄 삭제는 `DELETE gt_tab WHERE ...`)']
+    ]), text('INSERT INTO TABLE을 항상 특정 위치에 넣는 명령이라고 생각하지 마세요. Index Table에서 위치를 지정하는 형식은 INSERT ... INTO ... INDEX n입니다. Sorted Table은 정렬 순서를 지켜야 합니다. READ TABLE 후에는 [[abap-loops|sy-subrc]]를 확인합니다.',
+      '**`COLLECT` 사용 시 핵심 조건**: `COLLECT gs_wa INTO gt_tab.`은 Internal Table의 **Primary Key**로 같은 행을 찾습니다. 키가 아닌 나머지 모든 필드는 숫자형이어야 하며, 같은 키의 행이 있으면 해당 숫자들을 누적 합산합니다. `WITH DEFAULT KEY`를 쓰거나 Standard Table에서 키를 생략한 경우에는 Standard Key에 문자형·바이트형 컴포넌트가 포함됩니다. 직접 지정한 키가 있다면 그 키를 기준으로 집계합니다. `APPEND`와 섞어 쓰지 말고 `COLLECT` 전용으로 집계 테이블을 채우는 것이 안전합니다.'),
       code('Internal Table 조작 전체 예제', `REPORT zabap_f##_##.
 TYPES: BEGIN OF ts_spfli,
          carrid   TYPE spfli-carrid,
@@ -461,7 +549,33 @@ ENDIF.
 DELETE TABLE gt_spfli WITH TABLE KEY carrid = 'AA' connid = '0017'.
 LOOP AT gt_spfli INTO gs_spfli.
   WRITE: / gs_spfli-carrid, gs_spfli-connid, gs_spfli-cityfrom, gs_spfli-fltime.
-ENDLOOP.`), text('이 예제의 기본 키는 carrid와 connid입니다. 키가 중복되면 MODIFY TABLE은 일치하는 첫 행을 바꿉니다. 여러 행을 조건으로 지울 때는 DELETE gt_spfli WHERE fltime < 300.처럼 WHERE를 사용합니다.')),
+ENDLOOP.`),
+      code('COLLECT로 항공사별 점유 좌석 합계 집계', `REPORT zabap_f##_##.
+
+TYPES: BEGIN OF ts_sum,
+         carrid   TYPE sflight-carrid,
+         seatsocc TYPE i,
+       END OF ts_sum.
+
+DATA: gt_sum TYPE STANDARD TABLE OF ts_sum,
+      gs_sum TYPE ts_sum.
+
+START-OF-SELECTION.
+  gs_sum-carrid   = 'LH'.
+  gs_sum-seatsocc = 120.
+  COLLECT gs_sum INTO gt_sum.
+
+  gs_sum-carrid   = 'AA'.
+  gs_sum-seatsocc = 95.
+  COLLECT gs_sum INTO gt_sum.
+
+  gs_sum-carrid   = 'LH'.
+  gs_sum-seatsocc = 80.
+  COLLECT gs_sum INTO gt_sum.  " LH 행의 seatsocc가 120 + 80 = 200으로 자동 합산
+
+  LOOP AT gt_sum INTO gs_sum.
+    WRITE: / gs_sum-carrid, gs_sum-seatsocc.
+  ENDLOOP.`), text('앞의 gt_spfli 예제는 carrid와 connid를 키로 사용합니다. 키가 중복되면 MODIFY TABLE은 일치하는 첫 행을 바꿉니다. 여러 행을 조건으로 지울 때는 DELETE gt_spfli WHERE fltime < 300.처럼 WHERE를 사용합니다. COLLECT 예제의 gt_sum은 Standard Key인 carrid로 항공사를 묶고 seatsocc를 더합니다.')),
     section('Internal Table 정렬', text('Standard Table에서 SORT로 행 순서를 바꿉니다. BY 뒤에는 정렬할 필드가 필요하며, SORT gt_spfli BY.처럼 비워 두면 안 됩니다. Sorted Table은 선언된 키 순서를 자동으로 유지합니다.'),
       code('비행시간 내림차순·항공사 오름차순', `SORT gt_spfli BY fltime DESCENDING
                  carrid ASCENDING.`), text('비행시간(fltime)이 긴 행이 먼저 오고, 비행시간이 같으면 항공사 코드(carrid) 오름차순으로 정렬됩니다. SORT gt_spfli.는 기본 키 기준 정렬이므로 여기서는 carrid와 connid를 기준으로 정렬합니다.')),
@@ -488,7 +602,8 @@ DESCRIBE TABLE gt_scarr[] LINES gv_lines.
 WRITE / gv_lines.`),
       text('OCCURS n은 과거 Internal Table 선언에서 초기 메모리 할당 규모를 지정하던 문법입니다. 최대 n건까지만 저장한다는 의미가 아니며 필요하면 테이블은 늘어납니다. 단순 Structure Type 선언에 저장 건수 제한으로 붙이지 않습니다. Header Line과 OCCURS는 기존 Standard ABAP 코드를 읽기 위한 내용입니다.')),
     section('Classic ABAP Report와 Selection Screen', text(
-      'Classic ABAP Report는 실행 시 사용자 입력을 받는 Selection Screen을 제공합니다. 입력 방식은 단일 값을 받는 Single Value(PARAMETERS)와 범위·복수 조건을 받는 Selection Condition(SELECT-OPTIONS)으로 구분합니다.'),
+      'Classic ABAP Report는 실행 결과를 리스트(List) 형태로 출력하며, 실행 전 사용자 조건을 입력받는 **Selection Screen**을 제공합니다. Selection Screen은 **① Type Check**(타입 자동 검증), **② Complex Selections**(`=`, `≠`, `≤`, `≥`, 구간 `[]`, 제외 `][`), **③ Value Help (`F4`)**, **④ Variants**(자주 쓰는 조회 조건 저장), **⑤ Multi-lingual**(다국어 Selection Texts) 5가지 핵심 기능을 기본 지원합니다.',
+      '입력 방식은 단일 값을 받는 Single Value(`PARAMETERS`)와 범위·복수 조건을 받는 Selection Condition(`SELECT-OPTIONS`)으로 구분합니다.'),
       table(['구분', '문장 예', 'Selection Screen 동작과 WHERE 절 사용'], [
         ['Single Value', 'PARAMETERS p_carr TYPE spfli-carrid.', '값 하나만 입력받습니다. Selection Screen에서 부등호·범위 조건을 직접 고를 수 없고, WHERE 절에서 단일 값 비교(= 등)로 사용합니다.'],
         ['Selection Condition', 'SELECT-OPTIONS so_carr FOR gv_carrid.', '입력 칸 두 개(~부터·~까지)와 다중 선택 버튼, 비교 옵션(부호)을 제공합니다. WHERE 절 내에서 IN으로 사용합니다.']
@@ -560,7 +675,8 @@ START-OF-SELECTION.
     INTO TABLE gt_connections
     WHERE carrid IN so_carr.
   cl_demo_output=>display( gt_connections ).`),
-      text('so_carr는 Header Line과 Internal Table 본문을 함께 가지므로 INITIALIZATION에서는 Header Line(so_carr-sign 등)에 값을 채운 뒤 APPEND so_carr.로 본문에 넣고, AT SELECTION-SCREEN에서는 본문이 비었는지 so_carr[] IS INITIAL로 검사합니다.')),
+      text('so_carr는 Header Line과 Internal Table 본문을 함께 가지므로 INITIALIZATION에서는 Header Line(so_carr-sign 등)에 값을 채운 뒤 APPEND so_carr.로 본문에 넣고, AT SELECTION-SCREEN에서는 본문이 비었는지 so_carr[] IS INITIAL로 검사합니다.',
+        '**Event Block 구성**: 같은 Event Block을 하나의 Report에 여러 번 적는 문법은 허용되지만, 읽기 쉽도록 이벤트별 로직을 한곳에 모으는 것이 좋습니다. 서로 다른 이벤트는 소스 코드에 적은 위아래 순서가 아니라 SAP 런타임이 정한 이벤트 순서에 따라 실행됩니다.')),
     section('리스트 아이콘과 컬럼 서식 참고', text(
       '클래식 리스트 출력에 사용하는 SAP 아이콘 목록과 코드는 ICON 테이블(SE11 · SE16 조회)에서 확인할 수 있습니다.',
       '아이콘 출력과 컬럼 서식(색상·강조·정렬 등)을 적용한 Classic Report 구현 예시는 표준 데모/해답 Program인 BC400_RPS_REP_A에서 확인할 수 있습니다(SE38 · SE80 조회). 현재 실습 시스템 버전은 ABAP 7.5 기준입니다.')),
@@ -584,7 +700,17 @@ START-OF-SELECTION.
         ['Transparent Table', 'DDIC에서 정의하며 DB에 실제 행을 저장하는 테이블', 'SCARR'],
         ['행의 Structure Type', 'DB 테이블 이름을 TYPE 뒤에 쓰면 한 행의 구조로 사용', 'DATA gs_carrier TYPE scarr.'],
         ['Internal Table', 'Program 메모리에 여러 행을 보관하는 변수', 'DATA gt_carriers TYPE STANDARD TABLE OF scarr.']
-      ]), text('Transparent Table 자체가 단순 Structure라는 뜻은 아닙니다. DB 테이블의 행 구조를 ABAP 변수의 타입으로 활용하는 것입니다. SELECT의 FROM은 DB 데이터 소스, INTO는 결과를 받을 ABAP 변수를 지정합니다.')),
+      ]),
+      {
+        type: 'flow',
+        caption: 'Open SQL 실행 경로 — Database Interface가 DB별 Native SQL로 변환',
+        steps: [
+          { badge: '1. ABAP', title: 'Open SQL 작성', desc: 'DB 종류에 독립적인 표준 문법으로 작성 (테이블·열 구분자는 `~`, 예: `spfli~carrid`).' },
+          { badge: '2. DBI', title: 'Database Interface', desc: 'Table Buffer 활용 가능 여부를 먼저 판단하고, DB 조회가 필요하면 대상 DBMS의 Native SQL(구분자 `.`)로 변환.' },
+          { badge: '3. Storage', title: 'Table Buffer / Database', desc: '버퍼 적중 시 Application Server 메모리에서 즉시 반환, 미적중·우회 시 DB 실행 결과를 반환.' }
+        ]
+      },
+      text('Transparent Table 자체가 단순 Structure라는 뜻은 아닙니다. DB 테이블의 행 구조를 ABAP 변수의 타입으로 활용하는 것입니다. SELECT의 FROM은 DB 데이터 소스, INTO는 결과를 받을 ABAP 변수를 지정하며, 단일 변수 여러 개로 직접 받을 때는 `INTO (gv_max, gv_occ)`처럼 괄호로 묶습니다.')),
     section('SELECT 기본 구조와 호스트 변수', text(
       'SELECT는 열, FROM은 데이터 소스, INTO는 결과 저장 위치, WHERE는 행 조건입니다. 수업 기준 구문법(Classic Open SQL)에서는 SELECT 컬럼을 공백으로 구분하고, INTO 절을 FROM 뒤·WHERE 앞에 배치하며 ABAP 변수 앞에 @를 붙이지 않습니다. WHERE carrid = p_carr의 carrid는 DB 열이고 p_carr는 Program 변수입니다. 여기서 =는 대입이 아닌 비교입니다.',
       '결과를 받을 Structure나 Internal Table은 SELECT 전에 TYPES와 DATA로 미리 선언해 둡니다. 한 열은 단일 변수로, 여러 열은 Structure로, 여러 행은 Internal Table로 받을 수 있습니다.'),
@@ -741,11 +867,13 @@ START-OF-SELECTION.
       'NULL은 값이 없거나 미정임을 나타냅니다. = NULL로 비교하지 않습니다. OUTER JOIN에서 상대 행이 없을 때도 생깁니다. 보통 ABAP 변수로 전달되면 타입의 초기값으로 보이므로 SQL에서 IS NULL 조건으로 처리할지 먼저 결정하세요.')),
     section('DISTINCT·집계·GROUP BY·HAVING', text(
       'DISTINCT는 SELECT에 나열한 열 조합 전체가 같은 행을 제거합니다. 한 열의 중복 제거와 여러 열 조합의 중복 제거는 결과가 다릅니다. 필기의 disting는 DISTINCT로 정정합니다.'),
-      table(['함수 / 절', '역할'], [
-        ['MIN · MAX', '최솟값 / 최댓값'], ['SUM · AVG', '합계 / 평균. 결과 타입과 자리수 확인'],
-        ['COUNT( * )', '행 수'], ['COUNT( DISTINCT 열 )', 'NULL을 제외한 서로 다른 값의 개수'],
-        ['GROUP BY', '지정한 열 조합별로 묶기. 단순 열 조회에서 집계하지 않는 열은 그룹에도 지정'],
-        ['WHERE / HAVING', '집계 전 원본 행 필터 / 집계 후 그룹 필터']
+      table(['함수 / 절', '역할', '반환 타입 · 실행 순서 참고'], [
+        ['MIN · MAX', '최솟값 / 최댓값', '원본 컬럼과 동일한 타입'],
+        ['SUM · AVG', '합계 / 평균', '`SUM`은 숫자 합계(자리수 여유 확인), `AVG`는 부동소수점 **`F`** 타입 반환'],
+        ['COUNT( * )', '행 수', '정수 **`I`** 타입 반환'],
+        ['COUNT( DISTINCT 열 )', 'NULL을 제외한 서로 다른 값의 개수', '정수 **`I`** 타입 반환'],
+        ['GROUP BY', '지정한 열 조합별로 묶기', '집계하지 않는 SELECT 일반 열은 모두 `GROUP BY`에 포함'],
+        ['WHERE / HAVING', '집계 전 원본 행 필터 / 집계 후 그룹 필터', 'SQL 논리 실행 순서: **`FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY`**']
       ]), code('항공사별 좌석 집계', `REPORT zabap_f##_##.
 
 TYPES: BEGIN OF ts_total,
@@ -908,6 +1036,12 @@ START-OF-SELECTION.
         ['UPDATE zcw_scarr_demo SET carrname = gv_carrname WHERE carrid = gv_carrid.', '정확한 키 조건과 입력 검증'],
         ['MODIFY zcw_scarr_demo FROM gs_scarr.', '초기값까지 포함한 행 전체를 저장하려는 경우'],
         ['DELETE FROM zcw_scarr_demo WHERE carrid = gv_carrid.', '삭제 권한·대상 확인·복구 계획']
+      ]),
+      table(['작업 구분', 'Database Open SQL (DB 테이블 대상)', 'Internal Table Statement (메모리 대상)'], [
+        ['조회', '`SELECT ... FROM dbtab`', '`READ TABLE gt_tab ...` / `LOOP AT gt_tab`'],
+        ['추가', '`INSERT dbtab FROM gs_wa.`', '`APPEND gs_wa TO gt_tab.` / `INSERT gs_wa INTO TABLE gt_tab.`'],
+        ['수정', '`UPDATE dbtab SET ...` / `MODIFY dbtab FROM gs_wa.`', '`MODIFY gt_tab FROM gs_wa ...`'],
+        ['삭제', '`DELETE FROM dbtab WHERE ...`', '`DELETE gt_tab WHERE ...` / `DELETE TABLE gt_tab ...`']
       ])),
     section('보완: 트랜잭션과 안전한 변경', text(
       'COMMIT WORK는 현재 작업 단위의 변경을 확정하고, ROLLBACK WORK는 현재 DB LUW의 미확정 변경을 되돌립니다. 이미 커밋한 변경까지 되돌리는 기능은 아닙니다. 화면 전환·RFC 등에서 암묵적인 커밋이 생길 수 있어 “COMMIT을 안 썼으니 영구 저장되지 않는다”라고 가정하면 안 됩니다.',
@@ -977,12 +1111,13 @@ START-OF-SELECTION.
         type: 'callout', style: 'point', title: '왜 Data Element와 Domain 두 단계로 나누어 만들어 둘까?',
         body: '변수를 만들 때마다 종류·길이·화면 라벨·Search Help를 매번 하나하나 정하기 번거로우므로, 빈칸만 채워 재사용할 수 있게 미리 만들어 둔 양식이 **Data Element**입니다. 그런데 Data Element마다 또 “종류는 숫자 문자, 길이는 3글자” 같은 기술 속성을 반복 입력하는 것도 번거로우므로, **Technical Attribute만 따로 미리 만들어 여러 Data Element가 공유**하도록 한 틀이 **Domain**입니다.'
       },
-      text('전체 참조 흐름(`TABLE → STRUCTURE · WORK AREA → DATA ELEMENT → Domain`)은 [[abap-thinking-flow|ABAP 사고 흐름]]의 ‘전체적인 그림’에서도 한눈에 볼 수 있습니다.')),
+      text('전체 참조 흐름(`INTERNAL TABLE → WORK AREA → DATA ELEMENT → Domain`)은 [[abap-thinking-flow|ABAP 사고 흐름]]의 ‘Internal Table 구조’에서도 한눈에 볼 수 있습니다.')),
     section('Domain — Technical Attribute와 SE11 절차', text(
       'Domain은 필드의 기술적 속성(Technical Attribute)인 데이터 종류(Data Type)와 길이(No. Characters · Decimal Places), 출력 길이, 값 범위(Value Range)를 정의하는 틀입니다. 고객 생성 객체는 보통 Z 또는 Y로 시작하는 이름을 사용합니다.'),
       table(['항목', '설정 내용', '예 (S_CONN_ID)'], [
         ['1. 종류 (Data Type)', '데이터 형식 지정 (CHAR, NUMC, DEC, CURR, QUAN 등)', 'NUMC (숫자 문자)'],
         ['2. 길이 (No. Characters)', '문자·숫자 자릿수 및 소수 자릿수(Decimal Places)', '길이 4 · 소수 없음'],
+        ['3. 출력 길이 (Output Length)', '부호·천 단위 쉼표·소수점까지 포함한 화면 출력 길이 자동 계산', '`DEC(10,2)` → `13`(쉼표·소수점), `INT4(10)` → `11`(부호)'],
         ['값 범위 (Value Range)', '고정값(Single Vals), 구간(Intervals), Value Table 지정 가능', '0000 ~ 9999 표현 범위']
       ]),
       {
@@ -1145,9 +1280,10 @@ START-OF-SELECTION.
   DESCRIBE TABLE gs_carrier-routes LINES gv_lines.
   WRITE: / gs_carrier-carrid, gs_carrier-carrname,
          / '보유 노선 수:', gv_lines.`),
-      text('위 예제의 tt_routes처럼 Internal Table 타입을 SE11에 전역 Table Type(예: BC400_T_FLIGHTS)으로 만들어 두면 여러 Program과 글로벌 Structure(Deep structure 컴포넌트)·함수/Method 인터페이스에서 그대로 재사용할 수 있습니다.')),
+      text('위 예제의 tt_routes처럼 Internal Table 타입을 SE11에 전역 Table Type(예: BC400_T_FLIGHTS)으로 만들어 두면 여러 Program과 글로벌 Structure(Deep structure 컴포넌트)·함수/Method 인터페이스에서 그대로 재사용할 수 있습니다. 실습 Program `ZABAP_F##_19`처럼 Deep Structure 내부의 Internal Table 컴포넌트(`gs_airline-schedule`)를 순회할 때는 `DATA gs_connect LIKE LINE OF gs_airline-schedule.`으로 행 Work Area를 선언해 중첩 `LOOP AT`으로 처리합니다.')),
     section('Transparent Table 생성과 Technical Settings', text(
-      'SE11에서 Database Table(Transparent Table)을 생성할 때는 Delivery Class와 Data Browser(SE16) 유지보수 설정, Key·일반 Fields, Currency/Quantity 참조, Technical Settings를 순서대로 지정한 뒤 Activate합니다.'),
+      'SE11에서 Database Table(Transparent Table)을 생성할 때는 **Two-Level Concept**(`Table Field → Data Element → Domain`)을 기반으로 설계합니다. 예를 들어 출발 공항(`Airpfrom`)과 도착 공항(`Airpto`)은 각각 다른 의미의 `Data Element`(`S_FROMAIRP`, `S_TOAIRP`)를 쓰지만, 같은 기술 속성(길이 3 문자)의 `Domain`(`S_AIRPID`)을 공유합니다.',
+      '테이블 생성 시 Delivery Class와 Data Browser(`SE16`) 유지보수 설정, Key·일반 Fields, Currency/Quantity 참조, Technical Settings(단축키 **`Ctrl + Shift + F9`**, [[sap-gui-shortcuts|단축키 모음]] 참고)를 순서대로 지정한 뒤 Activate합니다.'),
       {
         type: 'practice',
         title: 'SE11에서 Transparent Table 생성 및 데이터 입력 절차',
@@ -1170,18 +1306,25 @@ START-OF-SELECTION.
         ['W', '시스템 테이블 — 자체 전송 객체로 별도 전송 가능한 개발·시스템 구성 테이블 (필기 빈칸 보완)']
       ]),
       {
-        type: 'callout', style: 'tip', title: 'KRW(원화) 금액 필드의 100 나눗셈 저장 주의',
-        body: 'SAP 내부에서 `CURR` 필드는 기본적으로 소수점 2자리 형식을 기준으로 저장됩니다. 소수 자릿수가 0인 `KRW` 단위로 금액을 입력하면 **RAW 데이터에는 100으로 나누어진 값**으로 저장됩니다(예: 10,000 KRW → RAW 100.00). ALV나 `WRITE ... CURRENCY`로 디스플레이할 때는 통화 설정(`TCURX`)에 따라 자동 보정되지만, RAW 데이터를 직접 읽거나 계산할 때는 100 나누어진 값임을 반드시 염두에 두어야 합니다.'
+        type: 'callout', style: 'tip', title: 'KRW(원화) 금액 필드의 100 나눗셈 저장과 Currency 변환 Function Module',
+        body: 'SAP 내부에서 `CURR` 필드는 기본적으로 소수점 2자리 형식을 기준으로 저장됩니다. 소수 자릿수가 0인 `KRW` 단위로 금액을 입력하면 **RAW 데이터에는 100으로 나누어진 값**으로 저장됩니다(예: 10,000 KRW → RAW 100.00). `WRITE gs_emp-salary CURRENCY gs_emp-currency.`(`ZABAP_F##_20`)나 ALV에서는 통화 설정(`TCURX`)에 따라 자동 보정되지만, 프로그램 내부 계산·외부 인터페이스 변환이 필요할 때는 표준 Function Module **`BAPI_CURRENCY_CONV_TO_EXTERNAL`**(내부→외부 표시값)과 **`BAPI_CURRENCY_CONV_TO_INTERNAL`**(외부→내부 저장값)을 사용합니다.'
       },
       table(['Technical Settings 4가지', '의미와 설정 기준'], [
-        ['1. Data Class', 'In what physical area of the database should the table be stored — DB의 어느 물리 영역에서 관리할지 지정(`APPL0`, `APPL1`, `APPL2`, `DDIM`, `USER` 등). 일반적으로 마스터/업무 데이터는 `APPL0` 또는 `USER`를 사용합니다. (참고: `BW`는 Business Warehouse, 최근 Business Intelligence로 불리며 Data Analysis로 대시보드를 구성하는 영역)'],
+        ['1. Data Class', 'In what physical area of the database should the table be stored — DB의 어느 물리 영역에서 관리할지 지정(`APPL0`, `APPL1`, `APPL2`, `DDIM`, `USER` 등). 일반적으로 마스터/업무 데이터는 `APPL0`~`APPL2` 또는 `USER`를 사용합니다. (참고: `BW`는 Business Warehouse, 최근 Business Intelligence로 불리며 Data Analysis로 대시보드를 구성하는 영역)'],
         ['2. Size Category', 'How many records will the table probably contain — 예상 데이터 건수 구간. 예: 항공사 코드(`SCARR`) 같은 Master Table은 작게, 예약 테이블(`SBOOK`)은 크게 잡습니다.'],
         ['3. Logging', 'Log changes to the data records — 데이터 레코드의 수정 이력을 저장할지 여부.'],
         ['4. Table Buffer', 'Should the table records be buffered? — Application Server 메모리 버퍼 사용 여부. 버퍼 유형은 `Full Buffering`, `Generic Buffering`, `Single-Record Buffering` 3가지가 있습니다(필기 빈 번호 보완).']
-      ])),
+      ]),
+      gallery('SAP GUI 화면 가이드 · SE11 Transparent Table 생성부터 SE16 데이터 입력까지', [
+        { badge: '1. Delivery & Maint.', src: 'assets/guides/se11-delivery-maintenance.png', caption: '`Delivery and Maintenance` 탭(`ZCARGO_F##`): `Delivery Class = A`(Application table)와 `Data Browser/Table View Editing = Display/Maintenance Allowed`를 지정합니다.' },
+        { badge: '2. Fields', src: 'assets/guides/se11-table-fields.png', caption: '`Fields` 탭: 첫 필드 `MANDT`부터 Key 필드를 연속 지정하고, `VALUE(CURR)`와 `CURRENCY(CUKY)` 등 일반 필드를 정의합니다.' },
+        { badge: '3. Currency/Qty Ref.', src: 'assets/guides/se11-currency-ref.png', caption: '`Currency/Quantity Fields` 탭: `CURR` 타입 `VALUE` 행에 `Reference table = ZCARGO_F##`, `Ref. field = CURRENCY`를 반드시 연결해야 활성화됩니다.' },
+        { badge: '4. SE11 Create Entries', src: 'assets/guides/se11-create-entries-menu.png', caption: 'Activate 후 `Utilities → Table Contents → Create Entries`로 테스트 레코드를 바로 입력할 수 있습니다.' },
+        { badge: '5. SE16 생성 아이콘', src: 'assets/guides/se16-create-icon.png', caption: '`SE16` Data Browser Initial Screen에서도 테이블명(`ZCARGO_F##`) 입력 후 상단 `Create` 아이콘(빨간 박스)으로 데이터를 입력할 수 있습니다.' }
+      ], 2)),
     section('Database Access Using Index — Primary · Secondary Index', text(
-      'SELECT 절로 데이터를 조회할 때 Primary Key 조건으로 검색하면 Primary Key에 자동 등록된 Primary Index를 통해 Binary Search 방식으로 빠르게 찾습니다. 반면 Key가 아닌 필드(Secondary Key / Non-Key 필드) 조건만으로 조회하면 테이블을 처음부터 끝까지 하나씩 검토(Full Table Scan)하게 됩니다.',
-      '자주 검색하는 Non-Key 필드가 있다면 SE11의 Indexes 메뉴에서 Secondary Index를 추가할 수 있습니다. 예를 들어 학생 테이블에서 학번이 Primary Key지만 학생 이름으로 자주 검색한다면 Create Index로 MANDT + 이름 조합의 Secondary Index를 등록합니다. SAP 항공 모델에서도 SCUSTOM(Primary Key: MANDT, ID)을 고객 이름(NAME)으로 자주 조회할 때 MANDT + NAME으로 Secondary Index를 두는 것과 같은 원리입니다.'),
+      'SELECT 절로 데이터를 조회할 때 Primary Key 조건으로 검색하면 Primary Key에 자동 생성된 **Primary Index**를 통해 빠르게 접근할 수 있습니다. 반면 Key가 아닌 필드(Non-Key 필드) 조건만으로 조회하면 테이블 전체를 순차 탐색(Full Table Scan)할 가능성이 높아집니다. *(참고: DB Index는 데이터베이스 내부 색인 구조이며, 정렬된 Internal Table에서 쓰는 `BINARY SEARCH` 탐색 알고리즘과는 구분해서 이해해야 합니다.)*',
+      '자주 검색하는 Non-Key 필드가 있다면 SE11의 Indexes 메뉴에서 **Secondary Index**를 추가할 수 있습니다. 예를 들어 학생 테이블(`ZSTUDENT_F##`)에서 학번이 Primary Key지만 학생 이름(`STUDENT_NM`)으로 자주 검색한다면 `Create Index`로 `MANDT` + `STUDENT_NM` 조합의 Secondary Index(`Z01`)를 등록합니다. SAP 항공 모델에서도 `SCUSTOM`(Primary Key: `MANDT`, `ID`)을 고객 이름(`NAME`)으로 자주 조회할 때 `MANDT` + `NAME`으로 Secondary Index를 두는 것과 같은 원리입니다.'),
       {
         type: 'compare',
         items: [
@@ -1190,7 +1333,7 @@ START-OF-SELECTION.
             title: 'Primary Index',
             points: [
               '테이블의 Primary Key 필드로 자동 생성되는 기본 색인',
-              'WHERE 절에 Primary Key 조건을 주면 Binary Search로 빠르게 탐색',
+              'WHERE 절에 Primary Key 선두 조건을 주면 DB가 Primary Index를 활용해 빠르게 탐색',
               '테이블당 1개 존재하며 별도 생성 불필요'
             ]
           },
@@ -1204,7 +1347,8 @@ START-OF-SELECTION.
             ]
           }
         ]
-      }),
+      },
+      image('assets/guides/se11-secondary-index.png', '`SE11` `Dictionary: Change Index` (`ZSTUDENT_F## / Z01`): `Standard index`를 선택하고 `Index Fields`에 `MANDT`와 자주 검색하는 `STUDENT_NM`을 등록한 화면입니다.', { badge: 'SE11 · Secondary Index' })),
     section('Database Access Using the Buffer — Table Buffer와 동기화', text(
       'SAP에는 DB 접근 횟수를 줄여 조회 속도를 높이기 위한 Table Buffer 개념이 있습니다. Application Server마다 하나의 Table Buffer를 두며, SE11 → Technical Settings에서 활성화와 버퍼링 유형을 설정합니다.'),
       table(['Table Buffer 3가지 종류', '적재 범위와 특징'], [
@@ -1319,45 +1463,74 @@ START-OF-SELECTION.
 
 PARAMETERS p_carr TYPE spfli-carrid DEFAULT 'LH'.
 
-" SPFLI 출발 국가 코드(countryfr)에 대응하는 표준 Text Table(T005T)을
-" 현재 로그온 언어(sy-langu) 기준으로 LEFT OUTER JOIN 조회
-SELECT a~carrid,
-       a~connid,
-       a~countryfr,
-       t~landx AS country_name,
-       a~cityfrom,
-       a~cityto
-  FROM spfli AS a
-  LEFT OUTER JOIN t005t AS t
-    ON t~land1 = a~countryfr
-   AND t~spras = @sy-langu
-  WHERE a~carrid = @p_carr
-  ORDER BY a~connid
-  INTO TABLE @DATA(gt_routes).
+TYPES: BEGIN OF ts_route,
+         carrid    TYPE spfli-carrid,
+         connid    TYPE spfli-connid,
+         countryfr TYPE spfli-countryfr,
+         cityfrom  TYPE spfli-cityfrom,
+         cityto    TYPE spfli-cityto,
+       END OF ts_route.
 
-LOOP AT gt_routes INTO DATA(gs_route).
-  WRITE: / gs_route-carrid, gs_route-connid,
-           gs_route-countryfr, gs_route-country_name,
-           gs_route-cityfrom, '->', gs_route-cityto.
-ENDLOOP.`)),
+TYPES: BEGIN OF ts_country_text,
+         land1 TYPE t005t-land1,
+         landx TYPE t005t-landx,
+       END OF ts_country_text.
+
+DATA: gt_routes TYPE STANDARD TABLE OF ts_route,
+      gs_route  TYPE ts_route,
+      gt_texts  TYPE STANDARD TABLE OF ts_country_text,
+      gs_text   TYPE ts_country_text.
+
+START-OF-SELECTION.
+  SELECT carrid connid countryfr cityfrom cityto
+    FROM spfli
+    INTO TABLE gt_routes
+    WHERE carrid = p_carr
+    ORDER BY connid.
+
+  IF gt_routes IS NOT INITIAL.
+    SELECT land1 landx
+      FROM t005t
+      INTO TABLE gt_texts
+      FOR ALL ENTRIES IN gt_routes
+      WHERE land1 = gt_routes-countryfr
+        AND spras = sy-langu.
+  ENDIF.
+
+  LOOP AT gt_routes INTO gs_route.
+    CLEAR gs_text.
+    READ TABLE gt_texts INTO gs_text WITH KEY land1 = gs_route-countryfr.
+    WRITE: / gs_route-carrid, gs_route-connid,
+             gs_route-countryfr, gs_text-landx,
+             gs_route-cityfrom, '->', gs_route-cityto.
+  ENDLOOP.`)),
     section('Table Changes — Table Conversion과 Database Utility(SE14)', text(
-      '이미 데이터가 들어 있는 Transparent Table의 구조를 크게 바꾸면(예: Key 변경, Data Element의 Domain 길이 축소 등) SAP가 **Table Conversion**(필기의 `Table Coneversion` 철자 보완)을 수행합니다. 이때 SAP는 기존 데이터를 **`QCM`** 임시 테이블(`QCM<테이블명>`)로 피신시킨 뒤 새 구조의 테이블을 생성하고 데이터를 다시 옮겨 주며, 중간에 오류가 발생하면 **`SE14`(Database Utility)**에서 수습합니다.',
+      '이미 데이터가 들어 있는 Transparent Table의 구조를 크게 바꾸면(예: Key 변경, Data Element의 Domain 길이 축소, 타입 변경 등) SAP가 **Table Conversion**을 수행합니다. 테이블에 저장된 데이터가 비어 있으면 단순 재생성으로 끝나지만, 기존 데이터가 있을 때는 SAP가 임시 테이블 **`QCM`**(`QCM<테이블명>`)으로 데이터를 피신시킨 뒤 새 구조 테이블을 만들고 데이터를 다시 옮깁니다. 중간에 문제가 생기면 **`SE14`(Database Utility)**에서 수습합니다.',
       '특히 `Data Element`가 참조하는 `Domain` 길이를 **축소**할 때 `SE11`에서 저장·활성화만 시도하면 오류가 발생하므로 Database Utility에서 DB 조정 작업을 함께 진행해야 합니다.'),
+      table(['Table Conversion 중 발생 가능한 3가지 오류', '원인과 주의사항'], [
+        ['1. Tablespace Overflow', '변환 과정에서 원본과 임시 테이블(`QCM`)이 동시에 공간을 차지해 DB 저장 공간(Tablespace)이 부족해지는 오류'],
+        ['2. Data Loss (데이터 손실)', '컬럼 길이를 줄이거나 Key 필드를 축소할 때 기존 값이 잘리거나 중복 키가 발생해 데이터가 유실될 위험'],
+        ['3. Invalid Change of Type', '기존 데이터와 호환되지 않는 Data Type으로 변경(예: 문자열이 들어 있는 `CHAR` → 숫자형 `INT4`/`NUMC`)하여 변환이 실패하는 오류']
+      ]),
       {
         type: 'practice',
         title: 'Domain 축소·구조 변경 시 Database Utility(SE14) 반영 절차',
         steps: [
           { step: '1', action: 'SE11에서 Database Utility 열기', detail: '대상 테이블 화면 상단 메뉴 Utilities → Database Object → Database Utility를 선택하거나 T-Code SE14로 진입합니다.' },
-          { step: '2', action: 'Save data 옵션 확인', detail: '기존 레코드를 유지하기 위해 라디오 버튼이 Save data로 선택되어 있는지 반드시 확인합니다.' },
+          { step: '2', action: 'Save data (Persist data) 옵션 확인', detail: '기존 레코드를 유지하기 위해 라디오 버튼이 Save data / Persist data로 선택되어 있는지 반드시 확인합니다.' },
           { step: '3', action: 'Activate and adjust database 실행', detail: 'Activate and adjust database 버튼을 눌러 Table Conversion과 DB 반영을 완료합니다.' }
         ]
       },
+      gallery('SAP GUI 화면 가이드 · SE14 Database Utility 진입과 Activate and adjust database', [
+        { badge: '1. SE11 메뉴', src: 'assets/guides/se14-menu-path.png', caption: '`SE11` 테이블 화면에서 `Utilities → Database Object → Database Utility`를 선택해 `SE14`로 진입합니다.' },
+        { badge: '2. SE14 반영', src: 'assets/guides/se14-activate-adjust.png', caption: '`SE14`(`ZSTUDENT_F##`): `Status = Partially active` 상태에서 **`Persist data`**가 선택됐는지 확인한 뒤 **`Activate and adjust database`**(빨간 박스)를 실행합니다.' }
+      ], 2),
       {
         type: 'callout', style: 'warning', title: 'Delete Database Table · Delete data 절대 금지',
         body: 'SE14(Database Utility)에서 **`Delete Database Table`** 또는 **`Delete data`**를 선택하면 현재 로그온한 클라이언트뿐만 아니라 **모든 클라이언트(Client)의 데이터베이스 테이블과 데이터가 전부 삭제**됩니다. 운영·공용 실습 환경에서는 절대 선택하지 마세요.'
       }),
     section('Enhancement — Standard Table과 Append Structure', text(
-      '고객사가 `Z`나 `Y`로 만든 자체 테이블이 아니라 **SAP의 Standard Table에 필드를 추가로 붙여 사용하고 싶을 때**(표준 필드 자체의 수정·삭제는 불가) **`Append Structure`**를 사용합니다.',
+      '고객사가 `Z`나 `Y`로 만든 자체 개발 객체인 **CBO(Customer-Built Object)** 테이블이 아니라 **SAP의 Standard Table에 필드를 추가로 붙여 사용하고 싶을 때**(표준 필드 자체의 수정·삭제는 불가) **`Append Structure`**를 사용합니다.',
       '하나의 Standard Table에 Append Structure를 **N개 생성**할 수 있으며, 삭제가 필요할 때는 `SE11`에서 해당 Append Structure를 삭제합니다. 향후 SAP 업그레이드 시 표준 필드와 이름이 충돌하지 않도록 **추가하는 필드(컬럼) 이름은 반드시 `ZZ` 또는 `YY`로 시작**해야 하는 규칙(Rule)이 있습니다.'),
       {
         type: 'practice',
@@ -1658,9 +1831,9 @@ ENDLOOP.`)),
           ['`ZABAP_F##_08` · `ZABAP_F##_09`', 'Subroutine 생성과 값 전달 vs 참조 전달 비교']
         ])),
       exSec('ex', 'Exercise 7–9', 'p. 165 · 175 · 179', 'Exercise 7–9: Call · Create Function Group & Function Module',
-        text('SE37에서 기존 Function Module을 호출(Ex 7)한 뒤, 직접 Function Group(Ex 8)과 Function Module(Ex 9)을 생성·활성화해 Report에서 `CALL FUNCTION`으로 호출합니다.'),
+        text('Report의 ABAP Editor에서 Pattern으로 기존 Function Module 호출문을 삽입(Ex 7)한 뒤, 직접 Function Group(Ex 8)과 Function Module(Ex 9)을 생성·활성화해 Report에서 `CALL FUNCTION`으로 호출합니다.'),
         table(['Exercise / Program', '핵심 확인 포인트'], [
-          ['Ex 7 (`ZBC400_F##_FUNCTION_MODULE`, `ZABAP_F##_10`)', 'SE37 인터페이스(`IMPORTING`↔`EXPORTING`) 방향 확인 및 `EXCEPTIONS` `sy-subrc` 처리'],
+          ['Ex 7 (`ZBC400_F##_FUNCTION_MODULE`, `ZABAP_F##_10`)', 'Pattern → `CALL FUNCTION`으로 호출문 삽입 · SE37에서 Interface(`IMPORTING`↔`EXPORTING`) 방향 확인 및 `EXCEPTIONS` · `sy-subrc` 처리'],
           ['Ex 8–9 (`ZBC400_F##_FUNCTION_MODULE_2`)', 'Function Group 생성(`SAPL...`, `TOP`/`UXX` Include 활성화) 후 직접 만든 Function Module 호출·테스트']
         ])),
       exSec('ex', 'Exercise 10–12', 'p. 205 · 217 · 219', 'Exercise 10–12: Global Class & Static Method',
@@ -1796,6 +1969,94 @@ ENDLOOP.`)),
       take('abap-data-report', '리스트 아이콘과 컬럼 서식 참고', 'l1', 'Lesson 1', 'p. 365'),
       take('abap-data-report', 'Classic ABAP Report와 Selection Screen', 'l2', 'Lesson 2', 'p. 370'),
       take('abap-data-report', 'Report 처리 순서', 'l3', 'Lesson 3', 'p. 386'),
+      {
+        tab: 'l3', badge: '실전 비교', page: 'p. 386', title: '실전 예제 비교: SBOOK 흡연자·비흡연자 예약 건수 집계 (3가지 풀이)',
+        blocks: [
+          text('실무와 실습에서 자주 마주치는 **“특정 기간(기본값: 전월 1일~전월 말일)의 `SBOOK` 예약을 항공사·흡연 여부(`SMOKER`)별로 건수 집계”** 과제는 3가지 패턴으로 구현할 수 있습니다. 전월 말일은 이번 달 1일(`sy-datum(6) && \'01\'`)에서 `1`을 빼면 윤년·월별 일수(28/30/31)를 SAP 날짜 연산이 자동 계산해 줍니다.'),
+          table(['풀이 방법', '핵심 문법', '특징과 실무 권장도'], [
+            ['방법 1 · `LOOP` + `READ TABLE` + `MODIFY`', '원본 행을 모두 읽은 뒤 `LOOP`에서 집계 테이블 검색·누적', '동작 원리를 이해하기 좋지만 원본 건수가 많으면 메모리·루프 비용이 커짐'],
+            ['방법 2 · `COLLECT`', '키(항공사·흡연 여부)가 같으면 `count = 1`을 자동 합산', 'ABAP 메모리 집계가 필요할 때 `READ + MODIFY`보다 훨씬 간결함'],
+            ['방법 3 · `SELECT COUNT(*) + GROUP BY` (권장)', 'DB 단계에서 바로 집계한 결과만 수신', '네트워크 전송량과 메모리 사용량이 가장 적어 대량 데이터에서 최선']
+          ]),
+          code('SBOOK 흡연자·비흡연자 예약 건수 집계 3가지 방식 (Classic ABAP)', `REPORT zabap_f##_##.
+
+TYPES: BEGIN OF ts_book,
+         carrid TYPE sbook-carrid,
+         smoker TYPE sbook-smoker,
+       END OF ts_book.
+
+TYPES: BEGIN OF ts_cnt,
+         carrid TYPE sbook-carrid,
+         smoker TYPE sbook-smoker,
+         cnt    TYPE i,
+       END OF ts_cnt.
+
+DATA: gv_odate   TYPE sbook-order_date,
+      gv_lastday TYPE d,
+      gt_book    TYPE STANDARD TABLE OF ts_book,
+      gs_book    TYPE ts_book,
+      gt_cnt1    TYPE STANDARD TABLE OF ts_cnt,
+      gt_cnt2    TYPE STANDARD TABLE OF ts_cnt,
+      gt_cnt3    TYPE STANDARD TABLE OF ts_cnt,
+      gs_cnt     TYPE ts_cnt.
+
+SELECT-OPTIONS so_odate FOR gv_odate.
+
+INITIALIZATION.
+  " 전월 1일 ~ 전월 말일 기본값 계산 (이번 달 1일 - 1일 = 전월 말일)
+  gv_lastday = sy-datum(6) && '01'.
+  gv_lastday = gv_lastday - 1.
+
+  so_odate-sign   = 'I'.
+  so_odate-option = 'BT'.
+  so_odate-low    = gv_lastday(6) && '01'.
+  so_odate-high   = gv_lastday.
+  APPEND so_odate.
+
+START-OF-SELECTION.
+  " 방법 1 & 2용 원본 조회
+  SELECT carrid smoker
+    FROM sbook
+    INTO TABLE gt_book
+    WHERE order_date IN so_odate
+      AND cancelled  = space.
+
+  " [방법 1] LOOP + READ TABLE + MODIFY
+  LOOP AT gt_book INTO gs_book.
+    READ TABLE gt_cnt1 INTO gs_cnt
+         WITH KEY carrid = gs_book-carrid smoker = gs_book-smoker.
+    IF sy-subrc = 0.
+      gs_cnt-cnt = gs_cnt-cnt + 1.
+      MODIFY gt_cnt1 FROM gs_cnt INDEX sy-tabix TRANSPORTING cnt.
+    ELSE.
+      gs_cnt-carrid = gs_book-carrid.
+      gs_cnt-smoker = gs_book-smoker.
+      gs_cnt-cnt    = 1.
+      APPEND gs_cnt TO gt_cnt1.
+    ENDIF.
+  ENDLOOP.
+
+  " [방법 2] COLLECT 자동 합산
+  LOOP AT gt_book INTO gs_book.
+    CLEAR gs_cnt.
+    gs_cnt-carrid = gs_book-carrid.
+    gs_cnt-smoker = gs_book-smoker.
+    gs_cnt-cnt    = 1.
+    COLLECT gs_cnt INTO gt_cnt2.
+  ENDLOOP.
+
+  " [방법 3] DB GROUP BY + COUNT(*) (대량 데이터 권장)
+  SELECT carrid smoker COUNT( * ) AS cnt
+    FROM sbook
+    INTO TABLE gt_cnt3
+    WHERE order_date IN so_odate
+      AND cancelled  = space
+    GROUP BY carrid smoker
+    ORDER BY carrid smoker.
+
+  cl_demo_output=>display( gt_cnt3 ).`)
+        ]
+      },
       exSec('ex', 'Exercise 20', 'p. 379', 'Exercise 20: Create a Selection Screen and a Classic ABAP List',
         text('`SELECT-OPTIONS`로 검색 조건을 받고 클래식 리스트에 아이콘·컬럼 서식을 적용해 출력합니다.'),
         table(['연계 실습 Program', '핵심 연습 포인트'], [
@@ -1928,13 +2189,13 @@ ENDLOOP.`)),
   );
 
   putBc430(2, 'ABAP Dictionary 데이터 타입', 'Data Types in the ABAP Dictionary', 11,
-    'Domain(Technical Attribute) · Data Element(Semantic Attribute), Flat Structure(Simple · Nested · .INCLUDE), Table Type · Deep Structure, Type Groups와 Exercise 1–4를 정리합니다.',
-    ['DATA ELEMENT', '데이터 요소', 'Domain', '도메인', 'Technical Attribute', 'Semantic Attribute', 'SET/GET Parameters', 'Flat structure', 'Simple structure', 'Nested structure', 'Deep structure', 'Table Type', 'Line Type'],
+    'Domain(Technical Attribute) · Data Element(Semantic Attribute), Flat Structure(Simple · Nested · .INCLUDE), Table Type · Deep Structure, Type Group(Type Pool)과 Exercise 1–4를 정리합니다.',
+    ['DATA ELEMENT', '데이터 요소', 'Domain', '도메인', 'Technical Attribute', 'Semantic Attribute', 'SET/GET Parameters', 'Flat structure', 'Simple structure', 'Nested structure', 'Deep structure', 'Table Type', 'Line Type', 'Type Group', 'Type Pool'],
     [
       { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 12', label: 'Domain · Data Element', desc: 'Lesson: Creating Domains and Data Elements (p. 12) — Technical Attribute와 Semantic Attribute의 분리 및 SE11 생성 절차를 정리합니다.' },
       { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 25', label: 'Flat Structure · .INCLUDE', desc: 'Lesson: Creating Flat Structures (p. 25) — Simple · Nested Structure와 .INCLUDE 평탄화 접근 비교를 정리합니다.' },
       { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 34', label: 'Table Type · Deep Structure', desc: 'Lesson: Creating Table Types and Deep Structures (p. 34) — 전역 Table Type(Line Type · Access Mode · Primary Key)과 Deep Structure를 정리합니다.' },
-      { id: 'l4', kind: 'lesson', badge: 'L4', page: 'p. 47', pending: true, label: 'Type Groups (준비 중)', desc: 'Lesson: Creating Type Groups (p. 47) — 준비 중' },
+      { id: 'l4', kind: 'lesson', badge: 'L4', page: 'p. 47', label: 'Type Groups (Type Pool)', desc: 'Lesson: Creating Type Groups (p. 47) — TYPE-POOL / TYPE-POOLS를 이용한 전역 타입·상수 묶음과 현대 ABAP에서의 대안을 정리합니다.' },
       { id: 'ex', kind: 'exercise', badge: 'Ex 1–4', page: 'p. 19–41', label: 'Exercise 1–4', desc: 'BC430 Exercise 1(Elementary Data Types), Exercise 2(Simple · Nested Structures), Exercise 3(Table Types), Exercise 4(Deep Structures) 실습 가이드를 정리합니다.' }
     ],
     [
@@ -1943,7 +2204,22 @@ ENDLOOP.`)),
       take('abap-dictionary', 'Data Element — Semantic Attribute와 SE11 절차', 'l1', 'Lesson 1', 'p. 12'),
       take('abap-dictionary', 'Structure — 종류(Flat · Deep)와 .INCLUDE', 'l2', 'Lesson 2', 'p. 25'),
       take('abap-dictionary', 'Table Type — SE11 전역 Internal Table 타입', 'l3', 'Lesson 3', 'p. 34'),
-      pendingSec('l4', 'Lesson 4', 'p. 47', 'Creating Type Groups (준비 중)', '준비 중 · BC430 교재 p. 47 (Creating Type Groups) 수업 진도에 맞춰 정리할 예정입니다.'),
+      {
+        tab: 'l4', badge: 'Lesson 4', page: 'p. 47', title: 'Creating Type Groups — TYPE-POOL과 전역 상수·타입 묶음',
+        blocks: [
+          text('**Type Group**(ABAP 문법명 `Type Pool`)은 여러 Program에서 공통으로 사용할 **`TYPES`와 `CONSTANTS`를 하나의 그룹으로 묶어 `SE11` ABAP Dictionary에 등록**하는 전역 객체입니다.',
+            'Type Group 이름은 최대 5자(고객 객체는 `Z`/`Y` 시작)로 정하며, 내부에 선언하는 모든 타입·상수 이름은 반드시 **`<Type Group명>_`** 접두어로 시작해야 합니다. 대표 표준 Type Group으로는 리스트 아이콘 상수가 담긴 `ICON`, 진리값(`abap_true`/`abap_false`)이 담긴 `ABAP`, 클래식 ALV 구조가 담긴 `SLIS`가 있습니다.'),
+          table(['구분', '설명과 예시'], [
+            ['SE11 정의 (`TYPE-POOL`)', 'SE11 → `Type Group` 선택 → 생성 시 첫 줄 `TYPE-POOL zgrp.` 아래에 `zgrp_...` 접두어의 `TYPES`/`CONSTANTS` 선언'],
+            ['Program에서 참조', '구버전에서는 선언부에 `TYPE-POOLS slis.`를 명시했으나, 최신 ABAP(7.02+)에서는 생략하고 `slis_t_fieldcat_alv`, `icon_green_light`처럼 바로 참조 가능'],
+            ['현대 ABAP 권장 대안', '신규 개발에서는 `Type Group` 대신 개별 `SE11` Data Type(Structure · Table Type) 또는 **Global Class / Global Interface(`SE24`)의 `PUBLIC SECTION` 상수·타입**을 사용하는 것이 표준입니다.']
+          ]),
+          {
+            type: 'callout', style: 'tip', title: '기존 표준 코드에서 TYPE-POOLS를 만났을 때',
+            body: '클래식 ALV(`REUSE_ALV_GRID_DISPLAY`)나 오래된 표준 Report 상단에 `TYPE-POOLS: slis, icon.`이 보이면 `SE11`에서 **`Type Group`** 라디오 버튼에 `SLIS`나 `ICON`을 입력해 내부에 어떤 `TYPES`·`CONSTANTS`가 선언돼 있는지 바로 조회할 수 있습니다.'
+          }
+        ]
+      },
       exSec('ex', 'Exercise 1', 'p. 19', 'Exercise 1: Create Elementary Data Types',
         text('SE11에서 Domain(Data Type · 길이 · Value Range)과 Data Element(Domain 참조 · Field Label · Parameter ID)를 만들고 Report에서 참조합니다.'),
         table(['연계 실습 Program', '핵심 연습 포인트'], [
@@ -2057,7 +2333,11 @@ ENDLOOP.`)),
               { step: '3', action: 'Check Table 입력 후 Create Proposal', detail: 'Check Table 이름을 기입하고 Create Proposal을 눌러 필드 매핑 제안을 생성합니다. (Domain → Value Range에 Value Table을 미리 등록해 두면(예: ZMAJOR_F##) 자동으로 제안됩니다.)' },
               { step: '4', action: '필드 유형·Cardinality 선택 후 Copy', detail: 'Foreign Key Field Type(Key 필드인지, Key 필드가 아닌 Non-key field / Function field인지)과 Cardinality(1:1, 1:N, 1:C, 1:CN)를 선택한 뒤 Copy하고 Activate합니다.' }
             ]
-          }
+          },
+          gallery('SAP GUI 화면 가이드 · SE11 Foreign Key 생성과 Cardinality 설정', [
+            { badge: '1. Foreign Keys 아이콘', src: 'assets/guides/se11-foreign-key-icon.png', caption: '`SE11` `Fields` 탭(`ZEMPLOYF##`): 외래키를 연결할 필드를 선택한 뒤 툴바의 **열쇠 아이콘**(빨간 박스)을 클릭합니다.' },
+            { badge: '2. Create Foreign Key', src: 'assets/guides/se11-create-foreign-key.png', caption: '`Create Foreign Key ZSTUDENT_F##-MAJOR_CODE`: `Check table = ZMAJOR_F##` 입력 후 **`Create Proposal`**로 매핑을 생성하고, `Non-key fields/candidates`와 `Cardinality 1 : CN`을 지정합니다.' }
+          ], 2)
         ]
       },
       {
@@ -2074,6 +2354,10 @@ ENDLOOP.`)),
               { step: '4', action: 'Foreign Key 설정', detail: '본체 코드(Key) 필드에 Foreign Key를 연결할 때 Foreign Key Field Type 라디오 버튼을 Key fields of a text table로 설정합니다. LANGU 필드는 본체 테이블 키가 아니므로 본체 Foreign Key 매핑 대상에서 제외하거나 T002 언어 테이블 참조 시 Non-key-fields/candidates(필기의 non-key 필드)로 설정합니다.' }
             ]
           },
+          gallery('SAP GUI 화면 가이드 · Text Table과 Check Table 구조 비교 및 Foreign Key 연결', [
+            { badge: '1. 구조 비교', src: 'assets/guides/se11-text-table-compare.png', caption: '왼쪽 Text Table(`ZMAJORT_F##`: `MANDT`, `MAJOR_CODE`, `LANGU(SPRAS)`, `MAJOR_NAME`)과 오른쪽 본체 Check Table(`ZMAJOR_F##`: `MANDT`, `MAJOR_CODE`, `OFFICE_TELNO`) 비교입니다.' },
+            { badge: '2. Text Table Foreign Key', src: 'assets/guides/se11-text-table-fk.png', caption: '`Create Foreign Key ZMAJORT_F##-MAJOR_CODE`: `Check table = ZMAJOR_F##`로 매핑한 뒤 Semantic attributes에서 **`Key fields of a text table`**을 선택하면 본체 테이블과 다국어 Text Table이 정식 연결됩니다.' }
+          ], 2),
           code('Text Table(T005T)과 sy-langu로 언어별 국가명 조회', `REPORT zabap_f##_##.
 
 PARAMETERS p_carr TYPE spfli-carrid DEFAULT 'LH'.
@@ -2138,15 +2422,28 @@ START-OF-SELECTION.
   );
 
   putBc430(6, 'Dictionary 객체 종속성', 'Dictionary Object Dependencies', 167,
-    'Active / Inactive Dictionary 객체 구분과 Where-Used List를 활용한 ABAP Dictionary 객체 종속성(영향도) 추적 및 Exercise 11–12를 정리합니다.',
-    ['Where-Used List'],
+    'Active / Inactive Dictionary 객체 구분, SE84 Repository Information System, Where-Used List를 활용한 ABAP Dictionary 객체 종속성(영향도) 추적 및 Exercise 11–12를 정리합니다.',
+    ['Where-Used List', 'Active Version', 'Inactive Version'],
     [
-      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 168', pending: true, label: 'Active · Inactive 객체 (준비 중)', desc: 'Lesson: Differentiating Between Active and Inactive Dictionary Objects (p. 168) — 준비 중' },
-      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 177', label: '객체 종속성 (Where-Used List)', desc: 'Lesson: Identifying Dependencies with ABAP Dictionary Objects (p. 177) — Domain·Data Element 변경 전 Where-Used List로 참조 객체를 확인하는 방법을 정리합니다.' },
+      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 168', label: 'Active · Inactive 객체', desc: 'Lesson: Differentiating Between Active and Inactive Dictionary Objects (p. 168) — Active/Inactive 버전, Save와 Activate의 차이, Runtime Object 반영 시점을 정리합니다.' },
+      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 177', label: '객체 종속성 (Where-Used List)', desc: 'Lesson: Identifying Dependencies with ABAP Dictionary Objects (p. 177) — Domain·Data Element 변경 전 Where-Used List와 SE84로 참조 객체를 확인하는 방법을 정리합니다.' },
       { id: 'ex', kind: 'exercise', badge: 'Ex 11–12', page: 'p. 173 · 181', label: 'Exercise 11–12', desc: 'BC430 Exercise 11(Active/Inactive · 준비 중)과 Exercise 12(Where-Used List 종속성 확인)를 정리합니다.' }
     ],
     [
-      pendingSec('l1', 'Lesson 1', 'p. 168', 'Differentiating Between Active and Inactive Dictionary Objects (준비 중)', '준비 중 · BC430 교재 p. 168 (Active/Inactive Dictionary Objects) 수업 진도에 맞춰 정리할 예정입니다.'),
+      {
+        tab: 'l1', badge: 'Lesson 1', page: 'p. 168', title: 'Active · Inactive Dictionary Objects — 저장과 활성화의 차이',
+        blocks: [
+          text('ABAP Dictionary 객체는 편집 중인 **Inactive(비활성) 버전**과 실행 시스템이 실제로 참조하는 **Active(활성) 버전**을 분리해 관리합니다. `SE11` 상단 상태에 `Active(Revised)` 또는 `New(Revised)`라고 표시되면 수정 사항이 저장만 되었을 뿐 아직 활성화되지 않은 상태입니다.'),
+          table(['버전 상태', '동작과 런타임 영향'], [
+            ['`Active` (활성 버전)', 'ABAP Program · Screen · DB 런타임 환경(`Runtime Object`)이 실제로 참조하는 공식 버전'],
+            ['`Inactive` / `Revised` (비활성 버전)', '`Ctrl + S`(저장)만 수행한 편집 중 버전. 기존 실행 중인 Program에는 영향을 주지 않으며, `Activate (Ctrl + F3)` 시점에만 Active 버전으로 승격']
+          ]),
+          {
+            type: 'callout', style: 'point', title: 'Mass Activation과 종속 객체 일괄 활성화',
+            body: '서로 참조하는 `Domain` → `Data Element` → `Table`을 한꺼번에 수정했을 때는 하위 객체부터 순서대로 활성화하거나, 활성화 팝업에서 연관된 비활성 객체들을 함께 선택해 **일괄 활성화**해야 참조 불일치 오류를 막을 수 있습니다. 조건별 객체·비활성 목록 검색에는 **`SE84` (Repository Information System)**를 활용합니다.'
+          }
+        ]
+      },
       {
         tab: 'l2', badge: 'Lesson 2', page: 'p. 177', title: 'Where-Used List로 Dictionary 객체 종속성 확인',
         blocks: [
@@ -2250,23 +2547,49 @@ START-OF-SELECTION.
           {
             type: 'callout', style: 'point', title: 'Dynamic Attachment에서 - 제외와 중복 필드 에러 주의',
             body: '전체 포함(`*`) 상태에서 원하지 않는 특정 필드는 `View Field` 열에 **`-`**를 입력해 제외할 수 있습니다. 특히 조인된 여러 테이블에 **이름이 같은 필드**가 있을 때 중복 필드를 `-`로 빼주지 않으면 View 활성화 시 **에러**가 발생합니다.'
-          }
+          },
+          gallery('SAP GUI 화면 가이드 · SE11 Database View 생성과 Dynamic Attachment(* / -)', [
+            { badge: '1. View 유형 선택', src: 'assets/guides/se11-view-types.png', caption: '`SE11` View 생성 시 팝업: `Database view`, `Projection view`, `Maintenance view`, `Help view` 4종 중 목적에 맞게 선택합니다.' },
+            { badge: '2. Table/Join Conditions', src: 'assets/guides/se11-view-join.png', caption: '기준 테이블(`SCUSTOM`)을 입력한 뒤 좌하단 **`Relationships`** 버튼을 누르면 Foreign Key 기반 Join Condition이 자동 구성됩니다.' },
+            { badge: '3. View Fields 선택', src: 'assets/guides/se11-view-fields.png', caption: '`View Fields` 탭에서 **`Table fields`** 버튼(빨간 박스)을 눌러 조인된 Base Tables(`SBOOK`, `SCUSTOM`, `SPFLI`)의 컬럼을 선택합니다.' },
+            { badge: '4. Dynamic Attachment', src: 'assets/guides/se11-view-dynamic.png', caption: '`ZVCONNECT_F##`: `SPFLI`·`SCARR`를 `*`로 전체 포함하되, 중복되는 `SCARR-MANDT`와 `SCARR-CARRID`는 `View field` 열에 `-`로 제외해 활성화 오류를 방지합니다.' }
+          ], 2)
         ]
       },
       {
         tab: 'l2', badge: 'Lesson 2', page: 'p. 237', title: 'Creating Maintenance Views — SM30과 Table Maintenance Generator',
         blocks: [
-          text('**Maintenance View**는 서로 관련이 깊은 테이블(실무에서는 주로 단일 Customer Table)의 데이터를 `SM30` 화면에서 직접 조회·입력·수정할 수 있게 해 주는 유지보수용 View입니다. 사용하려면 반드시 **Maintenance Dialog**(최대 2개 화면: Overview · Detail view)를 생성해야 합니다.'),
+          text('**Maintenance View**는 서로 관련이 깊은 테이블(실무에서는 주로 단일 Customer Table)의 데이터를 `SM30` 화면에서 직접 조회·입력·수정할 수 있게 해 주는 유지보수용 View입니다. 사용하려면 반드시 **Maintenance Dialog**(`One Step`: Overview 화면 1개 / `Two Step`: Overview + Single Detail 화면 2개)를 생성해야 합니다.'),
           {
             type: 'practice',
             title: 'Maintenance View · Table Maintenance Generator 설정 (SM30)',
             steps: [
-              { step: '1', action: 'Utilities → Table Maintenance Generator 실행', detail: 'Maintenance View 또는 Customer Table의 SE11 화면에서 Utilities → Table Maintenance Generator로 진입합니다. Maintenance Dialog는 최대 2개 화면(Overview / Detail view)까지 구성할 수 있습니다.' },
-              { step: '2', action: 'Authorization Group 및 Maintenance 전용 Function Group 지정', detail: 'Authorization Group은 보통 &NC&(권한 그룹 미지정)로 설정하고, Maintenance Dialog 생성을 위해 일반 로직과 분리된 Maintenance 전용 Function Group을 지정합니다.' },
-              { step: '3', action: 'Maint. Screen No. 지정 (Find Scr. Number(s) 활용)', detail: '스크린 번호는 1~9999 중 지정하되 1000~1010은 영구결번이라 사용할 수 없습니다. Find Scr. Number(s)로 세 가지 옵션 중 하나를 선택할 수 있으며, 나중에 스크린을 끼워 넣기 편하도록 보통 한 자리 수는 잘 사용하지 않습니다.' },
-              { step: '4', action: 'SM30에서 Overview · Detail view 유지보수', detail: '생성이 끝나면 SM30에서 데이터를 관리합니다. 2-step 구성 시 Overview 목록에서 행을 더블클릭해 Detail view로 접근(access)합니다.' }
+              { step: '1', action: 'Utilities → Table Maintenance Generator 실행', detail: 'Maintenance View 또는 Customer Table의 SE11 화면에서 Utilities → Table Maintenance Generator로 진입합니다.' },
+              { step: '2', action: 'Authorization Group 및 Maintenance 전용 Function Group 지정', detail: 'Authorization Group은 보통 &NC&(권한 그룹 미지정)로 설정하고, Maintenance Dialog 생성을 위해 일반 로직과 분리된 Maintenance 전용 Function Group(예: ZFUNC_MAINT_F##)을 지정합니다.' },
+              { step: '3', action: 'Maintenance type(One Step / Two Step) · Screen No. 지정', detail: '스크린 번호는 1~999 또는 1011~9999 중 지정하며 1000~1010은 영구결번이라 사용할 수 없습니다. 상단 Find Scr. Number(s) 버튼으로 빈 번호를 자동 제안받아 Overview / Single Screen 번호를 채운 뒤 생성(Create)합니다.' },
+              { step: '4', action: 'SM30에서 Overview · Detail view 유지보수', detail: '생성이 끝나면 SM30에서 데이터를 관리합니다. Two Step 구성 시 Overview 목록에서 행을 더블클릭해 Single(Details) 화면으로 진입합니다.' }
             ]
           },
+          {
+            type: 'callout', style: 'warning', title: 'Maintenance View 삭제 · 필드 수정 시 재생성 규칙',
+            body: 'Maintenance View를 삭제할 때는 연결된 Maintenance Dialog를 먼저 정리합니다. View에 필드를 추가·변경했다면 Table Maintenance Generator의 변경 기능으로 **필요한 Dialog 구성 요소만 선택해 Regenerate**합니다. 수정한 Screen·Interface·Main Program은 재생성 대상에서 제외해 보존하고, 사용자 코드는 User Include와 Events로 관리하세요. 기존 Dialog를 무조건 삭제하고 다시 만들면 화면 수정 사항을 잃을 수 있습니다.'
+          },
+          {
+            type: 'practice',
+            title: 'SE93 Parameter Transaction으로 SM30 전용 T-Code 바로가기 만들기',
+            steps: [
+              { step: '1', action: 'SE93에서 T-Code 이름(예: ZYMAJOR_F##M) 입력 → Create', detail: 'Start Object 팝업에서 반드시 Transaction with parameters (parameter transaction)를 선택합니다.' },
+              { step: '2', action: 'Transaction = SM30 · Skip initial screen 체크', detail: 'Default values for 영역에 Transaction을 SM30으로 입력하고 Skip initial screen에 체크합니다. 하단 GUI support 3항목도 함께 체크합니다.' },
+              { step: '3', action: 'Default Values 테이블에 VIEWNAME · UPDATE(또는 SHOW) 등록', detail: 'Name of screen field / Value에 VIEWNAME = <Maintenance View명>과 UPDATE = X(수정 허용) 또는 SHOW = X(조회 전용)를 입력하고 저장하면, SM30 초기 화면 없이 바로 유지보수 화면이 열립니다.' }
+            ]
+          },
+          gallery('SAP GUI 화면 가이드 · Table Maintenance Generator · SM30 · SE93 Parameter Transaction', [
+            { badge: '1. TMG 메뉴', src: 'assets/guides/se11-tmg-menu.png', caption: '`SE11` Maintenance View 화면에서 `Utilities → Table Maintenance Generator`를 실행합니다.' },
+            { badge: '2. TMG 설정', src: 'assets/guides/se11-tmg-dialog.png', caption: '`Generate Table Maintenance Dialog` (`ZYSTUDENT_F##M`): `Authorization Group = &NC&`, 전용 `Function group`(`ZFUNC_MAINT_F##`), `two step` 선택 후 상단 **`Find Scr. Number(s)`**(빨간 박스)로 Screen 번호(`10`, `11`)를 자동 배정합니다.' },
+            { badge: '3. SM30 Overview', src: 'assets/guides/sm30-overview.png', caption: '`SM30` Overview 화면: 전체 레코드를 표 형태로 한눈에 조회·편집합니다.' },
+            { badge: '4. SM30 Single(Details)', src: 'assets/guides/sm30-single.png', caption: '`SM30` Two Step의 Single(Details) 화면: 행을 더블클릭하면 레코드 1건의 모든 필드를 상세 입력·확인할 수 있습니다.' },
+            { badge: '5. SE93 Parameter T-Code', src: 'assets/guides/se93-param-tcode.png', caption: '`SE93` `Create Parameter Transaction` (`ZYMAJOR_F##M`): `Transaction = SM30`, `Skip initial screen` 체크, 하단 `Default Values`에 `VIEWNAME = ZVMAJOR_F##M`, `UPDATE = X`를 설정해 전용 바로가기 T-Code를 완성합니다.' }
+          ], 2),
           {
             type: 'compare',
             items: [
@@ -2274,7 +2597,7 @@ START-OF-SELECTION.
                 tag: 'Maintenance View 장점',
                 title: '간편한 유지보수',
                 points: [
-                  '별도 화면 코딩 없이 SM30에서 간단한 데이터 조회·입력·수정을 빠르게 처리',
+                  '별도 화면 코딩 없이 SM30(또는 SE93 Parameter Transaction)에서 간단한 데이터 조회·입력·수정을 빠르게 처리',
                   '오직 Customer Table(Z/Y)만 Maintenance View / SM30으로 관리 (Standard Table은 SAP 표준 방식으로 따로 관리)'
                 ]
               },
@@ -2332,26 +2655,38 @@ START-OF-SELECTION.
             ['`Dialog depends on set of values`', '조회 대상 데이터 양에 따라 1번(제한 조건 팝업)과 2번(리스트 즉시 표시) 중 자동으로 띄워 줍니다. *(참고 보완: SAP 표준 기준 100건 미만이면 바로 리스트를 표시하고 100건 이상이면 제한 조건 팝업을 표시합니다.)*']
           ]),
           table(['Parameter 설정 항목', '의미와 역할'], [
-            ['`LPos` (List Position)', 'F4 결과 리스트(Hit List)에 표시되는 **칼럼 열 번호** (1, 2, 3 … 순서대로 왼쪽부터 배치)'],
-            ['`SPos` (Screen Position)', '제한 조건 팝업(`Selection Options` 스크린)에 **표시되는 순서**'],
-            ['`IMP` / `EXP` *(참고 보완)*', '`IMP`(Import)는 화면 값을 Search Help 검색 조건으로 전달하고, `EXP`(Export)는 사용자가 선택한 행의 값을 입력 필드로 되돌려 줍니다.']
+            ['`Selection Method`', 'Search Help가 값을 읽어올 원본 소스 — **`Table`**, **`Database View`**, **`Projection View`**, **`Help View`** 4가지 지정 가능'],
+            ['`IMP` (Import)', '호출 화면의 현재 값을 Search Help의 **`WHERE` 조건**으로 전달'],
+            ['`EXP` (Export)', '사용자가 선택한 행의 **`SELECT` 결과** 값을 호출 화면의 입력 필드로 반환'],
+            ['`LPos` (List Position)', 'F4 결과 리스트(Hit List)에 표시되는 **칼럼 열 번호** (1, 2, 3 … 오름차순 배치)'],
+            ['`SPos` (Screen Position)', '제한 조건 팝업(`Selection Options` 스크린)에 **표시되는 순서** (오름차순 배치)']
           ]),
           {
             type: 'callout', style: 'point', title: 'LPos와 SPos 구분',
             body: '`LPos`는 결과 목록의 **칼럼(열) 번호**, `SPos`는 제한 조건 **스크린(Screen Position)의 표시 순서**입니다. 값을 `0` 또는 빈칸으로 두면 해당 화면에서 숨길 수 있습니다.'
-          }
+          },
+          gallery('SAP GUI 화면 가이드 · SE11 Search Help 생성 · Dialog type · Parameter 설정', [
+            { badge: '1. SE11 초기 화면', src: 'assets/guides/se11-search-help-init.png', caption: '`SE11`에서 `Search help` 라디오 버튼을 선택하고 이름(`zsh_student_f##`)을 입력해 Create 합니다.' },
+            { badge: '2. Dialog type 3종', src: 'assets/guides/se11-search-help-dialog-type.png', caption: '`Dialog Behavior`의 `Dialog type` 드롭다운: `Dialog depends on set of values`, `Display values immediately`, `Dialog with value restriction` 중 선택합니다.' },
+            { badge: '3. Definition 탭', src: 'assets/guides/se11-search-help-def.png', caption: '`ZSH_STUDENT_F##`: `Selection method = ZSTUDENT_F##`, `Dialog type = Display values immediately`, 하단 `Parameter` 표에서 `IMP`/`EXP`와 `LPos`/`SPos` 순서를 지정합니다.' }
+          ], 2)
         ]
       },
       {
         tab: 'l1', badge: 'Lesson 1', page: 'p. 266', title: 'Search Help 연결 방법 — Table · Structure · Data Element · ABAP 코드',
         blocks: [
-          text('Search Help를 생성·활성화한 뒤(6단계) 실제 입력 화면에서 `F4`로 동작하게 하려면 **Table**, **Structure**, **Data Element**에 등록하거나 **ABAP Selection Screen 코드**에서 직접 지정합니다.'),
-          table(['연결 대상', '등록 경로와 방법'], [
-            ['**Table**', '대상 DB 테이블로 돌아가 필드를 선택한 뒤 `Entry help/check` 탭에서 **`Srch Help`** 버튼을 눌러 Search Help를 등록하고 파라미터-필드 매핑을 하나하나 기입합니다.'],
-            ['**Structure**', 'Structure의 **`Input Help`**(`Entry help/check`)에서 **`Srch Help`**를 등록합니다.'],
-            ['**Data Element**', 'Data Element의 **`Further Characteristics`** 탭에서 **`Search Help`**를 등록합니다. *(원문 필기의 `Furthure Characteristics` 오타를 SAP SE11 표준 탭명 `Further Characteristics`로 교정했습니다.)*']
+          text('Search Help를 생성·활성화한 뒤(6단계) 실제 입력 화면에서 `F4`로 동작하게 하려면 **Table**, **Structure**, **Data Element**에 등록하거나 **ABAP Selection Screen 코드**에서 직접 지정합니다. SAP 화면은 아래 **4가지 Input Help Mechanism**의 우선순위에 따라 F4 도움말을 제공합니다(Screen Painter 필드에 직접 연결하는 방식은 재사용성이 떨어져 권장하지 않습니다).'),
+          table(['Input Help Mechanism (우선순위)', '등록 경로와 특징'], [
+            ['1. Input Help from Screen', 'Dynpro Screen의 `PROCESS ON VALUE-REQUEST` (`F4IF_FIELD_VALUE_REQUEST`) 또는 Selection Screen의 `MATCHCODE OBJECT`로 직접 지정'],
+            ['2. Search Help for Field (Table / Structure)', 'Table의 `Entry help/check` 탭 또는 Structure의 `Input Help`에서 **`Srch Help`** 버튼으로 연결 · `Create Proposal`로 필드 매핑'],
+            ['3. Check Table Help', 'Table 필드에 Foreign Key로 연결된 **Check Table**을 기반으로 자동 F4 제공'],
+            ['4. Data Element Help', 'Data Element의 **`Further Characteristics`** 탭에서 **`Search Help`**를 등록 (해당 Data Element를 쓰는 모든 화면에 공통 적용)']
           ]),
-          text('ABAP Report의 Selection Screen에서는 Dictionary 객체에 Search Help를 붙이지 않았거나 다른 Search Help를 적용하고 싶을 때 **`MATCHCODE OBJECT <Search Help명>.`** 또는 **`AS LISTBOX VISIBLE LENGTH <개수>.`** 옵션을 사용해 코드에서 직접 적용할 수 있습니다. `SELECT-OPTIONS`에도 `MATCHCODE OBJECT`를 붙일 수 있으며, `AS LISTBOX`는 `PARAMETERS` 필드를 드롭다운 목록 형태로 표시합니다.'),
+          gallery('SAP GUI 화면 가이드 · Table 필드에서 Srch Help 연결 및 Binding', [
+            { badge: '1. Srch Help 버튼', src: 'assets/guides/se11-search-help-attach.png', caption: '`SE11` `ZSTUDENT_F##` `Fields` 탭에서 대상 필드(`STUDENT_NO`)를 선택한 뒤 상단 **`Srch Help`**(빨간 박스)를 클릭합니다.' },
+            { badge: '2. Search Help Binding', src: 'assets/guides/se11-search-help-binding.png', caption: '`Create Search Help Binding to ZSTUDENT_F##-STUDENT_NO`: `ZSH_STUDENT_F##`를 입력하고 **`Create Proposal`**로 `Field Assignment`를 자동 매핑한 뒤 `Copy` 합니다.' }
+          ], 2),
+          text('ABAP Report의 Selection Screen에서는 Dictionary 객체에 Search Help를 붙이지 않았거나 다른 Search Help를 적용하고 싶을 때 **`MATCHCODE OBJECT <Search Help명>.`** 또는 **`AS LISTBOX VISIBLE LENGTH <개수>.`** 옵션을 사용해 코드에서 직접 적용할 수 있습니다. `SELECT-OPTIONS`에도 `MATCHCODE OBJECT`를 붙일 수 있으며, `ZABAP_F##_22`처럼 선택형 UI가 필요할 때는 `AS CHECKBOX [DEFAULT \'X\']`와 `RADIOBUTTON GROUP <그룹명>`도 함께 활용합니다.'),
           code('MATCHCODE OBJECT와 AS LISTBOX로 Search Help 적용', `REPORT zabap_f##_##.
 
 TYPES: BEGIN OF ts_scarr,
@@ -2389,14 +2724,17 @@ START-OF-SELECTION.
       {
         tab: 'l2', badge: 'Lesson 2', page: 'p. 285', title: 'SAP HANA Enhanced Options — Full-Text · Linguistic · Fuzzy Search',
         blocks: [
-          text('**SAP HANA DB**에는 **FULL TEXT SEARCH** 기능이 내장되어 있습니다. `SE11` Search Help의 **`Enhanced Options`** 영역에서 아래 두 옵션을 함께 선택하면 HANA 기반의 향상된 검색(타입어헤드·유사 검색)이 Search Help에 적용됩니다.'),
+          text('**SAP HANA DB**에는 **FULL TEXT SEARCH**와 **Type-Ahead(자동완성)** 기능이 내장되어 있습니다. `SE11` Search Help의 **`Enhanced Options`** 영역에서 **`Autosuggest in Input Fields`**와 **`Multi-column full text search (database-specific)`**를 함께 체크하면 입력 중 실시간 후보 제안과 오타 허용 검색(Fuzzy Search)이 동작합니다.'),
           table(['Enhanced Options 항목', '역할과 특징'], [
-            ['`Linguistic Search`', '언어적 변형(어형 변화 등)을 고려한 텍스트 검색을 지원합니다. *(원문 필기의 `Linguistic Searh` 오타를 `Linguistic Search`로 교정했습니다.)*'],
-            ['`Fuzzy Search` (유사성 검색)', '철자가 완전히 일치하지 않더라도 오타나 비슷한 단어를 모두 찾아 띄워 줍니다.']
+            ['`Autosuggest in Input Fields` (Type-Ahead)', '입력 필드에 글자를 치는 즉시 일치하는 후보 목록을 드롭다운으로 자동 제안합니다.'],
+            ['`Multi-column full text search`', 'Search Help의 여러 출력 컬럼을 동시에 대상으로 삼아 통합 전문 검색을 수행합니다.'],
+            ['`Linguistic Search`', '언어적 변형(어형 변화 등)을 고려한 텍스트 검색을 지원합니다.'],
+            ['`Fuzzy Search` · `Accuracy Value` (예: `0.8`)', '철자가 완전히 일치하지 않더라도 유사도 기준(예: `0.8` = 80% 유사)으로 오타(`Samsung` ↔ `Samsng`, `Seoul` ↔ `Seol`)까지 찾아 주며, 숫자 입력 필드에서도 설정에 따라 문자 기반 검색이 가능해질 수 있습니다.']
           ]),
+          image('assets/guides/se11-search-help-fuzzy.png', '`SE11` `ZSH_CUSTOMER_F##` (`Selection method = SCUSTOM`): `Enhanced Options`의 **`Autosuggest in Input Fields`**와 **`Multi-column full text search`**(빨간 박스)를 체크하고 `Accuracy Value`를 `0.8`로 설정한 화면입니다.', { badge: 'SE11 · HANA Enhanced Options' }),
           {
-            type: 'callout', style: 'tip', title: 'Enhanced Options 적용 및 후속 학습 안내',
-            body: 'SE11 Search Help의 `Enhanced Options`에서 `Linguistic Search`와 `Fuzzy Search`를 **둘 다 선택**하면 적용됩니다. `Collective Search Help`와 `Append Search Help`의 상세 구성은 후속 수업 진도에 맞춰 이 탭에 보강할 예정입니다.'
+            type: 'callout', style: 'tip', title: '후속 학습 안내 (Collective · Append Search Help)',
+            body: '`Collective Search Help`와 `Append Search Help`의 상세 구성은 후속 수업 진도에 맞춰 이 탭에 보강할 예정입니다.'
           }
         ]
       },
@@ -2460,24 +2798,34 @@ START-OF-SELECTION.
     hideSectionNumbers: true,
     hideToc: true,
     title: 'ABAP 사고 흐름',
-    subtitle: '전체 그림 · Process · Report 구조별 사고 프로세스',
-    aliases: ['ABAP 사고 흐름', '사고 흐름', 'ABAP 사고법', '오븐 비유', '오븐 트레이', '트레이', '출력용 테이블', '계산용 테이블'],
+    hideIntro: true,
+    subtitle: 'Internal Table 구조 · 사고 흐름 · 데이터 삽입 · 검색조건',
+    hideAllTab: true,
+    defaultTab: 'overview',
+    sidebarTabs: true,
+    sectionTabs: [
+      { id: 'overview', label: 'Internal Table 구조', hideCount: true, desc: 'Internal Table부터 Work Area, Data Element, Domain까지 참조 관계를 확인합니다.' },
+      { id: 'flow', label: '사고 흐름', hideCount: true, desc: '입력부터 조회·처리·출력까지 Report를 만드는 순서입니다.' },
+      { id: 'decision-tree', label: '데이터 삽입', hideCount: true, desc: '어떤 값을 채워야 하나요? 값을 구하는 방법을 고르고 예제 코드를 보세요.' },
+      { id: 'selection-conditions', label: '검색조건', hideCount: true, desc: 'Selection Screen의 입력을 WHERE에 넣는 방법을 골라보세요.' }
+    ],
+    aliases: ['ABAP 사고 흐름', '사고 흐름', 'ABAP 사고법', '오븐 비유', '오븐 트레이', '트레이', '출력용 테이블', '계산용 테이블', '검색조건 Decision Tree', '출생연도 검색'],
     tcodes: [],
     specs: {},
     summary: '',
     sections: [
       section(
-        '전체적인 그림',
+        'Internal Table 구조',
         {
           type: 'nested',
           caption: 'SBOOK의 CONNID 필드를 예로 든 타입 참조 관계입니다. (Domain 사용)',
           root: {
-            title: 'TABLE',
+            title: 'INTERNAL TABLE',
             code: 'gt_bookings',
             desc: 'Internal Table 예시: `DATA gt_bookings TYPE TABLE OF sbook.`',
             children: [
               {
-                title: 'STRUCTURE · WORK AREA',
+                title: 'WORK AREA',
                 code: 'SBOOK · gs_booking',
                 desc: 'SBOOK의 행 타입을 기준으로 한 Work Area: `DATA gs_booking LIKE LINE OF gt_bookings.`',
                 children: [
@@ -2507,7 +2855,7 @@ START-OF-SELECTION.
         }
       ),
       section(
-        'Process',
+        'Report 구조별 사고 프로세스',
         {
           type: 'flow',
           steps: [
@@ -2516,10 +2864,7 @@ START-OF-SELECTION.
             { badge: '3', title: 'Data 삽입', desc: '조건에 맞는 DB 데이터 `SELECT`' },
             { badge: '4', title: 'Manipulate', desc: '`LOOP`, `READ TABLE`, `INSERT`, `MODIFY`, `MOVE-CORRESPONDING`' }
           ]
-        }
-      ),
-      section(
-        'Report 구조별 사고 프로세스',
+        },
         {
           type: 'nested',
           root: {
@@ -2546,7 +2891,8 @@ START-OF-SELECTION.
          grade   TYPE c LENGTH 1,
        END OF ts_output.
 DATA gt_output TYPE TABLE OF ts_output.
-DATA gs_output LIKE LINE OF gt_output.`
+DATA gs_output LIKE LINE OF gt_output.
+DATA go_alv TYPE REF TO cl_salv_table.`
                   },
                   {
                     name: '계산용 테이블',
@@ -2660,13 +3006,21 @@ ENDLOOP.`
               },
               {
                 badge: 'END-OF-SELECTION / 출력',
-                title: '완성된 출력용 테이블(`gt_output`) 화면 표시',
-                code: 'List Buffer · Display',
-                desc: '단축 호출: `cl_demo_output=>display( gt_output ).` (`WRITE`는 List Buffer → `Display List Buffer as List`, 실무는 ALV)',
+                title: '완성된 출력용 Internal Table(`gt_output`)을 ALV로 표시',
+                code: 'CL_SALV_TABLE · FACTORY → DISPLAY',
+                desc: '`FACTORY`에서 완성된 `gt_output`을 ALV에 연결하고, 반환된 참조 `go_alv`의 `DISPLAY`로 화면을 표시합니다. 출력 전에 조회·계산·`MODIFY`를 끝냅니다. [[unit-09|SAP List Viewer (ALV)]]에서 이어서 확인하세요.',
                 snippet: `END-OF-SELECTION.
-  CALL METHOD cl_demo_output=>display
-    EXPORTING
-      data = gt_output.`
+  TRY.
+      CALL METHOD cl_salv_table=>factory
+        IMPORTING
+          r_salv_table = go_alv
+        CHANGING
+          t_table      = gt_output.
+      CALL METHOD go_alv->display.
+    CATCH cx_salv_msg.
+      MESSAGE 'ALV 화면을 생성하지 못했습니다.'
+        TYPE 'S' DISPLAY LIKE 'E'.
+  ENDTRY.`
               }
             ]
           }
@@ -2685,6 +3039,7 @@ TYPES: BEGIN OF ts_output,
        END OF ts_output.
 DATA gt_output TYPE TABLE OF ts_output.
 DATA gs_output LIKE LINE OF gt_output.
+DATA go_alv TYPE REF TO cl_salv_table.
 
 " [선언부] 계산용 테이블 (고객 ID별 예약 건수)
 TYPES: BEGIN OF ts_data,
@@ -2751,11 +3106,19 @@ START-OF-SELECTION.
     MODIFY gt_output FROM gs_output.
   ENDLOOP.
 
-" [END-OF-SELECTION] 완성된 출력용 테이블 화면 표시
+" [END-OF-SELECTION] 완성된 출력용 Internal Table을 ALV에 연결하고 표시
 END-OF-SELECTION.
-  CALL METHOD cl_demo_output=>display
-    EXPORTING
-      data = gt_output.`)
+  TRY.
+      CALL METHOD cl_salv_table=>factory
+        IMPORTING
+          r_salv_table = go_alv
+        CHANGING
+          t_table      = gt_output.
+      CALL METHOD go_alv->display.
+    CATCH cx_salv_msg.
+      MESSAGE 'ALV 화면을 생성하지 못했습니다.'
+        TYPE 'S' DISPLAY LIKE 'E'.
+  ENDTRY.`)
       )
     ]
   };
@@ -2807,7 +3170,7 @@ END-OF-SELECTION.
           ['`ZABAP_F##_07`', 'ABAP sy-subrc System Field', '[[unit-03|Unit 3]]', '문장 실행 결과 반환 코드 `sy-subrc` 판별'],
           ['`ZABAP_F##_08`', 'ABAP Subroutine', '[[unit-04|Unit 4]]', '`FORM ... ENDFORM` 정의와 `PERFORM` 호출'],
           ['`ZABAP_F##_09`', 'ABAP Subroutine Parameters', '[[unit-04|Unit 4]]', '`USING` / `CHANGING`, `VALUE(...)` 값 전달 vs 참조 전달'],
-          ['`ZABAP_F##_10`', 'ABAP Function Module', '[[unit-04|Unit 4]]', '`SE37` Function Module 인터페이스와 `CALL FUNCTION` 호출 방향'],
+          ['`ZABAP_F##_10`', 'ABAP Function Module', '[[unit-04|Unit 4]]', 'Pattern → `CALL FUNCTION`으로 호출문 삽입 · `SE37`에서 Function Module Interface와 호출 방향 확인'],
           ['`ZABAP_F##_11`', 'ABAP Call Class Method', '[[unit-04|Unit 4]]', 'Static Method(`=>`)와 Instance Method(`->`) 호출'],
           ['`ZABAP_F##_12`', 'ABAP Local Class', '[[unit-04|Unit 4]]', '`CLASS ... DEFINITION / IMPLEMENTATION`, `PUBLIC`/`PRIVATE`'],
           ['`ZABAP_F##_13`', 'ABAP Structure Variable', '[[unit-05|Unit 5]]', '로컬 Structure Type(`ts_`)·Structure Variable(`gs_`) 선언과 `MOVE-CORRESPONDING`'],
@@ -3378,6 +3741,7 @@ ENDFORM.`)
     hideSectionNumbers: true,
     hideToc: true,
     title: 'ABAP SQL 가이드',
+    hideIntro: true,
     subtitle: 'Open SQL 구문법(Classic) · 신문법(7.40+) 레퍼런스와 브라우저 실습 30제',
     aliases: ['SQL 가이드', 'ABAP SQL 레퍼런스', 'ABAP SQL 연습문제', 'SQL 표현식', 'DB LUW', 'SAP LUW', 'Lock Object', 'ST05'],
     tcodes: ['SE11', 'SE16', 'SE38', 'ST05'],
@@ -4331,8 +4695,43 @@ ENDLOOP.`)
     ]
   };
   docs['abap-thinking-flow'].sections.push(
-    related(['unit-05', 'unit-06', 'unit-07', 'bc430-02', 'abap-sql-guide', 'basic-session-review', 'sap-tcode-reference'])
+    related(['unit-04', 'unit-05', 'unit-06', 'unit-07', 'unit-09', 'bc430-02', 'abap-sql-guide', 'basic-session-review', 'sap-gui-programs', 'sap-tcode-reference', 'sap-gui-shortcuts'])
   );
+  for (const sec of docs['abap-thinking-flow'].sections) {
+    sec.tab = sec.title === 'Internal Table 구조' ? 'overview' : 'flow';
+  }
+  docs['abap-thinking-flow'].sections[0].blocks.push(text(
+    '선언 방법은 [[unit-05|Internal Table · Work Area]], 참조하는 타입은 [[bc430-02|Data Element · Domain]]에서 이어서 확인하세요.'
+  ));
+  docs['abap-thinking-flow'].sections.push({
+    tab: 'decision-tree',
+    title: '데이터 삽입 · Decision Tree',
+    blocks: [
+      text('먼저 어떤 값을 채워야 하는지 보세요. 값이 이미 있으면 그대로 쓰고, 없으면 다른 곳에서 찾거나 계산하면 돼요. 칸마다 구하는 방법은 달라도 괜찮아요.'),
+      { type: 'widget', widgetId: 'abap-decision-tree' },
+      text('DB에서 가져오는 방법은 [[unit-06|Data Modeling and Data Retrieval]] · [[abap-sql-guide|ABAP SQL 가이드]]에서 보세요. READ TABLE·LOOP·MODIFY·APPEND는 [[unit-05|Complex Data Objects]], Function Module·Method에 값을 보내고 받는 방법은 [[unit-04|Modularization Techniques in ABAP]]에 있어요.',
+        'SE37 · SE24 사용법은 [[sap-tcode-reference|자주 쓰는 T-Code 모음]], 실습 Program 목록은 [[sap-gui-programs|SAP GUI 프로그램 정리표]]에서 찾을 수 있어요. 시험 복습은 [[basic-session-review|Basic Session Review]], 교재 페이지는 [[abap-textbook|교재 목차]]를 보세요.')
+    ]
+  });
+  docs['abap-thinking-flow'].sections.push({
+    tab: 'selection-conditions',
+    title: '검색조건 · Decision Tree',
+    blocks: [
+      text('입력한 값을 DB의 칸과 바로 비교할 수 있나요? 그대로 비교할지, 날짜나 조건으로 바꿀지 먼저 고르세요. 입력과 DB 값의 형식이 같다면 SELECT-OPTIONS의 단일값·범위·제외 조건은 모두 IN으로 처리할 수 있어요.'),
+      { type: 'widget', widgetId: 'abap-selection-tree' },
+      text('입력 항목은 [[unit-07|Classic ABAP Reports]]의 Selection Screen, WHERE 비교는 [[abap-sql-guide|ABAP SQL 가이드]] · [[unit-06|Data Modeling and Data Retrieval]]에서 이어서 보세요. READ TABLE과 sy-subrc는 [[unit-05|Complex Data Objects]], 필드의 Data Element·Domain은 [[bc430-02|ABAP Dictionary Data Types]]와 연결됩니다.',
+        '문제 풀이 점검은 [[basic-session-review|Basic Session Review]], 실습 Program은 [[sap-gui-programs|SAP GUI 프로그램 정리표]], SE38·Selection Texts는 [[sap-tcode-reference|자주 쓰는 T-Code 모음]] · [[sap-gui-shortcuts|단축키 모음]], 교재 페이지는 [[abap-textbook|교재 목차]]에서 찾으세요.')
+    ]
+  });
+  for (const id of ['unit-06', 'unit-07']) {
+    docs[id].sections.find(sec => sec.title === '관련 문서').blocks[0].paragraphs.push(
+      '[[abap-thinking-flow|ABAP 사고 흐름]]의 검색조건에서 PARAMETERS·SELECT-OPTIONS·NO-EXTENSION·Radio Button을 WHERE에 연결하는 Decision Tree와 구문법 예제를 볼 수 있어요.'
+    );
+  }
+  const methodRelated = docs['unit-04'].sections.find(sec => sec.title === '관련 문서');
+  methodRelated.blocks[0].paragraphs.push('[[abap-thinking-flow|ABAP 사고 흐름]]의 Decision Tree에서 Function Module·Method를 불러오고, 값을 보내고 받는 순서를 볼 수 있어요.');
+  const alvRelated = docs['unit-09'].sections.find(sec => sec.title === '관련 문서');
+  alvRelated.blocks[0].paragraphs.push('[[abap-thinking-flow|ABAP 사고 흐름]]에서 완성된 출력 Internal Table을 CL_SALV_TABLE의 FACTORY에 연결하고 DISPLAY로 표시하는 전체 Report 예제를 볼 수 있습니다.');
   docs['sap-gui-programs'].sections.push(
     related(['unit-02', 'unit-04', 'unit-05', 'unit-07', 'unit-09', 'bc430-02', 'bc430-03', 'bc430-09', 'basic-session-review', 'abap-thinking-flow', 'abap-sql-guide', 'sap-tcode-reference'])
   );

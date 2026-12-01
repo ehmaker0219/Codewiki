@@ -6,6 +6,15 @@
 .schedule-header p:last-child { font-size:12px; line-height:1.7; margin:0; color:var(--text-sub); }
 .schedule-header p span { display:inline-block; margin-left:10px; }
 .schedule-revision { flex-shrink:0; font-size:11px; padding:6px 9px; border-radius:5px; background:var(--bg-subtle); color:var(--text-sub); }
+.schedule-completion { display:flex; align-items:center; gap:14px; width:100%; margin:0 0 22px; padding:16px 18px; border:1px solid var(--border-subtle); border-radius:8px; background:var(--toss-blue-soft); color:var(--text-body); font:inherit; text-align:left; cursor:pointer; }
+.schedule-completion:hover { border-color:var(--toss-blue); }
+.schedule-completion-mark { display:grid; place-items:center; flex:none; width:48px; height:48px; border:1px solid var(--toss-blue); border-radius:50%; color:var(--toss-blue); font-size:16px; font-weight:700; }
+.schedule-completion-copy { display:grid; gap:5px; min-width:0; font-size:12px; line-height:1.6; }
+.schedule-completion-copy strong { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 10px; font-size:14px; color:var(--text-strong); }
+.schedule-completion-copy small { font-size:11px; color:var(--text-sub); font-weight:400; }
+.schedule-completion-copy time { font-weight:650; color:var(--toss-blue); }
+.schedule-completion-link { flex:none; margin-left:auto; font-size:12px; color:var(--toss-blue); }
+.schedule-milestone.schedule-completion-badge { border-radius:3px; padding:3px 5px; background:var(--toss-blue-soft); color:var(--toss-blue); font-weight:700; }
 .schedule-controls,.schedule-month-controls,.schedule-view-controls { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
 .schedule-controls,.schedule-layout { display:grid; grid-template-columns:minmax(0,1fr) 220px; gap:18px; }
 .schedule-controls > #scheduleToday { grid-column:1; grid-row:1; justify-self:start; }
@@ -81,6 +90,10 @@
 
 @media(max-width:680px) { .schedule-header-actions { width:100%; flex-direction:row; align-items:center; } }
 @media(max-width:680px) {
+  .schedule-completion { gap:10px; padding:12px; flex-wrap:wrap; }
+  .schedule-completion-mark { width:40px; height:40px; font-size:14px; }
+  .schedule-completion-copy { flex:1; }
+  .schedule-completion-link { flex-basis:calc(100% - 50px); margin-left:50px; }
   .schedule-controls { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
   .schedule-controls > #scheduleToday { grid-column:1; grid-row:1; }
   .schedule-controls > .schedule-view-controls { grid-column:2; grid-row:1; }

@@ -64,7 +64,10 @@
     '초기값과 범위 검사': {input:'lv_count 초기값 0, 이후 5 대입', expected:'초기값 0입니다 / 1부터 10 사이입니다 / 3이 아닙니다가 순서대로 출력됩니다.'},
     '문자 집합과 부분 문자열 구분': {input:'lv_text = cat', expected:'a, b, c 중 하나 이상 포함만 출력됩니다. CS 조건은 거짓입니다.'},
     '3을 건너뛰고 출력': {input:'별도 입력 없음', expected:'1, 2, 4, 5가 각각 한 줄씩 출력됩니다.'},
-    '오류 메시지': {input:'Selection Screen에서 잘못된 값을 입력한 경우', expected:'입력 내용을 확인해 주세요. 메시지가 표시되며 Selection Screen에서 값을 수정하게 됩니다.', requirements:'실행 가능 Report의 AT SELECTION-SCREEN 이벤트에서 입력값 검증 IF문 안에 넣으세요. E 메시지는 실행 위치에 따라 동작이 달라집니다.'}
+    '오류 메시지': {input:'Selection Screen에서 잘못된 값을 입력한 경우', expected:'입력 내용을 확인해 주세요. 메시지가 표시되며 Selection Screen에서 값을 수정하게 됩니다.', requirements:'실행 가능 Report의 AT SELECTION-SCREEN 이벤트에서 입력값 검증 IF문 안에 넣으세요. E 메시지는 실행 위치에 따라 동작이 달라집니다.'},
+    'Class-Based Exception (TRY ~ CATCH ~ ENDTRY)': {input:'p_num1 = 10, p_num2 = 0 (또는 0이 아닌 정수)', expected:'p_num2 = 0이면 cx_sy_zerodivide 예외가 포착되어 get_text( ) 오류 문구가 출력되고 Short Dump 없이 정상 종료됩니다. 0이 아니면 나눗셈 몫이 출력됩니다.'},
+    'COLLECT로 항공사별 점유 좌석 합계 집계': {input:'LH 120, AA 95, LH 80 순으로 COLLECT 수행', expected:'LH 200 / AA 95 두 행이 출력됩니다. 같은 키(LH)의 숫자 필드 seatsocc가 자동 합산됩니다.'},
+    'SBOOK 흡연자·비흡연자 예약 건수 집계 3가지 방식 (Classic ABAP)': classicSqlExample('초기값(전월 1일~전월 말일) 그대로 실행 또는 SBOOK 예약일 범위 지정', '취소되지 않은 SBOOK 예약을 항공사·흡연 여부(SMOKER)별로 집계한 건수가 cl_demo_output 표로 출력됩니다. gt_cnt1(LOOP+READ+MODIFY)·gt_cnt2(COLLECT)·gt_cnt3(GROUP BY+COUNT(*)) 모두 동일한 집계 결과를 만듭니다.')
   };
   for (const doc of Object.values(window.WIKI_DOCS)) {
     if (doc.track !== 'abap') continue;

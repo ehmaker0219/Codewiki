@@ -14,5 +14,8 @@ for(const active of [{tagName:'INPUT'},{tagName:'TEXTAREA'},{tagName:'DIV',isCon
 }
 document.activeElement={tagName:'BODY'};slash();
 assert.equal(focused,1);assert.equal(prevented,1);
+document.querySelector=selector=>selector.includes('#guideLightboxModal:not([hidden])')?{}:null;
+slash();
+assert.equal(focused,1,'search must not take focus out of an open guide image');
 keydown({key:'Escape'});assert.equal(hidden,1);
 console.log('PASS: slash search shortcut preserves rich-editor and form input');

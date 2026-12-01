@@ -59,7 +59,7 @@
     ]],
     [7, 363, 'unit-07', 'Classic ABAP Reports', 'Classic ABAP Reports', [
       [365, 'Lesson: Implementing ABAP Lists', ['unit-07'], '완료'],
-      [370, 'Lesson: Implementing Selection Screens', ['unit-07'], '완료'],
+      [370, 'Lesson: Implementing Selection Screens', ['unit-07', 'abap-thinking-flow'], '완료'],
       [379, 'Exercise 20: Create a Selection Screen and a Classic ABAP List', ['unit-07'], '실습 정리'],
       [386, 'Lesson: Implementing Events of ABAP Reports', ['unit-07', 'abap-thinking-flow'], '완료'],
       [395, 'Exercise 21: Implement Events of ABAP Reports', ['unit-07', 'abap-thinking-flow'], '실습 정리']
@@ -108,7 +108,7 @@
       [34, 'Lesson: Creating Table Types and Deep Structures', ['bc430-02'], '완료'],
       [37, 'Exercise 3: Create Table Types', ['bc430-02'], '실습 정리'],
       [41, 'Exercise 4: Create Deep Structures', ['bc430-02'], '실습 정리'],
-      [47, 'Lesson: Creating Type Groups', ['bc430-02'], '준비 중']
+      [47, 'Lesson: Creating Type Groups', ['bc430-02'], '완료']
     ]],
     [3, 55, 'bc430-03', '데이터베이스 테이블', 'Database Tables', [
       [56, 'Lesson: Creating Transparent Tables', ['bc430-03'], '완료'],
@@ -130,7 +130,7 @@
       [155, 'Exercise 10: Create a Text Table', ['bc430-05'], '실습 정리']
     ]],
     [6, 167, 'bc430-06', 'Dictionary 객체 종속성', 'Dictionary Object Dependencies', [
-      [168, 'Lesson: Differentiating Between Active and Inactive Dictionary Objects', ['bc430-06'], '준비 중'],
+      [168, 'Lesson: Differentiating Between Active and Inactive Dictionary Objects', ['bc430-06'], '완료'],
       [173, 'Exercise 11: Differentiate Between Active and Inactive Dictionary Objects', ['bc430-06'], '준비 중'],
       [177, 'Lesson: Identifying Dependencies with ABAP Dictionary Objects', ['bc430-06'], '완료'],
       [181, 'Exercise 12: Identify Dependencies with ABAP Dictionary Objects', ['bc430-06'], '실습 정리']
@@ -278,9 +278,9 @@
         type: 'table',
         headers: ['단계', 'BC430 Unit', '핵심 학습 내용', '상태'],
         rows: [
-          ['개요 · 타입', '[[bc430-01|Unit 1]] · [[bc430-02|Unit 2]]', 'DDIC 3가지 기능 · Domain · Data Element · Flat/Deep Structure · Table Type (Ex 1–4)', '진행 중 (Type Groups 예정)'],
+          ['개요 · 타입', '[[bc430-01|Unit 1]] · [[bc430-02|Unit 2]]', 'DDIC 3가지 기능 · Domain · Data Element · Flat/Deep Structure · Table Type · Type Group (Ex 1–4)', '필기 정리 · 예제'],
           ['테이블 · 성능', '[[bc430-03|Unit 3]] · [[bc430-04|Unit 4]]', 'Transparent Table · Technical Settings · Primary/Secondary Index · Table Buffer (Ex 5–7)', '진행 중 (Cluster/Pooled 예정)'],
-          ['검사 · 종속성', '[[bc430-05|Unit 5]] · [[bc430-06|Unit 6]]', 'Fixed Values · Foreign Keys · Text Table(SPRAS) · Where-Used List (Ex 8–12)', '진행 중 (Active/Inactive 예정)'],
+          ['검사 · 종속성', '[[bc430-05|Unit 5]] · [[bc430-06|Unit 6]]', 'Fixed Values · Foreign Keys · Text Table(SPRAS) · Active/Inactive · Where-Used List (Ex 8–12)', '진행 중 (Ex 11 예정)'],
           ['변경 · View', '[[bc430-07|Unit 7]] · [[bc430-08|Unit 8]]', 'Table Conversion(SE14) · Append Structure(ZZ/YY) · Views · SM30 · Dynamic Attachment (Ex 13–17)', '진행 중 (View Cluster 예정)'],
           ['Search Help', '[[bc430-09|Unit 9]]', 'Elementary · Collective · Append Search Help · HANA Full-Text/Fuzzy · MATCHCODE/LISTBOX (Ex 18–20)', '진행 중 (Collective · Append 예정)']
         ]

@@ -15,7 +15,9 @@ const backlinkFixtures = {
     { type: 'flow', steps: [{ title: 'DATA TYPE', desc: '설명' }] },
     { type: 'compare', items: [{ title: 'DATA ELEMENT', points: [] }] },
     { type: 'practice', title: 'Data Browser', steps: [] },
-    { type: 'callout', title: 'TYPE REF TO', body: '설명' }
+    { type: 'callout', title: 'TYPE REF TO', body: '설명' },
+    { type: 'image', src: 'assets/guides/se09-display-request.png', caption: 'DATA TYPE 확인' },
+    { type: 'gallery', title: '예시', items: [{ src: 'assets/guides/se11-view-types.png', caption: 'DATA ELEMENT 확인' }] }
   ],
   'test-non-links': [
     { type: 'code', label: 'DATA TYPE', code: 'DATA ELEMENT' },
