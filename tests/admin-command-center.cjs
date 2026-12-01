@@ -233,6 +233,168 @@ async function testTelemetryAndLiveNotice() {
   assert.ok(rpcCalls.some(c => c.name === 'broadcast:runtime_update'));
 }
 
+// Presence includes the active sub-tab, while learning telemetry keeps the parent document ID.
+async function testSubtabPresence() {
+  const docs = {
+    'abap-basics': { title: 'ABAP 기초' },
+    'abap-thinking-flow': {
+      title: 'ABAP 사고 흐름', sidebarTabs: true, hideAllTab: true, defaultTab: 'overview',
+      sectionTabs: [
+        { id: 'overview', label: 'Internal Table 구조' },
+        { id: 'flow', label: 'Report Program' },
+        { id: 'decision-tree', label: '데이터 삽입' }
+      ]
+    },
+    'basic-session-review': {
+      title: '11/26 Basic Session', defaultTab: 'all',
+      sectionTabs: [{ id: 'highlights', label: '강사님 강조점' }, { id: 'review', label: '놓친 포인트 8선' }]
+    },
+    'abap-sql-guide': {
+      title: 'ABAP SQL', defaultSyntaxMode: 'classic',
+      syntaxModes: [
+        { id: 'classic', label: '구문법' }, { id: 'new', label: '신문법' },
+        { id: 'practice', label: '연습문제', widgetId: 'abap-sql-practice' }
+      ],
+      sectionTabs: [{ id: 'select', label: 'SELECT · INTO' }, { id: 'filter', label: '조건 · 집계' }]
+    }
+  };
+
+  async function makeHarness(hash = '#doc/abap-basics') {
+    let now = 100000;
+    let timerId = 0;
+    const timers = new Map();
+    const calls = [];
+    const events = {};
+    const window = {
+      innerWidth: 1280, location: { hash }, WIKI_DOCS: docs,
+      addEventListener: (type, fn) => { events[type] = fn; },
+      CodeWikiAuth: {
+        getSessionToken: () => 'test-token',
+        getSupabaseClient: () => ({ rpc: async (name, args) => {
+          calls.push({ name, args });
+          return { data: {} };
+        } })
+      }
+    };
+    vm.runInNewContext(read('js/telemetry.js'), {
+      window, AbortController,
+      Date: class extends Date { static now() { return now; } },
+      navigator: { userAgent: 'Windows desktop' },
+      localStorage: { getItem: () => 'test-client-1234', setItem() {} },
+      document: {
+        hidden: false, body: null, getElementById: () => null, querySelectorAll: () => [],
+        addEventListener() {}, removeEventListener() {}
+      },
+      setTimeout: (fn, ms) => { const id = ++timerId; timers.set(id, { fn, ms }); return id; },
+      clearTimeout: id => timers.delete(id)
+    });
+    const tel = window.CodeWikiTelemetry;
+    tel.setUser({ id: 'student', role: 'student', status: 'approved' });
+    await flush();
+    return {
+      tel, window, calls, timers, events,
+      advance: ms => { now += ms; },
+      syncCalls: () => calls.filter(call => call.name === 'cw_client_sync'),
+      tracking: type => calls.filter(call => call.name === 'cw_track_event' && call.args.p_type === type),
+      navTimers: () => [...timers].filter(([, timer]) => timer.ms === 900),
+      async flushNavigation() {
+        const pending = [...timers].filter(([, timer]) => timer.ms === 900);
+        assert.equal(pending.length, 1, 'one debounced presence update is pending');
+        const [id, timer] = pending[0];
+        timers.delete(id);
+        timer.fn();
+        await flush();
+        return this.syncCalls().at(-1).args;
+      }
+    };
+  }
+
+  for (const [hash, expectedId, label] of [
+    ['#doc/abap-thinking-flow/decision-tree', 'abap-thinking-flow/decision-tree', '데이터 삽입'],
+    ['#doc/abap-sql-guide/new', 'abap-sql-guide/new/select', '신문법'],
+    ['#doc/abap-sql-guide/practice', 'abap-sql-guide/practice', '연습문제'],
+    ['#doc/abap-sql-guide', 'abap-sql-guide/classic/select', '구문법']
+  ]) {
+    const fallback = await makeHarness(hash);
+    assert.equal(fallback.syncCalls()[0].args.p_doc_id, expectedId, 'direct route works before document render');
+    assert.ok(fallback.syncCalls()[0].args.p_doc_label.includes(label));
+    fallback.tel.setUser(null);
+  }
+
+  const h = await makeHarness();
+  const view = (id, options, hash = '#doc/' + id) => {
+    h.window.location.hash = hash;
+    h.tel.trackDocView(id, docs[id].title, options);
+  };
+  view('abap-thinking-flow', { tabId: 'overview' });
+  let sync = await h.flushNavigation();
+  assert.equal(sync.p_doc_id, 'abap-thinking-flow/overview');
+  assert.equal(sync.p_doc_label, 'ABAP 사고 흐름 › Internal Table 구조');
+  h.advance(4000);
+  view('abap-thinking-flow', { tabId: 'flow' });
+  sync = await h.flushNavigation();
+  assert.equal(sync.p_doc_id, 'abap-thinking-flow/flow');
+  h.advance(5000);
+  view('abap-thinking-flow', { tabId: 'decision-tree' });
+  sync = await h.flushNavigation();
+  assert.equal(sync.p_doc_label, 'ABAP 사고 흐름 › 데이터 삽입');
+  assert.equal(h.tracking('doc_view').length, 1, 'switching tabs does not create new document views');
+  const syncCount = h.syncCalls().length;
+  view('abap-thinking-flow', { tabId: 'decision-tree' });
+  assert.equal(h.navTimers().length, 0, 'rendering the unchanged view schedules no extra request');
+  assert.equal(h.syncCalls().length, syncCount);
+  h.advance(7000);
+  view('basic-session-review', { tabId: 'highlights' });
+  sync = await h.flushNavigation();
+  assert.equal(sync.p_doc_id, 'basic-session-review/highlights');
+  const stay = h.tracking('doc_stay').find(call => call.args.p_target === 'abap-thinking-flow');
+  assert.equal(stay?.args.p_meta.duration_sec, 16, 'same-document tab switches preserve the full stay duration');
+  assert.ok(h.tracking('doc_view').every(call => !call.args.p_target.includes('/')), 'document statistics keep base IDs');
+
+  view('basic-session-review', { tabId: 'review' });
+  sync = await h.flushNavigation();
+  assert.equal(h.window.location.hash, '#doc/basic-session-review', 'in-page tab keeps its base route');
+  assert.equal(sync.p_doc_id, 'basic-session-review/review', 'in-page tab still updates live location');
+  assert.equal(sync.p_doc_label, '11/26 Basic Session › 놓친 포인트 8선');
+  view('basic-session-review', { tabId: 'all' });
+  sync = await h.flushNavigation();
+  assert.equal(sync.p_doc_id, 'basic-session-review/all');
+  assert.equal(sync.p_doc_label, '11/26 Basic Session › 전체 보기');
+
+  view('abap-sql-guide', { modeId: 'classic', tabId: 'select' });
+  sync = await h.flushNavigation();
+  assert.equal(sync.p_doc_id, 'abap-sql-guide/classic/select');
+  view('abap-sql-guide', { modeId: 'new', tabId: 'filter' });
+  sync = await h.flushNavigation();
+  assert.equal(sync.p_doc_id, 'abap-sql-guide/new/filter');
+  assert.equal(sync.p_doc_label, 'ABAP SQL › 신문법 › 조건 · 집계');
+  view('abap-sql-guide', { modeId: 'practice', tabId: 'filter' });
+  sync = await h.flushNavigation();
+  assert.equal(sync.p_doc_id, 'abap-sql-guide/practice', 'practice widget excludes its hidden content tab');
+  assert.equal(sync.p_doc_label, 'ABAP SQL › 연습문제');
+  view('abap-sql-guide', { modeId: 'practice', tabId: 'select' });
+  assert.equal(h.navTimers().length, 0, 'hidden tab changes are not visible navigation');
+
+  const beforeRapid = h.syncCalls().length;
+  view('abap-thinking-flow', { tabId: 'overview' });
+  view('abap-thinking-flow', { tabId: 'flow' });
+  view('abap-thinking-flow', { tabId: 'decision-tree' });
+  sync = await h.flushNavigation();
+  assert.equal(h.syncCalls().length, beforeRapid + 1, 'rapid changes coalesce into one server sync');
+  assert.equal(sync.p_doc_id, 'abap-thinking-flow/decision-tree');
+
+  view('abap-thinking-flow', { tabId: 'private-note-title', modeId: 'untrusted-mode' });
+  sync = await h.flushNavigation();
+  assert.equal(sync.p_doc_id, 'abap-thinking-flow/overview', 'invalid tab IDs fall back to configured visible tab');
+  assert.ok(!sync.p_doc_label.includes('private-note-title'));
+  h.window.location.hash = '#study';
+  h.events.hashchange();
+  sync = await h.flushNavigation();
+  assert.equal(sync.p_doc_id, 'page:study');
+  assert.equal(sync.p_doc_label, '내 공부방', 'private note content never becomes a live location label');
+  h.tel.setUser(null);
+}
+
 // 3. Static wiring checks across index.html, auth.js, app.js.
 function testStaticWiring() {
   const html = read('index.html');
@@ -524,9 +686,10 @@ async function testReorganizedAdminViews() {
 (async () => {
   testCsvAndInsightsUi();
   await testTelemetryAndLiveNotice();
+  await testSubtabPresence();
   testStaticWiring();
   await testReorganizedAdminViews();
-  console.log('PASS: admin command center CSV sanitization, telemetry sync, live notice, spotlight, 1:1 DM, maintenance, feature flags, unified feed, multi-DM, split analytics & security views');
+  console.log('PASS: admin command center CSV sanitization, telemetry sync, sub-tab presence and stable document metrics, live notice, spotlight, 1:1 DM, maintenance, feature flags, unified feed, multi-DM, split analytics & security views');
 })().catch(e => {
   console.error(e);
   process.exitCode = 1;

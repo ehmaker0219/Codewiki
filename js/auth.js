@@ -359,6 +359,10 @@
     if (programCatalog) programCatalog.hidden = !canViewStudentUi;
     const basicSession = document.getElementById('sbBasicSessionItem');
     if (basicSession) basicSession.hidden = !canViewStudentUi;
+    const examReview = document.getElementById('sbExamReviewItem');
+    if (examReview) examReview.hidden = !canViewStudentUi;
+    const programReview = document.getElementById('sbProgramReviewGroup');
+    if (programReview) programReview.hidden = ![basicSession, examReview].some(item => item && !item.hidden);
     const sqlGuide = document.getElementById('sbSqlGuideItem');
     if (sqlGuide) sqlGuide.hidden = !canViewStudentUi;
     const learningContents = document.getElementById('learningContentsGroup');

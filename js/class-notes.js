@@ -273,7 +273,7 @@ START-OF-SELECTION.
     ]), text('참조 전달에서 USING은 읽기 전용을 보장하지 않습니다. 입력용은 USING, 변경 의도가 있는 값은 CHANGING으로 드러내는 관례가 중요합니다.', 'FORM의 형식 매개변수에 LENGTH/DECIMALS를 직접 붙이는 대신 미리 정의한 완전 타입을 사용합니다. TYPE ANY 같은 제네릭 타입은 유연하지만 정적 검사와 사용 가능한 연산이 제한됩니다.'),
       {
         type: 'callout', style: 'point', title: 'SELECT-OPTIONS를 Subroutine 파라미터로 넘길 때 (so_date[] 주의)',
-        body: '`SELECT-OPTIONS` 변수는 Header Line과 Table Body를 함께 가지므로 `PERFORM` 호출 시 **`so_fdt[]`**처럼 `[]`를 붙여 바디만 전달해야 합니다. `FORM` 쪽에서는 `TYPES tt_fdt TYPE RANGE OF s_date.`로 Range Table Type을 먼저 선언한 뒤 **`USING pt_fdt TYPE tt_fdt`**로 받으면 깔끔합니다. 자세한 리뷰 예제는 [[basic-session-review|Basic Session Review]]를 참고하세요.'
+        body: '`SELECT-OPTIONS` 변수는 Header Line과 Table Body를 함께 가지므로 `PERFORM` 호출 시 **`so_fdt[]`**처럼 `[]`를 붙여 바디만 전달해야 합니다. `FORM` 쪽에서는 `TYPES tt_fdt TYPE RANGE OF s_date.`로 Range Table Type을 먼저 선언한 뒤 **`USING pt_fdt TYPE tt_fdt`**로 받으면 깔끔합니다. 자세한 리뷰 예제는 [[basic-session-review|11/26 Basic Session]]를 참고하세요.'
       },
       code('입력은 복사하고 결과는 반영', `REPORT zabap_f##_##.
 DATA lv_result TYPE i.
@@ -460,7 +460,7 @@ WRITE: / gs_flight-carrid, gs_flight-connid, gs_flight-seatsocc.`)));
     section('Internal Table 타입과 변수 선언', text('먼저 [[abap-types|Structure]]로 행 타입을 만들고 TYPES로 재사용할 테이블 타입을 정의합니다. DATA에서 테이블 종류와 행 타입을 바로 지정할 수도 있습니다.'),
       {
         type: 'callout', style: 'point', title: '선언 방법별 비교',
-        body: '**타입을 기준으로 하면 TYPE**, **이미 선언한 변수를 기준으로 하면 LIKE**를 사용합니다. **TABLE OF**는 여러 행을 담을 테이블을 만들고, **LINE OF**는 테이블의 행 타입으로 Work area를 만듭니다.'
+        body: '**타입을 기준으로 하면 TYPE**, **이미 선언한 변수를 기준으로 하면 LIKE**를 사용합니다. **TABLE OF**는 여러 행을 담을 Internal Table을 만들고, **LINE OF**는 Table의 행 타입으로 Work Area를 만듭니다.'
       },
       text('**먼저 준비할 Local Type**', '아래 표는 `bc400_t_flights`·`bc400_s_flight`와 S_* Data Element가 있는 수업 실습 시스템을 기준으로 합니다. Local Type `ts_flight`와 `tt_flights`는 먼저 아래처럼 정의합니다.'),
       code('비교 예제의 Local Type 선언', `*로컬 스트럭쳐 선언
@@ -476,22 +476,22 @@ TYPES: BEGIN OF ts_flight,
 *structure를 이용한 로컬 table type 선언
 TYPES tt_flights TYPE TABLE OF bc400_s_flight
                  WITH NON-UNIQUE KEY carrid connid fldate.`),
-      text('**1. Internal table 선언 · 4가지**', '표의 **글로벌 / 로컬은 참조하는 타입의 구분**입니다. 글로벌은 ABAP Dictionary에 정의된 타입, 로컬은 이 Program에서 TYPES로 정의한 타입입니다. 아래 네 경우 모두 Internal table 변수를 만듭니다.'),
-      table(['기준', '글로벌', '로컬'], [
-        ['<span data-no-autolink>table type<br><strong>TYPE</strong></span>', '`DATA gt_flights TYPE bc400_t_flights.`', '`DATA lt_flights1 TYPE tt_flights.`'],
-        ['<span data-no-autolink>structure<br><strong>TYPE TABLE OF</strong></span>', '<code>DATA lt_flights2 TYPE <mark class="declaration-modifier">TABLE OF</mark> bc400_s_flight.</code>', '<code>DATA lt_flights3 TYPE <mark class="declaration-modifier">TABLE OF</mark> ts_flight.</code>']
+      text('**1. Internal Table 선언 · 기준별 2가지**', '참조할 타입이 Table Type이면 **TYPE**, 한 행을 정의한 Structure이면 **TYPE TABLE OF**를 써요. 각 행의 두 코드는 같은 선언 방법을 서로 다른 타입에 적용한 예시예요.'),
+      table(['기준이 되는 타입', '선언 코드', '만들어지는 변수'], [
+        ['<span data-no-autolink>Table Type<br><strong>TYPE</strong></span>', '<code>DATA gt_flights TYPE bc400_t_flights.</code><br><code>DATA lt_flights1 TYPE tt_flights.</code>', '여러 행을 담는 Internal Table'],
+        ['<span data-no-autolink>Structure<br><strong>TYPE TABLE OF</strong></span>', '<code>DATA lt_flights2 TYPE <mark class="declaration-modifier">TABLE OF</mark> bc400_s_flight.</code><br><code>DATA lt_flights3 TYPE <mark class="declaration-modifier">TABLE OF</mark> ts_flight.</code>', '여러 행을 담는 Internal Table']
       ]),
-      text('**2. Work area 선언 · 타입 기준 4가지**', 'table type에서는 **TYPE LINE OF**로 행 타입을 참조하고, structure는 **TYPE**으로 바로 참조합니다. 아래 네 경우 모두 Work area 변수를 만듭니다.'),
-      table(['기준', '글로벌', '로컬'], [
-        ['<span data-no-autolink>table type<br><strong>TYPE LINE OF</strong></span>', '<code>DATA gs_itab3 TYPE <mark class="declaration-modifier">LINE OF</mark> bc400_t_flights.</code>', '<code>DATA gs_itab4 TYPE <mark class="declaration-modifier">LINE OF</mark> tt_flights.</code>'],
-        ['<span data-no-autolink>structure<br><strong>TYPE</strong></span>', '`DATA gs_itab1 TYPE bc400_s_flight.`', '`DATA gs_itab2 TYPE ts_flight.`']
+      text('**2. Work Area 선언 · 기준별 2가지**', '참조할 타입이 Table Type이면 **TYPE LINE OF**로 한 행의 타입을 가져와요. Structure이면 **TYPE**으로 바로 참조해요. 두 방법 모두 한 행의 값을 담는 Work Area 변수를 만들어요.'),
+      table(['기준이 되는 타입', '선언 코드', '만들어지는 변수'], [
+        ['<span data-no-autolink>Table Type<br><strong>TYPE LINE OF</strong></span>', '<code>DATA gs_itab3 TYPE <mark class="declaration-modifier">LINE OF</mark> bc400_t_flights.</code><br><code>DATA gs_itab4 TYPE <mark class="declaration-modifier">LINE OF</mark> tt_flights.</code>', '한 행의 값을 담는 Work Area'],
+        ['<span data-no-autolink>Structure<br><strong>TYPE</strong></span>', '<code>DATA gs_itab1 TYPE bc400_s_flight.</code><br><code>DATA gs_itab2 TYPE ts_flight.</code>', '한 행의 값을 담는 Work Area']
       ]),
-      text('**3. 변수를 기준으로 선언 · 2가지**', '위에서 만든 변수를 기준으로 할 때는 **LIKE**를 사용합니다. Internal table → Work area는 **LIKE LINE OF**, Work area → Internal table은 **LIKE TABLE OF**입니다.'),
+      text('**3. 변수를 기준으로 선언 · 2가지**', '위에서 만든 변수를 기준으로 할 때는 **LIKE**를 사용합니다. Internal Table → Work Area는 **LIKE LINE OF**, Work Area → Internal Table은 **LIKE TABLE OF**입니다.'),
       table(['기준이 되는 변수', '선언 코드', '결과'], [
-        ['<span data-no-autolink>Internal table<br><code>gt_flights</code></span>', '<code>DATA gs_itab5 LIKE <mark class="declaration-modifier">LINE OF</mark> gt_flights.</code>', '`gs_itab5`<br>Work area'],
-        ['<span data-no-autolink>Work area<br><code>gs_itab1</code></span>', '<code>DATA lt_flights4 LIKE <mark class="declaration-modifier">TABLE OF</mark> gs_itab1.</code>', '`lt_flights4`<br>Internal table']
+        ['<span data-no-autolink>Internal Table<br><code>gt_flights</code></span>', '<code>DATA gs_itab5 LIKE <mark class="declaration-modifier">LINE OF</mark> gt_flights.</code>', '`gs_itab5`<br>Work Area'],
+        ['<span data-no-autolink>Work Area<br><code>gs_itab1</code></span>', '<code>DATA lt_flights4 LIKE <mark class="declaration-modifier">TABLE OF</mark> gs_itab1.</code>', '`lt_flights4`<br>Internal Table']
       ]),
-      text('위 선언들은 타입을 참조해 새 변수를 만듭니다. **기존 변수의 값이나 테이블의 행을 복사하는 문장이 아닙니다.** Internal table은 비어 있고 Work area는 초기값으로 만들어집니다.'),
+      text('위 선언들은 타입을 참조해 새 변수를 만듭니다. **기존 변수의 값이나 Table의 행을 복사하는 문장이 아닙니다.** Internal Table은 비어 있고 Work Area는 초기값으로 만들어집니다.'),
       code('행 타입과 세 가지 테이블 선언', `TYPES: BEGIN OF ts_spfli,
          carrid   TYPE spfli-carrid,
          connid   TYPE spfli-connid,
@@ -605,14 +605,18 @@ WRITE / gv_lines.`),
       'Classic ABAP Report는 실행 결과를 리스트(List) 형태로 출력하며, 실행 전 사용자 조건을 입력받는 **Selection Screen**을 제공합니다. Selection Screen은 **① Type Check**(타입 자동 검증), **② Complex Selections**(`=`, `≠`, `≤`, `≥`, 구간 `[]`, 제외 `][`), **③ Value Help (`F4`)**, **④ Variants**(자주 쓰는 조회 조건 저장), **⑤ Multi-lingual**(다국어 Selection Texts) 5가지 핵심 기능을 기본 지원합니다.',
       '입력 방식은 단일 값을 받는 Single Value(`PARAMETERS`)와 범위·복수 조건을 받는 Selection Condition(`SELECT-OPTIONS`)으로 구분합니다.'),
       table(['구분', '문장 예', 'Selection Screen 동작과 WHERE 절 사용'], [
-        ['Single Value', 'PARAMETERS p_carr TYPE spfli-carrid.', '값 하나만 입력받습니다. Selection Screen에서 부등호·범위 조건을 직접 고를 수 없고, WHERE 절에서 단일 값 비교(= 등)로 사용합니다.'],
+        ['Single Value', 'PARAMETERS p_carr TYPE spfli-carrid.', 'Selection Screen에서 값 하나를 입력받아요. WHERE의 비교 방식은 검색 목적에 따라 정해요. 항공사 코드가 정확히 같아야 하면 `WHERE carrid = p_carr`, 이름 일부를 포함하는 행을 찾으면 `LIKE`와 검색 패턴을 사용해요.'],
         ['Selection Condition', 'SELECT-OPTIONS so_carr FOR gv_carrid.', '입력 칸 두 개(~부터·~까지)와 다중 선택 버튼, 비교 옵션(부호)을 제공합니다. WHERE 절 내에서 IN으로 사용합니다.']
       ]),
+      {
+        type: 'callout', style: 'tip', title: 'PARAMETERS라고 항상 = 또는 LIKE를 쓰는 것은 아니에요',
+        body: 'PARAMETERS는 **입력값을 변수 하나에 받는 선언**이고, `=`와 `LIKE`는 **DB 필드와 입력값을 어떻게 비교할지 정하는 조건**이에요. 항공사 코드 `LH`와 정확히 같은 행은 `WHERE carrid = p_carr`로 찾아요. 이름 일부를 입력받는 `p_name`이 `Lufthansa`라면, 검색 변수 `gv_pattern`에 `%Lufthansa%`를 만든 뒤 `WHERE carrname LIKE gv_pattern`으로 포함 검색해요. `%`는 0글자 이상의 문자열을 뜻하며, LIKE가 자동으로 %를 붙여 주지는 않아요. 패턴 문법은 [[abap-sql-guide|WHERE 조건 · SELECT-OPTIONS · LIKE · NULL]], 입력값을 조건으로 바꾸는 순서는 [[abap-thinking-flow|검색조건 · Decision Tree]]에서 확인하세요.'
+      },
       text('SELECT-OPTIONS so_carr FOR ...로 선언하면 so_carr는 Header Line과 Internal Table(Selection Table)을 함께 선언합니다. 내부적으로는 아래 4개 컬럼으로 구성됩니다.'),
       table(['Sign', 'Option', 'Low', 'High'], [
         ['I (포함) 또는 E (제외)', '부등호 · 비교 연산자 (EQ, NE, BT, CP, GT 등)', '~부터 (단일 값 또는 하한)', '~까지 (상한 값)']
       ]),
-      text('FOR 뒤에는 타입 이름이 아니라 이미 선언된 데이터 객체(변수 또는 TABLES 선언 필드)를 지정합니다. 화면 입력을 비워 두면 WHERE ... IN so_carr 조건은 제한 없이 전체 데이터를 통과시킵니다.', 'Selection Screen에 변수명 대신 의미 있는 라벨(예: Airline, Flight Date)을 표시하려면 SE38 메뉴 `Goto → Text Elements → Selection Texts`에서 라벨을 입력하거나 `DDIC Ref.`를 체크한 뒤 활성화하세요. 또한 `SELECT-OPTIONS`를 `PERFORM` Subroutine으로 전달할 때는 헤더(`so_carr`)가 아니라 바디(`so_carr[]`)를 넘겨야 합니다([[basic-session-review|Basic Session Review]] 참고).'),
+      text('FOR 뒤에는 타입 이름이 아니라 이미 선언된 데이터 객체(변수 또는 TABLES 선언 필드)를 지정합니다. 화면 입력을 비워 두면 WHERE ... IN so_carr 조건은 제한 없이 전체 데이터를 통과시킵니다.', 'Selection Screen에 변수명 대신 의미 있는 라벨(예: Airline, Flight Date)을 표시하려면 SE38 메뉴 `Goto → Text Elements → Selection Texts`에서 라벨을 입력하거나 `DDIC Ref.`를 체크한 뒤 활성화하세요. 또한 `SELECT-OPTIONS`를 `PERFORM` Subroutine으로 전달할 때는 헤더(`so_carr`)가 아니라 바디(`so_carr[]`)를 넘겨야 합니다([[basic-session-review|11/26 Basic Session]] 참고).'),
       code('SELECT-OPTIONS와 cl_demo_output 출력', `REPORT zabap_f##_##.
 
 TYPES: BEGIN OF ts_conn,
@@ -1230,7 +1234,7 @@ WRITE: / 'Nested  :', gs_nested-carrid, gs_nested-route-cityfrom, gs_nested-rout
       },
       {
         type: 'callout', style: 'warning', title: 'Global Structure Activate 오류 — CURR / QUAN 필드의 Currency/quantity fields 참조 필수',
-        body: 'Global Structure(예: `ZBS_FLIGHT_?_##`)에 `PRICE`(`CURR` 타입) 같은 금액 필드나 `QUAN` 수량 필드를 추가하고 그대로 활성화하면 **Reference table/field 누락 오류**가 발생합니다. `SE11`의 **`Currency/quantity fields`** 탭에서 `PRICE` 행에 **Reference Table = 자기 자신(`ZBS_FLIGHT_?_##`)**, **Reference Field = `CURRENCY`**(통화 키 `CUKY` 필드)를 지정한 뒤 Activate하세요([[basic-session-review|Basic Session Review]] 함정 1 참고).'
+        body: 'Global Structure(예: `ZBS_FLIGHT_?_##`)에 `PRICE`(`CURR` 타입) 같은 금액 필드나 `QUAN` 수량 필드를 추가하고 그대로 활성화하면 **Reference table/field 누락 오류**가 발생합니다. `SE11`의 **`Currency/quantity fields`** 탭에서 `PRICE` 행에 **Reference Table = 자기 자신(`ZBS_FLIGHT_?_##`)**, **Reference Field = `CURRENCY`**(통화 키 `CUKY` 필드)를 지정한 뒤 Activate하세요([[basic-session-review|11/26 Basic Session]] 함정 1 참고).'
       }),
     section('Table Type — SE11 전역 Internal Table 타입', text(
       'Table Type은 Program 안에서 TYPES ... TYPE TABLE OF ...로 선언하던 Internal Table 타입을 ABAP Dictionary에 전역으로 등록한 객체입니다(예: BC400_T_FLIGHTS). 행의 모양(Line Type), 접근 방식(Access Mode), 기본 키(Primary Key)를 함께 정의합니다.'),
@@ -2491,7 +2495,7 @@ START-OF-SELECTION.
 
   putBc430(8, 'View와 Maintenance View', 'Views and Maintenance Views', 219,
     'SE11 View 생성 4단계, View별 Join 고정 규칙(Database view=INNER JOIN, Help/Maintenance view=LEFT OUTER JOIN), Dynamic Attachment(* / -), SM30 Table Maintenance Generator와 Exercise 15–17을 Lesson별로 정리합니다.',
-    ['Database view', 'Projection view', 'Help view', 'Maintenance view', 'Table Maintenance Generator', 'Maintenance Dialog', 'Dynamic Attachment'],
+    ['View', 'Views', 'Database view', 'Projection view', 'Help view', 'Maintenance view', 'Table Maintenance Generator', 'Maintenance Dialog', 'Dynamic Attachment'],
     [
       { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 220', label: 'Database View · Dynamic Attachment', desc: 'Lesson: Creating Database Views (p. 220) — SE11 View 생성 4단계, 4가지 View와 Join 고정 규칙, Inner/Outer Join 차이, Dynamic Attachment(* / -)를 정리합니다.' },
       { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 237', label: 'Maintenance View (SM30)', desc: 'Lesson: Creating Maintenance Views (p. 237) — SM30 유지보수, Table Maintenance Generator(&NC& · Function Group · 1000~1010 영구결번 · Overview/Detail view)와 장단점을 정리합니다.' },
@@ -2799,17 +2803,17 @@ START-OF-SELECTION.
     hideToc: true,
     title: 'ABAP 사고 흐름',
     hideIntro: true,
-    subtitle: 'Internal Table 구조 · 사고 흐름 · 데이터 삽입 · 검색조건',
+    subtitle: 'Internal Table 구조 · Report Program · 데이터 삽입 · 검색조건',
     hideAllTab: true,
     defaultTab: 'overview',
     sidebarTabs: true,
     sectionTabs: [
       { id: 'overview', label: 'Internal Table 구조', hideCount: true, desc: 'Internal Table부터 Work Area, Data Element, Domain까지 참조 관계를 확인합니다.' },
-      { id: 'flow', label: '사고 흐름', hideCount: true, desc: '입력부터 조회·처리·출력까지 Report를 만드는 순서입니다.' },
+      { id: 'flow', label: 'Report Program', hideCount: true, desc: '입력부터 조회·처리·출력까지 Report를 만드는 순서입니다.' },
       { id: 'decision-tree', label: '데이터 삽입', hideCount: true, desc: '어떤 값을 채워야 하나요? 값을 구하는 방법을 고르고 예제 코드를 보세요.' },
       { id: 'selection-conditions', label: '검색조건', hideCount: true, desc: 'Selection Screen의 입력을 WHERE에 넣는 방법을 골라보세요.' }
     ],
-    aliases: ['ABAP 사고 흐름', '사고 흐름', 'ABAP 사고법', '오븐 비유', '오븐 트레이', '트레이', '출력용 테이블', '계산용 테이블', '검색조건 Decision Tree', '출생연도 검색'],
+    aliases: ['ABAP 사고 흐름', '사고 흐름', 'ABAP 사고법', '오븐 비유', '오븐 트레이', '트레이', '출력용 테이블', '계산용 테이블', '검색조건 Decision Tree', '출생연도 검색', 'LOOP 안과 밖', '라벨링 처리 위치'],
     tcodes: [],
     specs: {},
     summary: '',
@@ -2818,21 +2822,36 @@ START-OF-SELECTION.
         'Internal Table 구조',
         {
           type: 'nested',
-          caption: 'SBOOK의 CONNID 필드를 예로 든 타입 참조 관계입니다. (Domain 사용)',
+          caption: 'Work Area 하나에는 여러 필드가 있어요. SBOOK의 세 필드와 각 필드가 참조하는 Data Element를 함께 봅니다.',
           root: {
             title: 'INTERNAL TABLE',
             code: 'gt_bookings',
-            desc: 'Internal Table 예시: `DATA gt_bookings TYPE TABLE OF sbook.`',
+            desc: '예약 여러 행을 담는 Internal Table: `DATA gt_bookings TYPE TABLE OF sbook.` 아래 gs_booking은 이 Table의 한 행을 읽어 처리하는 별도 Work Area예요.',
             children: [
               {
                 title: 'WORK AREA',
                 code: 'SBOOK · gs_booking',
-                desc: 'SBOOK의 행 타입을 기준으로 한 Work Area: `DATA gs_booking LIKE LINE OF gt_bookings.`',
+                desc: '`DATA gs_booking LIKE LINE OF gt_bookings.`로 선언해요. READ TABLE 또는 LOOP AT ... INTO로 읽은 예약 한 행의 값이 각 필드에 담겨요. 아래는 SBOOK의 여러 필드 중 세 개만 보여준 예시예요.',
+                items: [
+                  {
+                    name: 'CARRID 필드의 값', example: "'LH'",
+                    sub: '값 위치: `gs_booking-carrid`<br>타입 참조: [[bc430-02|Data Element]] `S_CARR_ID`<br>항공사 코드'
+                  },
+                  {
+                    name: 'CONNID 필드의 값', example: "'0400'",
+                    sub: '값 위치: `gs_booking-connid`<br>타입 참조: [[bc430-02|Data Element]] `S_CONN_ID`<br>항공편 연결 번호'
+                  },
+                  {
+                    name: 'FLDATE 필드의 값', example: "'20261201'",
+                    sub: '값 위치: `gs_booking-fldate`<br>타입 참조: [[bc430-02|Data Element]] `S_DATE`<br>출발일'
+                  }
+                ],
                 children: [
                   {
                     title: 'DATA ELEMENT',
+                    badge: 'CONNID 타입 참조 확대',
                     code: 'S_CONN_ID',
-                    desc: 'CONNID 필드의 의미(항공편 연결 번호) · 레이블을 정의하고, 기술 속성은 Domain을 참조합니다.',
+                    desc: '위 CONNID 필드가 타입으로 참조하는 객체예요. 필드의 의미(항공편 연결 번호) · 레이블을 정의하고, 기술 속성은 아래 Domain을 참조합니다. 실제 값 0400이 Data Element에 저장되는 것은 아니에요.',
                     children: [
                       {
                         title: 'Domain',
@@ -2846,23 +2865,23 @@ START-OF-SELECTION.
                         ]
                       }
                     ]
-                  },
-                  { title: 'DATA', code: "'0400'", desc: '변수에 담긴 실제 값의 예: `gs_booking-connid = \'0400\'.`' }
+                  }
                 ]
               }
             ]
           }
-        }
+        },
+        text('Work Area 안에 담기는 것은 **각 필드의 실제 값**이고, Data Element는 각 필드가 참조하는 타입 정의예요. 서로 다른 여러 필드가 같은 Data Element를 참조할 수도 있어요. Local Structure의 필드는 `TYPE i` 또는 `TYPE c LENGTH 1`처럼 직접 선언할 수도 있으므로, 모든 필드에 반드시 Data Element가 필요한 것은 아니에요. 필드와 타입을 선언하는 방법은 [[unit-05|Internal Table 타입과 변수 선언]]에서 이어서 볼 수 있어요.')
       ),
       section(
         'Report 구조별 사고 프로세스',
         {
           type: 'flow',
           steps: [
-            { badge: '1', title: '파라미터 받기', desc: '검색 조건 입력 (`PARAMETERS`, `SELECT-OPTIONS`)' },
-            { badge: '2', title: '변수 · Type 선언', desc: '`ts_`로 구조를 정하고 `gt_` 테이블 → `gs_` Work Area 순서로 선언 (`FOR` 참조 변수 먼저 선언)' },
-            { badge: '3', title: 'Data 삽입', desc: '조건에 맞는 DB 데이터 `SELECT`' },
-            { badge: '4', title: 'Manipulate', desc: '`LOOP`, `READ TABLE`, `INSERT`, `MODIFY`, `MOVE-CORRESPONDING`' }
+            { badge: '1', title: '[[unit-07|파라미터 받기]]', desc: '검색 조건 입력 ([[unit-07|`PARAMETERS`]], [[unit-07|`SELECT-OPTIONS`]])' },
+            { badge: '2', title: '[[unit-05|변수 · Type 선언]]', desc: '`ts_`로 구조를 정하고 `gt_` 테이블 → `gs_` Work Area 순서로 선언 ([[unit-07|`FOR`]] [[unit-07|참조 변수]] 먼저 선언)' },
+            { badge: '3', title: '[[unit-06|Data 삽입]]', desc: '조건에 맞는 DB 데이터 [[unit-06|`SELECT`]]' },
+            { badge: '4', title: '[[unit-05|Manipulate]]', desc: '[[unit-05|`LOOP`]], [[unit-05|`READ TABLE`]], [[unit-05|`INSERT`]], [[unit-05|`MODIFY`]], [[unit-05|`MOVE-CORRESPONDING`]]' }
           ]
         },
         {
@@ -3218,14 +3237,15 @@ END-OF-SELECTION.
     id: 'basic-session-review',
     track: 'abap',
     studentOnly: true,
+    programReview: true,
     stepNum: '',
     categoryId: '학습 가이드',
     hideSectionNumbers: true,
     filterTocByTab: true,
     defaultTab: 'all',
-    title: 'Basic Session Review',
+    title: '11/26 Basic Session',
     subtitle: '2026-11-26 ABAP 시험 대비 Basic Session 핵심 강조점 · 실전 코드 리뷰 · 사내 강사님 공식 답안',
-    aliases: ['Basic Session Review', 'Basic Session', 'ABAP 시험 대비', 'ZPROG_BASIC_F_##', 'ZPROG_CL5_T14_005', 'ZBS_FLIGHT_F_##', 'ZBASIC_MSG_F_##', 'so_date[]'],
+    aliases: ['11/26 Basic Session', 'Basic Session Review', 'Basic Session', 'ABAP 시험 대비', 'ZPROG_BASIC_F_##', 'ZPROG_CL5_T14_005', 'ZBS_FLIGHT_F_##', 'ZBASIC_MSG_F_##', 'so_date[]'],
     tcodes: ['SE09', 'SE11', 'SE37', 'SE38', 'SE80', 'SE91', 'SE93'],
     specs: {
       '세션 일자': '2026-11-26 (목) · 수업 후 Basic Session',
@@ -4689,7 +4709,7 @@ ENDLOOP.`)
           type: 'callout',
           style: 'tip',
           title: '관련 문서 함께 보기',
-          body: '수업 필기 원문과 연결 개념은 [[unit-06|BC400 Unit 6 · 데이터 모델링과 데이터 조회]] · [[bc430-01|BC430 Unit 1 · ABAP Dictionary]] · [[bc430-04|BC430 Unit 4 · 테이블 접근 성능]] · [[unit-05|BC400 Unit 5 · 복합 데이터 객체]] · [[abap-thinking-flow|ABAP 사고 흐름]] · [[basic-session-review|Basic Session Review]] · [[sap-tcode-reference|자주 쓰는 T-Code 모음]]에서 바로 이어서 볼 수 있습니다.'
+          body: '수업 필기 원문과 연결 개념은 [[unit-06|BC400 Unit 6 · 데이터 모델링과 데이터 조회]] · [[bc430-01|BC430 Unit 1 · ABAP Dictionary]] · [[bc430-04|BC430 Unit 4 · 테이블 접근 성능]] · [[unit-05|BC400 Unit 5 · 복합 데이터 객체]] · [[abap-thinking-flow|ABAP 사고 흐름]] · [[basic-session-review|11/26 Basic Session]] · [[sap-tcode-reference|자주 쓰는 T-Code 모음]]에서 바로 이어서 볼 수 있습니다.'
         }
       )
     ]
@@ -4707,20 +4727,32 @@ ENDLOOP.`)
     tab: 'decision-tree',
     title: '데이터 삽입 · Decision Tree',
     blocks: [
-      text('먼저 어떤 값을 채워야 하는지 보세요. 값이 이미 있으면 그대로 쓰고, 없으면 다른 곳에서 찾거나 계산하면 돼요. 칸마다 구하는 방법은 달라도 괜찮아요.'),
+      text('먼저 현재 출력 Work Area(gs_output)의 어느 필드를 채울지 정하세요. 그 필드에 완성된 값이 있으면 그대로 사용해요. 없다면 원본 값이 DB Table에 있는지, 조회한 Internal Table에 있는지, Work Area의 값으로 계산해야 하는지 구분하세요. 출력 필드마다 값을 구하는 방법은 달라도 돼요.'),
       { type: 'widget', widgetId: 'abap-decision-tree' },
+      {
+        type: 'callout', style: 'tip', title: '언제, 어디서 처리할까?',
+        body: '**Selection Screen 표시 전에 필요한가? → 출력할 모든 행이 같은 참조 목록을 쓰는가? → 현재 Work Area의 값에 따라 결과가 달라지는가?** 순서로 보세요. ‘한 번만 실행한다’는 이유로 INITIALIZATION에 넣는 것은 아니에요. INITIALIZATION에서는 Selection Screen의 기본값이나 입력 조건과 무관한 공통 Internal Table을 준비할 수 있어요. 사용자가 입력한 조건에 따른 DB 조회·가공은 START-OF-SELECTION에서 시작해요. 코드에 맞는 이름을 붙일 때도 ‘공통 Internal Table에 코드·설명 목록 준비’와 ‘현재 Work Area의 코드에 맞는 설명을 찾아 출력 필드에 대입’으로 나누세요. [[exam-2026-12-01|11/30 Exam 1-1]]의 GET_DOMAIN_VALUES와 READ TABLE이 그 예입니다.'
+      },
+      table(['무슨 작업인가요?', '어디에 두나요?', '항공 예제로 생각하기'], [
+        ['입력하기 전에 기본값을 보여 주기', '[[unit-07|`INITIALIZATION`]]', 'Selection Screen이 열릴 때 `so_carr`에 기본 항공사 `LH`를 넣어 둬요. 사용자가 이후에 바꿀 수 있어요.'],
+        ['입력한 조건에 맞는 원본 데이터 가져오기', '[[unit-07|`START-OF-SELECTION`]] · 메인 [[unit-05|`LOOP`]] 전', '사용자가 실행(F8)하면 `SPFLI`를 [[unit-06|`SELECT`]]해서 `gt_spfli`에 담아요. 이때 `WHERE carrid IN so_carr`로 입력한 조건을 적용해요.'],
+        ['모든 행에서 같이 쓸 코드·설명 목록 준비하기', 'START-OF-SELECTION · 메인 LOOP 전, 한 번. 입력과 무관한 초기 준비라면 INITIALIZATION도 가능', '`SCARR`의 `CARRID`·`CARRNAME` 목록을 `gt_scarr`에 가져와요. 항공편마다 같은 목록을 다시 SELECT할 필요는 없어요. 11/30 답안은 INITIALIZATION에서 GET_DOMAIN_VALUES로 공통 설명 목록을 준비합니다. 어떤 목록이 필요한지가 입력 조건에 따라 달라지면 실행 후에 준비하세요.'],
+        ['지금 행의 코드에 맞는 이름 찾기', '[[unit-05|`LOOP`]] 안에서 [[unit-05|`READ TABLE`]]', '`LOOP AT gt_spfli INTO gs_spfli.`로 항공편을 하나씩 읽어요. `READ TABLE gt_scarr INTO gs_scarr WITH KEY carrid = gs_spfli-carrid.`로 그 항공편의 이름을 찾고, 바로 `sy-subrc = 0`을 확인한 뒤 `gs_output-carrname`에 넣어요. 못 찾으면 해당 행의 이름은 비워 두거나 정한 기본값을 사용해요.'],
+        ['지금 행의 값으로 계산·단위 변환하기', 'LOOP 안 · 각 행의 값을 읽은 뒤', '`gs_spfli`의 거리·단위는 항공편마다 달라요. 필요한 행마다 Function Module·Method에 값을 보내 변환하고, 반환 코드 확인 후 결과를 `gs_output`에 넣어요.'],
+        ['완성된 결과를 한 번에 보여 주기', '메인 `ENDLOOP` 뒤', '모든 행의 이름·계산값을 `gt_output`에 채운 다음 [[unit-09|`CL_SALV_TABLE`]]의 `FACTORY`로 연결하고 `DISPLAY`로 보여 줘요.']
+      ]),
       text('DB에서 가져오는 방법은 [[unit-06|Data Modeling and Data Retrieval]] · [[abap-sql-guide|ABAP SQL 가이드]]에서 보세요. READ TABLE·LOOP·MODIFY·APPEND는 [[unit-05|Complex Data Objects]], Function Module·Method에 값을 보내고 받는 방법은 [[unit-04|Modularization Techniques in ABAP]]에 있어요.',
-        'SE37 · SE24 사용법은 [[sap-tcode-reference|자주 쓰는 T-Code 모음]], 실습 Program 목록은 [[sap-gui-programs|SAP GUI 프로그램 정리표]]에서 찾을 수 있어요. 시험 복습은 [[basic-session-review|Basic Session Review]], 교재 페이지는 [[abap-textbook|교재 목차]]를 보세요.')
+        'SE37 · SE24 사용법은 [[sap-tcode-reference|자주 쓰는 T-Code 모음]], 실습 Program 목록은 [[sap-gui-programs|SAP GUI 프로그램 정리표]]에서 찾을 수 있어요. 시험 복습은 [[basic-session-review|11/26 Basic Session]], 교재 페이지는 [[abap-textbook|교재 목차]]를 보세요.')
     ]
   });
   docs['abap-thinking-flow'].sections.push({
     tab: 'selection-conditions',
     title: '검색조건 · Decision Tree',
     blocks: [
-      text('입력한 값을 DB의 칸과 바로 비교할 수 있나요? 그대로 비교할지, 날짜나 조건으로 바꿀지 먼저 고르세요. 입력과 DB 값의 형식이 같다면 SELECT-OPTIONS의 단일값·범위·제외 조건은 모두 IN으로 처리할 수 있어요.'),
+      text('Selection Screen에서 입력받은 값과 DB Table에서 검색할 필드를 먼저 확인하세요. 항공사 코드와 SFLIGHT-CARRID처럼 같은 종류의 값이면 그대로 비교해요. 연도와 생년월일처럼 기준이 다르면 DB 필드와 비교할 날짜 범위로 바꿔요. SELECT-OPTIONS에 담긴 단일값·범위·제외 조건은 DB 필드와 비교 가능한 경우 WHERE … IN으로 적용해요.'),
       { type: 'widget', widgetId: 'abap-selection-tree' },
       text('입력 항목은 [[unit-07|Classic ABAP Reports]]의 Selection Screen, WHERE 비교는 [[abap-sql-guide|ABAP SQL 가이드]] · [[unit-06|Data Modeling and Data Retrieval]]에서 이어서 보세요. READ TABLE과 sy-subrc는 [[unit-05|Complex Data Objects]], 필드의 Data Element·Domain은 [[bc430-02|ABAP Dictionary Data Types]]와 연결됩니다.',
-        '문제 풀이 점검은 [[basic-session-review|Basic Session Review]], 실습 Program은 [[sap-gui-programs|SAP GUI 프로그램 정리표]], SE38·Selection Texts는 [[sap-tcode-reference|자주 쓰는 T-Code 모음]] · [[sap-gui-shortcuts|단축키 모음]], 교재 페이지는 [[abap-textbook|교재 목차]]에서 찾으세요.')
+        '문제 풀이 점검은 [[basic-session-review|11/26 Basic Session]], 실습 Program은 [[sap-gui-programs|SAP GUI 프로그램 정리표]], SE38·Selection Texts는 [[sap-tcode-reference|자주 쓰는 T-Code 모음]] · [[sap-gui-shortcuts|단축키 모음]], 교재 페이지는 [[abap-textbook|교재 목차]]에서 찾으세요.')
     ]
   });
   for (const id of ['unit-06', 'unit-07']) {
@@ -4728,6 +4760,9 @@ ENDLOOP.`)
       '[[abap-thinking-flow|ABAP 사고 흐름]]의 검색조건에서 PARAMETERS·SELECT-OPTIONS·NO-EXTENSION·Radio Button을 WHERE에 연결하는 Decision Tree와 구문법 예제를 볼 수 있어요.'
     );
   }
+  docs['unit-07'].sections.find(sec => sec.title === 'Report 처리 순서').blocks.push(text(
+    'INITIALIZATION에 둘지, START-OF-SELECTION의 LOOP 전·안·뒤에 둘지 헷갈린다면 [[abap-thinking-flow|언제, 어디서 처리할까?]]에서 SCARR 목록 준비와 항공편별 이름 찾기를 비교해 보세요.'
+  ));
   const methodRelated = docs['unit-04'].sections.find(sec => sec.title === '관련 문서');
   methodRelated.blocks[0].paragraphs.push('[[abap-thinking-flow|ABAP 사고 흐름]]의 Decision Tree에서 Function Module·Method를 불러오고, 값을 보내고 받는 순서를 볼 수 있어요.');
   const alvRelated = docs['unit-09'].sections.find(sec => sec.title === '관련 문서');
@@ -4745,7 +4780,7 @@ ENDLOOP.`)
   for (const unitId of ['unit-02', 'unit-03', 'unit-04', 'unit-05', 'unit-06', 'unit-07', 'bc430-02']) {
     const rel = docs[unitId]?.sections?.find(s => s.title === '관련 문서');
     if (rel?.blocks?.[0]?.paragraphs?.[0]) {
-      rel.blocks[0].paragraphs[0] += ' · [[basic-session-review|Basic Session Review]]';
+      rel.blocks[0].paragraphs[0] += ' · [[basic-session-review|11/26 Basic Session]]';
     }
   }
   const sortedIds = ['welcome-abap', ...unitOrder];

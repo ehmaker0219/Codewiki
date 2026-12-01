@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const ctx = {window: {}};
-for (const name of ['data','class-notes','lesson-days','textbook','example-notes','learning-tools','visualizers','decision-tree-data','decision-tree','selection-tree-data','selection-tree']) {
+for (const name of ['data','class-notes','exam-reviews','lesson-days','textbook','example-notes','learning-tools','visualizers','decision-tree-data','decision-tree','selection-tree-data','selection-tree']) {
   vm.runInNewContext(fs.readFileSync(`js/${name}.js`, 'utf8'), ctx);
 }
 const {WIKI_DOCS:docs, CodeWikiLearning:learning, CodeWikiDecisionTree:tree, CodeWikiDecisionTreeData:data} = ctx.window;
@@ -19,6 +19,22 @@ assert.equal(doc.sections[0].blocks[0].root.title, 'INTERNAL TABLE');
 assert.equal(doc.sections[0].blocks[0].root.children[0].title, 'WORK AREA');
 assert.ok(doc.sections.some(s => s.tab === 'flow' && s.title === 'Report 구조별 사고 프로세스'));
 assert.ok(doc.sections.some(s => s.tab === 'flow' && s.title.includes('전체 코드')));
+const insertionSection = doc.sections.find(s => s.tab === 'decision-tree');
+const placementBlockIndex = insertionSection.blocks.findIndex(b => b.title === '언제, 어디서 처리할까?');
+assert.equal(placementBlockIndex, insertionSection.blocks.findIndex(b => b.widgetId === 'abap-decision-tree') + 1, 'processing-location guide immediately follows the data-insertion tree');
+const placementSections = doc.sections.filter(s => s.blocks.some(b => b.title === '언제, 어디서 처리할까?'));
+assert.equal(placementSections.length, 1, 'processing-location guide is not duplicated');
+assert.equal(placementSections[0].tab, 'decision-tree', 'processing-location guide belongs only to data insertion');
+assert.match(insertionSection.blocks[placementBlockIndex].body, /‘한 번만 실행한다’는 이유로 INITIALIZATION에 넣는 것은 아니에요/);
+const placementTable = insertionSection.blocks[placementBlockIndex + 1];
+assert.equal(placementTable.type, 'table');
+const placementText = JSON.stringify(placementTable);
+for (const id of ['unit-05', 'unit-06', 'unit-07', 'unit-09']) assert.ok(placementText.includes(`[[${id}|`), `processing guide links to ${id}`);
+assert.match(placementText, /START-OF-SELECTION · 메인 LOOP 전, 한 번/);
+assert.match(placementText, /READ TABLE gt_scarr INTO gs_scarr WITH KEY carrid = gs_spfli-carrid\./);
+assert.match(placementText, /sy-subrc = 0/);
+assert.match(placementText, /ENDLOOP.*CL_SALV_TABLE/);
+assert.ok(JSON.stringify(docs['unit-07'].sections.find(s => s.title === 'Report 처리 순서')).includes('[[abap-thinking-flow|언제, 어디서 처리할까?]]'), 'event explanation links back to the exact guide block');
 assert.equal(typeof ctx.window.WIKI_WIDGETS['knowledge-map-entry'], 'function', 'keep other widgets');
 assert.equal(typeof ctx.window.WIKI_WIDGETS['abap-decision-tree'], 'function');
 assert.equal(typeof ctx.window.WIKI_WIDGETS['abap-selection-tree'], 'function');
@@ -85,6 +101,10 @@ assert.match(ready.code, /WRITE:/);
 assert.doesNotMatch(ready.code, /\b(?:MODIFY|APPEND|SELECT)\b/i, 'prepared values need no rewrite or reload');
 
 const index = learning.indexDocuments(Object.values(docs));
+const placementTarget = learning.resolveLinkTarget(index, doc.id, '언제, 어디서 처리할까?');
+assert.equal(placementTarget.tabId, 'decision-tree');
+assert.equal(placementTarget.sectionId, `sec-${doc.sections.indexOf(insertionSection) + 1}`);
+assert.equal(placementTarget.blockIndex, placementBlockIndex, 'backlink points at the processing-location guide, not just the tab');
 for (const term of ['Decision Tree','여러 건 합치기','UNIT_CONVERSION_SIMPLE','Q1–Q4']) {
   const result = learning.search(index, term).find(r => r.doc.id === doc.id);
   assert.ok(result, `searchable: ${term}`);
@@ -107,6 +127,89 @@ for (const scenario of selectionData.scenarios) {
 }
 assert.throws(() => selectionTree.getRoute({id:'year',branch:'same'}));
 assert.throws(() => selectionTree.getRoute({id:'unknown',branch:'convert'}));
+
+// Exercise the real widget renderers without running SVG layout in Node.
+// Command chips participate in the shared wiki-link navigation; scenario
+// buttons stay free of nested links and unknown text is always escaped.
+ctx.window.requestAnimationFrame = () => 1;
+ctx.window.cancelAnimationFrame = () => {};
+function widgetSlot() {
+  const elements = new Map();
+  const slot = {
+    innerHTML: '',
+    querySelector(selector) {
+      if (!elements.has(selector)) elements.set(selector, {innerHTML:'', textContent:'', querySelector:slot.querySelector, querySelectorAll:()=>[], append(){}});
+      return elements.get(selector);
+    },
+    querySelectorAll: () => []
+  };
+  return slot;
+}
+function renderScenario(widget, dataset, scenario) {
+  const original = dataset.scenarios;
+  const slot = widgetSlot();
+  try {
+    dataset.scenarios = [scenario];
+    widget.mount(slot);
+  } finally {
+    dataset.scenarios = original;
+  }
+  assert.doesNotMatch(slot.innerHTML, /<button\b[^>]*>[\s\S]*?<a\b/, 'graph controls must not contain wiki links');
+  return slot;
+}
+function assertCommandDestinations(markup) {
+  for (const [, docId, term] of markup.matchAll(/data-doc="([^"]+)" data-doc-term="([^"]+)"/g)) {
+    assert.ok(docs[docId], `command document exists: ${docId}`);
+    assert.ok(JSON.stringify(docs[docId].sections).toLowerCase().includes(term.toLowerCase()), `command has a real explanation: ${docId} / ${term}`);
+  }
+}
+for (const scenario of data.scenarios) {
+  const slot = renderScenario(tree, data, scenario);
+  const example = slot.querySelector('.dtree-example').innerHTML;
+  assertCommandDestinations(example);
+  assertCommandDestinations(slot.querySelector('.dtree-result').innerHTML);
+  if (scenario.id === 'direct') {
+    assert.match(example, /data-doc="unit-06" data-doc-term="SELECT"[^>]*><code>SELECT<\/code>/);
+    assert.match(example, /data-doc="unit-03" data-doc-term="변수 선언과 대입"[^>]*><code>=<\/code>/);
+    assert.match(example, /data-doc="unit-05" data-doc-term="MOVE-CORRESPONDING"/);
+  }
+}
+for (const scenario of selectionData.scenarios) {
+  const example = renderScenario(selectionTree, selectionData, scenario).querySelector('.dtree-example').innerHTML;
+  assertCommandDestinations(example);
+  if (scenario.id === 'parameter') assert.match(example, /data-doc="unit-06" data-doc-term="WHERE 조건과 NULL"[^>]*><code>=<\/code>/, 'selection equality opens SQL comparison, not ABAP assignment');
+  if (scenario.id === 'year') assert.match(example, /<li><code>gv_begda · gv_endda<\/code><\/li>/, 'local variable names stay plain');
+}
+const unsafeKeyword = '<img src=x onerror="alert(1)">';
+for (const [widget, dataset, field] of [[tree, data, 'firstThought'], [selectionTree, selectionData, null]]) {
+  const scenario = {...dataset.scenarios[0], ...(field ? {[field]:{keywords:[unsafeKeyword]}} : {keywords:[unsafeKeyword]})};
+  const example = renderScenario(widget, dataset, scenario).querySelector('.dtree-example').innerHTML;
+  assert.ok(example.includes('&lt;img src=x onerror=&quot;alert(1)&quot;&gt;'));
+  assert.doesNotMatch(example, /<img\b/);
+}
+for (const [widget, dataset] of [[tree, data], [selectionTree, selectionData]]) {
+  const slot = widgetSlot();
+  widget.mount(slot);
+  const clickHandler = slot.onclick;
+  for (const scenario of dataset.scenarios) {
+    const target = slot._selectDocScenario(scenario.id);
+    assert.equal(target, slot.querySelector('.dtree-example'), 'deep link returns the selected explanation');
+    assert.ok(target.innerHTML.includes(learning.escape(scenario.goal)), `deep link selects the matching example: ${scenario.id}`);
+    assert.ok(slot.querySelector('.dtree-detail').innerHTML.includes(learning.escape(scenario.code)), 'selected example and code stay in sync');
+    assert.equal(slot.onclick, clickHandler, 'deep links preserve graph click handling');
+  }
+  const before = slot.querySelector('.dtree-example').innerHTML;
+  assert.equal(slot._selectDocScenario('missing-scenario'), null);
+  assert.equal(slot.querySelector('.dtree-example').innerHTML, before, 'unknown scenario does not change the selection');
+  const original = dataset.scenarios;
+  try {
+    dataset.scenarios = [];
+    widget.mount(slot);
+    assert.equal(slot._selectDocScenario, null, 'failed remount clears the old scenario selector');
+  } finally {
+    dataset.scenarios = original;
+  }
+}
 const html = fs.readFileSync('index.html','utf8');
 assert.ok(html.indexOf('js/visualizers.js') < html.indexOf('js/decision-tree.js'));
 assert.ok(html.indexOf('js/decision-tree-data.js') < html.indexOf('js/decision-tree.js'));

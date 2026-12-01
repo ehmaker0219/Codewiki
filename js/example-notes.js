@@ -5,6 +5,51 @@
   const sqlExample = (input, expected) => ({input, expected, requirements:sqlRequirements});
   const classicSqlExample = (input, expected) => ({input, expected, requirements:classicSqlRequirements});
   const notes = {
+    '11/30 · 원본과 출력용 Internal Table 선언': {
+      input: 'YVSAWON_F00 · YSSAWON_F00 · YT1001_F00 · DD07V가 있는 수업 시스템',
+      expected: '원본·출력·성별 설명 Internal Table과 성별 조건 Range Table이 비어 있는 상태로 선언됩니다.',
+      placement: 'Report 선언부에 넣습니다. 이 페이지의 코드는 강사님 답안의 부분 발췌입니다.'
+    },
+    '11/30 · 공통 Domain 목록 미리 받기': {
+      input: 'Domain YDGESCH_F00와 GT_GENTEXT 선언',
+      expected: '호출 성공 시 GT_GENTEXT에 Fixed Values와 Text 목록이 채워집니다. 오류 처리 본문은 원답안처럼 비어 있습니다.',
+      placement: 'INITIALIZATION Event입니다. 입력 조건과 무관한 공통 목록을 준비합니다.'
+    },
+    '11/30 · Selection Screen과 입력 검사': {
+      input: 'SO_PERNR·SO_ORGEH·SO_YEAR, 성명·부서명, 성별 Radio Button',
+      expected: '성별 전체가 기본 선택됩니다. 성명·부서명이 비어 있으면 통과하고, 입력한 값이 1~2자이면 Message E007/E008로 실행을 막습니다.',
+      placement: '입력 항목은 선언부, 검사는 AT SELECTION-SCREEN Event에 둡니다.',
+      requirements: 'GS_DATA 선언, YVSAWON_F00, Message Class ZMESSAGE_F00의 007·008이 필요합니다.'
+    },
+    '11/30 · Radio Button을 Range Table로 만들기': {
+      input: '비어 있는 RT_GESCH와 선택한 PA_ALL / PA_MAN / PA_WON',
+      expected: 'PA_MAN이면 I/EQ/1, PA_WON이면 I/EQ/2 한 행이 추가됩니다. PA_ALL이면 빈 Range를 유지해 성별을 제한하지 않습니다.',
+      placement: 'START-OF-SELECTION에서 SELECT 전에 수행합니다. 재호출할 때는 기존 Range를 먼저 비웁니다.'
+    },
+    '11/30 · 출생년도 첫 행을 날짜로 바꾸기': {
+      input: 'SO_YEAR 첫 행의 LOW/HIGH. 예: 1990 ~ 2000',
+      expected: '예시 입력이면 GV_BEGDA=19900101, GV_ENDDA=20001231입니다. 첫 행이 없으면 19000101~99991231입니다. SIGN/OPTION은 이 발췌에서 처리하지 않습니다.',
+      placement: 'START-OF-SELECTION의 SELECT 앞에 둡니다. GV_BEGDA·GV_ENDDA는 TYPE DATS로 먼저 선언합니다.',
+      requirements: '포함 연도/구간 입력 전제입니다. 원답안의 중복 마침표 한 곳을 수정했습니다.'
+    },
+    '11/30 · Classic SELECT로 원본 조회': {
+      input: '입력 조건으로 준비한 GV_NAME·GV_ORGTX, RT_GESCH, GV_BEGDA·GV_ENDDA',
+      expected: '모든 WHERE 조건을 만족하는 View 행이 GT_DATA에 들어갑니다. 성별 설명·나이·근속년수는 아직 가공 전입니다.',
+      placement: 'START-OF-SELECTION 안에서 CASE와 출생년도 변환을 먼저 실행하고 SELECT합니다.',
+      requirements: 'YVSAWON_F00 View, GT_DATA 선언과 TYPE STRING의 GV_NAME·GV_ORGTX 선언이 필요합니다. @ 없는 Classic Open SQL 발췌입니다.'
+    },
+    '11/30 · LOOP에서 출력 한 행 만들기': {
+      input: '조회된 GT_DATA, 미리 받은 GT_GENTEXT, 비어 있는 GT_OUTPUT',
+      expected: '원본 각 행의 동일 이름 필드·성별 설명·나이·근속년수를 GS_OUTPUT에 채워 GT_OUTPUT에 한 행씩 추가합니다.',
+      placement: 'SELECT 뒤에 둡니다. GV_WYEAR TYPE INT4와 원본·출력 Work Area 선언이 필요합니다.',
+      requirements: 'Z_CALC_AGE_F00 및 FIMA_DAYS_AND_MONTHS_AND_YEARS의 실제 Interface·Exceptions를 확인하세요. Custom Function Module 내부는 제공되지 않아 만 나이 계산 검증은 별도입니다.'
+    },
+    '11/30 · SALV 연결과 표시': {
+      input: '모든 출력 행을 채운 GT_OUTPUT',
+      expected: 'SALV 생성 성공 시 Column 폭을 자동 조정한 결과 목록을 표시합니다. 원답안의 CATCH 본문은 비어 있습니다.',
+      placement: 'GO_SALV·GO_COLUMNS는 선언부, TRY~ENDTRY는 메인 ENDLOOP 뒤에 둡니다.',
+      requirements: 'CL_SALV_TABLE을 사용할 수 있는 SAP GUI 기반 Standard ABAP 환경이 필요합니다.'
+    },
     'Open SQL 기본 조회': classicSqlExample('p_carr = LH', 'LH가 있으면 항공사 코드·이름·통화가 출력되고, 없으면 조회 결과가 없습니다가 출력됩니다.'),
     '항공사 이름과 가장 빠른 운항일': classicSqlExample('p_carr = LH', '항공사 이름과 해당 항공사의 가장 이른 운항일 한 건을 출력합니다. 같은 날짜라면 노선 번호가 작은 행을 선택합니다. 데이터가 없는 조회 부분은 출력되지 않습니다.'),
     '이름 기준으로 Work Area와 테이블에 받기': classicSqlExample('SCARR의 LH 행', '대상 필드 순서가 달라도 이름으로 매핑됩니다. LH가 있으면 코드·이름과 행 수 1, 없으면 행 수 0이 출력됩니다.'),

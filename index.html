@@ -7,7 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/logo-symbol.svg?v=32baec3f0703" />
   <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=08db807b4e8b" />
+  <link rel="stylesheet" href="css/style.css?v=fc4dc6c1dc10" />
   <link rel="stylesheet" href="css/theme.css?v=c98735960bf9" />
   <link rel="stylesheet" href="css/profile.css?v=6aca51bce008" />
   <link rel="stylesheet" href="css/admin-members.css?v=b1b5e148f306" />
@@ -81,7 +81,7 @@
               </summary>
               <div class="sidebar-submenu">
                 <a href="#doc/abap-thinking-flow/overview" class="sb-menu-item nav-doc-link sb-doc-tab-link" data-doc="abap-thinking-flow" data-doc-tab="overview"><svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10" rx="1"/><path d="M10 10h4v4h-4z"/></svg><span>Internal Table 구조</span></a>
-                <a href="#doc/abap-thinking-flow/flow" class="sb-menu-item nav-doc-link sb-doc-tab-link" data-doc="abap-thinking-flow" data-doc-tab="flow"><svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="6" rx="1"/><rect x="7" y="15" width="10" height="6" rx="1"/><path d="M12 9v6m-3-3 3 3 3-3"/></svg><span>사고 흐름</span></a>
+                <a href="#doc/abap-thinking-flow/flow" class="sb-menu-item nav-doc-link sb-doc-tab-link" data-doc="abap-thinking-flow" data-doc-tab="flow"><svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="6" rx="1"/><rect x="7" y="15" width="10" height="6" rx="1"/><path d="M12 9v6m-3-3 3 3 3-3"/></svg><span>Report Program</span></a>
                 <a href="#doc/abap-thinking-flow/decision-tree" class="sb-menu-item nav-doc-link sb-doc-tab-link" data-doc="abap-thinking-flow" data-doc-tab="decision-tree"><svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5H5v5m7-5h7v5"/></svg><span>데이터 삽입</span></a>
                 <a href="#doc/abap-thinking-flow/selection-conditions" class="sb-menu-item nav-doc-link sb-doc-tab-link" data-doc="abap-thinking-flow" data-doc-tab="selection-conditions"><svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5H5v5m7-5h7v5"/></svg><span>검색조건</span></a>
               </div>
@@ -90,10 +90,23 @@
               <svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>
               <span>SAP GUI 프로그램 정리표</span>
             </a>
-            <a href="#doc/basic-session-review" class="sb-menu-item" id="sbBasicSessionItem" data-doc="basic-session-review" hidden>
-              <svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-              <span>Basic Session Review</span>
-            </a>
+            <details class="sidebar-menu-group" id="sbProgramReviewGroup" open hidden>
+              <summary class="sb-menu-item">
+                <svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                <span>Program Review</span>
+                <svg class="sidebar-group-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+              </summary>
+              <div class="sidebar-submenu">
+                <a href="#doc/basic-session-review" class="sb-menu-item nav-doc-link" id="sbBasicSessionItem" data-doc="basic-session-review" hidden>
+                  <svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M8 15h3M8 18h6"/></svg>
+                  <span>11/26 Basic Session</span>
+                </a>
+                <a href="#doc/exam-2026-12-01" class="sb-menu-item nav-doc-link" id="sbExamReviewItem" data-doc="exam-2026-12-01" hidden>
+                  <svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M8 15h3M8 18h6"/></svg>
+                  <span>11/30 Exam 1-1</span>
+                </a>
+              </div>
+            </details>
           </div>
           <details class="sidebar-menu-group" id="sbSqlGuideItem" open hidden>
             <summary class="sb-menu-item">
@@ -250,7 +263,7 @@
           </div>
         </aside>
       </div>
-      <footer class="site-footer">최근 업데이트 <time id="siteUpdatedAt" datetime="2026-12-01T05:37:48.687Z" data-version="f280eae7664bd041">2026.12.01 14:37 (KST)</time></footer>
+      <footer class="site-footer">최근 업데이트 <time id="siteUpdatedAt" datetime="2026-12-01T08:51:40.652Z" data-version="3ed897404973df1c">2026.12.01 17:51 (KST)</time></footer>
     </div>
   </div>
 
@@ -284,30 +297,31 @@
   </dialog>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 
-  <script src="js/data.js?v=eec3fcfebaae"></script>
-  <script src="js/class-notes.js?v=1831303600a9"></script>
+  <script src="js/data.js?v=91aab992b87a"></script>
+  <script src="js/class-notes.js?v=f29d48f52ded"></script>
+  <script src="js/exam-reviews.js?v=36efc7706897"></script>
   <script src="js/lesson-days.js?v=7b412cc28cf2"></script>
-  <script src="js/textbook.js?v=951d9c8399be"></script>
-  <script src="js/example-notes.js?v=116abef848e7"></script>
-  <script src="js/learning-tools.js?v=3f75a55906da"></script>
+  <script src="js/textbook.js?v=ffb3af5f61d6"></script>
+  <script src="js/example-notes.js?v=f73d5ab9d8f7"></script>
+  <script src="js/learning-tools.js?v=dbac7303fd14"></script>
   <script src="js/profile.js?v=46bd49e1c604"></script>
   <script src="js/birthdays.js?v=6a0a2208af45"></script>
   <script src="js/progress.js?v=b7f8969118e4"></script>
   <script src="js/visualizers.js?v=8d536050355f"></script>
-  <script src="js/decision-tree-data.js?v=b1f4ec87d015"></script>
-  <script src="js/decision-tree.js?v=7f4158e16892"></script>
-  <script src="js/selection-tree-data.js?v=25aab72c8eaf"></script>
-  <script src="js/selection-tree.js?v=c1d87aacb2aa"></script>
+  <script src="js/decision-tree-data.js?v=090ca507f291"></script>
+  <script src="js/decision-tree.js?v=793e571bb3af"></script>
+  <script src="js/selection-tree-data.js?v=b94dc3a2b147"></script>
+  <script src="js/selection-tree.js?v=27588fd5fda2"></script>
   <script src="js/sql-practice-bank.js?v=6784ba12af23"></script>
   <script src="js/sql-practice.js?v=4a2ad5ec602e"></script>
   <script src="js/schedule-data.js?v=03cf62a15b32"></script>
   <script src="js/schedule.js?v=90b6a382cd18"></script>
-  <script src="js/app.js?v=b4e74b5f263c"></script>
+  <script src="js/app.js?v=fe1f54c15b1b"></script>
   <script src="js/admin.js?v=caa22f8b764f"></script>
-  <script src="js/admin-insights.js?v=bc57a2da60d1"></script>
+  <script src="js/admin-insights.js?v=7e3bed61eb00"></script>
   <script src="js/admin-members.js?v=45c73ca6441c"></script>
   <script src="js/presence.js?v=76fae24e1d5b"></script>
-  <script src="js/telemetry.js?v=6d5b8f0d03b5"></script>
+  <script src="js/telemetry.js?v=4ea6290e3eb3"></script>
   <script type="application/json" id="studyEditorSource" data-src="js/study-editor.js?v=ac7ac071cd33"></script>
   <script src="js/study-store.js?v=095394bae9d4"></script>
   <script src="js/study-folders.js?v=540517f5a4bb"></script>
@@ -317,10 +331,10 @@
   <script src="js/mentoring-team-store.js?v=fb8484901f14"></script>
   <script src="js/mentoring-pdf.js?v=41486f557157"></script>
   <script src="js/mentoring.js?v=8c56b1362aeb"></script>
-  <script src="js/foundation.js?v=499ad4b45679"></script>
+  <script src="js/foundation.js?v=f13d34403390"></script>
   <script src="js/secure-auth.js?v=989ab8c4228a"></script>
-  <script src="js/notice.js?v=beb78e3640d1"></script>
-  <script src="js/auth.js?v=aadc88edf755"></script>
+  <script src="js/notice.js?v=ca4e2b153147"></script>
+  <script src="js/auth.js?v=03311b7d7cd4"></script>
   <script src="js/board.js?v=b596eb8c9e45"></script>
   <script src="js/practice.js?v=09b4e58c2a07"></script>
   <script src="js/practice-ui.js?v=a003c4c7695f"></script>

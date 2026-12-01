@@ -5,6 +5,7 @@ const context = vm.createContext({ window: {}, sessionStorage: { getItem: () => 
 vm.runInContext(fs.readFileSync('js/data.js', 'utf8'), context);
 vm.runInContext(fs.readFileSync('js/ui5-data.js', 'utf8'), context);
 vm.runInContext(fs.readFileSync('js/class-notes.js', 'utf8'), context);
+vm.runInContext(fs.readFileSync('js/exam-reviews.js', 'utf8'), context);
 for (const name of ['lesson-days','textbook','example-notes','learning-tools']) vm.runInContext(fs.readFileSync('js/'+name+'.js','utf8'),context);
 // Keep backlink fixtures isolated from explicit related-document links in real pages.
 const backlinkFixtures = {
@@ -16,6 +17,7 @@ const backlinkFixtures = {
     { type: 'compare', items: [{ title: 'DATA ELEMENT', points: [] }] },
     { type: 'practice', title: 'Data Browser', steps: [] },
     { type: 'callout', title: 'TYPE REF TO', body: '설명' },
+    { type: 'flow', steps: [{ title: '예시', desc: '[[unit-05|`READ TABLE`]]' }] },
     { type: 'image', src: 'assets/guides/se09-display-request.png', caption: 'DATA TYPE 확인' },
     { type: 'gallery', title: '예시', items: [{ src: 'assets/guides/se11-view-types.png', caption: 'DATA ELEMENT 확인' }] }
   ],
@@ -68,10 +70,35 @@ assert.equal((parseInline('DATA TYPE, DATA ELEMENT, Data Browser, TYPE REF TO').
 assert.equal((parseInline('DATA TYPE', 'unit-02').match(/data-doc="unit-03"/g) || []).length, 1);
 assert.equal((parseInline('DATA ELEMENTX').match(/data-doc="bc430-02"/g) || []).length, 0, 'aliases must end at a word boundary');
 assert.equal(parseInline('DATA TYPEX').includes('>DATA TYPE<'), false, 'compound alias must end at a word boundary');
+for (const term of ['View', 'Views', 'VIEW', 'view', 'Database view', 'Maintenance View', 'Help View']) {
+  assert.equal(parseInline(term), `<a href="#doc/bc430-08" class="wiki-link" data-doc="bc430-08">${term}</a>`, 'View aliases link without splitting longer names');
+  assert.equal(parseInline(term, 'bc430-08'), term, 'View self references stay unlinked');
+}
+for (const identifier of ['Review', 'Overview', 'VIEWNAME', 'z_view']) {
+  assert.equal(parseInline(identifier), identifier, 'View must not match inside another word or identifier');
+}
+assert.match(parseInline('없는 View·Structure를 만들고', 'exam-2026-12-01'), /data-doc="bc430-08">View<\/a>·/, 'the exam preparation callout links bare View');
 assert.equal((parseInline('DATA · TYPE').match(/data-doc="unit-03"/g) || []).length, 2, 'standalone syntax keeps its destination');
 assert.equal(parseInline('`DATA lv TYPE i`'), '<code>DATA lv TYPE i</code>');
 assert.equal(parseInline('[[unit-02|DATA TYPE]]'), '<a href="#doc/unit-02" class="wiki-link" data-doc="unit-02">DATA TYPE</a>');
 assert.equal(parseInline('<code>DATA TYPE</code>'), '<code>DATA TYPE</code>');
+assert.equal(parseInline('[[unit-05|`INSERT`]]'), '<a href="#doc/unit-05" class="wiki-link code-wiki-link" data-doc="unit-05"><code>INSERT</code></a>');
+assert.equal(parseInline('[[unit-06|`INSERT`]]'), '<a href="#doc/unit-06" class="wiki-link code-wiki-link" data-doc="unit-06"><code>INSERT</code></a>', 'ambiguous keywords follow the explicit context, not a global alias');
+assert.equal(parseInline('[[unit-05|`INSERT`]]', 'unit-05'), '<code>INSERT</code>', 'explicit code self-link keeps formatting without an anchor');
+assert.ok(parseInline('[[unit-05|`<img src=x onerror=alert(1)>`]]').includes('&lt;img src=x onerror=alert(1)&gt;'), 'manual code labels are escaped');
+const basis = '<span data-no-autolink>Internal Table<br><code>gt_flights</code></span>';
+assert.equal(parseInline(basis), basis, 'basis labels keep their no-autolink opt-out');
+const flowDoc = context.window.WIKI_DOCS['abap-thinking-flow'];
+const processFlow = flowDoc.sections.flatMap(s => s.blocks).find(b => b.type === 'flow');
+const flowTargets = ['unit-07', 'unit-05', 'unit-06', 'unit-05'];
+processFlow.steps.forEach((step, i) => assert.ok(parseInline(step.title, flowDoc.id).includes(`data-doc="${flowTargets[i]}"`), 'each process card title links to its topic'));
+const flowHtml = processFlow.steps.map(step => parseInline(step.desc, flowDoc.id)).join('');
+for (const [term, target] of Object.entries({ PARAMETERS:'unit-07', 'SELECT-OPTIONS':'unit-07', FOR:'unit-07', SELECT:'unit-06', LOOP:'unit-05', 'READ TABLE':'unit-05', INSERT:'unit-05', MODIFY:'unit-05', 'MOVE-CORRESPONDING':'unit-05' })) {
+  assert.ok(flowHtml.includes(`data-doc="${target}"><code>${term}</code></a>`), `${term}: flow code pill links to its contextual document`);
+}
+assert.ok(!flowHtml.includes('`'), 'manual code links render without visible Markdown markers');
+assert.ok(flowHtml.includes('data-doc="unit-07">참조 변수</a>'), 'FOR operand links to Selection Screen rather than an object reference topic');
+assert.ok(computeBacklinks('unit-05').some(d => d.id === 'test-title-links'), 'explicit code links participate in backlinks');
 assert.equal(parseInline('Program ZBC400_F##_HELLO'), 'Program ZBC400_F##_HELLO', '#-suffixed alias must not split longer identifiers');
 assert.match(parseInline('Package ZBC400_F## 열기'), /data-doc="sap-gui-programs"/, 'standalone ZBC400_F## still links');
 assert.equal(parseInline('Field Symbol <fs_row> & <script>x</script>'), 'Field Symbol &lt;fs_row&gt; &amp; &lt;script&gt;x&lt;/script&gt;', 'unknown angle-bracket syntax and raw script tags are escaped');

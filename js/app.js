@@ -155,13 +155,17 @@
       const tabHint = window.WIKI_DOC_REDIRECT_TABS?.[rawId] || "";
       const targetDoc = window.WIKI_DOCS[id];
       const textLabel = label ? label.trim() : targetDoc ? targetDoc.title : rawId;
-      if (targetDoc?.track === "ui5" || id === sourceDocId || (checkAccess && targetDoc && !canLinkDoc(targetDoc))) return stash(esc(textLabel));
+      const codeLabel = /^`([^`]+)`$/.exec(textLabel);
+      const plainLabel = codeLabel ? codeLabel[1] : textLabel;
+      const labelHtml = codeLabel ? `<code>${esc(plainLabel)}</code>` : esc(plainLabel);
+      const codeClass = codeLabel ? " code-wiki-link" : "";
+      if (targetDoc?.track === "ui5" || id === sourceDocId || (checkAccess && targetDoc && !canLinkDoc(targetDoc))) return stash(labelHtml);
       if (!targetDoc) {
         return stash(
-          `<a href="#missing/${esc(rawId)}" class="wiki-link missing-wiki-link" data-missing-doc="${esc(textLabel)}" title="아직 미작성된 문서입니다. 클릭하여 추가 건의하기">${esc(textLabel)}</a>`
+          `<a href="#missing/${esc(rawId)}" class="wiki-link missing-wiki-link${codeClass}" data-missing-doc="${esc(plainLabel)}" title="아직 미작성된 문서입니다. 클릭하여 추가 건의하기">${labelHtml}</a>`
         );
       }
-      return stash(`<a href="#doc/${esc(id)}" class="wiki-link" data-doc="${esc(id)}"${tabHint ? ` data-doc-tab="${esc(tabHint)}"` : ""}>${esc(textLabel)}</a>`);
+      return stash(`<a href="#doc/${esc(id)}" class="wiki-link${codeClass}" data-doc="${esc(id)}"${tabHint ? ` data-doc-tab="${esc(tabHint)}"` : ""}>${labelHtml}</a>`);
     });
 
     // 2) 암기 모드 빈칸 토큰 {{키워드}} 보호
@@ -381,13 +385,25 @@
     });
   }
 
+  function syncProgramReviewSidebar() {
+    document.querySelectorAll('#sbProgramReviewGroup .nav-doc-link[data-doc]').forEach(link => {
+      const active = link.dataset.doc === currentDocId;
+      link.classList.toggle('active', active);
+      if (active) {
+        link.setAttribute('aria-current', 'page');
+        const group = link.closest('details');
+        if (group) group.open = true;
+      } else link.removeAttribute('aria-current');
+    });
+  }
+
   // 좌측 고정 사이드바 렌더링 (불필요한 빈 요소 자동 숨김)
   function renderNavigation() {
     const esc = window.CodeWikiLearning.escape;
     document.getElementById('sbScheduleItem')?.classList.toggle('active', currentDocId === 'education-schedule');
     syncSidebarTabs();
     document.getElementById('sbProgramCatalogItem')?.classList.toggle('active', currentDocId === 'sap-gui-programs');
-    document.getElementById('sbBasicSessionItem')?.classList.toggle('active', currentDocId === 'basic-session-review');
+    syncProgramReviewSidebar();
     syncSqlSidebarActive();
     document.getElementById('sbTextbookItem')?.classList.toggle('active', currentDocId === 'abap-textbook');
     syncTrackChrome();
@@ -504,17 +520,19 @@
   }
 
   // 개별 블록(Block) 렌더러 (8종 블록 지원: practice 따라하기 블록 포함)
-  function renderBlock(block, blockIdx) {
+  function renderBlock(block, blockIdx, sectionBlockIndex = null) {
     const esc = window.CodeWikiLearning.escape;
+    // Keep anchors on existing roots: extra wrappers would change flow/table layouts.
+    const targetAttr = Number.isInteger(sectionBlockIndex) ? ` data-doc-block="${sectionBlockIndex}"` : "";
     switch (block.type) {
       case "text":
         return (block.paragraphs || [])
-          .map(p => `<p class="block-p">${parseInline(p)}</p>`)
+          .map(p => `<p class="block-p"${targetAttr}>${parseInline(p)}</p>`)
           .join("");
 
       case "practice":
         return `
-          <div class="block-practice">
+          <div class="block-practice"${targetAttr}>
             ${block.title ? `<div class="practice-header">🖥️ ${parseInline(block.title)}</div>` : ""}
             <div class="practice-steps">
               ${(block.steps || [])
@@ -536,7 +554,7 @@
 
       case "flow":
         return `
-          <div class="block-flow">
+          <div class="block-flow"${targetAttr}>
             ${block.caption ? `<div class="flow-caption">${parseInline(block.caption)}</div>` : ""}
             <div class="flow-steps-row">
               ${(block.steps || [])
@@ -557,7 +575,7 @@
 
       case "compare":
         return `
-          <div class="block-compare-grid">
+          <div class="block-compare-grid"${targetAttr}>
             ${(block.items || [])
               .map(
                 item => `
@@ -577,7 +595,7 @@
       case "callout": {
         const style = /^[a-z-]+$/.test(block.style || "") ? block.style : "tip";
         return `
-          <div class="block-callout type-${style}">
+          <div class="block-callout type-${style}"${targetAttr}>
             <div class="callout-title">${parseInline(block.title)}</div>
             <div class="callout-body">${parseInline(block.body)}</div>
           </div>
@@ -586,7 +604,7 @@
 
       case "table":
         return `
-          <div class="block-table-wrap">
+          <div class="block-table-wrap"${targetAttr}>
             <table class="toss-table">
               <thead>
                 <tr>
@@ -610,7 +628,7 @@
 
       case "code":
         return `
-          <div class="block-code-wrap">
+          <div class="block-code-wrap"${targetAttr}>
             <div class="code-top-bar">
               <span>${window.CodeWikiLearning.escape(block.label || "ABAP Code")}</span>
               <button class="copy-code-btn" data-code="${encodeURIComponent(block.code || "")}">복사</button>
@@ -624,7 +642,7 @@
         `;
 
       case "widget":
-        return `<div class="block-widget-slot" data-widget-id="${esc(block.widgetId)}" id="widget-slot-${blockIdx}"></div>`;
+        return `<div class="block-widget-slot"${targetAttr} data-widget-id="${esc(block.widgetId)}" id="widget-slot-${blockIdx}"></div>`;
 
       case "nested": {
         const renderLayer = (node, depth) => {
@@ -666,7 +684,7 @@
         };
 
         return `
-          <div class="block-nested-wrap">
+          <div class="block-nested-wrap"${targetAttr}>
             ${block.caption ? `<div class="nested-caption">${parseInline(block.caption)}</div>` : ""}
             ${renderLayer(block.root, 0)}
           </div>
@@ -679,7 +697,7 @@
         const alt = esc(block.alt || window.CodeWikiLearning.plain(block.caption || block.title || "SAP GUI 화면"));
         const plainCap = esc(window.CodeWikiLearning.plain(block.caption || block.title || ""));
         return `
-          <figure class="block-figure${block.compact ? " is-compact" : ""}">
+          <figure class="block-figure${block.compact ? " is-compact" : ""}"${targetAttr}>
             ${block.badge || block.title ? `<div class="figure-header">${block.badge ? `<span class="figure-badge">${parseInline(block.badge)}</span>` : ""}${block.title ? `<span class="figure-title">${parseInline(block.title)}</span>` : ""}</div>` : ""}
             <button type="button" class="figure-zoom-trigger" data-lightbox-src="${esc(src)}" data-lightbox-caption="${plainCap}" aria-label="${alt} 크게 보기">
               <img src="${esc(src)}" alt="${alt}" loading="lazy" decoding="async" />
@@ -695,7 +713,7 @@
         if (!items.length) return "";
         const colsClass = block.columns === 3 ? " cols-3" : block.columns === 1 ? " cols-1" : "";
         return `
-          <div class="block-gallery-wrap">
+          <div class="block-gallery-wrap"${targetAttr}>
             ${block.title ? `<div class="gallery-header">${parseInline(block.title)}</div>` : ""}
             <div class="block-gallery${colsClass}">
               ${items.map(item => {
@@ -765,7 +783,6 @@
 
     const doc = targetDoc;
     currentDocId = doc.id;
-    window.CodeWikiTelemetry?.trackDocView?.(doc.id, doc.title);
     if (doc.categoryId) {
       expandedCategories.add(doc.categoryId);
     }
@@ -774,6 +791,7 @@
 
     articleContainer.classList.toggle('calendar-article', Boolean(doc.isCalendar));
     if (doc.isCalendar) {
+      window.CodeWikiTelemetry?.trackDocView?.(doc.id, doc.title);
       // Keep the shared TOC alive when moving from an article to the calendar.
       if (tocCardWrap) sidebarRight?.prepend(tocCardWrap);
       sidebarRight?.classList.add('hidden');
@@ -921,9 +939,9 @@
             </h2>
             ${!(sec.blocks || []).length ? `<p class="pending-section-note">${esc(sec.pendingNote || "준비 중 · 본문을 작성하고 있습니다.")}</p>` : ""}
             ${(sec.blocks || [])
-              .map(b => {
+              .map((b, bIdx) => {
                 widgetCounter++;
-                return renderBlock(b, widgetCounter);
+                return renderBlock(b, widgetCounter, bIdx);
               })
               .join("")}
           </section>
@@ -1037,6 +1055,7 @@
         appShell?.classList.toggle("sql-practice-wide", isPracticeWide);
         if (isWidgetMode) {
           syncTocVisibility();
+          window.CodeWikiTelemetry?.trackDocView?.(doc.id, doc.title, { modeId: currentMode });
           return;
         }
 
@@ -1087,6 +1106,7 @@
           sec.hidden = !(modeOk && tabOk);
         });
         syncTocVisibility();
+        window.CodeWikiTelemetry?.trackDocView?.(doc.id, doc.title, { tabId: currentTab, modeId: currentMode });
       };
       articleContainer._applyDocView = (tabId, modeId) => applyDocView(tabId ?? currentTab, modeId ?? currentMode);
       articleContainer._syncTocVisibility = syncTocVisibility;
@@ -1122,6 +1142,8 @@
       });
 
       applyDocView(currentTab, currentMode);
+    } else {
+      window.CodeWikiTelemetry?.trackDocView?.(doc.id, doc.title);
     }
 
     const toggleReadBtn = document.getElementById("toggleReadBtn");
@@ -1270,7 +1292,7 @@
     const previewing = Boolean(window.CodeWikiAuth?.isAdminPreviewMode?.());
     if ((doc.studentOnly || doc.isHome) && role === "admin" && !previewing) return false;
     if (role === "student") {
-      if (doc.id === "basic-session-review" && window.CodeWikiTelemetry?.isFeatureEnabled?.("basicSession") === false) return false;
+      if ((doc.programReview || doc.id === "basic-session-review") && window.CodeWikiTelemetry?.isFeatureEnabled?.("basicSession") === false) return false;
       if (doc.id === "abap-sql-guide" && window.CodeWikiTelemetry?.isFeatureEnabled?.("sqlGuide") === false) return false;
     }
     return true;
@@ -1281,27 +1303,51 @@
   let sectionHighlightTimer = null;
   let renderedAdminRole = null;
 
-  function focusDocumentSection(sectionId, tabId = null, modeId = null) {
+  function findDocumentPoint(section, point) {
+    if (!Number.isInteger(point?.blockIndex) || point.blockIndex < 0) return section;
+    let roots = [...(section.querySelectorAll?.(`[data-doc-block="${point.blockIndex}"]`) || [])];
+    if (!roots.length) return section;
+    const example = point.scenarioId ? roots[0]._selectDocScenario?.(point.scenarioId) : null;
+    if (example) roots = [example];
+    const normalize = value => String(value || "").replace(/\s+/g, " ").trim().toLowerCase();
+    const term = normalize(point.term);
+    const matches = node => term && normalize(node.textContent).includes(term);
+    const root = roots.find(matches) || roots[0];
+    if (Number.isInteger(point.rowIndex) && point.rowIndex >= 0) {
+      const row = root.querySelectorAll?.("tbody > tr")[point.rowIndex];
+      if (row) return row;
+    }
+    // A block can be a long diagram or several paragraphs; highlight its explanation.
+    const candidates = roots.flatMap(node => [node, ...(node.querySelectorAll?.(
+      "p, li, tbody > tr, .practice-step-row, .flow-step-card, .compare-card, .nested-header, .nested-desc, .nested-leaf-chip, .callout-title, .callout-body, figcaption"
+    ) || [])]);
+    return candidates.filter(matches).sort((a, b) => a.textContent.length - b.textContent.length)[0] || root;
+  }
+
+  function focusDocumentSection(sectionId, tabId = null, modeId = null, point = null) {
     if (!sectionId || typeof document === "undefined") return false;
     const articleEl = typeof articleContainer !== "undefined" ? articleContainer : null;
     const wrapHidden = Boolean(articleEl?.querySelector?.(".doc-sections-wrap")?.hidden);
     const activeMode = modeId || (wrapHidden && typeof currentDocId !== "undefined" ? (window.WIKI_DOCS?.[currentDocId]?.defaultSyntaxMode || "new") : null);
-    if (activeMode && typeof articleEl?._applyDocView === "function") {
-      articleEl._applyDocView(null, activeMode);
-    }
     const el = document.getElementById(sectionId);
     if (!el) return false;
-    if ((el.hidden || wrapHidden) && typeof articleEl?._applyDocView === "function") {
+    if ((tabId || activeMode || el.hidden || wrapHidden) && typeof articleEl?._applyDocView === "function") {
       articleEl._applyDocView(el.dataset.sectionTab || tabId || "all", activeMode);
     }
     if (el.hidden) return false;
-    el.scrollIntoView?.({ behavior: "smooth", block: "start" });
-    document.querySelectorAll?.(".doc-section.search-jump-highlight").forEach(node => node.classList.remove("search-jump-highlight"));
-    void el.offsetWidth;
-    el.classList?.add("search-jump-highlight");
+    const target = findDocumentPoint(el, point);
+    for (let parent = target.parentElement; parent && parent !== el; parent = parent.parentElement) {
+      if (parent.tagName === "DETAILS") parent.open = true;
+    }
+    document.querySelectorAll?.(".search-jump-highlight").forEach(node => node.classList.remove("search-jump-highlight", "link-jump-target"));
+    target.classList?.add("link-jump-target");
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView?.({ behavior: reduceMotion ? "instant" : "smooth", block: "start" });
+    void target.offsetWidth;
+    target.classList?.add("search-jump-highlight");
     if (typeof clearTimeout === "function") clearTimeout(sectionHighlightTimer);
     if (typeof setTimeout === "function") {
-      sectionHighlightTimer = setTimeout(() => el.classList?.remove("search-jump-highlight"), 2200);
+      sectionHighlightTimer = setTimeout(() => target.classList?.remove("search-jump-highlight", "link-jump-target"), 2200);
     }
     return true;
   }
@@ -1310,7 +1356,7 @@
     const target = pendingSectionTarget;
     if (!target || target.docId !== docId) return false;
     pendingSectionTarget = null;
-    return focusDocumentSection(target.sectionId, target.tabId, target.modeId);
+    return focusDocumentSection(target.sectionId, target.tabId, target.modeId, target.point);
   }
 
   function showDocument(docId, modeId = null) {
@@ -1353,7 +1399,7 @@
     if (!consumePendingSection(docId)) window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function navigateTo(docId, tabId = null, modeId = null, sectionId = null) {
+  function navigateTo(docId, tabId = null, modeId = null, sectionId = null, point = null) {
     const parsed = parseDocHash(docId);
     docId = parsed.docId;
     if (!window.WIKI_DOCS[docId]) return;
@@ -1364,7 +1410,7 @@
     }
     const nextTab = tabId || parsed.redirectTab;
     const nextMode = modeId || parsed.modeHint;
-    pendingSectionTarget = sectionId ? { docId, sectionId, tabId: nextTab || null, modeId: nextMode || null } : null;
+    pendingSectionTarget = sectionId ? { docId, sectionId, tabId: nextTab || null, modeId: nextMode || null, point } : null;
     if (nextTab && (!sectionId || window.WIKI_DOCS[docId].sidebarTabs) && typeof activeDocTabs !== "undefined") activeDocTabs.set(docId, nextTab);
     if (nextMode && typeof activeDocModes !== "undefined" && window.WIKI_DOCS[docId].syntaxModes?.some(m => m.id === nextMode)) {
       activeDocModes.set(docId, nextMode);
@@ -1507,7 +1553,23 @@
       e.preventDefault();
       hoverPreviewCard.classList.add('hidden');
       if (link.hasAttribute('data-missing-doc')) window.CodeWikiBoard?.openWriteModal('', link.getAttribute('data-missing-doc') || '');
-      else navigateTo(link.getAttribute('data-doc'), link.getAttribute('data-doc-tab'), link.getAttribute('data-doc-mode'));
+      else {
+        const docId = link.getAttribute('data-doc');
+        const tabId = link.getAttribute('data-doc-tab');
+        const modeId = link.getAttribute('data-doc-mode');
+        // Navigation labels still open the document. Content links point at the explanation.
+        const term = link.classList?.contains('wiki-link') ? (link.getAttribute('data-doc-term') || link.textContent) : null;
+        const parsed = typeof parseDocHash === 'function' ? parseDocHash(docId) : { docId };
+        const targetDoc = window.WIKI_DOCS?.[parsed.docId];
+        const explicitTab = tabId || window.WIKI_DOC_REDIRECT_TABS?.[parsed.rawId] ||
+          (targetDoc?.sidebarTabs && parsed.modeHint ? targetDoc.sectionTabs.find(tab => tab.id === parsed.modeHint)?.id : null);
+        const explicitMode = modeId || (targetDoc?.syntaxModes?.some(mode => mode.id === parsed.modeHint) ? parsed.modeHint : null);
+        const point = term && window.CodeWikiLearning?.resolveLinkTarget?.(
+          typeof searchIndex !== 'undefined' ? searchIndex : [], parsed.docId, term,
+          { tabId: explicitTab, modeId: explicitMode }
+        );
+        navigateTo(docId, point?.tabId || tabId, point?.modeId || modeId, point?.sectionId || null, point || null);
+      }
     });
     document.addEventListener('mouseover', e => {
       const link = e.target.closest?.('.wiki-link[data-doc]');
@@ -1606,7 +1668,11 @@
         searchDropdown.querySelectorAll('[data-search-doc]').forEach(item => item.addEventListener('click', () => {
           searchDropdown.classList.add('hidden');
           searchInput.value = '';
-          navigateTo(item.dataset.searchDoc, item.dataset.searchTab || null, item.dataset.searchMode || null, item.dataset.searchSection || null);
+          const point = window.CodeWikiLearning.resolveLinkTarget(searchIndex, item.dataset.searchDoc, q, {
+            tabId: item.dataset.searchTab, modeId: item.dataset.searchMode
+          });
+          navigateTo(item.dataset.searchDoc, point?.tabId || item.dataset.searchTab || null,
+            point?.modeId || item.dataset.searchMode || null, point?.sectionId || item.dataset.searchSection || null, point);
         }));
       }
       searchDropdown.classList.remove("hidden");

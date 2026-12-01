@@ -1,6 +1,6 @@
 const fs=require('node:fs'), vm=require('node:vm'), assert=require('node:assert/strict');
 const ctx={window:{}};
-for(const name of ['data','ui5-data','class-notes','lesson-days','textbook','example-notes','learning-tools']) vm.runInNewContext(fs.readFileSync(`js/${name}.js`,'utf8'),ctx);
+for(const name of ['data','ui5-data','class-notes','exam-reviews','lesson-days','textbook','example-notes','learning-tools']) vm.runInNewContext(fs.readFileSync(`js/${name}.js`,'utf8'),ctx);
 const docs=ctx.window.WIKI_DOCS, tools=ctx.window.CodeWikiLearning;
 const index=tools.indexDocuments(Object.values(docs));
 for(const term of ['CHANGING','sy-subrc','lv_double','LZDEMOTOP']) assert.ok(tools.search(index,term).some(r=>r.snippet.toLowerCase().includes(term.toLowerCase())),term);
@@ -166,7 +166,7 @@ const toolsAt=indexHtml.indexOf('id="learningToolsGroup"');
 const textbookSiteAt=indexHtml.indexOf('id="openTextbookSiteLink"');
 const toolsEndAt=indexHtml.indexOf('</details>',toolsAt);
 assert.ok(mapAt!==-1&&mapAt<flowAt&&flowAt<progAt&&progAt<basicSessionAt&&basicSessionAt<sqlAt&&sqlAt<toolsAt);
-assert.equal(docs['basic-session-review'].title,'Basic Session Review');
+assert.equal(docs['basic-session-review'].title,'11/26 Basic Session');
 assert.equal(docs['basic-session-review'].sectionTabs.length,4);
 assert.ok(docs['basic-session-review'].sections.filter(s=>s.tab).every(s=>docs['basic-session-review'].sectionTabs.some(t=>t.id===s.tab)),'every tabbed Basic Session Review section must belong to a declared tab');
 assert.ok(!JSON.stringify(docs['basic-session-review']).toLowerCase().includes('f_22')&&!JSON.stringify(docs['basic-session-review']).toLowerCase().includes('f22'),'Basic Session Review must generalize student numbers');
@@ -251,9 +251,17 @@ const overview=docs['abap-thinking-flow'].sections[0].blocks[0];
 assert.equal(overview.type,'nested');
 assert.equal(overview.root.title,'INTERNAL TABLE');
 assert.equal(overview.root.children[0].title,'WORK AREA');
-const structure=overview.root.children[0];
-assert.deepEqual(Array.from(structure.children,node=>node.title),['DATA ELEMENT','DATA']);
-const domain=structure.children[0].children[0];
+const workArea=overview.root.children[0];
+const fields=[['CARRID','gs_booking-carrid','S_CARR_ID',"'LH'"],['CONNID','gs_booking-connid','S_CONN_ID',"'0400'"],['FLDATE','gs_booking-fldate','S_DATE',"'20261201'"]];
+assert.equal(workArea.items.length,fields.length,'one Work Area shows multiple independently typed fields');
+for(const [field,variable,element,value] of fields){
+  const item=workArea.items.find(item=>item.name.includes(field));
+  assert.ok(item,`${field}: field card present`);
+  assert.equal(item.example,value,`${field}: actual field value is separate from its type`);
+  assert.ok(item.sub.includes(variable)&&item.sub.includes(element)&&item.sub.includes('[[bc430-02|Data Element]]'),`${field}: value location and linked Data Element reference are explicit`);
+}
+assert.equal(workArea.children[0].code,'S_CONN_ID','the expanded reference describes the CONNID field');
+const domain=workArea.children[0].children[0];
 assert.equal(domain.title,'Domain');
 assert.equal(domain.badge,'참조');
 assert.deepEqual(Array.from(domain.items,item=>item.name),['DATA TYPE','길이 · 소수 자릿수','값 범위']);

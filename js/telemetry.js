@@ -97,6 +97,33 @@
     return Boolean(el && !el.classList.contains('hidden'));
   }
 
+  // Presence distinguishes views; learning events continue to use the base document ID.
+  // Only declared view metadata is sent, never arbitrary URL text or private note content.
+  function resolveDocContext(id, title = '', view = {}) {
+    const doc = window.WIKI_DOCS?.[id];
+    const parts = [id];
+    const labels = [title || doc?.title || id];
+    const modes = doc?.syntaxModes || [];
+    const mode = modes.find(m => m.id === view.modeId)
+      || modes.find(m => m.id === doc.defaultSyntaxMode) || modes[0];
+    if (mode) {
+      parts.push(mode.id);
+      labels.push(mode.label);
+    }
+    const tabs = doc?.sectionTabs || [];
+    if (tabs.length && !mode?.widgetId) {
+      const allowAll = !doc.hideAllTab;
+      const defaultTab = (allowAll && doc.defaultTab === 'all') || tabs.some(t => t.id === doc.defaultTab)
+        ? doc.defaultTab : tabs[0].id;
+      const tabId = (allowAll && view.tabId === 'all') || tabs.some(t => t.id === view.tabId)
+        ? view.tabId : defaultTab;
+      const tab = tabs.find(t => t.id === tabId);
+      parts.push(tabId);
+      labels.push(tabId === 'all' ? '전체 보기' : (tab.labelByMode?.[mode?.id] || tab.label));
+    }
+    return { id: parts.join('/').slice(0, 120), label: labels.join(' › ').slice(0, 120) };
+  }
+
   function resolveCurrentContext() {
     const h = String(window.location?.hash || '');
     if (h === '#study') return { id: 'page:study', label: '내 공부방' };
@@ -108,12 +135,13 @@
     if (document.getElementById('appShell')?.classList?.contains('board-mode-shell')) {
       return { id: 'page:board', label: '건의 게시판' };
     }
-    if (currentDoc.id) return { id: currentDoc.id, label: currentDoc.label || currentDoc.id };
     if (h.startsWith('#doc/')) {
-      const id = h.slice(5).split('/')[0];
+      const [id, viewId] = h.slice(5).split('/');
+      if (currentDoc.id === id && currentDoc.presence) return currentDoc.presence;
       const doc = window.WIKI_DOCS?.[id];
-      return { id, label: doc?.title || id };
+      return resolveDocContext(id, doc?.title, { modeId: viewId, tabId: doc?.sidebarTabs ? viewId : undefined });
     }
+    if (currentDoc.id) return { id: currentDoc.id, label: currentDoc.label || currentDoc.id };
     return { id: 'welcome-abap', label: '홈' };
   }
 
@@ -238,8 +266,11 @@
     }
 
     const h = String(window.location?.hash || '');
+    const rawDocId = h.startsWith('#doc/') ? h.slice(5).split('/')[0] : '';
+    const docId = window.WIKI_DOC_REDIRECTS?.[rawDocId] || rawDocId;
+    const isProgramReview = docId === 'basic-session-review' || Boolean(window.WIKI_DOCS?.[docId]?.programReview);
     const blocked =
-      (flags.basicSession === false && h.startsWith('#doc/basic-session-review')) ||
+      (flags.basicSession === false && isProgramReview) ||
       (flags.sqlGuide === false && h.startsWith('#doc/abap-sql-guide')) ||
       (flags.dataGame === false && h === '#data-game') ||
       (flags.study === false && h === '#study') ||
@@ -543,14 +574,20 @@
     }
   }
 
-  function trackDocView(docId, docTitle = '') {
+  function trackDocView(docId, docTitle = '', view = {}) {
     const id = String(docId || '').trim();
     if (!id) return;
     if (currentDoc.id && currentDoc.id !== id) flushDocStay();
     const changed = currentDoc.id !== id;
-    currentDoc = { id, label: String(docTitle || id).slice(0, 120), enteredAt: Date.now() };
+    const presence = resolveDocContext(id, docTitle, view);
+    const viewChanged = currentDoc.presence?.id !== presence.id || currentDoc.presence?.label !== presence.label;
+    currentDoc = {
+      id, label: String(docTitle || id).slice(0, 120), presence,
+      enteredAt: changed ? Date.now() : currentDoc.enteredAt
+    };
     if (!session || session.role !== 'student') return;
     if (changed) sendEvent('doc_view', id, {});
+    if (!viewChanged) return;
     clearTimeout(navSyncTimer);
     navSyncTimer = setTimeout(() => {
       if (session && !session.stopped) void syncNow(true);

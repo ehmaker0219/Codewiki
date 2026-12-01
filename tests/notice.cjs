@@ -73,7 +73,8 @@ function createHarness(storageImpl) {
     getItem: k => (store.has(k) ? store.get(k) : null),
     setItem: (k, v) => { store.set(k, String(v)); }
   };
-  const window = { document, localStorage };
+  let currentUser = null;
+  const window = { document, localStorage, CodeWikiAuth: { getCurrentUser: () => currentUser } };
   const ctx = vm.createContext({ window, document, localStorage });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'notice.js'), 'utf8'), ctx, { filename: 'js/notice.js' });
   return {
@@ -82,82 +83,127 @@ function createHarness(storageImpl) {
     document,
     prevFocus,
     store,
+    setUser(user) { currentUser = user; ctx.window.CodeWikiNotice.setUser(user); },
     getConfirmBtn: () => confirmBtn,
     getCloseBtn: () => closeBtn
   };
 }
 
-// 1. Approved student sees notice once; confirm marks seen and suppresses repeats.
+const studentA = { id: 'stu-1', role: 'student', status: 'approved' };
+const studentB = { id: 'stu-2', role: 'student', status: 'approved' };
+const liveNotice = { id: 'live-1', title: '새 공지', body: '첫 번째 안내\n\n두 번째 안내' };
+
+// 1. The retired announcement never appears, including accounts that never read it.
 {
   const h = createHarness();
-  const studentA = { id: 'stu-1', role: 'student', status: 'approved' };
-  const studentB = { id: 'stu-2', role: 'student', status: 'approved' };
   const admin = { id: 'adm-1', role: 'admin', status: 'approved' };
   const pending = { id: 'stu-3', role: 'student', status: 'pending' };
-
-  assert.equal(h.notice.maybeShow(admin), false, 'admin must never see student notice');
-  assert.equal(h.notice.maybeShow(pending), false, 'pending student must not see notice');
+  h.store.set('codewiki_notice_seen_v1:2026-11-26-basic-session-review:stu-2', '1');
+  assert.equal(h.notice.getActiveNotice(), null);
+  for (const user of [studentA, studentB, admin, pending, null]) {
+    h.setUser(user);
+    assert.equal(h.notice.maybeShow(user), false, 'login never shows the retired announcement');
+  }
   assert.equal(h.modal.classList.contains('hidden'), true);
+  assert.equal(h.modal.innerHTML, '');
+  assert.equal(h.document.keydownCount(), 0);
+  assert.equal(h.store.size, 1, 'no replacement seen flag is written');
+}
 
-  assert.equal(h.notice.maybeShow(studentA), true, 'approved student sees notice on first entry');
+// 2. Live announcements retain per-account persistence and do not duplicate listeners.
+{
+  const h = createHarness();
+  for (const user of [null, { id: 'admin', role: 'admin', status: 'approved' }, { id: 'pending', role: 'student', status: 'pending' }]) {
+    h.setUser(user);
+    assert.equal(h.notice.showLiveNotice(liveNotice), false);
+  }
+  h.setUser(studentA);
+  assert.equal(h.notice.showLiveNotice(liveNotice), true);
   assert.equal(h.modal.classList.contains('hidden'), false);
-  assert.ok(h.modal.innerHTML.includes('Basic Session Review'), 'notice mentions Basic Session Review update');
-  assert.ok(h.modal.innerHTML.includes('ZPROG_CL5_T14_005'), 'notice mentions official instructor solution');
-  assert.ok(h.modal.innerHTML.includes('월요일 시험공부 화이팅'), 'notice includes exam cheer');
+  assert.ok(h.modal.innerHTML.includes(liveNotice.title));
+  assert.ok(h.modal.innerHTML.includes('첫 번째 안내'));
   assert.equal(h.document.keydownCount(), 1, 'single Escape listener attached');
   assert.equal(h.getConfirmBtn().isFocused(), true, 'confirm button receives focus');
-
-  // Calling maybeShow again while open is a no-op (no duplicate listeners).
-  assert.equal(h.notice.maybeShow(studentA), true);
+  assert.equal(h.notice.maybeShow(studentA), false, 'the retired login hook does not interrupt a live notice');
+  assert.equal(h.modal.classList.contains('hidden'), false);
+  assert.equal(h.notice.showLiveNotice(liveNotice), true);
+  assert.equal(h.notice.showLiveNotice({ ...liveNotice, id: 'other' }), false, 'another notice waits until the open notice closes');
   assert.equal(h.document.keydownCount(), 1);
-
   h.getConfirmBtn().click();
   assert.equal(h.modal.classList.contains('hidden'), true);
   assert.equal(h.document.keydownCount(), 0, 'Escape listener cleaned up on close');
   assert.equal(h.prevFocus.isFocused(), true, 'previous focus restored');
-
-  // Re-login as studentA never shows it again; studentB still sees it once.
-  assert.equal(h.notice.maybeShow(studentA), false, 'studentA does not see notice a second time');
-  assert.equal(h.notice.maybeShow(studentB), true, 'different student sees notice once');
+  assert.equal(h.notice.showLiveNotice(liveNotice), false);
+  assert.equal(h.store.get('codewiki_notice_seen_v1:live:live-1:stu-1'), '1');
+  h.setUser(studentB);
+  assert.equal(h.notice.showLiveNotice(liveNotice), true, 'different student sees live notice once');
   assert.equal(h.document.dispatchKey('Escape'), true, 'Escape dismisses notice');
   assert.equal(h.modal.classList.contains('hidden'), true);
-  assert.equal(h.notice.maybeShow(studentB), false, 'Escape marks notice seen');
+  assert.equal(h.notice.showLiveNotice(liveNotice), false, 'Escape marks live notice seen');
 }
 
-// 2. Logout closes an open notice without marking it seen.
+// 3. Logout closes an open live notice without acknowledging it.
 {
   const h = createHarness();
-  const student = { id: 'stu-logout', role: 'student', status: 'approved' };
-  assert.equal(h.notice.maybeShow(student), true);
-  h.notice.setUser(null);
+  h.setUser(studentA);
+  assert.equal(h.notice.showLiveNotice(liveNotice), true);
+  h.setUser(null);
   assert.equal(h.modal.classList.contains('hidden'), true);
   assert.equal(h.document.keydownCount(), 0);
-  assert.equal(h.notice.maybeShow(student), true, 're-login after undismissed logout still shows notice');
+  h.setUser(studentA);
+  assert.equal(h.notice.showLiveNotice(liveNotice), true, 're-login can show the unacknowledged live notice');
   h.modal.onclick({ target: h.modal });
   assert.equal(h.modal.classList.contains('hidden'), true);
-  assert.equal(h.notice.maybeShow(student), false, 'backdrop dismiss marks notice seen');
+  assert.equal(h.notice.showLiveNotice(liveNotice), false, 'backdrop dismiss marks live notice seen');
 }
 
-// 3. Throwing storage degrades safely to in-memory once-per-session suppression.
+// 4. Throwing storage degrades safely to in-memory once-per-session suppression.
 {
   const brokenStorage = {
     getItem() { throw new Error('blocked'); },
     setItem() { throw new Error('blocked'); }
   };
   const h = createHarness(brokenStorage);
-  const student = { id: 'stu-priv', role: 'student', status: 'approved' };
-  assert.equal(h.notice.maybeShow(student), true);
+  h.setUser(studentA);
+  assert.equal(h.notice.showLiveNotice(liveNotice), true);
   h.getCloseBtn().click();
-  assert.equal(h.notice.maybeShow(student), false);
+  assert.equal(h.notice.showLiveNotice(liveNotice), false);
 }
 
-// 4. Static wiring checks across index.html and auth.js.
+// 5. Live content is escaped rather than trusted as HTML.
+{
+  const h = createHarness();
+  h.setUser(studentA);
+  assert.equal(h.notice.showLiveNotice({ id: 'unsafe', title: '<img src=x>', body: '<script>x</script>', badge: '<b>', cheer: '<i>' }), true);
+  assert.ok(h.modal.innerHTML.includes('&lt;script&gt;x&lt;/script&gt;'));
+  assert.ok(!h.modal.innerHTML.includes('<img src=x>'));
+  assert.ok(h.modal.innerHTML.includes('&lt;b&gt;'));
+  assert.ok(h.modal.innerHTML.includes('&lt;i&gt;'));
+}
+
+// 6. Static wiring checks across index.html and auth.js.
 const indexHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 assert.ok(indexHtml.includes('id="siteNoticeModal"'), 'index.html mounts notice modal');
 assert.ok(indexHtml.indexOf('js/notice.js') > 0 && indexHtml.indexOf('js/notice.js') < indexHtml.indexOf('js/auth.js'),
   'notice.js loads before auth.js');
 const authJs = fs.readFileSync(path.join(__dirname, '..', 'js', 'auth.js'), 'utf8');
 assert.ok(authJs.includes('CodeWikiNotice?.setUser?.(user)'), 'auth.js propagates logout/user changes to notice');
-assert.ok(authJs.includes('CodeWikiNotice?.maybeShow?.(user'), 'auth.js triggers notice on workspace entry');
+assert.ok(authJs.includes('CodeWikiNotice?.maybeShow?.(user'), 'retired login hook remains compatible');
 
-console.log('PASS: one-time student login notice, per-account persistence, role gating, Escape/backdrop/logout cleanup and storage fallback');
+// 7. Failed acknowledgements allow retry; successful ones persist as seen.
+(async () => {
+  const h = createHarness();
+  h.setUser(studentA);
+  const acked = [];
+  assert.equal(h.notice.showLiveNotice(liveNotice, id => { acked.push(id); return false; }), true);
+  h.getConfirmBtn().click();
+  await Promise.resolve();
+  assert.deepEqual(acked, [liveNotice.id]);
+  assert.equal(h.store.size, 0, 'failed acknowledgement must not persist seen state');
+  assert.equal(h.notice.showLiveNotice(liveNotice, () => true), true, 'failed acknowledgement can retry');
+  h.getConfirmBtn().click();
+  await Promise.resolve();
+  assert.equal(h.notice.showLiveNotice(liveNotice), false, 'successful acknowledgement suppresses repeats');
+  assert.equal(h.store.get('codewiki_notice_seen_v1:live:live-1:stu-1'), '1');
+  console.log('PASS: retired Basic Session notice stays hidden; live announcements retain acknowledgement, persistence, role gating, escaping and cleanup');
+})().catch(error => { console.error(error); process.exitCode = 1; });

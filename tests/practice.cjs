@@ -2,7 +2,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const nodes={}; let copied='';
 function element(){return {value:'',disabled:true,children:[],events:{},append(...x){this.children.push(...x)},replaceChildren(){this.children=[]},addEventListener(k,v){this.events[k]=v},focus(){},showModal(){this.open=true},close(){this.open=false}}}
 const ctx=vm.createContext({window:{},navigator:{clipboard:{writeText:async text=>{copied=text}}},document:{getElementById:id=>nodes[id]??=element(),createElement:element}});
-for(const name of ['data','ui5-data','class-notes','practice','practice-ui']) vm.runInContext(fs.readFileSync(`js/${name}.js`,'utf8'),ctx);
+for(const name of ['data','ui5-data','class-notes','exam-reviews','practice','practice-ui']) vm.runInContext(fs.readFileSync(`js/${name}.js`,'utf8'),ctx);
 (async()=>{
  assert.equal(ctx.window.WIKI_PRACTICE.length,6);
  const ids=new Set();

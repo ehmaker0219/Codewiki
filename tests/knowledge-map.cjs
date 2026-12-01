@@ -101,7 +101,7 @@ const ctx = vm.createContext({
   clearTimeout
 });
 
-for (const file of ['data', 'ui5-data', 'class-notes', 'learning-tools', 'knowledge-map']) {
+for (const file of ['data', 'ui5-data', 'class-notes', 'exam-reviews', 'learning-tools', 'knowledge-map']) {
   vm.runInContext(fs.readFileSync(`js/${file}.js`, 'utf8'), ctx);
 }
 

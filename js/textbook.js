@@ -26,7 +26,7 @@
       [127, 'Lesson: Explaining Modularization', ['unit-04'], '완료'],
       [134, 'Lesson: Defining and Calling Subroutines', ['unit-04'], '완료'],
       [149, 'Exercise 6: Implement Subroutines', ['unit-04'], '실습 정리'],
-      [155, 'Lesson: Calling Function Modules', ['unit-04'], '완료'],
+      [155, 'Lesson: Calling Function Modules', ['unit-04', 'exam-2026-12-01'], '완료'],
       [165, 'Exercise 7: Call a Function Module', ['unit-04'], '실습 정리'],
       [172, 'Lesson: Creating Function Modules', ['unit-04'], '완료'],
       [175, 'Exercise 8: Create a Function Group', ['unit-04'], '실습 정리'],
@@ -42,7 +42,7 @@
     [5, 239, 'unit-05', '복합 데이터 객체', 'Complex Data Objects', [
       [240, 'Lesson: Using Structured Data Objects', ['unit-05'], '완료'],
       [247, 'Exercise 13: Use Structured Data Objects', ['unit-05'], '실습 정리'],
-      [253, 'Lesson: Using Internal Tables', ['unit-05'], '완료'],
+      [253, 'Lesson: Using Internal Tables', ['unit-05', 'exam-2026-12-01'], '완료'],
       [273, 'Exercise 14: Use Internal Tables', ['unit-05'], '실습 정리']
     ]],
     [6, 283, 'unit-06', '데이터 모델링과 데이터 조회', 'Data Modeling and Data Retrieval', [
@@ -50,7 +50,7 @@
       [295, 'Exercise 15: Analyze Transparent Tables in the Data Dictionary', ['unit-06', 'bc430-03'], '실습 정리'],
       [301, 'Lesson: Retrieving Single Database Records', ['unit-06', 'abap-sql-guide'], '완료'],
       [309, 'Exercise 16: Implement Single Record Access', ['unit-06'], '실습 정리'],
-      [315, 'Lesson: Retrieving Multiple Database Records', ['unit-06', 'abap-sql-guide'], '완료'],
+      [315, 'Lesson: Retrieving Multiple Database Records', ['unit-06', 'abap-sql-guide', 'exam-2026-12-01'], '완료'],
       [317, 'Exercise 17: Implement a SELECT Loop', ['unit-06'], '실습 정리'],
       [325, 'Exercise 18: Implement an Array Fetch (Optional Exercise)', ['unit-06'], '실습 정리'],
       [331, 'Lesson: Describing Other Aspects of Database Access', ['unit-06', 'abap-sql-guide'], '완료'],
@@ -59,9 +59,9 @@
     ]],
     [7, 363, 'unit-07', 'Classic ABAP Reports', 'Classic ABAP Reports', [
       [365, 'Lesson: Implementing ABAP Lists', ['unit-07'], '완료'],
-      [370, 'Lesson: Implementing Selection Screens', ['unit-07', 'abap-thinking-flow'], '완료'],
+      [370, 'Lesson: Implementing Selection Screens', ['unit-07', 'abap-thinking-flow', 'exam-2026-12-01'], '완료'],
       [379, 'Exercise 20: Create a Selection Screen and a Classic ABAP List', ['unit-07'], '실습 정리'],
-      [386, 'Lesson: Implementing Events of ABAP Reports', ['unit-07', 'abap-thinking-flow'], '완료'],
+      [386, 'Lesson: Implementing Events of ABAP Reports', ['unit-07', 'abap-thinking-flow', 'exam-2026-12-01'], '완료'],
       [395, 'Exercise 21: Implement Events of ABAP Reports', ['unit-07', 'abap-thinking-flow'], '실습 정리']
     ]],
     [8, 405, 'unit-08', 'Screens (Dynpro)', 'Screens', [
@@ -73,7 +73,7 @@
       [449, 'Exercise 24: Implement Data Transport', ['unit-08'], '준비 중']
     ]],
     [9, 459, 'unit-09', 'SAP List Viewer (ALV)', 'SAP List Viewer', [
-      [460, 'Lesson: Using the SAP List Viewer', ['unit-09'], '준비 중'],
+      [460, 'Lesson: Using the SAP List Viewer', ['unit-09', 'exam-2026-12-01'], '준비 중'],
       [473, 'Exercise 25: Use SAP List Viewer in an ABAP Report', ['unit-09'], '준비 중'],
       [481, 'Exercise 26: Display an Internal Table with the SAP List Viewer', ['unit-09'], '준비 중']
     ]],
@@ -101,7 +101,7 @@
       [3, 'Lesson: Describing the ABAP Dictionary', ['bc430-01'], '완료']
     ]],
     [2, 11, 'bc430-02', 'ABAP Dictionary 데이터 타입', 'Data Types in the ABAP Dictionary', [
-      [12, 'Lesson: Creating Domains and Data Elements', ['bc430-02'], '완료'],
+      [12, 'Lesson: Creating Domains and Data Elements', ['bc430-02', 'exam-2026-12-01'], '완료'],
       [19, 'Exercise 1: Create Elementary Data Types', ['bc430-02'], '실습 정리'],
       [25, 'Lesson: Creating Flat Structures', ['bc430-02'], '완료'],
       [29, 'Exercise 2: Create Simple and Nested Structures', ['bc430-02'], '실습 정리'],
@@ -122,7 +122,7 @@
       [115, 'Exercise 7: Set Up Table Buffering', ['bc430-04'], '실습 정리']
     ]],
     [5, 125, 'bc430-05', '입력 검사 (Input Checks)', 'Input Checks', [
-      [126, 'Lesson: Creating Fixed Values', ['bc430-05'], '완료'],
+      [126, 'Lesson: Creating Fixed Values', ['bc430-05', 'exam-2026-12-01'], '완료'],
       [129, 'Exercise 8: Create Fixed Values', ['bc430-05'], '실습 정리'],
       [132, 'Lesson: Defining Foreign Keys to Perform Input Checks', ['bc430-05'], '완료'],
       [141, 'Exercise 9: Perform Input Checks to Ensure Data Consistency', ['bc430-05'], '실습 정리'],
@@ -142,15 +142,15 @@
       [211, 'Exercise 14: Add Enhancements to a Table Using an Append Structure', ['bc430-07'], '실습 정리']
     ]],
     [8, 219, 'bc430-08', 'View와 Maintenance View', 'Views and Maintenance Views', [
-      [220, 'Lesson: Creating Database Views', ['bc430-08'], '완료'],
+      [220, 'Lesson: Creating Database Views', ['bc430-08', 'exam-2026-12-01'], '완료'],
       [233, 'Exercise 15: Create a Database View', ['bc430-08'], '실습 정리'],
-      [237, 'Lesson: Creating Maintenance Views', ['bc430-08', 'sap-tcode-reference'], '완료'],
+      [237, 'Lesson: Creating Maintenance Views', ['bc430-08', 'sap-tcode-reference', 'exam-2026-12-01'], '완료'],
       [245, 'Exercise 16: Create a Maintenance View', ['bc430-08'], '실습 정리'],
       [250, 'Lesson: Creating View Clusters', ['bc430-08'], '준비 중'],
       [253, 'Exercise 17: Create a View Cluster', ['bc430-08'], '준비 중']
     ]],
     [9, 265, 'bc430-09', 'Search Help', 'Search Helps', [
-      [266, 'Lesson: Creating Search Helps', ['bc430-09'], '완료'],
+      [266, 'Lesson: Creating Search Helps', ['bc430-09', 'exam-2026-12-01'], '완료'],
       [281, 'Exercise 18: Create Search Helps', ['bc430-09'], '실습 정리'],
       [285, 'Lesson: Applying Advanced Search Help Techniques', ['bc430-09'], '진행 중'],
       [289, 'Exercise 19: Create Collective Search Helps', ['bc430-09'], '준비 중'],

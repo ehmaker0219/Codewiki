@@ -305,6 +305,7 @@ code, pre, .mono {
 .admin-workspace #sbThinkingFlowItem,
 .admin-workspace #sbProgramCatalogItem,
 .admin-workspace #sbBasicSessionItem,
+.admin-workspace #sbProgramReviewGroup,
 .admin-workspace #sbSqlGuideItem,
 .admin-workspace #openPracticeBtn,
 .admin-workspace #mealMenuGroup { display:none; }
@@ -944,8 +945,21 @@ code, pre, .mono {
   transition: background-color 0.35s ease, box-shadow 0.35s ease;
 }
 
-.doc-section.search-jump-highlight {
+.doc-section.search-jump-highlight,
+.link-jump-target.search-jump-highlight {
   animation: cwSearchJumpPulse 2.1s ease-out;
+}
+
+.link-jump-target {
+  scroll-margin-top: 84px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link-jump-target.search-jump-highlight {
+    animation: none;
+    outline: 2px solid var(--toss-blue);
+    outline-offset: 3px;
+  }
 }
 
 @keyframes cwSearchJumpPulse {
@@ -1039,6 +1053,25 @@ code, pre, .mono {
 .wiki-link.code-wiki-link {
   border-bottom: none;
   padding: 0;
+}
+
+.flow-step-card .code-wiki-link code,
+.dtree .code-wiki-link code {
+  text-decoration: underline dotted;
+  text-decoration-color: currentColor;
+  text-underline-offset: 3px;
+}
+
+.flow-step-card .code-wiki-link:hover code,
+.dtree .code-wiki-link:hover code {
+  text-decoration-style: solid;
+  background: var(--toss-blue-soft);
+}
+
+.flow-step-card .wiki-link:focus-visible,
+.dtree .wiki-link:focus-visible {
+  outline: 2px solid var(--toss-blue);
+  outline-offset: 3px;
 }
 
 /* 나무위키식 취소선 메모 */
@@ -2907,6 +2940,7 @@ body.admin-preview-mode #adminOperationsLabel {
 }
 
 body.cw-flag-off-basicSession #sbBasicSessionItem,
+body.cw-flag-off-basicSession #sbProgramReviewGroup,
 body.cw-flag-off-sqlGuide #sbSqlGuideItem,
 body.cw-flag-off-dataGame #openObjectGameBtn,
 body.cw-flag-off-study #studySidebarSlot,

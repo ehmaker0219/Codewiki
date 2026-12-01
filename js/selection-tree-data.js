@@ -6,21 +6,21 @@
     scenarios: [
       {
         id: 'parameter',
-        label: '값 하나를 그대로 비교',
+        label: '입력 코드와 DB 코드 비교',
         branch: 'same',
         keywords: ['PARAMETERS', '='],
-        hint: '항공사 코드처럼 입력한 값과 DB에 저장된 값이 같은 모양이면 =로 비교해요.',
-        goal: '입력한 항공사 코드와 같은 항공편만 가져와요.',
-        input: 'pa_carr에 LH를 입력했어요. SFLIGHT-CARRID에도 LH라는 코드가 저장돼요.',
-        output: 'CARRID가 LH인 SFLIGHT의 줄만 gt_output에 들어가요.',
+        hint: 'Selection Screen에서 입력받은 pa_carr와 DB Table SFLIGHT의 CARRID를 WHERE carrid = pa_carr로 비교해요. 두 코드가 같은 행만 조회해요.',
+        goal: 'SFLIGHT에서 입력한 항공사 코드와 일치하는 행을 gt_output으로 가져와요.',
+        input: 'Selection Screen의 pa_carr에 LH를 입력했어요. DB Table SFLIGHT의 CARRID에도 같은 형식의 항공사 코드가 저장돼요.',
+        output: 'WHERE carrid = pa_carr로 조회하면, SFLIGHT에서 CARRID가 LH인 행만 결과 Internal Table gt_output에 들어가요.',
         reasoning: [
-          '입력값이 코드 하나이고, DB에서도 같은 코드를 비교할 수 있어요.',
-          'PARAMETERS로 pa_carr를 만들어요.',
-          'WHERE carrid = pa_carr로 같은 코드만 가져와요.'
+          'DB Table SFLIGHT의 CARRID에 저장된 항공사 코드와 비교하려는 거예요.',
+          'PARAMETERS로 Selection Screen 입력칸 pa_carr를 만들어요.',
+          'WHERE carrid = pa_carr로 DB 코드와 입력값이 같은 행을 골라 gt_output에 담아요.'
         ],
         checks: [
           '이 예제는 OBLIGATORY로 입력을 필수로 했어요.',
-          'PARAMETERS를 비워도 = 조건이 자동으로 사라지지는 않아요. 빈값과 같은 데이터를 찾게 돼요.',
+          'PARAMETERS를 비워도 WHERE의 = 조건이 사라지지는 않아요. 이 문자형 예제에서는 DB 필드 CARRID가 빈값인 행을 찾게 돼요.',
           '이름 일부를 검색하는 요구라면 = 대신 LIKE와 검색 문자열을 준비해야 해요. 입력칸 종류만 보고 =를 정하지 마세요.'
         ],
         code: `DATA gt_output TYPE TABLE OF sflight.
@@ -35,17 +35,17 @@ START-OF-SELECTION.
       },
       {
         id: 'options',
-        label: '입력한 조건들을 그대로 사용',
+        label: '입력한 조건 목록으로 DB 조회',
         branch: 'same',
         keywords: ['SELECT-OPTIONS', 'IN'],
-        hint: '한 값·여러 값·범위·제외를 골라도 SELECT의 IN은 그대로예요. SIGN과 OPTION에 적힌 조건을 IN이 처리해요.',
-        goal: 'Selection Screen에서 고른 항공사 조건을 그대로 적용해요.',
-        input: '예: AA와 LH를 각각 포함하거나, 특정 코드를 제외할 수 있어요.',
-        output: 'so_carr에 담긴 포함·제외 조건을 만족하는 항공편만 가져와요.',
+        hint: 'Selection Screen에서 입력한 조건은 so_carr에 담겨요. WHERE carrid IN so_carr는 DB 필드 SFLIGHT-CARRID를 이 조건 목록과 비교해요.',
+        goal: 'so_carr의 항공사 조건에 맞는 SFLIGHT 행을 gt_output으로 가져와요.',
+        input: 'Selection Screen에서 AA·LH를 포함하거나 SQ를 제외하도록 입력하면, so_carr에 각각의 조건 줄이 들어가요.',
+        output: 'WHERE carrid IN so_carr로 조회하면, so_carr의 포함·제외 조건을 만족하는 SFLIGHT 행만 gt_output에 들어가요.',
         reasoning: [
-          '입력한 항공사 코드와 SFLIGHT-CARRID는 같은 형식이에요.',
-          'SELECT-OPTIONS에는 SIGN · OPTION · LOW · HIGH가 있는 조건 목록이 만들어져요.',
-          '조건 목록 전체를 WHERE carrid IN so_carr에 넘겨요. 한 줄씩 읽어 =나 BETWEEN으로 바꿀 필요가 없어요.'
+          'Selection Screen에서 입력한 항공사 코드와 DB 필드 SFLIGHT-CARRID는 같은 의미·형식이에요.',
+          'SELECT-OPTIONS로 선언한 so_carr에 SIGN · OPTION · LOW · HIGH를 가진 조건 줄들이 담겨요.',
+          'WHERE carrid IN so_carr로 DB 필드를 조건 목록 전체와 비교해요. so_carr를 한 줄씩 읽어 =나 BETWEEN으로 바꿀 필요가 없어요.'
         ],
         checks: [
           'I / EQ / AA는 AA 포함, I / BT / AA / LH는 AA부터 LH까지 포함, E / EQ / SQ는 SQ 제외예요.',
@@ -60,22 +60,22 @@ START-OF-SELECTION.
   SELECT * FROM sflight
     INTO TABLE gt_output
     WHERE carrid IN so_carr.`,
-        placement: 'so_carr가 한 조건이든 여러 조건이든 같은 SELECT를 사용해요. =와 IN은 입력칸 개수가 아니라 값과 조건 목록의 차이예요.',
+        placement: 'Selection Screen 입력이 끝난 뒤 START-OF-SELECTION에서 SELECT를 실행해요. so_carr에 조건이 한 줄이든 여러 줄이든 IN을 써요. WHERE의 =는 값 하나, IN은 조건 목록과 비교해요.',
         related: ['unit-07', 'unit-06', 'abap-sql-guide', 'basic-session-review']
       },
       {
         id: 'no-extension',
-        label: '한 줄만 입력하게 한 경우',
+        label: '조건 한 줄만 입력받아 DB 조회',
         branch: 'same',
         keywords: ['NO-EXTENSION', 'IN'],
-        hint: 'NO-EXTENSION은 여러 조건을 추가하는 버튼을 숨겨요. 조건 목록이 값 하나로 바뀌는 것은 아니므로 여전히 IN을 써요.',
-        goal: '출발일 조건을 한 줄만 입력받고 그대로 조회해요.',
-        input: '예: 2026.01.01부터 2026.12.31까지. 한 조건 줄에 LOW와 HIGH를 함께 입력할 수 있어요.',
-        output: '그 날짜 조건에 맞는 SFLIGHT의 줄만 가져와요.',
+        hint: 'NO-EXTENSION은 Selection Screen의 여러 조건 추가 버튼을 숨겨요. so_date는 여전히 조건 목록이므로 DB 필드 SFLIGHT-FLDATE와 IN으로 비교해요.',
+        goal: 'so_date에 입력한 날짜 조건 한 줄로 SFLIGHT를 조회해요.',
+        input: 'Selection Screen의 so_date에 2026.01.01부터 2026.12.31까지 입력해요. 한 조건 줄의 LOW와 HIGH에 시작일·종료일이 들어가요.',
+        output: 'WHERE fldate IN so_date로 조회하면, DB 필드 SFLIGHT-FLDATE가 날짜 조건을 만족하는 행만 gt_output에 들어가요.',
         reasoning: [
-          '여러 조건 줄은 필요 없지만 날짜 범위는 입력받고 싶어요.',
+          'SFLIGHT-FLDATE를 조회할 날짜 범위를 Selection Screen에서 한 조건 줄로 입력받고 싶어요.',
           'SELECT-OPTIONS 뒤에 NO-EXTENSION을 붙여요.',
-          '입력값도 날짜, DB 값도 날짜이므로 변환 없이 WHERE fldate IN so_date를 써요.'
+          'so_date의 LOW·HIGH도 날짜, DB 필드 SFLIGHT-FLDATE도 날짜이므로 변환 없이 WHERE fldate IN so_date를 써요.'
         ],
         checks: [
           '한 줄 제한은 한 값만 입력하라는 뜻이 아니에요. LOW부터 HIGH까지의 범위도 한 줄이에요.',
@@ -91,28 +91,28 @@ START-OF-SELECTION.
   SELECT * FROM sflight
     INTO TABLE gt_output
     WHERE fldate IN so_date.`,
-        placement: 'NO-EXTENSION은 Selection Screen의 입력 방식을 바꿔요. 이미 날짜를 입력받았다면 READ TABLE로 날짜를 다시 만들 필요가 없어요.',
+        placement: 'START-OF-SELECTION에서 SELECT를 실행해요. so_date에는 처음부터 날짜 조건이 들어 있으므로, READ TABLE로 조건 줄을 꺼내 날짜를 다시 만들 필요가 없어요.',
         related: ['unit-07', 'abap-sql-guide', 'basic-session-review']
       },
       {
         id: 'radio',
-        label: 'Radio Button으로 고른 경우',
+        label: 'Radio Button을 DB 코드 조건으로 변환',
         branch: 'convert',
         keywords: ["CASE 'X'", 'WHEN', 'APPEND … TO', 'IN'],
-        hint: "CASE 'X'는 값이 X인 Radio Button을 찾아요. WHEN에서 RS_GESCH에 조건 한 줄을 채우고 RT_GESCH에 APPEND해요.",
+        hint: "Selection Screen에서 선택한 Radio Button 변수에 X가 들어가요. CASE 'X'로 그 변수를 확인하고, DB 필드 GESCH와 비교할 조건 한 줄을 RS_GESCH에 작성해 RT_GESCH에 APPEND해요.",
         goal: "CASE 'X'로 고른 버튼을 찾아 RT_GESCH에 검색조건을 넣어요.",
-        input: 'PA_ALL은 전체, PA_MAN은 남성, PA_WON은 여성이에요. 같은 GROUP에서는 하나만 선택돼요. 이 과제의 GESCH 코드는 남성 1, 여성 2예요.',
-        output: '남성이면 I / EQ / 1, 여성이면 I / EQ / 2를 RT_GESCH에 넣어요. 전체면 비워 두고 WHERE GESCH IN RT_GESCH로 조회해요.',
+        input: 'Selection Screen에서 PA_ALL(전체)·PA_MAN(남성)·PA_WON(여성) 중 하나를 선택해요. 선택한 변수의 값은 X이고, 이 과제의 DB 필드 GESCH에 저장된 값은 남성 1·여성 2예요.',
+        output: '남성이면 I / EQ / 1, 여성이면 I / EQ / 2를 Range RT_GESCH에 넣어요. 전체면 RT_GESCH를 비워 두어요. WHERE GESCH IN RT_GESCH는 DB의 성별 코드와 이 조건 목록을 비교해요.',
         reasoning: [
-          'RT_GESCH는 조건 목록, RS_GESCH는 조건 한 줄을 작성하는 Work Area로 선언해요.',
+          'RT_GESCH는 DB 조회에 사용할 조건 목록, RS_GESCH는 조건 한 줄을 작성하는 Work Area로 선언해요.',
           "CASE 'X' 아래에 WHEN PA_MAN과 WHEN PA_WON을 써요. PA_MAN이 X면 첫 번째, PA_WON이 X면 두 번째 분기를 실행해요.",
           'RS_GESCH의 SIGN=I, OPTION=EQ, LOW=1 또는 2를 채워요.',
-          'APPEND RS_GESCH TO RT_GESCH로 조건 한 줄을 목록에 넣어요. 전체를 골랐다면 어느 분기도 실행하지 않아 목록이 비어 있어요.',
-          'SELECT에서는 WHERE GESCH IN RT_GESCH로 조건 목록 전체를 사용해요.'
+          'APPEND RS_GESCH TO RT_GESCH로 조건 한 줄을 Range에 추가해요. 전체를 골랐다면 어느 분기도 실행하지 않아, 앞에서 비운 RT_GESCH가 그대로 비어 있어요.',
+          'SELECT의 WHERE GESCH IN RT_GESCH로 DB 필드 GESCH를 조건 목록 전체와 비교해요.'
         ],
         checks: [
           "CASE PA_MAN이 아니라 CASE 'X'예요. WHEN PA_MAN은 PA_MAN의 값이 X인지 비교해요.",
-          'RS_GESCH는 한 줄, RT_GESCH는 목록이에요. WHERE GESCH IN RT_GESCH에 목록을 넘기고, RS_GESCH를 넘기지 않아요.',
+          'RS_GESCH는 조건 한 줄, RT_GESCH는 조건 목록이에요. APPEND는 Program의 Range에 조건을 추가하며 DB Table에 사원 행을 추가하는 것이 아니에요.',
           'REFRESH RT_GESCH로 이전 조건을 지우고 CLEAR RS_GESCH로 작성할 줄을 비워요. 전체 선택 시 빈 LOW를 가진 EQ 줄을 넣지 않아요.',
           '1·2는 이 과제의 값이에요. 다른 Table에서는 GESCH의 타입과 실제 코드를 확인하세요. 빈 RT_GESCH는 성별을 제한하지 않으며, 다른 WHERE 조건은 그대로 적용돼요.'
         ],
@@ -149,16 +149,16 @@ START-OF-SELECTION.
         label: '연도를 날짜 범위로 바꾸기',
         branch: 'convert',
         keywords: ['READ TABLE', 'sy-subrc = 0', 'gv_begda · gv_endda', 'BETWEEN'],
-        hint: '입력은 1990 같은 연도, DB 값은 19900315 같은 날짜라면 바로 IN으로 비교하지 않아요. 연도를 읽어 시작일과 종료일을 만든 뒤 BETWEEN으로 비교해요.',
-        goal: 'READ TABLE로 연도 조건을 읽고 gv_begda와 gv_endda를 만들어요.',
-        input: 'so_bdt에 한 연도 또는 연도 범위를 입력해요. 예: 1990 → 19900101부터 19901231까지.',
-        output: '출생연도 검색에서는 생년월일이 그 사이에 있는 사람을 찾아요. 아래 코드는 같은 방식을 SAP 항공 모델의 출발일 FLDATE에 적용한 예제예요.',
+        hint: 'Selection Screen의 so_bdt에는 1990 같은 연도 조건이 있지만, 비교할 DB 필드에는 19900315 같은 날짜가 있어요. so_bdt의 조건 줄을 읽어 gv_begda·gv_endda에 날짜를 만든 뒤 DB 날짜와 BETWEEN으로 비교해요.',
+        goal: 'so_bdt의 연도 조건으로 DB 조회에 사용할 gv_begda·gv_endda를 만들어요.',
+        input: 'Selection Screen의 so_bdt에 한 연도 또는 연도 범위를 입력해요. 1990 한 해라면 날짜 변수 gv_begda=19900101, gv_endda=19901231로 바꿔야 해요.',
+        output: '출생연도 과제에서는 DB의 생년월일 필드를 BETWEEN으로 비교해요. 아래 항공 예제는 SFLIGHT-FLDATE를 비교해 해당 기간에 출발하는 행을 gt_output에 담아요.',
         reasoning: [
           'NO-EXTENSION으로 입력할 조건을 한 줄로 제한해요. 이름 so_bdt는 사용하던 이름을 그대로 써요.',
-          'READ TABLE로 so_bdt의 첫 줄을 gs_bdt에 읽고, 바로 sy-subrc = 0인지 확인해요.',
+          'READ TABLE so_bdt INTO gs_bdt INDEX 1로 입력 조건 목록의 첫 줄을 Work Area gs_bdt에 읽고, 바로 sy-subrc = 0인지 확인해요. DB 행을 읽는 단계가 아니에요.',
           '이 예제는 포함(I)의 같은 연도(EQ) 또는 연도 범위(BT)만 처리해요. 다른 조건은 안내 후 중단해요.',
-          'LOW 연도에 0101을 붙여 gv_begda를 만들어요. EQ는 LOW, BT는 HIGH 연도에 1231을 붙여 gv_endda를 만들어요.',
-          'DB의 날짜를 BETWEEN gv_begda AND gv_endda로 비교해요. 조건 줄이 없으면 날짜 제한 없이 조회해요.'
+          'gs_bdt-low 연도에 0101을 붙여 gv_begda를 만들어요. EQ는 gs_bdt-low, BT는 gs_bdt-high 연도에 1231을 붙여 gv_endda를 만들어요.',
+          'SELECT에서 DB 필드 SFLIGHT-FLDATE를 BETWEEN gv_begda AND gv_endda로 비교해 gt_output에 담아요. so_bdt에 조건 줄이 없으면 날짜 WHERE 없이 조회해요.'
         ],
         checks: [
           'READ TABLE 직후의 sy-subrc = 0은 조건 줄을 읽었다는 뜻이에요. 해당 연도에 태어난 사람이 있다는 뜻이 아니에요.',
@@ -215,18 +215,18 @@ START-OF-SELECTION.
       },
       {
         id: 'ranges',
-        label: 'Program에서 조건 만들기',
+        label: 'Program에서 DB 조회 조건 만들기',
         branch: 'convert',
         keywords: ['RANGES', 'SIGN · OPTION · LOW · HIGH', 'APPEND', 'IN'],
-        hint: '사용자가 직접 입력하지 않는 검색조건은 Program에서 RANGES에 담을 수 있어요. SELECT에서는 SELECT-OPTIONS와 똑같이 IN을 써요.',
-        goal: 'Program이 정한 AA와 LH의 항공편을 가져와요.',
-        input: 'AA와 LH를 조회한다는 규칙이 있어요. 두 코드를 입력받는 Selection Screen은 만들지 않아요.',
-        output: 'CARRID가 AA 또는 LH인 항공편이 gt_output에 들어가요.',
+        hint: 'Selection Screen에서 입력받지 않는 조건은 Program에서 Range gr_carr에 작성해요. WHERE carrid IN gr_carr로 DB 필드 SFLIGHT-CARRID를 이 조건 목록과 비교해요.',
+        goal: 'Program이 정한 AA·LH 조건으로 SFLIGHT를 조회해 gt_output에 담아요.',
+        input: 'Program의 조회 규칙은 항공사 AA 또는 LH예요. 사용자가 두 코드를 입력하는 Selection Screen은 만들지 않아요.',
+        output: 'gr_carr에 두 항공사 코드의 포함 조건을 넣어요. WHERE carrid IN gr_carr로 조회하면 SFLIGHT-CARRID가 AA 또는 LH인 행만 gt_output에 들어가요.',
         reasoning: [
-          '비교할 Field와 같은 타입으로 RANGES를 선언해요.',
-          'SIGN=I, OPTION=EQ, LOW=AA를 채우고 APPEND해요.',
-          '다음 조건 줄은 CLEAR 후 LOW=LH로 채워 APPEND해요.',
-          'WHERE carrid IN gr_carr로 두 조건을 한 번에 적용해요.'
+          '비교할 DB 필드 SFLIGHT-CARRID의 타입을 참조해 Range gr_carr를 선언해요.',
+          'gr_carr의 Header Line에 SIGN=I, OPTION=EQ, LOW=AA를 채우고 APPEND gr_carr로 조건 목록에 추가해요.',
+          'CLEAR gr_carr로 Header Line을 비운 뒤 SIGN=I, OPTION=EQ, LOW=LH를 채워 두 번째 조건 줄을 APPEND해요.',
+          'SELECT의 WHERE carrid IN gr_carr로 DB 코드와 조건 목록을 비교하고, 조회한 행을 gt_output에 담아요.'
         ],
         checks: [
           'RANGES는 조회 결과를 담는 gt_output과 달라요. 어떤 데이터를 가져올지 정하는 조건을 담아요.',
@@ -256,7 +256,7 @@ START-OF-SELECTION.
   SELECT * FROM sflight
     INTO TABLE gt_output
     WHERE carrid IN gr_carr.`,
-        placement: '위 코드는 구문법의 RANGES와 Header Line을 사용해요. 실제 과제에서는 하드코딩한 AA·LH 대신 앞에서 구한 값을 LOW에 넣을 수 있어요.',
+        placement: 'START-OF-SELECTION에서 gr_carr의 조건 줄을 만든 다음 SELECT를 실행해요. 구문법의 RANGES와 Header Line을 사용하며, REFRESH gr_carr는 조건 목록을, CLEAR gr_carr는 Header Line만 비워요. 실제 과제에서는 앞에서 구한 코드를 gr_carr-low에 넣을 수 있어요.',
         related: ['unit-05', 'unit-07', 'abap-sql-guide']
       }
     ]

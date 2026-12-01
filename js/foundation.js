@@ -400,7 +400,7 @@
   };
 
   const RELATED_DOCS = [
-    { id: 'basic-session-review', label: 'Basic Session Review' },
+    { id: 'basic-session-review', label: '11/26 Basic Session' },
     { id: 'abap-sql-guide', mode: 'classic', label: 'ABAP SQL 가이드 (구문법)' },
     { id: 'unit-04', label: 'BC400 Unit 4 · Modularization' },
     { id: 'unit-05', label: 'BC400 Unit 5 · Structure & Internal Table' },

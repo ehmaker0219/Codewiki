@@ -6,7 +6,7 @@
     : String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
 
   const FEATURE_FLAG_META = [
-    ['basicSession', 'Basic Session Review', '시험 대비 리뷰 탭 노출'],
+    ['basicSession', '11/26 Basic Session', '시험 대비 리뷰 탭 노출'],
     ['sqlGuide', 'ABAP SQL 가이드 · 연습', '구문법/신문법/SQL 연습 워크벤치'],
     ['dataGame', 'DATA 미니게임', 'ABAP 객체 분류 퀴즈'],
     ['study', '내 공부방', '학생 개인 학습 노트 및 폴더'],

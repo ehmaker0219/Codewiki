@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const ctx=vm.createContext({window:{},currentDocId:'unit-03',isDocumentPending:()=>false,currentTrack:'abap'});
-for(const file of ['data','ui5-data','class-notes','lesson-days']) vm.runInContext(fs.readFileSync(`js/${file}.js`,'utf8'),ctx);
+for(const file of ['data','ui5-data','class-notes','exam-reviews','lesson-days']) vm.runInContext(fs.readFileSync(`js/${file}.js`,'utf8'),ctx);
 const src=fs.readFileSync('js/app.js','utf8');
 vm.runInContext(src.slice(src.indexOf('  function renderDateNavigation'),src.indexOf('  // 좌측 고정 사이드바 렌더링')),ctx);
 const docs=Object.values(ctx.window.WIKI_DOCS).filter(d=>d.track==='abap');

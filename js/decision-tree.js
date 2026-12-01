@@ -1,18 +1,18 @@
 /* Local, data-driven guide: no requests or document-level event handlers. */
 (function () {
   const nodes = [
-    {id:'value', title:'필요한 값이 이미 들어 있나요?', detail:'지금 채우려는 칸을 기준으로 보세요.'},
-    {id:'ready', title:'있다 → 그대로 쓰기', detail:'다시 찾거나 계산할 필요가 없어요.', scenario:'ready'},
-    {id:'missing', title:'없다 → 어떻게 구할까요?', detail:'아래에서 맞는 방법을 골라보세요.'},
-    {id:'table', title:'다른 Table에서 찾기', detail:'DB나 읽어 둔 Internal Table에 값이 있어요.'},
-    {id:'values', title:'지금 가진 값으로 구하기', detail:'계산하거나 조건을 비교하면 구할 수 있어요.'},
-    {id:'function', title:'만들어진 기능 쓰기', detail:'필요한 Function Module·Method가 있어요.'},
-    {id:'direct', title:'DB에서 가져오기', detail:'SELECT → =', scenario:'direct'},
-    {id:'lookup', title:'한 건 찾기', detail:'READ TABLE … WITH KEY', scenario:'lookup'},
-    {id:'aggregate', title:'여러 건 합치기', detail:'CLEAR → LOOP AT … WHERE → ADD', scenario:'aggregate'},
-    {id:'calculate', title:'계산하기', detail:'+ · − · * · /', scenario:'calculate'},
-    {id:'condition', title:'조건으로 정하기', detail:'IF … ELSEIF … ELSE / CASE', scenario:'condition'},
-    {id:'api', title:'Pattern으로 불러오기', detail:'CALL FUNCTION / CALL METHOD', scenario:'api'}
+    {id:'value', title:'현재 출력 Work Area의 필드에 필요한 값이 채워져 있나요?', detail:'예: gs_output-name. DB Table에만 있고 아직 읽지 않은 값은 ‘없다’에 해당해요.'},
+    {id:'ready', title:'출력 필드에 있다 → 그대로 사용', detail:'gt_output에서 gs_output으로 읽은 값이 이미 완성된 결과예요.', scenario:'ready'},
+    {id:'missing', title:'출력 필드에 없다 → 어디서 구하나요?', detail:'원본 값이 있는 위치와 계산 방법을 아래에서 고르세요.'},
+    {id:'table', title:'원본 행을 Table에서 읽기', detail:'DB Table에만 있는지, SELECT로 이미 Internal Table에 읽었는지 구분해요.'},
+    {id:'values', title:'Work Area의 값으로 구하기', detail:'gs_output 등 Work Area에 읽어 둔 값으로 계산하거나 조건을 비교해요.'},
+    {id:'function', title:'Function Module·Method로 구하기', detail:'Work Area의 값을 입력으로 보내고 반환값을 변수에 받아요.'},
+    {id:'direct', title:'DB Table에서 조회하기', detail:'SELECT로 Internal Table에 읽기 → gs_output에 대입', scenario:'direct'},
+    {id:'lookup', title:'Internal Table에서 한 행 찾기', detail:'READ TABLE … WITH KEY → 찾은 행을 Work Area로 받기', scenario:'lookup'},
+    {id:'aggregate', title:'Internal Table의 여러 행 합산', detail:'CLEAR → LOOP AT … WHERE → ADD로 gs_output에 누적', scenario:'aggregate'},
+    {id:'calculate', title:'Work Area의 필드 값 계산', detail:'+ · − · * · / → gs_output의 결과 필드에 대입', scenario:'calculate'},
+    {id:'condition', title:'Work Area의 값에 따라 결과 결정', detail:'IF … ELSEIF … ELSE / CASE → gs_output의 결과 필드에 대입', scenario:'condition'},
+    {id:'api', title:'Pattern으로 호출문 넣기', detail:'CALL FUNCTION / CALL METHOD → 실행 시 반환값 받기', scenario:'api'}
   ];
   const branches = [
     {id:'table', scenarios:['direct','lookup','aggregate']},
@@ -41,6 +41,33 @@
   }
 
   const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  // Keep command destinations explicit: the same word can mean an ABAP
+  // operation or a SQL operation. Unknown commands remain escaped text.
+  const keywordTargets = new Map([
+    ['SELECT', ['unit-06', 'SELECT']],
+    ['=', ['unit-03', '변수 선언과 대입']],
+    ['MOVE-CORRESPONDING', ['unit-05', 'MOVE-CORRESPONDING']],
+    ['READ TABLE … WITH KEY', ['unit-05', 'READ TABLE']],
+    ['sy-subrc', ['unit-03', 'sy-subrc']],
+    ['+ · - · * · /', ['unit-03', '산술 연산']],
+    ['IF', ['unit-03', 'IF']],
+    ['CLEAR', ['unit-03', 'CLEAR']],
+    ['LOOP AT … WHERE', ['unit-05', 'LOOP']],
+    ['IF … ELSEIF … ELSE', ['unit-03', 'IF']],
+    ['CASE', ['unit-03', 'CASE']],
+    ['CALL FUNCTION / CALL METHOD', ['unit-04', 'CALL FUNCTION']],
+    ['EXPORTING / IMPORTING', ['unit-04', 'EXPORTING']],
+    ['WRITE', ['unit-03', 'WRITE']],
+    ['MODIFY', ['unit-05', 'MODIFY']],
+    ['APPEND', ['unit-05', 'APPEND']]
+  ]);
+  function renderKeywordLink(keyword) {
+    const code = `<code>${escape(keyword)}</code>`;
+    const target = keywordTargets.get(keyword);
+    if (!target) return code;
+    const [docId, term] = target;
+    return `<a class="wiki-link code-wiki-link" data-doc="${escape(docId)}" data-doc-term="${escape(term)}" href="#doc/${escape(docId)}">${code}</a>`;
+  }
   function renderNode(id) {
     const node = nodeMap.get(id);
     const tag = node.scenario ? 'button' : 'div';
@@ -125,6 +152,7 @@
   }
   function mount(slot) {
     disposeGraph?.();
+    slot._selectDocScenario = null;
     const scenarios = window.CodeWikiDecisionTreeData?.scenarios || [];
     if (!scenarios.length) {
       slot.textContent = 'Decision Tree 예시를 불러오지 못했습니다. 새로고침해 주세요.';
@@ -135,7 +163,7 @@
       <div class="dtree-intro"><p>‘예제 보기’가 있는 칸을 눌러보세요. 아래에 설명과 코드가 나와요.</p><span class="dtree-legend"><i aria-hidden="true"></i>고른 방법</span></div>
       <p class="dtree-announcement" aria-live="polite" aria-atomic="true"></p>
       ${renderGraph()}
-      <p class="dtree-note">칸만 만들어 둔 것과 값을 채운 것은 달라요. 다만 예약이 0건인 것처럼 0도 맞는 답일 수 있으니, IS INITIAL만 보고 값이 없다고 판단하지 마세요. 방법을 모르겠다면 문제에서 준 값과 조건을 다시 보세요.</p>
+      <p class="dtree-note">DATA 선언만으로 DB Table의 값이 Work Area에 채워지지는 않아요. 아래 예제의 SELECT … INTO TABLE은 DB Table에서 Internal Table로, READ TABLE … INTO·LOOP AT … INTO는 Internal Table에서 Work Area로 값을 읽어요. 0건도 계산이 끝난 결과일 수 있으니 IS INITIAL만으로 처리 여부를 판단하지 마세요.</p>
       <div class="dtree-result"></div>
       <div class="dtree-example" id="dtree-selected-example"></div>
       <div class="dtree-detail"></div>
@@ -163,11 +191,11 @@
       connectors.querySelectorAll('.is-path').forEach(path=>connectors.append(path));
       slot.querySelector('.dtree-announcement').textContent = `${scenario.label} 선택. ${route.nodes.length}개 칸에 순서를 표시했어요. 아래에서 예제를 볼 수 있어요.`;
       slot.querySelector('.dtree-result').innerHTML = scenario.persist === 'none'
-        ? '<strong>그다음에는?</strong><span>이미 채워진 값을 그대로 보여주면 돼요. 다시 계산하거나 MODIFY하지 않아도 돼요.</span>'
-        : `<strong>값을 구했다면</strong><span>gs_output에 넣기 → ${scenario.persist === 'modify' ? '<code>MODIFY</code>로 gt_output의 원래 줄 바꾸기' : '<code>APPEND</code>로 gt_output에 새 줄 넣기'} → 화면에 보여주기</span>`;
+        ? '<strong>출력할 값이 완성됐다면</strong><span>gt_output의 각 행을 gs_output으로 읽어 화면에 표시해요. 값을 바꾸지 않으므로 MODIFY는 필요 없어요.</span>'
+        : `<strong>gs_output에 결과를 채운 뒤</strong><span>${scenario.persist === 'modify' ? `${renderKeywordLink('MODIFY')}로 현재 LOOP가 읽은 gt_output의 행에 반영` : `${renderKeywordLink('APPEND')}로 gs_output의 내용을 gt_output에 새 행으로 추가`} → 완성된 gt_output을 화면에 표시. 이 예제의 MODIFY·APPEND는 DB Table을 변경하지 않아요.</span>`;
       const firstThought = scenario.firstThought;
-      const thoughtHtml = firstThought?.keywords?.length ? `<div class="dtree-first-thought"><span>이럴 때 쓰는 명령어</span><ul>${firstThought.keywords.map(keyword=>`<li><code>${escape(keyword)}</code></li>`).join('')}</ul>${firstThought.hint ? `<p>${escape(firstThought.hint)}</p>` : ''}</div>` : '';
-      slot.querySelector('.dtree-example').innerHTML = `${thoughtHtml}<div class="dtree-example-title"><span>예제로 보기</span><h3>${escape(scenario.goal)}</h3></div><dl><div><dt>지금 있는 값</dt><dd>${escape(scenario.input)}</dd></div><div><dt>채울 값</dt><dd>${escape(scenario.output)}</dd></div></dl>`;
+      const thoughtHtml = firstThought?.keywords?.length ? `<div class="dtree-first-thought"><span>이럴 때 쓰는 명령어</span><ul>${firstThought.keywords.map(keyword=>`<li>${renderKeywordLink(keyword)}</li>`).join('')}</ul>${firstThought.hint ? `<p>${escape(firstThought.hint)}</p>` : ''}</div>` : '';
+      slot.querySelector('.dtree-example').innerHTML = `${thoughtHtml}<div class="dtree-example-title"><span>예제로 보기</span><h3>${escape(scenario.goal)}</h3></div><dl><div><dt>원본 값과 저장 위치</dt><dd>${escape(scenario.input)}</dd></div><div><dt>gt_output에 담을 결과</dt><dd>${escape(scenario.output)}</dd></div></dl>`;
       const highlightedCode = window.CodeWikiApp?.renderEditorCode ? window.CodeWikiApp.renderEditorCode(scenario.code,true,false) : escape(scenario.code);
       slot.querySelector('.dtree-detail').innerHTML = `<div class="dtree-reasoning"><h3>코드 짜는 순서</h3><ol>${scenario.reasoning.map(item=>`<li>${escape(item)}</li>`).join('')}</ol></div>
         <div class="dtree-code"><div class="dtree-code-bar"><span>구문법 · 이 부분의 코드</span><button type="button" class="dtree-copy" aria-label="현재 예시 코드 복사">코드 복사</button></div><pre><code>${highlightedCode}</code></pre><p>${escape(scenario.placement)}</p></div>
@@ -189,6 +217,12 @@
       } catch {
         if (copy.isConnected) copy.textContent = '코드를 직접 선택해 복사하세요';
       }
+    };
+    slot._selectDocScenario = id => {
+      const scenario = scenarios.find(item => item.id === id);
+      if (!scenario) return null;
+      select(scenario);
+      return slot.querySelector('.dtree-example');
     };
     select(current);
   }
