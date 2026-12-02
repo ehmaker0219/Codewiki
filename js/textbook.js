@@ -26,7 +26,7 @@
       [127, 'Lesson: Explaining Modularization', ['unit-04'], '완료'],
       [134, 'Lesson: Defining and Calling Subroutines', ['unit-04'], '완료'],
       [149, 'Exercise 6: Implement Subroutines', ['unit-04'], '실습 정리'],
-      [155, 'Lesson: Calling Function Modules', ['unit-04', 'exam-2026-12-01'], '완료'],
+      [155, 'Lesson: Calling Function Modules', ['unit-04', 'exam-2026-12-01', 'exam-2026-11-30-2'], '완료'],
       [165, 'Exercise 7: Call a Function Module', ['unit-04'], '실습 정리'],
       [172, 'Lesson: Creating Function Modules', ['unit-04'], '완료'],
       [175, 'Exercise 8: Create a Function Group', ['unit-04'], '실습 정리'],
@@ -40,9 +40,9 @@
       [225, 'Lesson: Using Local Classes', ['unit-04'], '완료']
     ]],
     [5, 239, 'unit-05', '복합 데이터 객체', 'Complex Data Objects', [
-      [240, 'Lesson: Using Structured Data Objects', ['unit-05', 'abap-thinking-flow'], '완료'],
+      [240, 'Lesson: Using Structured Data Objects', ['unit-05', 'abap-thinking-flow', 'exam-2026-11-30-2'], '완료'],
       [247, 'Exercise 13: Use Structured Data Objects', ['unit-05'], '실습 정리'],
-      [253, 'Lesson: Using Internal Tables', ['unit-05', 'abap-thinking-flow', 'exam-2026-12-01'], '완료'],
+      [253, 'Lesson: Using Internal Tables', ['unit-05', 'abap-thinking-flow', 'exam-2026-12-01', 'exam-2026-11-30-2'], '완료'],
       [273, 'Exercise 14: Use Internal Tables', ['unit-05'], '실습 정리']
     ]],
     [6, 283, 'unit-06', '데이터 모델링과 데이터 조회', 'Data Modeling and Data Retrieval', [
@@ -50,7 +50,7 @@
       [295, 'Exercise 15: Analyze Transparent Tables in the Data Dictionary', ['unit-06', 'bc430-03'], '실습 정리'],
       [301, 'Lesson: Retrieving Single Database Records', ['unit-06', 'abap-sql-guide'], '완료'],
       [309, 'Exercise 16: Implement Single Record Access', ['unit-06'], '실습 정리'],
-      [315, 'Lesson: Retrieving Multiple Database Records', ['unit-06', 'abap-sql-guide', 'exam-2026-12-01'], '완료'],
+      [315, 'Lesson: Retrieving Multiple Database Records', ['unit-06', 'abap-sql-guide', 'exam-2026-12-01', 'exam-2026-11-30-2'], '완료'],
       [317, 'Exercise 17: Implement a SELECT Loop', ['unit-06'], '실습 정리'],
       [325, 'Exercise 18: Implement an Array Fetch (Optional Exercise)', ['unit-06'], '실습 정리'],
       [331, 'Lesson: Describing Other Aspects of Database Access', ['unit-06', 'abap-sql-guide'], '완료'],
@@ -59,9 +59,9 @@
     ]],
     [7, 363, 'unit-07', 'Classic ABAP Reports', 'Classic ABAP Reports', [
       [365, 'Lesson: Implementing ABAP Lists', ['unit-07'], '완료'],
-      [370, 'Lesson: Implementing Selection Screens', ['unit-07', 'abap-thinking-flow', 'exam-2026-12-01'], '완료'],
+      [370, 'Lesson: Implementing Selection Screens', ['unit-07', 'abap-thinking-flow', 'exam-2026-12-01', 'exam-2026-11-30-2'], '완료'],
       [379, 'Exercise 20: Create a Selection Screen and a Classic ABAP List', ['unit-07'], '실습 정리'],
-      [386, 'Lesson: Implementing Events of ABAP Reports', ['unit-07', 'abap-thinking-flow', 'exam-2026-12-01'], '완료'],
+      [386, 'Lesson: Implementing Events of ABAP Reports', ['unit-07', 'abap-thinking-flow', 'exam-2026-12-01', 'exam-2026-11-30-2'], '완료'],
       [395, 'Exercise 21: Implement Events of ABAP Reports', ['unit-07', 'abap-thinking-flow'], '실습 정리']
     ]],
     [8, 405, 'unit-08', 'Screens (Dynpro)', 'Screens', [
@@ -73,7 +73,7 @@
       [449, 'Exercise 24: Implement Data Transport', ['unit-08'], '준비 중']
     ]],
     [9, 459, 'unit-09', 'SAP List Viewer (ALV)', 'SAP List Viewer', [
-      [460, 'Lesson: Using the SAP List Viewer', ['unit-09', 'exam-2026-12-01'], '준비 중'],
+      [460, 'Lesson: Using the SAP List Viewer', ['unit-09', 'exam-2026-12-01', 'exam-2026-11-30-2'], '준비 중'],
       [473, 'Exercise 25: Use SAP List Viewer in an ABAP Report', ['unit-09'], '준비 중'],
       [481, 'Exercise 26: Display an Internal Table with the SAP List Viewer', ['unit-09'], '준비 중']
     ]],

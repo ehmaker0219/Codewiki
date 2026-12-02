@@ -134,6 +134,12 @@
     '오류 메시지': {input:'Selection Screen에서 잘못된 값을 입력한 경우', expected:'입력 내용을 확인해 주세요. 메시지가 표시되며 Selection Screen에서 값을 수정하게 됩니다.', requirements:'실행 가능 Report의 AT SELECTION-SCREEN 이벤트에서 입력값 검증 IF문 안에 넣으세요. E 메시지는 실행 위치에 따라 동작이 달라집니다.'},
     'SELECT-OPTIONS 첫 행 검사와 조건 조회': {input:'so_carr에 LH 하나를 포함(I)·같음(EQ)으로 입력. 미입력·제외(E)·범위(BT)도 비교하세요.', expected:'미입력이나 한 줄 I/EQ 규칙에 맞지 않는 조건은 E 메시지로 막습니다. 정상 입력이면 SCARR에서 해당 항공사만 조회해 표시합니다. READ TABLE 성공은 입력 조건 한 행을 읽었다는 뜻이며, SCARR에 행이 없으면 조회 결과는 0행입니다.', requirements:'SCARR가 있는 Standard ABAP 7.5/7.52 교육 시스템에서 실행하세요. 구문법 예제이며 SAP에서 직접 실행해 검증하지 않았습니다.'},
     'Class-Based Exception (TRY ~ CATCH ~ ENDTRY)': {input:'p_num1 = 10, p_num2 = 0 (또는 0이 아닌 정수)', expected:'p_num2 = 0이면 cx_sy_zerodivide 예외가 포착되어 get_text( ) 오류 문구가 출력되고 Short Dump 없이 정상 종료됩니다. 0이 아니면 나눗셈 몫이 출력됩니다.'},
+    'LOOP AT WHERE로 항공사에 맞는 행만 반복': {
+      input: 'gt_spfli에 LH / 0400 / 545, AA / 0017 / 361, LH / 0401 / 530 행이 이미 있다고 가정합니다.',
+      expected: 'LH 0400 545와 LH 0401 530 두 행만 출력합니다. AA 행은 처리하지 않으며 gt_spfli에는 그대로 남습니다. LH 행이 없으면 LOOP 본문을 실행하지 않습니다.',
+      placement: 'gt_spfli·gs_spfli를 선언하고 gt_spfli를 채운 뒤 START-OF-SELECTION 실행부에 넣으세요.',
+      requirements: '이 페이지의 ts_spfli·gt_spfli·gs_spfli 선언처럼 carrid·connid·fltime 필드가 있어야 합니다. 위 입력은 동작 설명용 예시이며 실제 조회 결과에 따라 출력이 달라집니다.'
+    },
     'COLLECT로 항공사별 점유 좌석 합계 집계': {input:'LH 120, AA 95, LH 80 순으로 COLLECT 수행', expected:'LH 200 / AA 95 두 행이 출력됩니다. 같은 키(LH)의 숫자 필드 seatsocc가 자동 합산됩니다.'},
     'SBOOK 흡연자·비흡연자 예약 건수 집계 3가지 방식 (Classic ABAP)': classicSqlExample('초기값(전월 1일~전월 말일) 그대로 실행 또는 SBOOK 예약일 범위 지정', '취소되지 않은 SBOOK 예약을 항공사·흡연 여부(SMOKER)별로 집계한 건수가 cl_demo_output 표로 출력됩니다. gt_cnt1(LOOP+READ+MODIFY)·gt_cnt2(COLLECT)·gt_cnt3(GROUP BY+COUNT(*)) 모두 동일한 집계 결과를 만듭니다.')
   };
@@ -144,7 +150,7 @@
       const full = /^\s*REPORT\s/im.test(block.code || '');
       block.example = {kind:full ? 'SE38 Report 전체 코드' : 'Report에 넣는 일부 코드',
         placement:full ? 'SE38에서 실행 가능 Program을 만들고 REPORT 이름(zabap_f##_##)을 본인 Program 이름에 맞춘 뒤 활성화·실행하세요.' : 'REPORT 선언이 있는 실행 가능 Program의 실행부에 넣으세요. 아래 추가 조건이 있으면 그 위치를 우선합니다.',
-        verification:'SAP 실행 미확인', ...notes[block.label]};
+        verification:'SAP 실행 미확인', ...notes[block.label], ...block.example};
     }
   }
 })();

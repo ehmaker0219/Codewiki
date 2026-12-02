@@ -35,7 +35,7 @@ for (const name of ['data', 'class-notes', 'exam-reviews', 'program-review']) {
 }
 const catalog = context.window.CodeWikiProgramReview;
 const docs = context.window.WIKI_DOCS;
-const ids = ['basic-session-review', 'exam-2026-12-01'];
+const ids = ['basic-session-review', 'exam-2026-12-01', 'exam-2026-11-30-2'];
 assert.match(html, /id="sbProgramReviewGroup"/);
 assert.match(html, /id="programReviewLinks"/);
 assert.ok(!html.includes('id="sbBasicSessionItem"'), 'review links have one metadata-driven source');
@@ -48,6 +48,7 @@ assert.deepEqual(Array.from(catalog.getDocuments(), d => d.id), ids);
 catalog.syncSidebar({ canView: true, enforceLocks: true, flags: { programReviewTabs: { [ids[0]]: false } } });
 assert.equal(links[0].hidden, true);
 assert.equal(links[1].hidden, false);
+assert.equal(links[2].hidden, false, 'Exam 1-2 joins the sidebar without inheriting the original review lock');
 assert.equal(group.hidden, false);
 const before = writes;
 catalog.syncSidebar();
@@ -64,6 +65,7 @@ assert.ok(markup.includes('&lt;img') && !markup.includes('<img'), 'review titles
 assert.equal(catalog.isEnabled('not-a-review', { programReviewTabs: { 'not-a-review': false }, sqlGuide: false }), true);
 assert.equal(catalog.isEnabled(ids[0], { basicSession: false }), false, 'legacy lock preserved for the original review');
 assert.equal(catalog.isEnabled(ids[1], { basicSession: false }), false);
+assert.equal(catalog.isEnabled(ids[2], { basicSession: false }), true, 'new exam does not inherit the retired shared lock');
 assert.equal(catalog.isEnabled('exam-future', { basicSession: false }), true, 'legacy shared lock does not lock future tabs');
 assert.equal(catalog.isEnabled(ids[0], { basicSession: false, programReviewTabs: {} }), true, 'migrated map overrides retired shared flag');
 assert.equal(catalog.isEnabled(ids[0], { programReviewTabs: { [ids[0]]: 'false' } }), true, 'only boolean false is a lock');
@@ -84,13 +86,14 @@ const nav = { ...context, currentDocId: 'exam-future' };
 vm.createContext(nav);
 vm.runInContext(app.slice(app.indexOf('  function syncProgramReviewSidebar()'), app.indexOf('  // 좌측 고정 사이드바')), nav);
 vm.runInContext('syncProgramReviewSidebar()', nav);
-assert.equal(links[2].classList.contains('active'), true);
-assert.equal(links[2].attributes.get('aria-current'), 'page');
+const futureLink = links.find(link => link.dataset.doc === 'exam-future');
+assert.equal(futureLink.classList.contains('active'), true);
+assert.equal(futureLink.attributes.get('aria-current'), 'page');
 assert.equal(group.open, true);
 nav.currentDocId = ids[0];
 vm.runInContext('syncProgramReviewSidebar()', nav);
 assert.equal(links[0].classList.contains('active'), true);
-assert.equal(links[2].attributes.has('aria-current'), false);
+assert.equal(futureLink.attributes.has('aria-current'), false);
 
 // Direct URLs, inline links and search share the same document access guard.
 let role = 'student', preview = false;

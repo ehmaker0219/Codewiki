@@ -151,57 +151,53 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   assert.equal(h.nodes.openFoundationBtn.classList.contains('active'), true);
   assert.deepEqual(h.peerLeaves, ['board', 'admin', 'study', 'mentoring', 'object-game', 'map']);
   assert.match(h.nodes.foundationPage.innerHTML, /파운데이션/);
-  assert.match(h.nodes.foundationPage.innerHTML, /REPORT zabap_f##_##\./);
+  assert.match(h.nodes.foundationPage.innerHTML, /전체 복사 코드/);
+  assert.doesNotMatch(h.nodes.foundationPage.innerHTML, /통합 템플릿|REPORT zabap/);
 
-  // 2. Template integrity (CL_SALV_TABLE & CL_DEMO_OUTPUT modes) & 9-part split
-  const tpl = h.api.getTemplate('salv');
-  const demoTpl = h.api.getTemplate('demo');
-  assert.ok(tpl.startsWith('*&---------------------------------------------------------------------*\n*& Report ZABAP_F##_##'));
-  assert.ok(tpl.endsWith('    CATCH cx_salv_msg.\n  ENDTRY.\nENDFORM.'));
-  assert.match(tpl, /PERFORM display_salv CHANGING gt_output\./);
-  assert.match(tpl, /FORM display_demo USING pt_output TYPE tt_output\./);
-  assert.match(tpl, /CALL METHOD cl_demo_output=>display/);
-  assert.match(demoTpl, /PERFORM display_demo USING gt_output\./);
-  assert.match(demoTpl, /FORM display_demo USING pt_output TYPE tt_output\./);
-
-  const parts = h.api.getParts('salv');
-  assert.equal(parts.length, 10, 'header + 9 numbered parts');
-  assert.deepEqual(Array.from(parts, p => p.num), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
-  assert.equal(parts.map(p => p.code).join('\n'), tpl, 're-joined parts must equal full template byte-for-byte');
-  assert.equal(h.api.getParts('demo').map(p => p.code).join('\n'), demoTpl, 're-joined demo parts must equal demo template');
-
-  // Switching output mode to CL_DEMO_OUTPUT updates full copy payload
-  const fakeModeBtn = makeElement('demoMode');
-  fakeModeBtn.dataset.outputMode = 'demo';
-  h.nodes.foundationPage.events.click({
-    target: { closest: sel => sel === '[data-output-mode]' ? fakeModeBtn : null }
-  });
-  assert.match(h.nodes.foundationPage.innerHTML, /CL_DEMO_OUTPUT 출력/);
-
-  // 3. Copy full (CL_DEMO_OUTPUT mode) & part actions + tab switching
-  const fakeCopyBtn = makeElement('copyFull');
-  fakeCopyBtn.dataset.copyTarget = 'full';
-  h.nodes.foundationPage.events.click({
-    target: { closest: sel => sel === '[data-copy-target]' ? fakeCopyBtn : null }
-  });
-  await Promise.resolve();
-  assert.equal(h.copied[0], demoTpl);
-
-  const fakeTabBtn = makeElement('partsTab');
-  fakeTabBtn.dataset.foundationTab = 'parts';
-  h.nodes.foundationPage.events.click({
-    target: { closest: sel => sel === '[data-foundation-tab]' ? fakeTabBtn : null }
-  });
-  assert.match(h.nodes.foundationPage.innerHTML, /PART 01/);
-  assert.match(h.nodes.foundationPage.innerHTML, /PART 09/);
-
-  const fakePartCopyBtn = makeElement('copyPart4');
-  fakePartCopyBtn.dataset.copyTarget = 'part-4';
-  h.nodes.foundationPage.events.click({
-    target: { closest: sel => sel === '[data-copy-target]' ? fakePartCopyBtn : null }
-  });
-  await Promise.resolve();
-  assert.ok(h.copied[1].includes('SELECTION-SCREEN BEGIN OF BLOCK b1 WITH FRAME TITLE TEXT-001.'));
+  // Full copy assembles the default flow; feature declarations copy separately.
+  const copy = async id => {
+    const button = makeElement('copy-' + id);
+    button.textContent = '복사';
+    button.dataset.copyTarget = id;
+    h.nodes.foundationPage.events.click({
+      target: { closest: sel => sel === '[data-copy-target]' ? button : null }
+    });
+    await new Promise(resolve => setImmediate(resolve));
+    return button;
+  };
+  const fullButton = await copy('full');
+  const fullCode = h.copied[0];
+  assert.match(fullCode, /TYPES: BEGIN OF ts_data,/);
+  assert.match(fullCode, /TYPES: BEGIN OF ts_output,/);
+  assert.match(fullCode, /DATA gs_data LIKE LINE OF gt_data\./);
+  assert.match(fullCode, /DATA gs_output LIKE LINE OF gt_output\./);
+  assert.match(fullCode, /go_columns TYPE REF TO cl_salv_columns\./);
+  assert.ok(fullCode.indexOf('go_columns TYPE REF TO') < fullCode.indexOf('INITIALIZATION.'));
+  for (const event of ['INITIALIZATION.', 'AT SELECTION-SCREEN.', 'START-OF-SELECTION.']) {
+    assert.equal(fullCode.split(event).length - 1, 1, event + ' appears once');
+  }
+  assert.match(fullCode, /START-OF-SELECTION\.[\s\S]*SELECT carrid connid fldate[\s\S]*LOOP AT gt_data[\s\S]*go_salv->display\( \)\./);
+  assert.doesNotMatch(fullCode, /rt_carr|gv_begda|REPORT /);
+  assert.equal(fullButton.textContent, '복사됨');
+  assert.equal(fullButton.disabled, false);
+  await copy('range-declarations');
+  assert.match(h.copied[1], /DATA rt_carr TYPE RANGE OF scarr-carrid\./);
+  assert.doesNotMatch(h.copied[1], /APPEND/);
+  await copy('range');
+  assert.match(h.copied[2], /APPEND rs_carr TO rt_carr\./);
+  assert.doesNotMatch(h.copied[2], /DATA /);
+  await copy('year-declarations');
+  assert.match(h.copied[3], /gv_begda TYPE sy-datum/);
+  await copy('year');
+  assert.match(h.copied[4], /'0101' INTO gv_begda\./);
+  assert.doesNotMatch(h.copied[4], /DATA /);
+  await copy('salv-declarations');
+  assert.match(h.copied[5], /go_salv\s+TYPE REF TO cl_salv_table/);
+  await copy('salv');
+  assert.match(h.copied[6], /t_table\s+= gt_output\./);
+  assert.doesNotMatch(h.copied[6], /TYPE REF TO/);
+  await copy('unknown');
+  assert.equal(h.copied.length, 7, 'unknown targets do not copy');
 
   // 4. Leave & logout cleanup
   h.api.leave();
@@ -239,7 +235,7 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   const telemetryJs = fs.readFileSync('js/telemetry.js', 'utf8');
   assert.match(telemetryJs, /h === '#foundation'/);
 
-  console.log('PASS: owner-only Foundation gating, verbatim 342-line template, 9-part split, clipboard copy, reload flow, static wiring');
+  console.log('PASS: owner-only Foundation gating, short standalone snippets, clipboard copy, reload flow, static wiring');
 })().catch(err => {
   console.error(err);
   process.exitCode = 1;

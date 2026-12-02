@@ -145,7 +145,7 @@ function makeNode(id) {
   location.hash = '#foundation';
   fireHash();
   assert.equal(get('foundationPage').hidden, false);
-  assert.match(get('foundationPage').innerHTML, /REPORT zabap_f##_##\./);
+  assert.match(get('foundationPage').innerHTML, /전체 복사 코드/);
 
   // 5. Switching from 이은호 on #foundation to regular student closes #foundation and resets hash
   previewStudent = { id: REGULAR_ID, full_name: '박민수', class_name: '6반', status: 'approved' };

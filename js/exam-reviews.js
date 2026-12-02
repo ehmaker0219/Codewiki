@@ -7,6 +7,10 @@
   const code = (label, source) => ({ type: 'code', label, code: source });
   const section = (title, ...blocks) => ({ title, blocks });
   const tip = (title, body) => ({ type: 'callout', style: 'tip', title, body });
+  const reviewCode = (label, source, example) => ({
+    type: 'code', label, code: source,
+    example: { verification: 'SAP 실행 미확인', ...example }
+  });
   const relatedIds = ['basic-session-review', 'abap-thinking-flow', 'abap-sql-guide',
     'unit-03', 'unit-04', 'unit-05', 'unit-06', 'unit-07', 'unit-09',
     'bc430-02', 'bc430-03', 'bc430-04', 'bc430-05', 'bc430-08', 'bc430-09',
@@ -292,6 +296,502 @@ ENDTRY.`),
       section('관련 문서', text(relatedIds.map(id => `[[${id}|${id === 'abap-textbook' ? '교재 목차' : docs[id]?.title || id}]]`).join(' · ')))
     ]
   };
+
+  const mileageRelatedIds = ['exam-2026-12-01', 'basic-session-review', 'abap-thinking-flow',
+    'abap-sql-guide', 'unit-03', 'unit-04', 'unit-05', 'unit-06', 'unit-07', 'unit-09',
+    'bc430-02', 'sap-gui-programs', 'sap-tcode-reference', 'sap-gui-shortcuts', 'abap-textbook'];
+
+  docs['exam-2026-11-30-2'] = {
+    id: 'exam-2026-11-30-2', track: 'abap', studentOnly: true, programReview: true,
+    stepNum: '', categoryId: 'Program Review', hideSectionNumbers: true,
+    title: '11/30 Exam 1-2',
+    subtitle: '고객별 Mileage Report · 예약 조회 → MI 변환 → 분기별 COLLECT → 등급 → SALV',
+    summary: '강사님 2번 답안으로 예약 한 건을 고객 한 줄의 합계에 더하는 과정을 읽습니다. 계산용 GT_DATA의 필드 선정, JOIN, Function Module의 Type 확인, COLLECT와 집계 후 MODIFY를 구분합니다.',
+    aliases: ['11/30 Exam 1-2', '11월 30일 고객별 마일리지 시험', '고객별 Mileage 시험',
+      'YEXAM_02_ABAP_F##', 'YCUST_MILEAGE_F##', '예약별 분기 마일리지 답안'],
+    tcodes: ['SE11', 'SE37', 'SE38', 'SE91'],
+    specs: {
+      '시험 일자': '2026-11-30',
+      '이번 리뷰': '2번 문제 · 고객별 Mileage 집계',
+      '답안 기준': '강사님 제공 YEXAM_02_ABAP_F## · 개인 번호만 일반화',
+      '핵심 구분': 'GT_DATA 예약 1행 → GT_OUTPUT 고객별 합계 1행',
+      '검증 범위': '코드 읽기 · DDIC 정의와 SAP 실행은 미확인'
+    },
+    sections: [
+      section('출력은 고객 한 줄, 계산 재료는 예약 한 줄',
+        tip('GT_DATA와 GT_OUTPUT은 한 줄의 의미가 달라요', '계산용 GT_DATA에는 취소되지 않은 예약 한 건마다 고객·날짜·거리·단위가 들어갑니다. 출력용 GT_OUTPUT에는 같은 고객의 Mileage·분기별 Mileage·예약 건수를 합친 결과가 들어가요. 그래서 예약마다 APPEND하는 대신 COLLECT로 같은 고객의 숫자를 더합니다.'),
+        table(['어디에 담나요?', '한 줄의 의미', '이 답안에서 필요한 값'], [
+          ['계산용 `GT_DATA` / 현재 예약 `GS_DATA`', 'JOIN 결과의 예약 한 건', '`ID` · `NAME` · `FLDATE` · `DISTANCE` · `DISTID`'],
+          ['집계에 보낼 `GS_OUTPUT`', '현재 예약이 고객 합계에 더할 값', '고객 정보 + MI 거리 + 해당 분기의 거리 + `BOOK_CNT = 1`'],
+          ['출력용 `GT_OUTPUT`', '같은 고객의 예약을 합친 한 줄', '`MILEAGE` · `QUARTER1`–`QUARTER4` · `BOOK_CNT` · `GRADE` · `GRADE_TXT`']
+        ]),
+        text('[[exam-2026-12-01|11/30 Exam 1-1]]은 사원 한 행을 완성해서 APPEND했습니다. 이번 답안은 **같은 고객이 GT_DATA에 여러 번 나올 수 있으므로**, 예약별 값을 고객별로 모은 뒤 등급을 정합니다. 계산용 Table과 출력용 Table의 행 수가 같다고 생각하면 안 돼요.',
+          '[[abap-thinking-flow|계산용 칼럼 고르기]]에서 했던 질문을 적용해 보세요. **출력에 필요한 합계를 만들려면, 예약 한 건에서 어떤 값을 읽어야 할까?**')),
+
+      section('계산용 GT_DATA에 어떤 칼럼을 넣을까?',
+        table(['필드', '원본 DB Table', '이 필드가 있어야 하는 이유'], [
+          ['`ID`', '`SCUSTOM-ID`', '어느 고객의 합계에 더할지 구분하고 출력용 ID에 복사'],
+          ['`NAME`', '`SCUSTOM-NAME`', '고객 이름을 표시. 이름 조건은 SELECT의 WHERE에도 사용'],
+          ['`FLDATE`', '`SBOOK-FLDATE`', '예약이 어느 분기인지 구할 입력값. 날짜 조건으로 조회할 때도 사용'],
+          ['`DISTANCE`', '`SPFLI-DISTANCE`', '현재 예약의 노선 거리. MI로 변환할 계산 재료'],
+          ['`DISTID`', '`SPFLI-DISTID`', 'DISTANCE가 KM인지 MI인지 판단하고 변환 Function Module에 전달']
+        ]),
+        text('`MILEAGE`와 `QUARTER1`–`QUARTER4`는 **아직 계산하지 않은 결과**이므로 원문 GT_DATA에는 없습니다. `BOOK_CNT`도 예약 한 행마다 1을 더하면 되므로 따로 SELECT하지 않습니다.',
+          '`CARRID`·`CONNID`는 JOIN 조건에 필요하지만, 조회 후 LOOP에서 다시 쓰지 않으므로 GT_DATA에 담지 않았습니다. **JOIN에 사용하는 필드라고 반드시 SELECT 결과에도 담아야 하는 것은 아닙니다.** 반대로 이후 코드에서 항공사별 결과도 필요하다면 그때 칼럼을 추가해야 해요.'),
+        reviewCode('11/30 Exam 1-2 · 계산용 Work Area와 Internal Table 선언', `DATA: BEGIN OF gs_data,
+        id       TYPE scustom-id,
+        name     TYPE scustom-name,
+        fldate   TYPE sbook-fldate,
+        distance TYPE spfli-distance,
+        distid   TYPE spfli-distid,
+      END OF gs_data,
+      gt_data LIKE TABLE OF gs_data.`, {
+          kind: 'Report 선언부 일부 코드',
+          input: 'SCUSTOM·SBOOK·SPFLI의 위 다섯 필드를 조회할 준비를 합니다.',
+          expected: 'GS_DATA는 예약 한 건을 담을 Work Area, GT_DATA는 같은 모양의 행을 여러 건 담을 Internal Table이 됩니다. 아직 데이터가 들어간 것은 아닙니다.',
+          placement: 'REPORT 아래 선언부. 원문에 같은 선언이 있으므로 중복해서 넣지 않습니다.',
+          requirements: '수업 시스템의 SCUSTOM·SBOOK·SPFLI와 각 필드 Type이 있어야 합니다.'
+        }),
+        text('강사님 코드는 [[unit-05|`DATA: BEGIN OF`]]로 **GS_DATA라는 데이터 객체를 바로 선언**합니다. `TYPES: BEGIN OF`로 Type 이름을 만드는 코드로 바꾸지 않았어요. 다음 줄의 [[unit-05|`LIKE TABLE OF`]]는 이 GS_DATA를 기준으로 GT_DATA를 선언합니다.')),
+
+      section('출력용 Structure와 COLLECT의 키를 먼저 확인해요',
+        text('원문은 `GT_OUTPUT TYPE TABLE OF YCUST_MILEAGE_F##`를 사용합니다. [[sap-tcode-reference|SE11]]에서 이 객체를 먼저 확인하고, Report를 Activate하기 전에 준비해야 합니다. **제공된 코드에는 YCUST_MILEAGE_F22의 DDIC 정의가 없어서 실제 필드 Type을 확정할 수 없습니다.**'),
+        table(['확인할 곳', '확인할 내용', '왜 필요한가요?'], [
+          ['고객 정보', '`ID`·`NAME`이 원본과 호환되는 Type인지', '`MOVE-CORRESPONDING`으로 같은 이름의 필드를 복사'],
+          ['합산할 값', '`MILEAGE`·`QUARTER1`–`QUARTER4`·`BOOK_CNT`가 숫자 Type인지, 길이와 소수 자릿수가 충분한지', '`COLLECT`는 Primary Key가 같은 행의 키가 아닌 숫자 필드를 합산. 문자형 카운터를 쓰면 의도한 합계가 되지 않음'],
+          ['같은 고객 판단', '`GT_OUTPUT`의 실제 Primary Key / 생략한 경우 Default Key', '원문처럼 Standard Table에서 키를 생략하면 Standard Key에 문자형·바이트형 컴포넌트가 포함됨. ID만 키라고 단정할 수 없음'],
+          ['단위·등급', '`DISTID`는 집계 전 모든 예약에서 MI로 통일, `GRADE`·`GRADE_TXT`는 집계가 끝난 뒤 채우기', '문자 필드가 서로 다르면 같은 고객도 다른 키로 나뉠 수 있음'],
+          ['원본에 없는 추가 필드', 'DDIC에 날짜 등 추가 문자 필드가 있는지', '`MOVE-CORRESPONDING`으로 채워지는 값이 키를 나눌 수 있으므로 전체 Structure 확인']
+        ]),
+        text('[[unit-05|COLLECT]]를 쓸 때는 **같은 고객의 모든 예약이 같은 키를 만들고, Primary Key에 포함되지 않은 나머지 필드는 모두 숫자형인지** 먼저 확인하세요. 단순히 `KEY ID`만 지정하면 문자형 `NAME`·`DISTID` 등이 키가 아닌 필드로 남으므로 COLLECT의 조건에 맞지 않습니다. 이 리뷰의 예시는 올바른 키와 Type이 준비되었다는 전제입니다. 선언을 확인하지 않은 상태에서 결과가 반드시 고객당 한 줄이라고 보장할 수는 없어요.',
+          '[[bc430-02|Structure]] 준비 → [[unit-05|Internal Table 타입과 변수 선언]] → [[unit-05|COLLECT]]가 이어집니다. 출력용 Structure를 만드는 작업은 SE11의 개발 작업이고, LOOP 안에서 하는 값 계산과는 시점이 다릅니다.')),
+
+      section('검색조건을 WHERE와 연결해요',
+        table(['화면 입력', 'WHERE에 연결하는 방법', '읽을 때 주의할 점'], [
+          ['`SO_ID` · 고객 번호', '`a~id IN so_id`', '여러 고객과 범위·제외 조건을 Selection Table 그대로 전달. 비어 있으면 이 조건은 고객을 제한하지 않음'],
+          ['`SO_FDT` · 출발일', '`b~fldate IN so_fdt`', '`NO-EXTENSION`은 여러 행을 입력하는 확장 기능을 막는 옵션. 필수 입력이나 반드시 I/BT인 범위를 보장하지 않음'],
+          ['`PA_NAME` · 고객 이름', '`gv_name = % + pa_name + %` → `a~name LIKE gv_name`', '이름에 입력 문자열이 들어간 행 조회. 원문은 빈 값 허용, 1~2자 거절'],
+          ['취소 여부', '`b~cancelled <> \'X\'`', '화면 입력과 별개로 취소 예약을 항상 제외']
+        ]),
+        text('[[unit-07|SELECT-OPTIONS]]는 `IN`, 문자열 포함 검색은 [[abap-sql-guide|LIKE]]로 연결합니다. `PA_NAME`은 PARAMETERS 한 값이지만, `%`를 붙여 SQL Pattern을 만든 것입니다. 입력값 자체에 `%`나 `_`를 넣으면 LIKE의 와일드카드로 동작한다는 점도 확인하세요.',
+          '원문은 `READ TABLE so_fdt INDEX 1` 후 `so_fdt IS INITIAL`을 검사합니다. **READ가 실패하면 Header Line에 이전 값이 남을 수 있어요.** READ 직후 `SY-SUBRC`를 먼저 확인해야 하고, 실제로 LOW/HIGH와 SIGN/OPTION이 허용된 입력인지도 별도로 정해야 합니다. 아래 보완 예제에서는 날짜 한 개 또는 포함 범위만 허용하는 정책을 명시해 검사합니다.',
+          '[[abap-thinking-flow|검색조건]] · [[unit-07|AT SELECTION-SCREEN]] · [[abap-sql-guide|IN]]에서 입력 종류와 WHERE를 비교하세요.')),
+
+      section('기본 날짜는 두 연도, 집계는 분기 번호 기준이에요',
+        tip('연도가 다르더라도 같은 분기 칸에 더합니다', '원문 INITIALIZATION은 전년도 1월 1일~오늘을 기본값으로 만듭니다. 예를 들어 오늘이 2026-11-30이면 2025-01-01~2026-11-30입니다. 이후 CASE는 분기 번호 Q만 보므로 2025년 1분기와 2026년 1분기 모두 QUARTER1에 합쳐집니다.'),
+        text('이것이 원하는 출력인지 문제의 집계 기준부터 확인하세요. **고객·연도별로 나누려면** 조회한 FLDATE에서 연도를 구하고, 출력용 Structure와 집계 키에도 연도를 포함해야 합니다. 단순히 QUARTER1 칸 이름만 바꾸면 해결되지 않아요. 강사님 원본은 연도별 분리 코드를 추가하지 않고 그대로 보존했습니다.',
+          '날짜 기본값은 화면을 처음 준비하는 [[unit-07|INITIALIZATION]]에서 한 번, 현재 예약의 분기는 **GS_DATA-FLDATE가 예약마다 달라지므로 LOOP 안**에서 구합니다. [[abap-thinking-flow|언제, 어디서 처리할까?]]와 같은 구분이에요.')),
+
+      section('JOIN으로 예약 한 건의 재료를 모아요',
+        reviewCode('11/30 Exam 1-2 · 고객·예약·노선 JOIN', `gv_name = '%' && pa_name && '%'.
+
+SELECT a~id a~name b~fldate c~distance c~distid
+  FROM scustom AS a
+  INNER JOIN sbook AS b ON a~id = b~customid
+  INNER JOIN spfli AS c ON b~carrid = c~carrid AND b~connid = c~connid
+  INTO CORRESPONDING FIELDS OF TABLE gt_data
+  WHERE a~id IN so_id
+  AND b~fldate IN so_fdt
+  AND a~name LIKE gv_name
+  AND b~cancelled <> 'X'.`, {
+          kind: '강사님 답안 조회부 발췌',
+          input: 'SO_ID·SO_FDT·PA_NAME에 입력한 조건과 SCUSTOM·SBOOK·SPFLI의 연결된 예약 데이터.',
+          expected: '조건에 맞고 취소되지 않았으며 고객·노선이 연결되는 예약이 GT_DATA에 들어갑니다. 동일한 다섯 필드 값을 가진 예약이 여러 건이면 그 행들도 유지합니다.',
+          placement: 'START-OF-SELECTION에서 첫 LOOP 전에 실행합니다. 전체 원문에 같은 SELECT가 있으므로 한 번만 사용합니다.',
+          requirements: 'GS_DATA·GT_DATA·GV_NAME·SO_ID·SO_FDT·PA_NAME 선언과 입력 검사가 필요합니다. 수업 SAP의 항공 실습 데이터가 있어야 합니다.'
+        }),
+        table(['연결', 'JOIN 조건', '왜 이 조건인가요?'], [
+          ['고객 → 예약', '`SCUSTOM-ID = SBOOK-CUSTOMID`', '현재 고객이 예약한 건을 연결'],
+          ['예약 → 노선', '`SBOOK-CARRID = SPFLI-CARRID`와 `SBOOK-CONNID = SPFLI-CONNID`', '항공사와 연결 번호를 함께 맞춰 그 노선의 거리·단위를 읽음'],
+          ['같은 값의 예약', '`DISTINCT`를 쓰지 않음', '고객·날짜·노선 거리가 같더라도 서로 다른 예약이면 예약 건수에 각각 포함'],
+          ['예약이 없는 고객', '`INNER JOIN`', '조건에 맞는 예약이 0건인 고객은 결과에 없음. 0건 고객도 표시하는 요구라면 고객 목록 중심의 별도 설계가 필요']
+        ]),
+        text('여기서는 SELECT한 다섯 필드만으로 예약의 고유 ID를 보여 주지는 않습니다. 그래도 **DISTINCT나 GROUP BY로 줄이지 않았으므로** JOIN 결과의 예약 행을 하나씩 LOOP하며 BOOK_CNT를 셉니다. [[unit-06|INNER JOIN]] · [[abap-sql-guide|INTO CORRESPONDING FIELDS OF TABLE]]를 함께 확인하세요.',
+          '이미 조회한 계산용 Table에서 일부 행만 반복하려면 [[unit-05|LOOP AT ... WHERE로 조건에 맞는 행만 반복]]을 사용합니다. 다만 **이번 답안은 GT_DATA의 모든 예약을 한 번씩 COLLECT**하므로 LOOP에 WHERE가 필수는 아닙니다. 바깥에서 고객을 LOOP하고 안쪽에서 그 고객의 예약만 WHERE로 고르는 방식과 구분하세요.')),
+
+      section('Function Module은 Pattern → Type 확인 → 변수 → F8',
+        { type: 'practice', title: '거리·분기 Function Module을 연결하는 순서', steps: [
+          { step: '1', action: 'ABAP Editor에서 Pattern으로 호출 코드 넣기', detail: 'CALL FUNCTION을 선택하고 UNIT_CONVERSION_SIMPLE 또는 HR_99S_GET_QUARTER를 찾습니다. 생성된 Interface에 실제 변수를 연결해요.' },
+          { step: '2', action: 'Function Module로 들어가 Interface와 Exceptions 확인', detail: 'SE37에서 보내는 Parameter와 받는 Parameter의 Type을 확인합니다. IMPORTING이라는 방향만 보고 숫자 하나인지 Structure인지 판단하지 않아요.' },
+          { step: '3', action: '받는 값에 맞춰 DATA 선언', detail: '거리 결과는 GS_OUTPUT-MILEAGE의 숫자 Type·길이·소수 자릿수를 확인합니다. 분기 결과는 원문처럼 GS_QUARTER TYPE P99SG_QUARTER를 선언하고 Q 컴포넌트의 실제 Type·값을 확인해요.' },
+          { step: '4', action: '모르면 계산 기능을 SE37에서 Test/Execute(F8)', detail: '거리와 단위, 분기 경계의 날짜를 넣어 결과와 Exceptions를 봅니다. 이 답안의 계산용 기능을 실습값으로 확인하는 단계이며 데이터 변경 기능을 무작정 실행하라는 뜻은 아닙니다.' }
+        ] },
+        table(['Function Module', '호출자가 보내는 값', '호출자가 받는 값'], [
+          ['`UNIT_CONVERSION_SIMPLE`', '`INPUT = GS_DATA-DISTANCE`, `UNIT_IN = GS_DATA-DISTID`, `UNIT_OUT = \'MI\'`', '`OUTPUT = GS_OUTPUT-MILEAGE` · 변환된 숫자 한 값'],
+          ['`HR_99S_GET_QUARTER`', '`IM_DATE = GS_DATA-FLDATE`', '`EX_QUARTER = GS_QUARTER` · 원문은 `P99SG_QUARTER`의 `Q`를 CASE에서 사용']
+        ]),
+        text('**P99SG_QUARTER와 Q의 DDIC 정의·실제 반환값은 제공되지 않았습니다.** 아래 원문은 `Q = \'01\'`~`\'04\'`를 기대하는 강사님 코드입니다. 시스템에서 Q의 Type, 자릿수와 실제 반환값을 먼저 확인하세요. HR 계열 Function Module의 존재·Interface도 해당 수업 시스템에서 확인해야 합니다.',
+          '[[unit-04|Pattern]] · [[unit-04|Calling Function Modules]] · [[sap-tcode-reference|SE37]] · [[sap-gui-programs|Function Builder]] · [[sap-gui-shortcuts|F8]]에서 호출과 확인 방법으로 이어집니다.')),
+
+      section('예약마다 MI로 바꾸고 해당 분기 칸에 넣어요',
+        { type: 'flow', steps: [
+          { badge: '1', title: '현재 예약 읽기', desc: '`LOOP AT GT_DATA INTO GS_DATA` → 고객 ID·NAME 복사' },
+          { badge: '2', title: '거리 단위 통일', desc: '현재 예약의 DISTANCE·DISTID를 보고 MI 거리 구하기' },
+          { badge: '3', title: '분기 한 칸 채우기', desc: 'FLDATE의 분기만 QUARTER1–4에 Mileage 대입, BOOK_CNT = 1' },
+          { badge: '4', title: '고객 합계에 더하기', desc: '`COLLECT GS_OUTPUT INTO GT_OUTPUT` → 다음 예약 준비' }
+        ] },
+        text('분기별 칸에 넣을 값은 **MI 변환을 끝낸 현재 예약의 거리**입니다. `MILEAGE`에 원래 거리부터 넣고 변환을 호출하므로, 실패했는데 그대로 진행하면 KM 숫자가 MI 합계에 섞일 수 있어요. 원문의 오류 분기가 비어 있다는 점은 아래 검토사항에서 따로 다룹니다.',
+          '원문은 KM일 때만 변환하고 그 IF 안에서만 DISTID를 MI로 바꿉니다. 처음부터 MI인 예약은 MOVE-CORRESPONDING으로 MI가 복사됩니다. 다른 단위가 섞이면 이 코드만으로 MI 통일이 보장되지 않아요. 보완 예제는 **거리 변환 성공을 확인하고 모든 예약의 출력 DISTID를 MI로 통일한 뒤** COLLECT합니다.',
+          '`GS_OUTPUT`에는 이번 예약의 분기 한 칸만 채워야 합니다. 원문은 LOOP 끝에서 CLEAR합니다. 중간에 CONTINUE 같은 분기를 추가하면 CLEAR를 건너뛸 수 있으므로, 보완 예제에서는 **LOOP 시작에서 초기화**해 이전 예약의 분기 값이 따라오지 않게 합니다. [[unit-03|CASE]] · [[unit-05|CLEAR]] · [[unit-05|COLLECT]]를 이어서 보세요.')),
+
+      section('COLLECT가 실제로 더하는 모습을 따라가요',
+        text('같은 고객의 정상 예약 3건이 있고, **MI 변환 후** 거리가 아래와 같다고 가정합니다. GT_OUTPUT은 비어 있고, 같은 고객의 키 값이 같으며 Mileage·분기·건수 필드는 합산 가능한 숫자 Type이라는 전제예요.'),
+        table(['현재 예약', '이번 GS_OUTPUT에 넣는 값', 'COLLECT 후 고객의 GT_OUTPUT'], [
+          ['1분기 · 100 MI', '`MILEAGE = 100`, `QUARTER1 = 100`, `BOOK_CNT = 1`', '합계 100 · Q1 100 · Q2 0 · 건수 1'],
+          ['1분기 · 200 MI', '`MILEAGE = 200`, `QUARTER1 = 200`, `BOOK_CNT = 1`', '합계 300 · Q1 300 · Q2 0 · 건수 2'],
+          ['2분기 · 50 MI', '`MILEAGE = 50`, `QUARTER2 = 50`, `BOOK_CNT = 1`', '합계 350 · Q1 300 · Q2 50 · Q3/Q4 0 · 건수 3']
+        ]),
+        tip('이 예제의 최종 등급은 Silver입니다', '350 MI·예약 3건은 Platinum·Diamond·Gold의 어느 조건에도 해당하지 않으므로 S / Silver가 됩니다. 분기 칸을 ADD로 다시 더할 필요는 없습니다. 현재 예약의 값을 넣은 GS_OUTPUT을 COLLECT하면 키가 같은 행의 숫자 필드가 함께 합산됩니다.'),
+        text('[[unit-05|APPEND]]는 매번 새 행을 추가하고, [[unit-05|COLLECT]]는 같은 Primary Key가 있으면 숫자를 더합니다. [[unit-05|MODIFY]]는 기존 행의 값을 바꿉니다. 이번 첫 LOOP의 목표는 **고객별 합산**이므로 COLLECT이고, 다음 LOOP의 목표는 **이미 합산된 고객 행의 등급 갱신**이므로 MODIFY예요.')),
+
+      section('모든 예약을 더한 뒤 두 번째 LOOP에서 등급을 정해요',
+        table(['먼저 확인하는 등급', '조건', '의미'], [
+          ['`P` · Platinum', '`MILEAGE >= 100000 OR BOOK_CNT >= 50`', '거리 또는 예약 건수 중 하나만 충족해도 해당'],
+          ['`D` · Diamond', '`MILEAGE >= 50000 OR BOOK_CNT >= 30`', 'Platinum이 아닐 때 확인'],
+          ['`G` · Gold', '`MILEAGE >= 30000 OR BOOK_CNT >= 20`', '위 두 등급이 아닐 때 확인'],
+          ['`S` · Silver', '`ELSE`', '위 조건에 모두 해당하지 않을 때']
+        ]),
+        text('**높은 등급부터 IF → ELSEIF**로 확인합니다. 낮은 조건부터 쓰면 높은 등급 고객도 먼저 걸릴 수 있어요. `OR`이므로 350 MI라도 예약이 50건이면 Platinum입니다. 거리와 건수를 모두 만족해야 하는 `AND`와 다릅니다.'),
+        reviewCode('11/30 Exam 1-2 · 집계 후 등급과 MODIFY', `LOOP AT gt_output INTO gs_output.
+  IF gs_output-mileage >= 100000 OR gs_output-book_cnt >= 50.
+    gs_output-grade = 'P'.
+    gs_output-grade_txt = 'Platinum'.
+  ELSEIF gs_output-mileage >= 50000 OR gs_output-book_cnt >= 30.
+    gs_output-grade = 'D'.
+    gs_output-grade_txt = 'Diamond'.
+  ELSEIF gs_output-mileage >= 30000 OR gs_output-book_cnt >= 20.
+    gs_output-grade = 'G'.
+    gs_output-grade_txt = 'Gold'.
+  ELSE.
+    gs_output-grade = 'S'.
+    gs_output-grade_txt = 'Silver'.
+  ENDIF.
+
+  MODIFY gt_output FROM gs_output TRANSPORTING grade grade_txt.
+  CLEAR gs_output.
+ENDLOOP.`, {
+          kind: '강사님 답안 등급 계산부 발췌',
+          input: '첫 LOOP의 COLLECT가 끝난 고객별 GT_OUTPUT. 예: MILEAGE 350, BOOK_CNT 3.',
+          expected: '해당 고객의 GRADE = S, GRADE_TXT = Silver가 됩니다. Mileage·분기 합계·예약 건수는 그대로 유지합니다.',
+          placement: '모든 예약의 집계 LOOP가 끝난 뒤, SALV FACTORY 호출 전. 원문 두 번째 LOOP에 해당합니다.',
+          requirements: 'GT_OUTPUT은 원문처럼 Standard Table이어야 하며 GRADE·GRADE_TXT가 선언되어 있어야 합니다. 이후 같은 Table에 추가 COLLECT를 하지 않는 흐름을 전제로 합니다.'
+        }),
+        text('현재 LOOP의 행에 [[unit-05|`MODIFY ... TRANSPORTING`]]으로 등급 두 필드만 반영합니다. GT_OUTPUT은 고객별 최종 합계이므로 **예약 LOOP 도중에 등급을 정하지 않습니다.** 집계 중 등급 문자 필드를 바꾸면 Default Key가 달라져 같은 고객이 나뉠 수도 있어요.')),
+
+      section('등급까지 채운 GT_OUTPUT을 ALV로 보여 줘요',
+        text('두 번째 LOOP까지 끝나면 [[unit-09|CL_SALV_TABLE]]의 FACTORY에 `T_TABLE = GT_OUTPUT`을 연결합니다. `GET_COLUMNS` → `SET_OPTIMIZE( VALUE = ABAP_TRUE )`로 Column 폭을 맞추고 DISPLAY합니다. **ALV는 완성된 Table을 표시하는 단계**이고, 분기나 등급을 대신 계산하지 않습니다.',
+          '원문 `CATCH CX_SALV_MSG`는 비어 있습니다. 화면 생성이 실패했을 때 사용자에게 원인을 알릴 처리는 별도 보완이 필요해요. 원문 전체 코드를 아래에서 확인하고, [[abap-thinking-flow|Report 구조별 사고 프로세스]] · [[unit-09|SAP List Viewer (ALV)]]와 연결해 보세요.')),
+
+      section('강사님 원본 전체 코드',
+        text('**전달받은 원본 전체 코드입니다.** 개인 번호 표기만 `F22 → F##`, `ZMSGCLASS_22 → ZMSGCLASS_##`로 일반화했습니다. `DATA: BEGIN OF GS_DATA`, 변수명, 처리 순서와 비어 있는 오류 처리까지 그대로 남겨 두었습니다. 아래 보완 예제와 섞어 원본이 이미 처리하고 있는 것으로 읽지 마세요.'),
+        reviewCode('11/30 Exam 1-2 · 강사님 원본 전체 Report', `*&---------------------------------------------------------------------*
+*& Report YEXAM_02_ABAP_F##
+*&---------------------------------------------------------------------*
+*&
+*&---------------------------------------------------------------------*
+REPORT yexam_02_abap_f## MESSAGE-ID zmsgclass_##.
+
+DATA:
+go_salv TYPE REF TO cl_salv_table,
+go_columns TYPE REF TO cl_salv_columns.
+
+DATA: gt_output TYPE TABLE OF ycust_mileage_f##,
+      gs_output LIKE LINE OF gt_output.
+
+DATA: BEGIN OF gs_data,
+        id       TYPE scustom-id,
+        name     TYPE scustom-name,
+        fldate   TYPE sbook-fldate,
+        distance TYPE spfli-distance,
+        distid   TYPE spfli-distid,
+      END OF gs_data,
+      gt_data LIKE TABLE OF gs_data.
+
+SELECT-OPTIONS:
+so_id FOR gs_output-id,
+so_fdt FOR gs_data-fldate NO-EXTENSION.
+
+PARAMETERS:
+pa_name TYPE scustom-name.
+
+*필요한 변수들
+DATA:
+  gv_name    TYPE String,
+  gs_quarter TYPE p99sg_quarter.
+
+INITIALIZATION.
+  so_fdt-sign = 'I'.
+  so_fdt-option = 'BT'.
+  so_fdt-low(4) = sy-datum(4) - 1.
+  so_fdt-low = so_fdt-low(4) && '0101'.
+  so_fdt-high = sy-datum.
+  APPEND so_fdt.
+
+AT SELECTION-SCREEN.
+  READ TABLE so_fdt INDEX 1.
+  IF so_fdt IS INITIAL.
+    MESSAGE e001.
+  ENDIF.
+  IF pa_name IS NOT INITIAL AND strlen( pa_name ) < 3.
+    MESSAGE e002.
+  ENDIF.
+
+START-OF-SELECTION.
+
+  gv_name = '%' && pa_name && '%'.
+
+  SELECT a~id a~name b~fldate c~distance c~distid
+    FROM scustom AS a
+    INNER JOIN sbook AS b ON a~id = b~customid
+    INNER JOIN spfli AS c ON b~carrid = c~carrid AND b~connid = c~connid
+    INTO CORRESPONDING FIELDS OF TABLE gt_data
+    WHERE a~id IN so_id
+    AND b~fldate IN so_fdt
+    AND a~name LIKE gv_name
+    AND b~cancelled <> 'X'.
+
+  LOOP AT gt_data INTO gs_data.
+    MOVE-CORRESPONDING gs_data TO gs_output.
+    gs_output-mileage = gs_data-distance.
+
+    IF gs_data-distid = 'KM'.
+      "Mile 변환
+      CALL FUNCTION 'UNIT_CONVERSION_SIMPLE'
+        EXPORTING
+          input                = gs_data-distance
+          unit_in              = gs_data-distid
+          unit_out             = 'MI'
+        IMPORTING
+          output               = gs_output-mileage
+        EXCEPTIONS
+          conversion_not_found = 1
+          division_by_zero     = 2
+          input_invalid        = 3
+          output_invalid       = 4
+          overflow             = 5
+          type_invalid         = 6
+          units_missing        = 7
+          unit_in_not_found    = 8
+          unit_out_not_found   = 9
+          OTHERS               = 10.
+      IF sy-subrc <> 0.
+*     Implement suitable error handling here
+      ENDIF.
+      gs_output-distid = 'MI'.
+    ENDIF.
+
+    "분기 구하기
+    CALL FUNCTION 'HR_99S_GET_QUARTER'
+      EXPORTING
+        im_date    = gs_data-fldate
+      IMPORTING
+        ex_quarter = gs_quarter.
+
+    CASE gs_quarter-q.
+      WHEN '01'. "1분기면
+        gs_output-quarter1 = gs_output-mileage.
+      WHEN '02'.
+        gs_output-quarter2 = gs_output-mileage.
+      WHEN '03'.
+        gs_output-quarter3 = gs_output-mileage.
+      WHEN '04'.
+        gs_output-quarter4 = gs_output-mileage.
+    ENDCASE.
+
+    gs_output-book_cnt = 1.
+
+    COLLECT gs_output INTO gt_output.
+    CLEAR:
+    gs_data,
+    gs_output,
+    gs_quarter.
+  ENDLOOP.
+
+  "등급 매기기
+  LOOP AT gt_output INTO gs_output.
+    IF gs_output-mileage >= 100000 OR gs_output-book_cnt >= 50.
+      gs_output-grade = 'P'.
+      gs_output-grade_txt = 'Platinum'.
+    ELSEIF gs_output-mileage >= 50000 OR gs_output-book_cnt >= 30.
+      gs_output-grade = 'D'.
+      gs_output-grade_txt = 'Diamond'.
+    ELSEIF gs_output-mileage >= 30000 OR gs_output-book_cnt >= 20.
+      gs_output-grade = 'G'.
+      gs_output-grade_txt = 'Gold'.
+    ELSE.
+      gs_output-grade = 'S'.
+      gs_output-grade_txt = 'Silver'.
+    ENDIF.
+
+    MODIFY gt_output FROM gs_output TRANSPORTING grade grade_txt.
+
+    CLEAR:
+    gs_output.
+  ENDLOOP.
+
+  TRY.
+      CALL METHOD cl_salv_table=>factory
+        IMPORTING
+          r_salv_table = go_salv
+        CHANGING
+          t_table      = gt_output.
+      go_columns = go_salv->get_columns( ).
+      go_columns->set_optimize(
+      value = abap_true ).
+      go_salv->display(  ).
+    CATCH cx_salv_msg.
+  ENDTRY.`, {
+          kind: '강사님 원본 SE38 Report 전체 코드',
+          input: 'SO_ID: 고객 번호, SO_FDT: 출발일, PA_NAME: 이름 일부. 기본 출발일은 전년도 1월 1일~오늘입니다.',
+          expected: '정상 조회·변환과 DDIC의 올바른 키·숫자 Type을 전제로 고객별 MI 합계, 분기별 합계, 예약 건수와 등급을 SALV에 표시합니다. 원문에 남아 있는 입력·변환 오류 처리 문제는 다음 절을 확인하세요.',
+          placement: 'SE38의 실행 가능 Program. REPORT·MESSAGE-ID·YCUST_MILEAGE_F##의 ##를 본인 시스템의 실제 이름으로 바꿉니다. 다른 발췌 코드를 중복해서 붙이지 않습니다.',
+          requirements: 'YCUST_MILEAGE_F##의 DDIC 정의, ZMSGCLASS_##의 001·002, SCUSTOM·SBOOK·SPFLI, UNIT_CONVERSION_SIMPLE, HR_99S_GET_QUARTER와 P99SG_QUARTER, SALV가 필요합니다. 실제 Interface·키·필드 Type과 단위 설정을 확인해야 합니다.'
+        })),
+
+      section('원본에서 확인할 부분과 보완 정책',
+        table(['원본의 상태', '영향', '보완할 때 정할 내용'], [
+          ['`READ TABLE SO_FDT INDEX 1` 뒤 SY-SUBRC 검사 없음', 'READ 실패 후 Header Line의 이전 값을 검사할 수 있음', 'READ 직후 SY-SUBRC 확인, LOW/HIGH·SIGN·OPTION의 허용 조건 검사'],
+          ['`NO-EXTENSION`만 지정', '입력 필수, 포함 범위, LOW≤HIGH를 모두 보장하는 설정은 아님', '이번 보완 예제는 날짜 한 개(I/EQ) 또는 포함 범위(I/BT)만 허용'],
+          ['KM 변환 실패 분기 비어 있음', '원래 거리 숫자가 MILEAGE에 남아 MI로 표시·합산될 수 있음', '실패 즉시 MESSAGE TYPE E로 결과 표시 중단. 실패한 예약을 몰래 제외하지 않음'],
+          ['KM만 변환', '알 수 없는 단위를 MI처럼 계산하거나 고객 합계가 단위별로 나뉠 수 있음', '이번 보완 예제는 MI 그대로 사용, KM만 변환, 그 외 단위는 오류로 중단. 성공한 모든 예약의 DISTID는 MI'],
+          ['분기 반환 Type·CASE 값과 예외 처리 미확인', '월 또는 잘못된 값이 반환되면 어느 분기에도 들어가지 않을 수 있음', 'SE37·SE11·F8로 P99SG_QUARTER-Q의 실제 값 확인. 예상 밖 Q는 중단'],
+          ['DDIC 정의 미제공', '합산할 필드를 NUMC 같은 문자형으로 선언하면 Default Key에 들어가거나, 추가 필드가 키를 나눌 가능성', '숫자 Type·길이·소수 자릿수와 실제 Primary/Default Key를 먼저 확인'],
+          ['전년도부터 오늘까지 Q만 집계', '서로 다른 연도의 같은 분기를 한 칸에 합산', '연도별 출력 요구인지 확인. 필요하면 YEAR를 출력·집계 키에 추가'],
+          ['INNER JOIN · 취소 제외', '조건에 맞는 예약이 0건인 고객은 표시 안 됨', '0건 고객도 표시해야 하는지는 별도 요구로 확인'],
+          ['`CATCH CX_SALV_MSG` 비어 있음', 'ALV 오류가 나도 원인이 화면에 안내되지 않음', '오류 안내를 추가하고 성공한 결과인 것처럼 보고하지 않기']
+        ]),
+        text('아래 코드는 **원문을 고쳐 썼다고 숨기지 않고 따로 제시하는 보완 예제**입니다. 수업에서 허용하는 입력 정책과 실제 DDIC·Interface를 먼저 확인한 뒤 적용하세요. 이 페이지의 예제는 SAP에서 실행 검증하지 않았습니다.')),
+
+      section('보완 예제 · 날짜 Header Line과 입력 조건 검사',
+        text('정책을 먼저 정합니다. **날짜 조건은 정확히 한 행이 필수이며, 한 날짜 I/EQ 또는 시작일~종료일 I/BT만 허용**하는 예제입니다. 화면에 NO-EXTENSION이 있어도 Program이나 Variant를 통해 여러 행이 전달되는 경우를 막기 위해 두 번째 행도 검사합니다. 제외·비교 조건도 허용해야 한다면 이 검사 정책을 그대로 쓰지 말고 지원할 SIGN/OPTION을 추가해야 합니다. 원문의 AT SELECTION-SCREEN 전체를 아래 블록으로 바꿀 때 이름 3자 검사도 함께 유지합니다.'),
+        reviewCode('11/30 Exam 1-2 · 보완 날짜 입력 검사', `AT SELECTION-SCREEN.
+  READ TABLE so_fdt INDEX 2 TRANSPORTING NO FIELDS.
+  IF sy-subrc = 0.
+    MESSAGE '출발일 조건은 한 행만 입력하세요.' TYPE 'E'.
+  ENDIF.
+
+  CLEAR so_fdt.
+  READ TABLE so_fdt INDEX 1.
+  IF sy-subrc <> 0.
+    MESSAGE '출발일을 입력하세요.' TYPE 'E'.
+  ENDIF.
+
+  IF so_fdt-sign <> 'I' OR so_fdt-low IS INITIAL.
+    MESSAGE '출발일은 포함 조건과 시작 날짜로 입력하세요.' TYPE 'E'.
+  ENDIF.
+
+  CASE so_fdt-option.
+    WHEN 'EQ'.
+      IF so_fdt-high IS NOT INITIAL.
+        MESSAGE '한 날짜 조건에는 종료일을 입력하지 마세요.' TYPE 'E'.
+      ENDIF.
+    WHEN 'BT'.
+      IF so_fdt-high IS INITIAL OR so_fdt-low > so_fdt-high.
+        MESSAGE '출발일 범위의 시작일과 종료일을 확인하세요.' TYPE 'E'.
+      ENDIF.
+    WHEN OTHERS.
+      MESSAGE '한 날짜 또는 포함 범위로 입력하세요.' TYPE 'E'.
+  ENDCASE.
+
+  IF pa_name IS NOT INITIAL AND strlen( pa_name ) < 3.
+    MESSAGE '이름은 비워 두거나 3자 이상 입력하세요.' TYPE 'E'.
+  ENDIF.`, {
+          kind: '원본과 분리한 입력 검사 보완 예제',
+          input: '빈 출발일, 날짜 한 개, 시작일~종료일, 제외 조건, 여러 조건 행, 1~2자 이름을 각각 입력해 비교합니다.',
+          expected: '비어 있는 출발일·여러 조건 행·잘못된 범위·허용하지 않은 SIGN/OPTION·짧은 이름은 SELECT 전에 E Message로 중단합니다. 한 행의 I/EQ·I/BT와 빈 이름 또는 3자 이상 이름은 통과합니다.',
+          placement: '원문 AT SELECTION-SCREEN 블록을 교체합니다. 원문 INITIALIZATION과 START-OF-SELECTION은 그대로 두며, 같은 이벤트를 중복해서 추가하지 않습니다.',
+          requirements: '원문의 SO_FDT·PA_NAME 선언이 필요합니다. NO-EXTENSION 화면 설정과 별도로 실제 Selection Table의 행 수도 검사합니다. 날짜 유효성은 DATS 입력 검사와 함께 확인합니다.'
+        }),
+        text('여기서 `CLEAR SO_FDT`는 Header Line만 비우고 Selection Table 본문을 지우지 않습니다. `REFRESH SO_FDT` 또는 `CLEAR SO_FDT[]`로 바꾸면 사용자가 입력한 조건 행을 지우므로 용도가 달라요. [[unit-05|Header Line]] · [[unit-05|READ TABLE]] · [[unit-07|NO-EXTENSION]]을 구분하세요.')),
+
+      section('보완 예제 · 변환 실패를 합계에 섞지 않기',
+        text('아래 블록은 SELECT 다음의 **첫 번째 예약 LOOP를 교체**합니다. 단위는 KM/MI만 허용하고, 변환 실패·모르는 단위·예상하지 않은 분기는 E Message로 중단합니다. 실패한 예약을 CONTINUE로 빼고 정상 합계처럼 표시하지 않는 정책입니다. 고객 등급을 계산하는 두 번째 LOOP와 ALV는 이 뒤에 둡니다.'),
+        reviewCode('11/30 Exam 1-2 · 보완 거리 변환과 COLLECT', `CLEAR gt_output.
+
+LOOP AT gt_data INTO gs_data.
+  CLEAR: gs_output, gs_quarter.
+  MOVE-CORRESPONDING gs_data TO gs_output.
+
+  CASE gs_data-distid.
+    WHEN 'MI'.
+      gs_output-mileage = gs_data-distance.
+    WHEN 'KM'.
+      CALL FUNCTION 'UNIT_CONVERSION_SIMPLE'
+        EXPORTING
+          input                = gs_data-distance
+          unit_in              = gs_data-distid
+          unit_out             = 'MI'
+        IMPORTING
+          output               = gs_output-mileage
+        EXCEPTIONS
+          conversion_not_found = 1
+          division_by_zero     = 2
+          input_invalid        = 3
+          output_invalid       = 4
+          overflow             = 5
+          type_invalid         = 6
+          units_missing        = 7
+          unit_in_not_found    = 8
+          unit_out_not_found   = 9
+          OTHERS               = 10.
+      IF sy-subrc <> 0.
+        MESSAGE 'MI 변환에 실패하여 결과 표시를 중단합니다.' TYPE 'E'.
+      ENDIF.
+    WHEN OTHERS.
+      MESSAGE '거리 단위를 확인하세요. KM 또는 MI만 처리합니다.' TYPE 'E'.
+  ENDCASE.
+  gs_output-distid = 'MI'.
+
+  CALL FUNCTION 'HR_99S_GET_QUARTER'
+    EXPORTING
+      im_date    = gs_data-fldate
+    IMPORTING
+      ex_quarter = gs_quarter
+    EXCEPTIONS
+      OTHERS     = 1.
+  IF sy-subrc <> 0.
+    MESSAGE '분기 계산에 실패하여 결과 표시를 중단합니다.' TYPE 'E'.
+  ENDIF.
+
+  CASE gs_quarter-q.
+    WHEN '01'.
+      gs_output-quarter1 = gs_output-mileage.
+    WHEN '02'.
+      gs_output-quarter2 = gs_output-mileage.
+    WHEN '03'.
+      gs_output-quarter3 = gs_output-mileage.
+    WHEN '04'.
+      gs_output-quarter4 = gs_output-mileage.
+    WHEN OTHERS.
+      MESSAGE '분기 반환값과 Q의 Type을 확인하세요.' TYPE 'E'.
+  ENDCASE.
+
+  gs_output-book_cnt = 1.
+  COLLECT gs_output INTO gt_output.
+ENDLOOP.`, {
+          kind: '원본과 분리한 집계 오류 처리 보완 예제',
+          input: '동일 고객의 KM·MI 예약, 모르는 단위, 변환 실패, 정상 분기 경계 날짜를 각각 확인합니다.',
+          expected: '성공한 예약만 MI로 통일한 뒤 해당 분기와 예약 건수를 고객 합계에 더합니다. 실패가 발생하면 E Message로 실행을 중단하여 부분 집계를 최종 ALV로 보여 주지 않습니다.',
+          placement: '원문 SELECT 직후의 첫 LOOP AT GT_DATA ... ENDLOOP를 교체합니다. 두 번째 LOOP AT GT_OUTPUT과 ALV는 그대로 이 뒤에 놓습니다.',
+          requirements: '원문의 선언 전체, 합산 가능한 출력 DDIC Type과 일관된 고객 키가 필요합니다. Q가 원문처럼 01~04를 반환하는 실제 Interface를 확인한 뒤 사용하세요. OTHERS는 고전식 Function Module 예외 처리이며 모든 실행 오류를 막는 것은 아닙니다.'
+        }),
+        text('`CLEAR GT_OUTPUT`은 Header Line이 없는 출력 Table의 본문을 비워 다시 집계할 준비를 합니다. Q의 Type·반환 형식이 실제 Interface와 다르면 CASE를 그 정의에 맞춰 고쳐야 합니다. [[unit-04|Exceptions]] · [[unit-05|COLLECT]] · [[unit-09|CL_SALV_TABLE]]까지 성공한 흐름만 이어서 표시하세요.')),
+
+      section('관련 문서',
+        text(mileageRelatedIds.map(id => `[[${id}|${id === 'abap-textbook' ? '교재 목차' : docs[id]?.unitMeta?.koTitle || docs[id]?.title || id}]]`).join(' · ')),
+        text('문법 확인: [SAP COLLECT](https://help.sap.com/doc/abapdocu_752_index_htm/7.52/en-US/abapcollect.htm) · [SAP Primary Key](https://help.sap.com/doc/abapdocu_752_index_htm/7.52/en-US/abaptypes_primary_key.htm) · [SAP READ TABLE](https://help.sap.com/doc/abapdocu_752_index_htm/7.52/en-US/abapread_table.htm). 실제 Function Module의 Interface와 사용자 DDIC 객체는 수업 시스템에서 확인하세요.'))
+    ]
+  };
+
+  for (const id of mileageRelatedIds) {
+    const doc = docs[id];
+    if (!doc || id === 'abap-textbook') continue; // textbook.js owns textbook mappings and links.
+    const link = '[[exam-2026-11-30-2|11/30 Exam 1-2]] · 고객별 Mileage: 예약 JOIN → 단위·분기 계산 → COLLECT → 등급 MODIFY → SALV';
+    const rel = doc.sections?.find(s => s.title === '관련 문서');
+    if (rel) rel.blocks.push(text(link));
+    else if (doc.sectionTabs?.length) doc.sections.at(-1)?.blocks.push(text(link));
+    else doc.sections.push(section('관련 문서', text(link)));
+  }
 
   for (const [id, guideTitle] of [
     ['bc430-02', 'SE11에서 Structure 조회 · 생성 방법'],

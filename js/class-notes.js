@@ -558,6 +558,18 @@ DATA gt_hashed TYPE HASHED TABLE OF ts_spfli
       ['DELETE TABLE ... WITH TABLE KEY', '기본 키로 찾은 행 삭제 (조건 일괄 삭제는 `DELETE gt_tab WHERE ...`)']
     ]), text('INSERT INTO TABLE을 항상 특정 위치에 넣는 명령이라고 생각하지 마세요. Index Table에서 위치를 지정하는 형식은 INSERT ... INTO ... INDEX n입니다. Sorted Table은 정렬 순서를 지켜야 합니다. READ TABLE 후에는 [[abap-loops|sy-subrc]]를 확인합니다.',
       '**`COLLECT` 사용 시 핵심 조건**: `COLLECT gs_wa INTO gt_tab.`은 Internal Table의 **Primary Key**로 같은 행을 찾습니다. 키가 아닌 나머지 모든 필드는 숫자형이어야 하며, 같은 키의 행이 있으면 해당 숫자들을 누적 합산합니다. `WITH DEFAULT KEY`를 쓰거나 Standard Table에서 키를 생략한 경우에는 Standard Key에 문자형·바이트형 컴포넌트가 포함됩니다. 직접 지정한 키가 있다면 그 키를 기준으로 집계합니다. `APPEND`와 섞어 쓰지 말고 `COLLECT` 전용으로 집계 테이블을 채우는 것이 안전합니다.'),
+      { type: 'callout', style: 'tip', title: 'LOOP AT ... WHERE로 조건에 맞는 행만 반복',
+        body: 'DB에서 가져와 계산용 Internal Table에 담아 둔 행 중, 필요한 행만 처리하려면 LOOP AT 문에 WHERE를 붙여요. 조건에 맞는 행마다 LOOP 본문이 실행되고, 맞는 행이 없으면 본문을 실행하지 않아요. Internal Table의 나머지 행을 삭제하거나 DB를 다시 조회하는 문장은 아닙니다.' },
+      table(['조건을 적용할 위치', '구문', '어느 데이터를 대상으로 하나요?'], [
+        ['DB에서 가져올 때', '[[unit-06|`SELECT ... WHERE`]]', 'DB Table에서 조건에 맞는 행을 가져와 계산용 Internal Table에 담아요.'],
+        ['가져온 여러 행을 반복할 때', '`LOOP AT ... INTO ... WHERE ...`', '이미 메모리에 있는 계산용 Internal Table에서 조건에 맞는 행마다 본문을 실행해요.'],
+        ['가져온 행 중 한 건이 필요할 때', '`READ TABLE ... WITH KEY ...`', 'Internal Table에서 조건에 맞는 한 행을 찾아요. 바로 SY-SUBRC를 확인해요.']
+      ]),
+      code('LOOP AT WHERE로 항공사에 맞는 행만 반복', `LOOP AT gt_spfli INTO gs_spfli WHERE carrid = 'LH'.
+  WRITE: / gs_spfli-carrid, gs_spfli-connid, gs_spfli-fltime.
+ENDLOOP.`),
+      text('위 코드는 이미 채워진 `gt_spfli` 중 `CARRID`가 `LH`인 행만 `gs_spfli`로 읽어요. `WHERE carrid`의 `carrid`는 **gt_spfli에서 검사할 행의 필드**이고, 비교할 값은 상수뿐 아니라 검색조건 변수나 바깥 LOOP의 Work Area 필드도 사용할 수 있어요. WHERE는 LOOP 본문 안이 아니라 **LOOP AT 문에** 붙입니다.',
+        '예를 들어 출력용 `gs_output`에 현재 고객 ID가 있고 계산용 `gt_data`에 예약들이 있으면, `LOOP AT gt_data INTO gs_data WHERE id = gs_output-id.`로 그 고객의 예약만 반복할 수 있어요. 반면 [[exam-2026-11-30-2|11/30 Exam 1-2]]는 조회한 모든 예약을 한 번씩 읽고 COLLECT가 고객별로 모으므로 그 LOOP에 고객별 WHERE를 추가할 필요가 없어요. **모든 LOOP에 WHERE가 필수인 것은 아닙니다.** [[abap-thinking-flow|여러 건 합치기]]에서 현재 출력 행과 계산용 테이블을 연결하는 과정을 비교하세요.'),
       code('Internal Table 조작 전체 예제', `REPORT zabap_f##_##.
 TYPES: BEGIN OF ts_spfli,
          carrid   TYPE spfli-carrid,
@@ -1905,7 +1917,7 @@ START-OF-SELECTION.
 
   putUnit(5, '복합 데이터 객체', 'Complex Data Objects', 239,
     'Structure(MOVE-CORRESPONDING)와 Internal Table(STANDARD · SORTED · HASHED, 선언 10가지, 행 조작, 정렬, CLEAR/Header Line) 및 Exercise 13–14를 정리합니다.',
-    ['복합 데이터 객체', '구조체', 'Structure', 'Work Area', 'MOVE-CORRESPONDING', '내부 테이블', 'Internal Table', 'STANDARD TABLE', 'SORTED TABLE', 'HASHED TABLE', 'Header Line', 'OCCURS'],
+    ['복합 데이터 객체', '구조체', 'Structure', 'Work Area', 'MOVE-CORRESPONDING', '내부 테이블', 'Internal Table', 'STANDARD TABLE', 'SORTED TABLE', 'HASHED TABLE', 'Header Line', 'OCCURS', 'LOOP AT WHERE', '조건에 맞는 행만 반복'],
     [
       { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 240', label: 'Structure', desc: 'Lesson: Using Structured Data Objects (p. 240) — 로컬·글로벌 Structure Type 선언과 MOVE-CORRESPONDING을 정리합니다.' },
       { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 253', label: 'Internal Table', desc: 'Lesson: Using Internal Tables (p. 253) — 3가지 테이블 종류, TYPE/LIKE 10가지 선언, CRUD·SORT·CLEAR·Header Line을 정리합니다.' },
