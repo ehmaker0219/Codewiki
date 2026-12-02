@@ -85,9 +85,11 @@ for (const query of ['11/30 Exam 1-1', 'YVSAWON_F00']) {
 }
 assert.equal(tools.search(index, '11/30 Exam 1-1')[0].doc.id, review.id, 'the exact review title opens the review before backlink mentions');
 const patternTarget = tools.resolveLinkTarget(index, 'unit-04', 'Pattern');
-assert.ok(patternTarget && Number.isInteger(patternTarget.blockIndex) && Number.isInteger(patternTarget.rowIndex), 'Pattern link reaches an actual explanatory row');
+assert.ok(patternTarget && Number.isInteger(patternTarget.blockIndex), 'Pattern link reaches the exact explanatory block');
+assert.equal(patternTarget.tabId, 'l3', 'Pattern opens the Function Module lesson');
 const patternSection = docs['unit-04'].sections[Number(patternTarget.sectionId.slice(4)) - 1];
-assert.match(JSON.stringify(patternSection.blocks[patternTarget.blockIndex].rows[patternTarget.rowIndex]), /Pattern/);
+assert.equal(patternSection.title, '호출자와 함수의 방향');
+assert.match(JSON.stringify(patternSection.blocks[patternTarget.blockIndex]), /Pattern.*SE37.*Interface/, 'Pattern points to type inspection guidance before connecting variables');
 const selectTarget = tools.resolveLinkTarget(index, 'abap-sql-guide', '구문법 SELECT 절 순서');
 assert.equal(selectTarget.modeId, 'classic', 'Classic SELECT link activates the correct SQL mode');
 assert.equal(selectTarget.tabId, 'select');

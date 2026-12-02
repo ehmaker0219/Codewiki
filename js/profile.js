@@ -32,12 +32,20 @@
     };
     dialog.querySelector('[data-close-profile]').addEventListener('click',()=>dialog.close());
     const logoutBtn=form.querySelector('#logoutBtn');
-    let loggingOut=false;
+    let loading=true,loaded=false,saving=false,loggingOut=false;
+    const syncControls=()=>{
+      const disabled=!loaded||saving||loggingOut;
+      name.disabled=disabled;mbti.disabled=disabled;date.disabled=disabled;
+      share.disabled=disabled||!date.value;
+      save.disabled=disabled;
+      logoutBtn.disabled=saving||loggingOut;
+    };
+    syncControls();
     logoutBtn.addEventListener('click',async()=>{
-      if(loggingOut)return;
-      loggingOut=true;logoutBtn.disabled=true;save.disabled=true;message.textContent='로그아웃 중…';
+      if(!current()||loggingOut||saving)return;
+      loggingOut=true;syncControls();message.textContent='로그아웃 중…';
       try { await window.CodeWikiAuth.logout(); }
-      finally { loggingOut=false; if(current()){ logoutBtn.disabled=false; save.disabled=false; } }
+      finally { loggingOut=false; if(current()){ syncControls();message.textContent=loaded?'':loading?'불러오는 중…':'프로필을 불러오지 못했습니다. 창을 닫고 다시 시도해 주세요.'; } }
     });
     if(!dialog.open)dialog.showModal();
     try {
@@ -49,16 +57,17 @@
       form.querySelector('#profileStudentNumber').textContent=p.student_number==null?'미등록':`${p.student_number}번`;
       form.querySelector('#profileRole').textContent=p.role==='admin'?'관리자':'회원';
       name.value=p.full_name;mbti.value=p.mbti||'';date.value=p.birth_date||'';share.checked=Boolean(p.share_with_class);
-      name.disabled=false;mbti.disabled=false;date.disabled=false;share.disabled=!date.value;save.disabled=false;message.textContent='';
-      const syncDateShare=()=>{share.disabled=!date.value;if(!date.value)share.checked=false;};
+      loaded=true;syncControls();if(!loggingOut)message.textContent='';
+      const syncDateShare=()=>{if(!date.value)share.checked=false;syncControls();};
       date.addEventListener('input',syncDateShare);
       date.addEventListener('change',syncDateShare);
-    } catch {if(current())message.textContent='프로필을 불러오지 못했습니다. 창을 닫고 다시 시도해 주세요.';}
+    } catch {if(current()&&!loggingOut)message.textContent='프로필을 불러오지 못했습니다. 창을 닫고 다시 시도해 주세요.';}
+    finally {loading=false;}
     form.addEventListener('submit',async e=>{
-      e.preventDefault();if(!current()||save.disabled)return;
+      e.preventDefault();if(!current()||!loaded||saving||loggingOut)return;
       if(!name.value.trim()){message.textContent='이름을 입력해 주세요.';name.focus();return;}
       if(!window.CodeWikiBirthdays.validDate(date.value)){message.textContent='생년월일을 확인해 주세요.';date.focus();return;}
-      save.disabled=true;message.textContent='저장 중…';
+      saving=true;syncControls();message.textContent='저장 중…';
       try {
         const result=await rpcCall('cw_update_my_profile',{p_token:s.token,p_full_name:name.value.trim(),p_mbti:mbti.value,p_birth_date:date.value||null,p_share_with_class:Boolean(date.value&&share.checked)});
         if(session!==s)return;if(result.error)throw result.error;
@@ -66,7 +75,7 @@
         void window.CodeWikiBirthdays.refresh({ force: true });
         if(current()){name.value=result.data.full_name;message.textContent='저장했습니다.';}
       } catch {if(current())message.textContent='저장하지 못했습니다. 입력한 내용은 유지됩니다. 다시 시도해 주세요.';}
-      finally {if(current())save.disabled=false;}
+      finally {saving=false;if(current())syncControls();}
     });
   }
   window.CodeWikiProfile={setUser,openSettings};

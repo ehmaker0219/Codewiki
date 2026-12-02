@@ -1241,7 +1241,8 @@
 
   /* ===================== Per-User Progress Storage ===================== */
   let currentUserId = null;
-  const activeMounts = new Set();
+  const activeMounts = new Map();
+  const progressUserId = user => user?.role === 'student' && user.status === 'approved' ? user.id : null;
 
   function storageKey(uid) {
     return uid ? `codewiki_sql_practice_v1:${uid}` : '';
@@ -1305,7 +1306,17 @@
     const bank = window.CodeWikiSqlPracticeBank;
     if (!slot || !bank || !Array.isArray(bank.problems) || !bank.problems.length) return null;
 
-    let userId = currentUserId || window.CodeWikiAuth?.getCurrentUser?.()?.id || null;
+    // Reusing a widget slot must not keep an older controller's handlers alive.
+    activeMounts.get(slot)?.dispose();
+    for (const inst of activeMounts.values()) if (!inst.isConnected()) inst.dispose();
+    let disposed = false;
+    const listeners = [];
+    function listen(type, handler, capture = false) {
+      slot.addEventListener(type, handler, capture);
+      listeners.push([type, handler, capture]);
+    }
+
+    let userId = currentUserId || progressUserId(window.CodeWikiAuth?.getCurrentUser?.());
     let solved = loadSolved(userId);
     let activeCategory = 'all';
     let currentIndex = 0;
@@ -1503,7 +1514,7 @@
       render();
     }
 
-    slot.addEventListener('click', e => {
+    listen('click', e => {
       const catBtn = e.target.closest('[data-sqlp-cat]');
       if (catBtn) {
         activeCategory = catBtn.dataset.sqlpCat;
@@ -1547,7 +1558,7 @@
       }
     });
 
-    slot.addEventListener('change', e => {
+    listen('change', e => {
       if (e.target.id === 'sqlpJumpSelect') {
         const nextIdx = Number(e.target.value);
         if (Number.isInteger(nextIdx)) {
@@ -1557,7 +1568,7 @@
       }
     });
 
-    slot.addEventListener('input', e => {
+    listen('input', e => {
       if (e.target.id === 'sqlpEditor') {
         const prob = currentProblem();
         drafts.set(prob.id, e.target.value);
@@ -1565,7 +1576,7 @@
       }
     });
 
-    slot.addEventListener('scroll', e => {
+    listen('scroll', e => {
       if (e.target.id === 'sqlpEditor') {
         const layer = slot.querySelector('#sqlpHighlightLayer');
         const gutter = slot.querySelector('#sqlpGutter');
@@ -1574,7 +1585,7 @@
       }
     }, true);
 
-    slot.addEventListener('keydown', e => {
+    listen('keydown', e => {
       if (e.target.id !== 'sqlpEditor') return;
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
         e.preventDefault();
@@ -1594,14 +1605,18 @@
       }
     });
 
-    for (const inst of [...activeMounts]) {
-      if (!inst.isConnected()) activeMounts.delete(inst);
-    }
     const instance = {
       isConnected: () => Boolean(slot.isConnected),
+      dispose() {
+        if (disposed) return;
+        disposed = true;
+        for (const [type, handler, capture] of listeners) slot.removeEventListener(type, handler, capture);
+        if (activeMounts.get(slot) === instance) activeMounts.delete(slot);
+      },
       syncUser(nextUserId) {
+        if (disposed) return;
         if (!slot.isConnected) {
-          activeMounts.delete(instance);
+          instance.dispose();
           return;
         }
         if (nextUserId === userId) return;
@@ -1616,14 +1631,14 @@
         render();
       }
     };
-    activeMounts.add(instance);
+    activeMounts.set(slot, instance);
     render();
     return instance;
   }
 
   function setUser(user) {
-    currentUserId = user?.role === 'student' && user.status === 'approved' ? user.id : null;
-    for (const inst of [...activeMounts]) inst.syncUser(currentUserId);
+    currentUserId = progressUserId(user);
+    for (const inst of activeMounts.values()) inst.syncUser(currentUserId);
   }
 
   window.WIKI_WIDGETS = window.WIKI_WIDGETS || {};

@@ -1,18 +1,18 @@
 /* Local, data-driven guide: no requests or document-level event handlers. */
 (function () {
   const nodes = [
-    {id:'value', title:'현재 출력 Work Area의 필드에 필요한 값이 채워져 있나요?', detail:'예: gs_output-name. DB Table에만 있고 아직 읽지 않은 값은 ‘없다’에 해당해요.'},
-    {id:'ready', title:'출력 필드에 있다 → 그대로 사용', detail:'gt_output에서 gs_output으로 읽은 값이 이미 완성된 결과예요.', scenario:'ready'},
-    {id:'missing', title:'출력 필드에 없다 → 어디서 구하나요?', detail:'원본 값이 있는 위치와 계산 방법을 아래에서 고르세요.'},
-    {id:'table', title:'원본 행을 Table에서 읽기', detail:'DB Table에만 있는지, SELECT로 이미 Internal Table에 읽었는지 구분해요.'},
-    {id:'values', title:'Work Area의 값으로 구하기', detail:'gs_output 등 Work Area에 읽어 둔 값으로 계산하거나 조건을 비교해요.'},
-    {id:'function', title:'Function Module·Method로 구하기', detail:'Work Area의 값을 입력으로 보내고 반환값을 변수에 받아요.'},
-    {id:'direct', title:'DB Table에서 조회하기', detail:'SELECT로 Internal Table에 읽기 → gs_output에 대입', scenario:'direct'},
-    {id:'lookup', title:'Internal Table에서 한 행 찾기', detail:'READ TABLE … WITH KEY → 찾은 행을 Work Area로 받기', scenario:'lookup'},
-    {id:'aggregate', title:'Internal Table의 여러 행 합산', detail:'CLEAR → LOOP AT … WHERE → ADD로 gs_output에 누적', scenario:'aggregate'},
-    {id:'calculate', title:'Work Area의 필드 값 계산', detail:'+ · − · * · / → gs_output의 결과 필드에 대입', scenario:'calculate'},
-    {id:'condition', title:'Work Area의 값에 따라 결과 결정', detail:'IF … ELSEIF … ELSE / CASE → gs_output의 결과 필드에 대입', scenario:'condition'},
-    {id:'api', title:'Pattern으로 호출문 넣기', detail:'CALL FUNCTION / CALL METHOD → 실행 시 반환값 받기', scenario:'api'}
+    {id:'value', title:'출력 Work Area gs_output에 필요한 결과가 채워져 있나요?', detail:'출력용 테이블은 gt_output이에요. DB Table에만 있고 아직 읽지 않은 값은 ‘없다’에 해당해요.'},
+    {id:'ready', title:'출력 Work Area에 있다 → 그대로 사용', detail:'출력용 gt_output에서 gs_output으로 읽은 값이 이미 완성된 결과예요.', scenario:'ready'},
+    {id:'missing', title:'출력 Work Area에 없다 → 어디서 구하나요?', detail:'원본 위치와 계산 방법을 고른 뒤, 선언·SELECT 전에 계산용 테이블에 담을 칼럼을 정해요.'},
+    {id:'table', title:'DB 원본 또는 계산용 테이블에서 찾기', detail:'아직 조회 전이면 DB 원본에서 가져올 칼럼을 정해요. 이미 조회했다면 계산용 테이블에서 읽어요.'},
+    {id:'values', title:'출력 Work Area의 값으로 구하기', detail:'gs_output에 계산 재료가 이미 있으면 별도 계산용 테이블은 필요 없어요.'},
+    {id:'function', title:'Function Module·Method로 구하기', detail:'Interface의 입력·출력 타입 확인 → 맞는 변수 선언. 입력값이 DB에만 있으면 계산용 칼럼으로 가져와요.'},
+    {id:'direct', title:'DB 원본을 출력용 테이블에 가져오기', detail:'SELECT → 출력용 gt_output. 그대로 가져올 때는 계산용 테이블을 생략할 수 있어요.', scenario:'direct'},
+    {id:'lookup', title:'계산용 테이블에서 한 행 찾기', detail:'출력 행과 연결할 키로 READ TABLE → gs_output의 빈 필드 채우기', scenario:'lookup'},
+    {id:'aggregate', title:'계산용 테이블의 여러 행 합산', detail:'연결키·분기 기준·계산 재료를 준비 → LOOP로 gs_output에 누적', scenario:'aggregate'},
+    {id:'calculate', title:'출력 Work Area의 필드 값 계산', detail:'+ · − · * · / → gs_output의 결과 필드에 대입', scenario:'calculate'},
+    {id:'condition', title:'출력 Work Area의 값에 따라 결과 결정', detail:'IF … ELSEIF … ELSE / CASE → gs_output의 결과 필드에 대입', scenario:'condition'},
+    {id:'api', title:'타입 확인 → 변수 선언 → 호출', detail:'Pattern으로 찾기 · SE37에서 확인 · 헷갈리면 F8로 계산 기능 테스트', scenario:'api'}
   ];
   const branches = [
     {id:'table', scenarios:['direct','lookup','aggregate']},
@@ -57,6 +57,7 @@
     ['CASE', ['unit-03', 'CASE']],
     ['CALL FUNCTION / CALL METHOD', ['unit-04', 'CALL FUNCTION']],
     ['EXPORTING / IMPORTING', ['unit-04', 'EXPORTING']],
+    ['SE37 · Interface', ['unit-04', 'Function Group과 Function Module']],
     ['WRITE', ['unit-03', 'WRITE']],
     ['MODIFY', ['unit-05', 'MODIFY']],
     ['APPEND', ['unit-05', 'APPEND']]
@@ -67,6 +68,13 @@
     if (!target) return code;
     const [docId, term] = target;
     return `<a class="wiki-link code-wiki-link" data-doc="${escape(docId)}" data-doc-term="${escape(term)}" href="#doc/${escape(docId)}">${code}</a>`;
+  }
+  function renderTablePlan(plan) {
+    if (!plan?.rows?.length) return '';
+    return `<section class="dtree-table-plan" aria-label="계산용 테이블의 칼럼 정하기"><h3>선언·SELECT 전에, 계산용 칼럼부터 정하기</h3>
+      <p class="dtree-table-plan-flow">Program을 작성할 때: 출력할 필드 확인 → gs_output에 결과가 있는지 확인 → 원본·계산 방법 선택 → 필요한 계산용 칼럼 결정. 이미 조회한 값은 다시 조회하지 않아요.</p>
+      <table><thead><tr><th scope="col">확인할 것</th><th scope="col">이 예제에서 정할 것</th></tr></thead><tbody>${plan.rows.map(([question,answer])=>`<tr><th scope="row">${escape(question)}</th><td>${escape(answer)}</td></tr>`).join('')}</tbody></table>
+      <p class="dtree-table-plan-note">${escape(plan.decision)}</p><p class="dtree-table-plan-next"><strong>Program 작성 순서</strong> ${escape(plan.next)}</p></section>`;
   }
   function renderNode(id) {
     const node = nodeMap.get(id);
@@ -163,7 +171,7 @@
       <div class="dtree-intro"><p>‘예제 보기’가 있는 칸을 눌러보세요. 아래에 설명과 코드가 나와요.</p><span class="dtree-legend"><i aria-hidden="true"></i>고른 방법</span></div>
       <p class="dtree-announcement" aria-live="polite" aria-atomic="true"></p>
       ${renderGraph()}
-      <p class="dtree-note">DATA 선언만으로 DB Table의 값이 Work Area에 채워지지는 않아요. 아래 예제의 SELECT … INTO TABLE은 DB Table에서 Internal Table로, READ TABLE … INTO·LOOP AT … INTO는 Internal Table에서 Work Area로 값을 읽어요. 0건도 계산이 끝난 결과일 수 있으니 IS INITIAL만으로 처리 여부를 판단하지 마세요.</p>
+      <p class="dtree-note">gt_output은 화면에 보여줄 결과를 담는 출력용 테이블, gs_output은 출력 한 행을 채우는 Work Area예요. 계산용 테이블은 그 결과를 찾거나 계산할 재료를 담아요. 예제의 gt_carriers·gt_bookings·gt_routes가 그 역할이고, 다른 예제의 gt_data와 역할은 같아도 변수 이름은 달라요. DATA 선언만으로 DB 원본이 채워지지는 않아요. 0건도 계산이 끝난 결과일 수 있으니 IS INITIAL만으로 처리 여부를 판단하지 마세요.</p>
       <div class="dtree-result"></div>
       <div class="dtree-example" id="dtree-selected-example"></div>
       <div class="dtree-detail"></div>
@@ -197,7 +205,9 @@
       const thoughtHtml = firstThought?.keywords?.length ? `<div class="dtree-first-thought"><span>이럴 때 쓰는 명령어</span><ul>${firstThought.keywords.map(keyword=>`<li>${renderKeywordLink(keyword)}</li>`).join('')}</ul>${firstThought.hint ? `<p>${escape(firstThought.hint)}</p>` : ''}</div>` : '';
       slot.querySelector('.dtree-example').innerHTML = `${thoughtHtml}<div class="dtree-example-title"><span>예제로 보기</span><h3>${escape(scenario.goal)}</h3></div><dl><div><dt>원본 값과 저장 위치</dt><dd>${escape(scenario.input)}</dd></div><div><dt>gt_output에 담을 결과</dt><dd>${escape(scenario.output)}</dd></div></dl>`;
       const highlightedCode = window.CodeWikiApp?.renderEditorCode ? window.CodeWikiApp.renderEditorCode(scenario.code,true,false) : escape(scenario.code);
-      slot.querySelector('.dtree-detail').innerHTML = `<div class="dtree-reasoning"><h3>코드 짜는 순서</h3><ol>${scenario.reasoning.map(item=>`<li>${escape(item)}</li>`).join('')}</ol></div>
+      const functionGuide = ['calculate', 'api'].includes(scenario.id)
+        ? '<p class="dtree-function-guide"><a class="wiki-link" data-doc="abap-thinking-flow" data-doc-tab="decision-tree" data-doc-term="Function Module 계산 · 타입 확인과 변수 선언" href="#doc/abap-thinking-flow/decision-tree">Function Module로 계산한다면: 타입 확인·F8 테스트·변수 선언 보기 →</a></p>' : '';
+      slot.querySelector('.dtree-detail').innerHTML = `${renderTablePlan(scenario.tablePlan)}${functionGuide}<div class="dtree-reasoning"><h3>코드 짜는 순서</h3><ol>${scenario.reasoning.map(item=>`<li>${escape(item)}</li>`).join('')}</ol></div>
         <div class="dtree-code"><div class="dtree-code-bar"><span>구문법 · 이 부분의 코드</span><button type="button" class="dtree-copy" aria-label="현재 예시 코드 복사">코드 복사</button></div><pre><code>${highlightedCode}</code></pre><p>${escape(scenario.placement)}</p></div>
         <div class="dtree-checks"><h3>다 썼다면 확인하세요</h3><ul>${scenario.checks.map(item=>`<li>${escape(item)}</li>`).join('')}</ul><p class="dtree-verification">SAP에서 직접 실행해 보지는 않았어요. 사용하는 시스템의 타입과 Interface를 확인해 주세요.</p></div>`;
       graph.schedule();

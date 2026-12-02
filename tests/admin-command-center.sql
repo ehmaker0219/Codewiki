@@ -145,10 +145,10 @@ begin
   assert (r->>'ok')::boolean = true and (r->'value'->>'active')::boolean = true;
 
   r := public.cw_admin_update_setting(a, 'feature_flags', jsonb_build_object(
-    'basicSession', true, 'sqlGuide', true, 'dataGame', false,
-    'study', true, 'mentoring', true, 'knowledgeMap', true, 'practice', true
+    'programReviewTabs', jsonb_build_object('basic-session-review', false)
   ));
-  assert (r->'value'->>'dataGame')::boolean = false;
+  assert r->'value'->'programReviewTabs'->'basic-session-review' = 'false';
+  assert r->'value'->'dataGame' = 'true', 'remote locks no longer target general student tools';
 
   -- 3. Admin sends 1:1 DM to student 1 only.
   r := public.cw_admin_send_direct_message(a, id1, '출석 확인', '오늘 발표 수고했어요!');
@@ -160,7 +160,7 @@ begin
   assert (r->'active_notice'->>'id')::uuid = v_notice_id;
   assert jsonb_array_length(r->'direct_messages') = 1;
   assert (r->'spotlight'->>'doc_id') = 'basic-session-review';
-  assert (r->'feature_flags'->>'dataGame')::boolean = false;
+  assert r->'feature_flags'->'programReviewTabs'->'basic-session-review' = 'false';
 
   r := public.cw_client_sync(s1, 'abap-sql-guide', 'ABAP SQL', 'mobile', 'client-beta-2222');
   assert (r->'active_notice'->>'id')::uuid = v_notice_id;

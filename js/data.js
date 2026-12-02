@@ -20,7 +20,7 @@ window.WIKI_DOCS = {
   "abap-useful-syntax": {
     id: "abap-useful-syntax", track: "abap", stepNum: "",
     title: "유용한 함수 · 문법 모음",
-    subtitle: "문자열·계산·조건식·반복문에서 자주 쓰는 표현",
+    subtitle: "문자열·계산·조건식·반복문·검색조건에서 자주 쓰는 표현",
     categoryId: "abap-concept",
     aliases: ["strlen", "charlen", "abs", "ipow", "CONCATENATE", "CONTINUE", "IS NOT INITIAL"],
     tcodes: [], specs: {},
@@ -29,12 +29,13 @@ window.WIKI_DOCS = {
       { title: "문자열 길이 · strlen과 charlen", blocks: [
         { type: "table", headers: ["함수", "의미", "참고"], rows: [
           ["strlen( text )", "문자열 전체 길이", "고정 길이 문자 필드의 뒤쪽 공백은 제외하고, string의 뒤쪽 공백은 포함"],
-          ["charlen( text )", "첫 번째 문자의 길이", "전체 문자열 길이가 아님. 문자 표현과 코드 페이지에 따라 달라짐"]
+          ["charlen( text )", "첫 번째 문자의 길이", "전체 문자열 길이가 아님. Unicode에서는 일반 문자 1, Surrogate Pair로 표현되는 문자 2"]
         ] },
+        { type: "text", paragraphs: ["**입력한 문자열이 몇 자리인지 확인하려면 strlen( )을 먼저 떠올리세요.** charlen( )은 첫 번째 문자가 코드 페이지에서 차지하는 길이를 구하므로, 문자열 전체 길이 검사에 대신 쓰지 않습니다. 고정 길이 필드의 선언 길이와 현재 값의 길이도 구분하세요([[unit-03|길이를 지정하는 타입]])."] },
         { type: "code", label: "길이 비교", code: "DATA: lv_text   TYPE string VALUE 'ABAP',\n      lv_length TYPE i,\n      lv_first  TYPE i.\nlv_length = strlen( lv_text ).  \" 4\nlv_first  = charlen( lv_text ). \" 1" }
       ] },
       { title: "문자열 연결 · &&와 CONCATENATE", blocks: [
-        { type: "text", paragraphs: ["&&는 문자열을 이어 붙이는 연산자입니다. 구분자가 필요하면 공백 등을 직접 넣습니다. CONCATENATE는 여러 값을 INTO 뒤의 변수에 합치며, SEPARATED BY로 구분자를 지정할 수 있습니다."] },
+        { type: "text", paragraphs: ["&&는 문자열을 이어 붙이는 연산자입니다. 구분자가 필요하면 공백 등을 직접 넣습니다. CONCATENATE는 여러 값을 INTO 뒤의 변수에 합치며, SEPARATED BY로 구분자를 지정할 수 있습니다.", "예를 들어 항공사 코드와 이름을 공백으로 연결하려면 `CONCATENATE gs_scarr-carrid gs_scarr-carrname INTO gv_text SEPARATED BY space.`처럼 씁니다. `&&`에서 공백을 유지하려면 아래 예제처럼 backtick으로 둘러싼 string literal을 사용할 수 있습니다."] },
         { type: "code", label: "연결과 구분자", code: "DATA lv_result TYPE string.\nlv_result = `Hello` && ` ` && `ABAP`.\n\" 결과: Hello ABAP\n\nCONCATENATE 'SAP' 'ABAP' INTO lv_result SEPARATED BY space.\n\" 결과: SAP ABAP\n\nCONCATENATE '2026' '11' '17' INTO lv_result SEPARATED BY '-'.\n\" 결과: 2026-11-17" }
       ] },
       { title: "일부 문자 추출 · offset(length)", blocks: [
@@ -54,20 +55,38 @@ window.WIKI_DOCS = {
           ["value BETWEEN a AND b", "a 이상 b 이하", "양쪽 경계값 모두 포함"],
           ["a NE b 또는 a <> b", "두 값이 같지 않음", "NE와 <>는 같은 비교 의미"]
         ] },
-        { type: "text", paragraphs: ["INITIAL은 자료형마다 다릅니다. 정수는 0, 고정 길이 문자형은 공백, string은 빈 문자열이 초기값입니다. 따라서 숫자 0은 NULL이 아니어도 IS INITIAL 조건을 만족합니다."] },
+        { type: "text", paragraphs: ["**IS NOT INITIAL = IS NOT NULL로 외우면 안 됩니다.** INITIAL은 자료형마다 다릅니다. 정수는 0, 고정 길이 문자형은 공백, string은 빈 문자열이 초기값입니다. 따라서 숫자 0은 NULL이 아니어도 IS INITIAL 조건을 만족합니다.", "`IS NOT INITIAL`은 ABAP 변수의 타입별 초기값 검사입니다. `IS NOT NULL`은 SQL에서 NULL이 아닌 DB 값을 고르는 조건입니다. 변수 초기값은 [[unit-03|초기값 확인]], DB 조건은 [[abap-sql-guide|WHERE 조건 · SELECT-OPTIONS · LIKE · NULL]]에서 비교해 보세요."] },
         { type: "code", label: "초기값과 범위 검사", code: "DATA lv_count TYPE i.\nIF lv_count IS INITIAL.\n  WRITE / '초기값 0입니다'.\nENDIF.\n\nlv_count = 5.\nIF lv_count IS NOT INITIAL AND lv_count BETWEEN 1 AND 10.\n  WRITE / '1부터 10 사이입니다'.\nENDIF.\n\nIF lv_count NE 3.  \" lv_count <> 3과 동일\n  WRITE / '3이 아닙니다'.\nENDIF." }
       ] },
       { title: "문자 포함 검사 · CA", blocks: [
-        { type: "text", paragraphs: ["CA는 Contains Any입니다. text CA 'abc'는 a, b, c 중 하나라도 들어 있으면 참입니다. 'abc'라는 문자열 전체가 연속으로 포함됐는지를 검사하는 표현은 아닙니다. CA는 대소문자를 구분합니다."] },
+        { type: "text", paragraphs: ["CA는 Contains Any입니다. text CA 'abc'는 **a, b, c 중 하나라도** 들어 있으면 참입니다. 세 문자가 모두 있거나 'abc'라는 문자열 전체가 연속으로 있어야 하는 조건이 아닙니다. CA는 대소문자를 구분합니다.", "ABAP 변수에서 연속 문자열을 찾는 `CS`와, DB Table에서 문자열 조건에 맞는 행을 조회하는 SQL `LIKE`도 구분하세요. 예를 들어 `Lufthansa`에 a가 있는지 확인하는 것과, SCARR에서 이름에 `Air`가 포함된 항공사를 조회하는 것은 다른 단계입니다."] },
         { type: "code", label: "문자 집합과 부분 문자열 구분", code: "DATA lv_text TYPE string VALUE 'cat'.\nIF lv_text CA 'abc'.\n  WRITE / 'a, b, c 중 하나 이상 포함'.\nENDIF.\n\nIF lv_text CS 'abc'.\n  WRITE / 'abc라는 연속 문자열 포함'.\nENDIF.\n\" cat: CA 조건은 참, CS 조건은 거짓" }
       ] },
       { title: "반복문 · CONTINUE", blocks: [
-        { type: "text", paragraphs: ["CONTINUE는 현재 반복 회차의 남은 문장을 건너뛰고 다음 회차로 진행합니다. 반복문 자체를 종료하지 않습니다. LOOP에서는 다음 행으로, DO나 WHILE에서는 다음 반복으로 넘어갑니다. 반복문을 끝내려면 EXIT를 사용합니다."] },
+        { type: "text", paragraphs: ["CONTINUE는 **현재 반복 회차의 남은 문장**을 건너뛰고 다음 회차로 진행합니다. 반복문 자체를 종료하지 않습니다. LOOP에서는 다음 처리 대상 행으로, DO나 WHILE에서는 다음 반복으로 넘어갑니다. 반복문을 끝내려면 EXIT를 사용합니다.", "`sy-tabix`를 직접 1 늘리는 명령으로 이해하지 마세요. `LOOP ... WHERE`라면 조건에 맞는 다음 행으로 진행하고, 마지막 반복이었다면 반복문을 빠져나옵니다. [[unit-03|CONTINUE와 EXIT]]와 [[unit-05|행 추가·조회·수정·삭제]]에서 반복 제어와 Table 처리를 이어서 보세요."] },
         { type: "code", label: "3을 건너뛰고 출력", code: "DO 5 TIMES.\n  IF sy-index = 3.\n    CONTINUE.\n  ENDIF.\n  WRITE / sy-index.\nENDDO.\n\" 출력: 1, 2, 4, 5" }
       ] },
       { title: "메시지 · MESSAGE TYPE 'E'", blocks: [
         { type: "code", label: "오류 메시지", code: "MESSAGE '입력 내용을 확인해 주세요.' TYPE 'E'." },
-        { type: "text", paragraphs: ["'E'는 오류(Error) 메시지 유형이며, 문자열 값은 대문자로 지정합니다. E 메시지 이후의 처리 흐름은 Selection Screen·Dynpro·백그라운드 등 실행 문맥에 따라 달라집니다.", "ABAP에서 줄 중간 주석은 큰따옴표(\")로 시작합니다. 별표(*) 주석은 행의 첫 번째 칸에서 시작하므로, MESSAGE 문 뒤에 *를 붙여 주석을 적지 않습니다."] }
+        { type: "text", paragraphs: ["`TYPE 'E'`의 **따옴표 안 값 E는 대문자**로 지정합니다. ABAP 키워드의 대소문자와 문자열 값의 대소문자는 별개입니다. `MESSAGE e000.`처럼 Message Class 번호를 사용하는 문법과도 구분하세요. E 메시지 이후의 처리 흐름은 Selection Screen·Dynpro·백그라운드 등 실행 문맥에 따라 달라집니다.", "ABAP에서 줄 중간 주석은 큰따옴표(\")로 시작합니다. 별표(*) 주석은 행의 첫 번째 칸에서 시작하므로, MESSAGE 문 뒤에 *를 붙여 주석을 적지 않습니다. 입력 검사에서는 [[unit-07|SELECT-OPTIONS 입력 검사 · 첫 행과 전체 조건]], 공통 문구 관리는 [[unit-03|직접 문구와 Message Class (SE91 · REPORT 선언)]]에서 이어집니다."] }
+      ] },
+      { title: "포함 검색 · SQL LIKE의 %와 SELECT-OPTIONS의 *", blocks: [
+        { type: "text", paragraphs: ["**%를 어디에 쓰는지 먼저 구분하세요.** SQL의 `LIKE`에서 %는 0글자 이상의 문자열이고, _는 한 문자입니다. % 자체가 항상 포함 검색을 뜻하는 것은 아니며, 앞뒤 어느 쪽에 붙였는지에 따라 조건이 달라집니다."] },
+        { type: "table", headers: ["쓰는 곳", "예시", "뜻"], rows: [
+          ["SQL WHERE · LIKE", "`WHERE carrname LIKE '%Air%'`", "SCARR-CARRNAME에 Air가 포함된 행"],
+          ["SQL WHERE · LIKE", "`LIKE 'Air%'` / `LIKE '%Air'`", "Air로 시작 / Air로 끝나는 값"],
+          ["SELECT-OPTIONS · CP", "`SIGN = 'I'`, `OPTION = 'CP'`, `LOW = '*Air*'`", "입력한 조건 목록으로 `WHERE carrname IN so_name`. CP는 *가 0글자 이상, +가 한 문자"]
+        ] },
+        { type: "text", paragraphs: ["SELECT-OPTIONS의 패턴(CP)에 SQL LIKE용 %를 그대로 쓰지 마세요. PARAMETERS로 입력받은 단어를 포함 검색할 때는 검색 변수에 `%` + 입력값 + `%`를 만들고 SQL LIKE에 전달합니다. [[abap-sql-guide|WHERE 조건 · SELECT-OPTIONS · LIKE · NULL]] · [[abap-thinking-flow|검색조건 · Decision Tree]]에서 WHERE까지 연결해 보세요."] }
+      ] },
+      { title: "SELECT-OPTIONS 검사 · INDEX 1만 읽어도 될까?", blocks: [
+        { type: "text", paragraphs: ["`READ TABLE so_carr INTO gs_carr INDEX 1.`은 **입력 조건 목록의 첫 행**을 읽습니다. 문법은 `INDEX 1`이며 `WITH INDEX 1`이 아닙니다. `gs_carr`는 `DATA gs_carr LIKE LINE OF so_carr.`로 먼저 선언합니다.", "바로 다음에 `sy-subrc = 0`인지 확인하세요. 0은 첫 조건 행을 읽었다는 뜻이며, 입력이 유효하다거나 DB에 해당 항공사가 있다는 뜻은 아닙니다. 그 뒤 SIGN·OPTION·LOW·HIGH를 검사해야 합니다."] },
+        { type: "table", headers: ["확인하려는 것", "생각할 코드"], rows: [
+          ["조건을 하나라도 입력했나?", "`so_carr[] IS NOT INITIAL` — Header Line이 아니라 조건 목록 본문 검사"],
+          ["한 조건 행의 내용이 허용된 형식인가?", "`READ TABLE ... INDEX 1` → 즉시 `sy-subrc` → SIGN·OPTION·LOW·HIGH 검사"],
+          ["여러 조건 행을 모두 검사해야 하나?", "조건 목록을 `LOOP AT`으로 읽어 각 행 검사. INDEX 1만 읽으면 나머지 조건은 검사하지 않음"]
+        ] },
+        { type: "text", paragraphs: ["`NO-EXTENSION`으로 여러 조건 추가 버튼을 숨겨도 SIGN·OPTION이 I/EQ로 고정되지는 않습니다. 입력 규칙에 따라 포함·제외·범위를 확인하세요. DB 조회에는 가능한 한 조건 목록 전체를 `IN so_carr`로 전달합니다. [[unit-07|SELECT-OPTIONS 입력 검사 · 첫 행과 전체 조건]]의 구문법 예제에서 확인하세요."] }
       ] }
     ]
   },
@@ -148,7 +167,7 @@ window.WIKI_DOCS = {
         { type: "table", headers: ["문서", "내용"], rows: [
           ["[[abap-textbook|교재 목차 (BC400 · BC430)]]", "BC400 (Unit 1–13) · BC430 ABAP Dictionary (Unit 1–9) 교재별 탭 목차 및 페이지 색인"],
           ["[[abap-sql-guide|ABAP SQL 가이드]]", "Open SQL 구문법(Classic) · 신문법(7.40+) 분리 레퍼런스"],
-            ["[[abap-thinking-flow|ABAP 사고 흐름]]", "Internal Table 구조 · Report Program · 데이터 삽입 · 검색조건"],
+            ["[[abap-thinking-flow|ABAP 사고 흐름]]", "Internal Table 구조 · Internal Table 만들기 · Report Program · 데이터 삽입 · 검색조건"],
           ["[[sap-gui-programs|SAP GUI 프로그램 정리표]]", "SE80 · Package ZBC400_F## 실습 Program 파트별 가이드"],
           ["[[basic-session-review|11/26 Basic Session]]", "ABAP 시험 대비 Basic Session 핵심 강조점 · 실전 코드 리뷰 · 모범 개선안"],
           ["[[sap-tcode-reference|T-Code 모음]]", "개발 도구 · ABAP Dictionary · 시스템 조회 · 전송 관리"],
@@ -262,7 +281,7 @@ window.WIKI_DOC_REDIRECT_TABS = {
 /** Reference documents aliases and cross-references. */
 (function () {
   const connections = {
-    "abap-useful-syntax": [[], ["unit-03", "unit-05", "sap-gui-shortcuts"]],
+    "abap-useful-syntax": [[], ["unit-03", "unit-05", "unit-06", "unit-07", "abap-sql-guide", "abap-thinking-flow", "sap-gui-shortcuts"]],
     "sap-gui-shortcuts": [["명령 필드", "Pretty Printer", "Activate", "Ctrl + Shift + F9"], ["sap-tcode-reference", "unit-01", "unit-02", "bc430-03", "abap-useful-syntax"]],
     "sap-tcode-reference": [["T-Code", "ABAP Editor", "Function Builder", "Class Builder", "Message Maintenance", "Transaction Maintenance", "Transport Organizer", "Data Browser", "Transport Management System", "BAPI Explorer"], ["unit-02", "unit-03", "unit-04", "unit-06", "bc430-01", "bc430-08", "sap-gui-shortcuts"]]
   };

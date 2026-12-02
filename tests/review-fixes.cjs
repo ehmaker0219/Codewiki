@@ -37,13 +37,14 @@ const read = name => fs.readFileSync(name, 'utf8');
     assert.deepEqual(opened, ['abap-basics'], 'the current document is rendered again');
   });
 })().then(() => {
-  // 2. Admin workspace hides knowledge map, practice, and the empty primary learning nav section.
+  // 2. Admin workspace hides learning navigation; the retired practice modal is absent.
   const css = read('css/style.css');
   const hiddenForAdmin = css.match(/((?:\.admin-workspace #[\w-]+,\s*)*\.admin-workspace #[\w-]+)\s*\{\s*display:none;\s*\}/g) || [];
   assert.ok(
-    hiddenForAdmin.some(rule => rule.includes('#openPracticeBtn') && rule.includes('#openKnowledgeMapBtn') && rule.includes('#primaryNavSection')),
-    'admin CSS must hide knowledge map, practice, and primary learning nav'
+    hiddenForAdmin.some(rule => rule.includes('#openKnowledgeMapBtn') && rule.includes('#primaryNavSection')),
+    'admin CSS must hide knowledge map and primary learning nav'
   );
+  assert.ok(!read('index.html').includes('practiceDialog'), 'retired practice modal must not mount');
 
   // 3. The disabled UI5 track is not loaded on startup, and the initial track-selection gate is retired.
   assert.ok(!/src="js\/ui5-data\.js/.test(read('index.html')), 'ui5-data.js must not load at startup');
@@ -88,5 +89,5 @@ const read = name => fs.readFileSync(name, 'utf8');
 
   // 6. Quiz blanks are keyboard operable.
   assert.match(app, /class="quiz-token"[^>]*tabindex="0" role="button"/);
-  console.log('PASS: board account-switch reset, admin practice access, no UI5 startup load, single navigation render, legacy sort and keyboard quiz blanks');
+  console.log('PASS: board account-switch reset, admin learning nav, no UI5 startup load, single navigation render, legacy sort and keyboard quiz blanks');
 }).catch(error => { console.error(error); process.exitCode = 1; });

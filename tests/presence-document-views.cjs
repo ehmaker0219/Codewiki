@@ -44,6 +44,13 @@ function mount(id) {
 
 const thinking = mount('abap-thinking-flow');
 assert.equal(thinking.calls.at(-1).tabId, 'overview', 'initial sidebar tab is reported');
+thinking.article._applyDocView('build-table');
+assert.equal(thinking.calls.at(-1).tabId, 'build-table', 'new sidebar guide reports its own view');
+assert.equal(thinking.ctx.window.location.hash, '#doc/abap-thinking-flow/build-table');
+assert.ok(thinking.sections.some(s => s.dataset.sectionTab === 'build-table'));
+for (const section of thinking.sections) {
+  assert.equal(section.hidden, section.dataset.sectionTab !== 'build-table', 'build guide displays only its own sections');
+}
 thinking.article._applyDocView('selection-conditions');
 assert.equal(thinking.calls.at(-1).tabId, 'selection-conditions', 'sidebar/back/search view switch is reported');
 assert.equal(thinking.ctx.window.location.hash, '#doc/abap-thinking-flow/selection-conditions');

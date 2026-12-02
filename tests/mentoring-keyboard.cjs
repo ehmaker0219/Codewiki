@@ -37,7 +37,7 @@ document={title:'코드위키',body:element('body'),activeElement:null,getElemen
   querySelector(selector){return selector.includes('dialog')&&node('mentoringImport').open?node('mentoringImport'):null;},
   addEventListener(type,fn){events[type]=fn;},createElement:()=>element()};
 document.activeElement=document.body;
-let copiedText='',printedTitles=[],pdfRequests=[];
+let copiedText='',printedTitles=[],pdfRequests=[],holdCopy=false,finishCopy;
 const window={addEventListener(type,fn){events[type]=fn;},scrollTo(){},print(){printedTitles.push(document.title);},
   CodeWikiAuth:{getSessionToken:()=> 'test-session'},
   CodeWikiLearning:{escape:value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))},
@@ -47,12 +47,13 @@ const window={addEventListener(type,fn){events[type]=fn;},scrollTo(){},print(){p
   }};
 let uuidCounter=0;
 const context=vm.createContext({window,document,location,structuredClone,Date,Intl,URL,Map,Set,setTimeout,clearTimeout,
-  navigator:{clipboard:{async writeText(text){copiedText=text;}}},
+  navigator:{clipboard:{async writeText(text){copiedText=text;if(holdCopy){holdCopy=false;await new Promise((resolve,reject)=>{finishCopy={resolve,reject};});}}}},
   crypto:{randomUUID:()=> 'new-id-'+(++uuidCounter)},confirm:()=>true,history:{replaceState(_a,_b,hash){location.hash=hash;}}});
 vm.runInContext(fs.readFileSync('js/mentoring-model.js','utf8'),context);
 const model=window.CodeWikiMentoringModel,mentor=model.members[0],activityId='keyboard-test';
 const taegyu=model.members.find(m=>m.name==='김태규'),yejin=model.members.find(m=>m.name==='이예진');
 stored=model.apply(model.empty(),mentor.id,{type:'create',id:activityId,date:'2026-11-23'});
+stored.activities[0].attachments=null;
 let activeStoreMentor=mentor.id;
 window.CodeWikiMentoringTeamStore={create:actorId=>({
   read:async()=>structuredClone(stored),
@@ -87,6 +88,7 @@ function hasUnsaved(){let prevented=false;events.beforeunload({preventDefault(){
   api.setUser(user);await flush();
   assert.equal(typeof events.keydown,'function','mentoring must register a save shortcut');
   assert.equal(host.hidden,false);
+  assert.ok(node('mentoringEditor').innerHTML.includes('data-field="task"'),'legacy null attachments must not prevent the activity form from opening');
   assert.ok(!node('mentoringEditor').innerHTML.includes('data-action="import"'),'study-note import button must be removed');
   assert.ok(!node('mentoringEditor').innerHTML.includes('내 공부방 필기 가져오기'),'study-note import label must be removed');
   assert.ok(!node('mentoringEditor').innerHTML.includes('data-field="nextPlan"'),'nextPlan field must be removed');
@@ -287,6 +289,20 @@ function hasUnsaved(){let prevented=false;events.beforeunload({preventDefault(){
   assert.equal(host.hidden,true);assert.equal(host.inert,false);assert.equal(shortcut().defaultPrevented,false);assert.equal(storeCalls,callsAtLogout);
   assert.equal(document.activeElement,document.body,'finishing an old-session save must not restore its input focus');
   api.setUser(user);await flush();assert.equal(hasUnsaved(),false,'old session completion must not restore its dirty draft');
+  // A delayed clipboard result belongs to the original dialog/session, just like a delayed save.
+  clickAction('discord');holdCopy=true;clickAction('copy-discord');
+  api.setUser(null);api.setUser(user);await flush();
+  const nextSessionStatus=node('mentoringStatus').textContent;
+  finishCopy.resolve();await flush();
+  assert.equal(node('mentoringStatus').textContent,nextSessionStatus,'old-session clipboard completion must not overwrite the current status');
+  clickAction('discord');holdCopy=true;clickAction('copy-discord');clickAction('close-discord');
+  const closedDialogStatus=node('mentoringDiscordStatus').textContent;
+  finishCopy.reject(Error('clipboard-unavailable'));await flush();
+  assert.equal(node('mentoringDiscordStatus').textContent,closedDialogStatus,'closed dialogs must ignore delayed clipboard errors');
+  clickAction('discord');holdCopy=true;clickAction('copy-discord');clickAction('close-discord');clickAction('discord');
+  finishCopy.reject(Error('clipboard-unavailable'));await flush();
+  assert.equal(node('mentoringDiscordStatus').textContent,'','reopened dialog must ignore the previous copy request');
+  clickAction('close-discord');
   api.setUser(null);
   stored=model.empty();api.setUser(user);await flush();const emptyCalls=storeCalls;shortcut();await flush();assert.equal(storeCalls,emptyCalls,'empty mentoring pages have no record to save');
 

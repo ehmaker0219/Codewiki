@@ -5,6 +5,27 @@
   const sqlExample = (input, expected) => ({input, expected, requirements:sqlRequirements});
   const classicSqlExample = (input, expected) => ({input, expected, requirements:classicSqlRequirements});
   const notes = {
+    'Internal Table 만들기 · Local Structure': {
+      input: 'SBOOK의 CUSTOMID·FLDATE 필드 타입을 참조합니다.',
+      expected: '두 필드로 된 Structure Type ts_data만 정의됩니다. gt_data·gs_data 변수나 데이터 행은 아직 만들어지지 않습니다.',
+      placement: 'REPORT 선언 아래의 선언부에 넣고, 다음 단계의 DATA 선언보다 먼저 둡니다.'
+    },
+    'Internal Table 만들기 · Local 타입으로 변수 선언': {
+      input: '앞 단계에서 정의한 Structure Type ts_data',
+      expected: 'gt_data는 빈 STANDARD TABLE, gs_data는 같은 행 타입의 초기값 Work Area가 됩니다.',
+      placement: 'ts_data 정의 뒤의 선언부에 넣습니다. Global 타입 버전과 둘 중 하나만 선택하세요.'
+    },
+    'Internal Table 만들기 · Global 타입으로 변수 선언': {
+      input: 'SE11에서 CUSTOMID·FLDATE 순서로 만들고 Activate한 Structure ZS_BOOKING_F##',
+      expected: 'Global Structure를 행 타입으로 쓰는 빈 gt_data와 별도 Work Area gs_data가 선언됩니다.',
+      placement: 'REPORT 아래 선언부에 넣습니다. ##은 본인 번호로 바꾸고 Local 타입 버전과 둘 중 하나만 선택하세요.'
+    },
+    'Internal Table 만들기 · 예약 조회와 한 행 읽기': {
+      input: 'so_id는 고객 ID 범위 또는 비움, so_date는 한 해의 1월 1일~12월 31일. 예: 20260101~20261231',
+      expected: '입력 조건에 맞고 취소되지 않은 SBOOK 예약이 gt_data에 담깁니다. LOOP마다 gs_data에 한 행이 들어오고 고객 ID·비행일이 출력됩니다. 0행이면 출력이 없습니다.',
+      placement: 'REPORT 아래에 앞 단계의 타입과 gt_data·gs_data를 먼저 선언하고 이 코드를 붙입니다. 이미 START-OF-SELECTION이 있으면 SELECT·LOOP 부분을 그 Event 안에 넣으세요.',
+      requirements: 'SBOOK 교육용 Table이 있는 Standard ABAP 시스템용 구문법 예제입니다. CUSTOMID·FLDATE 순서의 행 타입을 사용합니다. 실제 행 수는 시스템 데이터와 입력 조건에 따라 달라집니다.'
+    },
     '11/30 · 원본과 출력용 Internal Table 선언': {
       input: 'YVSAWON_F00 · YSSAWON_F00 · YT1001_F00 · DD07V가 있는 수업 시스템',
       expected: '원본·출력·성별 설명 Internal Table과 성별 조건 Range Table이 비어 있는 상태로 선언됩니다.',
@@ -77,6 +98,7 @@
     'Local Class의 Static Method': {input:'iv_number = 5', expected:'10이 출력됩니다.'},
     'Structure Type과 Structure Variable': {input:'carrid = LH, carrname = Lufthansa', expected:'LH Lufthansa / Lufthansa가 출력됩니다.', requirements:'SCARR 교육용 테이블이 있는 시스템에서 실행하세요.'},
     '같은 이름의 필드만 복사': {input:'원본 gs_spfli(LH / 0400 / FRANKFURT), 대상 gs_flight-seatsocc = 320', expected:'LH 0400 320이 출력됩니다. seatsocc는 원본에 같은 이름의 필드가 없어 유지되고, cityfrom은 대상에 없어 복사되지 않습니다.', requirements:'SPFLI·SFLIGHT 교육용 테이블이 있는 시스템에서 실행하세요.'},
+    'Structure 하나를 기준으로 읽어 보기': {input:'Structure Type ts_flight가 먼저 정의되어 있어야 합니다.', expected:'gs_flight와 gs_flight2는 ts_flight와 같은 타입의 Work Area이고, gt_flights는 ts_flight를 한 행 타입으로 쓰는 빈 Internal Table입니다. 기존 값이나 Table 행을 복사하지 않으며 출력문은 없습니다.', placement:'REPORT 선언 아래에 이어지는 Local Type 예제의 ts_flight 정의를 먼저 넣고, 그 뒤에 이 DATA 선언을 넣으세요. 표의 선언들은 개별 비교 예시이므로 같은 이름의 변수를 중복 선언하지 마세요.'},
     '비교 예제의 Local Type 선언': {input:'별도 입력 없음', expected:'로컬 structure ts_flight와 로컬 table type tt_flights가 정의됩니다. 타입만 정의하므로 데이터 변수나 테이블 행은 생성되지 않으며 출력문도 없습니다.', placement:'REPORT 선언 아래, 이어지는 표의 DATA 선언보다 먼저 넣으세요.', requirements:'BC400_S_FLIGHT와 S_CARR_ID·S_CONN_ID·S_DATE·S_SEATSMAX·S_SEATSOCC Data Element가 있는 수업 실습 시스템 기준입니다.'},
     '행 타입과 세 가지 테이블 선언': {input:'별도 입력 없음', expected:'SPFLI 필드 기반의 빈 Internal Table 3개와 초기값의 Work Area gs_spfli가 선언됩니다. 출력문은 없습니다.', requirements:'SPFLI 교육용 테이블이 있는 시스템에서 실행하세요.'},
     'Internal Table 조작 전체 예제': {input:'LH 0400 (FRANKFURT, 545분) / AA 0017 (NEW YORK, 361분)', expected:'LH 0400 FRANKFURT 560만 출력됩니다. LH 0400의 비행시간(fltime)을 수정하고 AA 0017을 삭제한 결과입니다.', requirements:'SPFLI 교육용 테이블이 있는 시스템에서 실행하세요.'},
@@ -110,6 +132,7 @@
     '문자 집합과 부분 문자열 구분': {input:'lv_text = cat', expected:'a, b, c 중 하나 이상 포함만 출력됩니다. CS 조건은 거짓입니다.'},
     '3을 건너뛰고 출력': {input:'별도 입력 없음', expected:'1, 2, 4, 5가 각각 한 줄씩 출력됩니다.'},
     '오류 메시지': {input:'Selection Screen에서 잘못된 값을 입력한 경우', expected:'입력 내용을 확인해 주세요. 메시지가 표시되며 Selection Screen에서 값을 수정하게 됩니다.', requirements:'실행 가능 Report의 AT SELECTION-SCREEN 이벤트에서 입력값 검증 IF문 안에 넣으세요. E 메시지는 실행 위치에 따라 동작이 달라집니다.'},
+    'SELECT-OPTIONS 첫 행 검사와 조건 조회': {input:'so_carr에 LH 하나를 포함(I)·같음(EQ)으로 입력. 미입력·제외(E)·범위(BT)도 비교하세요.', expected:'미입력이나 한 줄 I/EQ 규칙에 맞지 않는 조건은 E 메시지로 막습니다. 정상 입력이면 SCARR에서 해당 항공사만 조회해 표시합니다. READ TABLE 성공은 입력 조건 한 행을 읽었다는 뜻이며, SCARR에 행이 없으면 조회 결과는 0행입니다.', requirements:'SCARR가 있는 Standard ABAP 7.5/7.52 교육 시스템에서 실행하세요. 구문법 예제이며 SAP에서 직접 실행해 검증하지 않았습니다.'},
     'Class-Based Exception (TRY ~ CATCH ~ ENDTRY)': {input:'p_num1 = 10, p_num2 = 0 (또는 0이 아닌 정수)', expected:'p_num2 = 0이면 cx_sy_zerodivide 예외가 포착되어 get_text( ) 오류 문구가 출력되고 Short Dump 없이 정상 종료됩니다. 0이 아니면 나눗셈 몫이 출력됩니다.'},
     'COLLECT로 항공사별 점유 좌석 합계 집계': {input:'LH 120, AA 95, LH 80 순으로 COLLECT 수행', expected:'LH 200 / AA 95 두 행이 출력됩니다. 같은 키(LH)의 숫자 필드 seatsocc가 자동 합산됩니다.'},
     'SBOOK 흡연자·비흡연자 예약 건수 집계 3가지 방식 (Classic ABAP)': classicSqlExample('초기값(전월 1일~전월 말일) 그대로 실행 또는 SBOOK 예약일 범위 지정', '취소되지 않은 SBOOK 예약을 항공사·흡연 여부(SMOKER)별로 집계한 건수가 cl_demo_output 표로 출력됩니다. gt_cnt1(LOOP+READ+MODIFY)·gt_cnt2(COLLECT)·gt_cnt3(GROUP BY+COUNT(*)) 모두 동일한 집계 결과를 만듭니다.')

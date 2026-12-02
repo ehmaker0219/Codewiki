@@ -29,7 +29,6 @@
       storageKey:'mentor:0fd93ee1-9425-4094-8428-31237942091f'
     }
   ].map(Object.freeze));
-  const defaultTitle='1회차_N주차_6반_3조_이은호';
   const defaultParticipants=members[0].participants;
   const participantsSchemaVersion=2;
   const defaultLocation='CL6 강의장';
@@ -75,7 +74,6 @@
     dynamicMembers.set(user.id,next);
     return next;
   };
-  const removeDynamicMember=id=>{ if(id)dynamicMembers.delete(id); };
   const clearDynamicMembers=()=>{ dynamicMembers.clear(); };
   const resolveMentor=actorOrId=>{
     if(actorOrId&&typeof actorOrId==='object'&&actorOrId.id)return member(actorOrId.id)||actorOrId;
@@ -88,7 +86,6 @@
     const name=resolveMentor(actorOrId).name;
     return baseProcessSteps.map(step=>Object.freeze({id:step.id,label:step.label.replace('{name}',name)}));
   };
-  const processSteps=Object.freeze(processStepsFor(members[0]));
   const key=(activity,owner)=>activity+':'+owner;
   const empty=()=>({activities:[],folders:[],folderAssignments:{},checklists:{},drafts:{},submissions:{},feedback:{},comments:[]});
   function fail(message){throw new Error(message);}
@@ -294,5 +291,5 @@
     next.drafts=Object.fromEntries(Object.entries(next.drafts).filter(([,d])=>d.owner===actorId));
     return next;
   }
-  window.CodeWikiMentoringModel={members,defaultTitle,defaultTitleFor,defaultParticipants,participantsFor,storageKeyFor,defaultLocation,defaultStartTime,defaultEndTime,processSteps,processStepsFor,states,startTimes,endTimes,member,staticMember,createDynamicMember,ensureDynamicMember,removeDynamicMember,clearDynamicMembers,key,empty,apply,view,inferRound,pdfFileTitle,resolveParticipants,formatDiscordTemplate};
+  window.CodeWikiMentoringModel={members,defaultTitleFor,defaultParticipants,participantsFor,storageKeyFor,defaultLocation,defaultStartTime,defaultEndTime,processStepsFor,states,startTimes,endTimes,member,staticMember,createDynamicMember,ensureDynamicMember,clearDynamicMembers,key,empty,apply,view,inferRound,pdfFileTitle,resolveParticipants,formatDiscordTemplate};
 })();

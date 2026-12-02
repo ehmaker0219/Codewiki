@@ -288,7 +288,7 @@
   }
 
   function renderDateNavigation(allDocs, readSet) {
-    const esc = window.CodeWikiLearning?.escape || (v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
+    const esc = window.CodeWikiLearning.escape;
     let lastWeek = null;
     return (window.WIKI_LESSON_DAYS || []).filter(day => day.track === currentTrack).map(day => {
       const validWeek = Number.isInteger(day.week) && day.week > 0;
@@ -386,6 +386,7 @@
   }
 
   function syncProgramReviewSidebar() {
+    window.CodeWikiProgramReview?.syncSidebar();
     document.querySelectorAll('#sbProgramReviewGroup .nav-doc-link[data-doc]').forEach(link => {
       const active = link.dataset.doc === currentDocId;
       link.classList.toggle('active', active);
@@ -1292,10 +1293,23 @@
     const previewing = Boolean(window.CodeWikiAuth?.isAdminPreviewMode?.());
     if ((doc.studentOnly || doc.isHome) && role === "admin" && !previewing) return false;
     if (role === "student") {
-      if ((doc.programReview || doc.id === "basic-session-review") && window.CodeWikiTelemetry?.isFeatureEnabled?.("basicSession") === false) return false;
-      if (doc.id === "abap-sql-guide" && window.CodeWikiTelemetry?.isFeatureEnabled?.("sqlGuide") === false) return false;
+      if (doc.programReview && window.CodeWikiTelemetry?.isProgramReviewEnabled?.(doc.id) === false) return false;
     }
     return true;
+  }
+
+  // Features share the document sidebar; clear both visual and accessible state.
+  function clearDocumentSelection() {
+    document.querySelectorAll('.docked-sidebar [data-doc].active, .docked-sidebar [data-doc][aria-current], .docked-sidebar .sidebar-menu-group.active').forEach(link => {
+      link.classList.remove('active');
+      link.removeAttribute('aria-current');
+    });
+  }
+
+  function isDocumentViewHidden() {
+    const shell = typeof appShell !== 'undefined' ? appShell : null;
+    return ['object-game-hidden', 'mentoring-hidden', 'foundation-hidden', 'study-hidden', 'members-hidden', 'board-mode-shell', 'map-hidden']
+      .some(name => shell?.classList.contains(name));
   }
 
   let pendingNavigation = null;
@@ -1374,10 +1388,8 @@
       window.location.hash = hash;
       return;
     }
-    const shellEl = typeof appShell !== "undefined" ? appShell : null;
     const articleEl = typeof articleContainer !== "undefined" ? articleContainer : null;
-    const appHidden = shellEl?.classList.contains('object-game-hidden') || shellEl?.classList.contains('mentoring-hidden') || shellEl?.classList.contains('foundation-hidden') || shellEl?.classList.contains('study-hidden') || shellEl?.classList.contains('members-hidden') || shellEl?.classList.contains('board-mode-shell') || shellEl?.classList.contains('map-hidden');
-    if (typeof currentDocId !== "undefined" && docId === currentDocId && !appHidden) {
+    if (typeof currentDocId !== "undefined" && docId === currentDocId && !isDocumentViewHidden()) {
       if ((validMode || sidebarTab) && typeof articleEl?._applyDocView === "function") {
         if (window.location.hash !== hash) history.replaceState(null, "", hash);
         articleEl._applyDocView(sidebarTab, validMode);
@@ -1439,6 +1451,7 @@
 
   window.CodeWikiApp = {
     openDoc: navigateTo,
+    clearDocumentSelection,
     renderEditorCode,
     getCurrentDocId: () => currentDocId,
     getTrack: () => currentTrack,
@@ -1459,8 +1472,7 @@
         showDocument(getHomeDocId(currentTrack));
         return;
       }
-      const appHidden = appShell?.classList.contains('object-game-hidden') || appShell?.classList.contains('mentoring-hidden') || appShell?.classList.contains('foundation-hidden') || appShell?.classList.contains('study-hidden') || appShell?.classList.contains('members-hidden') || appShell?.classList.contains('board-mode-shell') || appShell?.classList.contains('map-hidden');
-      if (roleChanged && !appHidden && (!h || h.startsWith("#doc/")) && isDocAccessible(window.WIKI_DOCS[currentDocId])) {
+      if (roleChanged && !isDocumentViewHidden() && (!h || h.startsWith("#doc/")) && isDocAccessible(window.WIKI_DOCS[currentDocId])) {
         renderDocument(currentDocId);
       }
     }
@@ -1576,11 +1588,9 @@
       if (!link || link.contains(e.relatedTarget)) return;
       const targetDoc = window.WIKI_DOCS[link.getAttribute('data-doc')];
       if (!targetDoc || !isDocAccessible(targetDoc)) return;
-      const esc = window.CodeWikiLearning?.escape || (v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
+      const esc = window.CodeWikiLearning.escape;
       const catLabel = getCategoryName(targetDoc.categoryId);
-      const summaryText = window.CodeWikiLearning?.plain
-        ? window.CodeWikiLearning.plain(targetDoc.summary || '')
-        : String(targetDoc.summary || '').replace(/~~.+?~~/g, '').replace(/\{\{(.+?)\}\}/g, '$1');
+      const summaryText = window.CodeWikiLearning.plain(targetDoc.summary || '');
       hoverPreviewCard.innerHTML = `
         ${catLabel ? `<span class="preview-cat-badge">${esc(catLabel)}</span>` : ''}
         <div class="preview-doc-title">${esc(targetDoc.title)}</div>
@@ -1735,7 +1745,7 @@
         window.scrollTo({ top: 0, behavior: "smooth" });
         return;
       }
-      const appHidden = appShell?.classList.contains('object-game-hidden') || appShell?.classList.contains('mentoring-hidden') || appShell?.classList.contains('foundation-hidden') || appShell?.classList.contains('study-hidden') || appShell?.classList.contains('members-hidden') || appShell?.classList.contains('board-mode-shell') || appShell?.classList.contains('map-hidden');
+      const appHidden = isDocumentViewHidden();
       if (h.startsWith("#doc/")) {
         const target = h.replace("#doc/", "");
         const parsed = parseDocHash(target);

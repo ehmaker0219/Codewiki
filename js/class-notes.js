@@ -309,9 +309,32 @@ ENDFORM.`)),
         { badge: 'SE80 생성 · Include 구조', src: 'assets/guides/se80-create-func-module.png', caption: '`SE80`에서 Function Group(`ZFUNC_GROUP_F##`) 우클릭 → `Create → Function Module`. 오른쪽 편집기에서 자동 생성된 마스터 Program(`SAPLZFUNC_GROUP_F##`)과 `TOP`(글로벌 데이터)·`UXX`(Function Module 구현 목록) Include 구조를 확인할 수 있습니다.' }
       ], 2)
     ),
-    section('호출자와 함수의 방향', table(['함수 인터페이스', '호출 문장', '방향'], [
-      ['IMPORTING', 'EXPORTING', '호출자가 함수에 입력 전달'], ['EXPORTING', 'IMPORTING', '함수 결과를 호출자가 수신'], ['CHANGING', 'CHANGING', '값을 전달하고 변경 결과 수신']
-    ]), text('호출 예제를 입력할 때는 해당 함수의 실제 매개변수 이름과 타입을 SE37에서 확인하세요.'))
+    section('호출자와 함수의 방향',
+      text('**Pattern으로 호출 대상을 찾았으면, 바로 변수를 연결하기 전에 그 Function Module 안으로 들어가 타입을 확인하세요.** SE37에서 이름을 입력하고 Display하거나, Editor의 Function Module 이름을 더블클릭해 Interface를 확인합니다.'),
+      table(['SE37 Interface에서 보는 방향', '내 CALL FUNCTION에서 쓰는 항목', '내 Program에서 준비할 값'], [
+        ['Import 탭 · IMPORTING', 'EXPORTING', 'Function Module로 보낼 입력값'],
+        ['Export 탭 · EXPORTING', 'IMPORTING', 'Function Module의 결과를 받을 변수'],
+        ['Changing 탭 · CHANGING', 'CHANGING', '값을 보내고 변경된 결과도 받을 변수'],
+        ['Tables 탭 · TABLES', 'TABLES', '해당 행 타입과 호환되는 Internal Table. 실제 입력·출력 사용 방식은 문서에서 확인']
+      ]),
+      text('**방향만 보고 값 하나인지 Table인지 정할 수는 없어요.** Import·Export·Changing에도 Table Type이 올 수 있습니다. 각 Parameter의 **Typing과 Associated Type**을 확인하고, 타입 이름을 더블클릭해 SE11 등에서 실제 정의를 봅니다. TYPE인지 LIKE인지, 값 하나인지 Structure인지 Table Type인지까지 확인하세요.'),
+      table(['Interface에서 확인한 타입', '내 Program의 선언 모양', '무엇이 만들어지나요?'], [
+        ['Elementary Type · Data Element', '`DATA gv_result TYPE type_name.`', '값 하나를 받을 변수'],
+        ['Structure', '`DATA gs_result TYPE structure_name.`', '여러 필드를 가진 한 행의 Work Area'],
+        ['Table Type', '`DATA gt_result TYPE table_type_name.`', '이미 Table Type이므로 TYPE만 써서 Internal Table 선언'],
+        ['Tables 탭에 지정된 행 타입', '`DATA gt_result TYPE STANDARD TABLE OF line_type_name.`', '확인한 행 타입을 가진 Internal Table. 행 타입과 호출 조건을 함께 확인']
+      ]),
+      text('위의 `type_name`·`structure_name`·`table_type_name`·`line_type_name`은 **SE37에서 확인한 실제 타입 이름으로 바꾸는 자리표시자**예요. Parameter 이름이 OUTPUT이라는 이유만으로 임의의 타입을 붙이지 마세요. Typing이 LIKE이면 참조하는 데이터 객체를 확인해 그 객체와 호환되는 타입을 준비합니다.',
+        '`ANY`·`NUMERIC`·`ANY TABLE` 같은 Generic Type이면 그대로 복사해 일반 DATA 변수를 선언하는 것이 아닙니다. Function Module 문서와 사용 예를 읽고 허용되는 실제 값의 타입을 선택하세요. 숫자 결과는 필요한 소수 자릿수·범위, Table 결과는 행 타입·Table 종류·키도 확인합니다.'),
+      { type: 'practice', title: 'Pattern 호출 전에 타입을 확인하고 연결하는 순서', steps: [
+        { step: '1', action: 'Pattern → CALL FUNCTION → 대상 선택', detail: '이름을 입력하거나 F4로 찾아 호출문을 넣습니다. 입력·결과 Parameter 이름을 확인합니다.' },
+        { step: '2', action: 'SE37 Interface → Typing · Associated Type 확인', detail: 'Import·Export·Changing·Tables 탭에서 방향과 타입을 확인합니다. 필요하면 타입 이름을 더블클릭해 SE11의 필드·행 타입까지 봅니다.' },
+        { step: '3', action: '동작이 잘 모르겠으면 SE37에서 Test/Execute(F8)', detail: '수업의 계산용 Function Module UNIT_CONVERSION_SIMPLE처럼 데이터 변경이 없는 기능은 단독 테스트로 확인할 수 있습니다. Function Module 이름을 더블클릭해 SE37로 이동 → F8 → Interface에 맞는 실습 입력값을 채움 → 실행 → Export·Tables 결과와 Exceptions를 확인합니다. 화면의 값 하나인지 Table 결과인지도 직접 비교해 보세요.' },
+        { step: '4', action: '선언부에 호환되는 변수 준비 → 호출문의 = 오른쪽에 연결', detail: '확인한 타입에 따라 값 하나, Work Area, Internal Table을 선언합니다. 입력 Parameter에는 보낼 값을, 결과 Parameter에는 받을 변수를 연결합니다.' },
+        { step: '5', action: '호출 직후 예외 확인 → 성공한 결과만 사용', detail: 'Classic EXCEPTIONS 번호를 지정했다면 CALL FUNCTION 바로 다음에서 sy-subrc를 확인합니다. Class-Based Exception 방식이면 해당 예외를 TRY·CATCH로 처리합니다. 실패했는데 결과 변수의 값을 정상 결과로 사용하지 않습니다.' }
+      ] },
+      text('값을 계산하는 흐름 안에서 이 절차를 보려면 [[abap-thinking-flow|Function Module 계산 · 타입 확인과 변수 선언]]으로 이동하세요. 선언 모양은 [[unit-05|Internal Table 타입과 변수 선언]], 타입 정의는 [[bc430-02|ABAP Dictionary Data Types]], 예외 구분은 [[unit-03|예외와 반환 코드]]와 이어집니다.')
+    )
   ], '11/16 · 11/17', [
     ['`ZABAP_F##_08`', 'ABAP Subroutine'],
     ['`ZABAP_F##_09`', 'ABAP Subroutine Parameters'],
@@ -457,11 +480,29 @@ WRITE: / gs_flight-carrid, gs_flight-connid, gs_flight-seatsocc.`)));
       ['기본 키 중복', 'NON-UNIQUE', 'UNIQUE / NON-UNIQUE', 'UNIQUE'],
       ['행 관리', '추가된 순서, SORT로 정렬 가능', '키 순서로 자동 정렬', '키의 해시로 관리']
     ]), text("INDEX 2는 두 번째 행에 접근한다는 뜻입니다. 열 번호가 아닙니다. 키 접근은 carrid = 'LH'처럼 필드 값으로 행을 찾습니다. 보조 키는 이후 학습 범위로 남겨 둡니다.")),
-    section('Internal Table 타입과 변수 선언', text('먼저 [[abap-types|Structure]]로 행 타입을 만들고 TYPES로 재사용할 테이블 타입을 정의합니다. DATA에서 테이블 종류와 행 타입을 바로 지정할 수도 있습니다.'),
+    section('Internal Table 타입과 변수 선언', text('선언할 때는 **① 무엇을 기준으로 할지 → ② 그 기준으로 무엇을 만들지** 순서로 생각하면 돼요. `TYPES`는 타입을 정의하고, `DATA`는 그 타입에 맞는 값을 담을 변수를 만들어요.'),
       {
         type: 'callout', style: 'point', title: '선언 방법별 비교',
-        body: '**타입을 기준으로 하면 TYPE**, **이미 선언한 변수를 기준으로 하면 LIKE**를 사용합니다. **TABLE OF**는 여러 행을 담을 Internal Table을 만들고, **LINE OF**는 Table의 행 타입으로 Work Area를 만듭니다.'
+        body: '**TYPE = 기준 타입과 같은 타입으로 선언한다.** 기준이 [[abap-types|Structure]]이면 Work Area가 되고, 기준이 Table Type이면 Internal Table이 돼요. **TYPE 자체가 한 행을 뜻하는 것은 아니에요.**'
       },
+      text('**① 기준이 타입인가요, 변수인가요?**', '`ts_flight`처럼 TYPES로 정의한 타입이나 ABAP Dictionary의 타입을 기준으로 하면 **TYPE**을 써요. `gs_flight`·`gt_flights`처럼 DATA로 이미 선언한 변수를 기준으로 하면 **LIKE**를 써요. 이름의 접두어만 보지 말고 실제 선언을 확인하세요.'),
+      text('**② 그대로 쓸까요, 여러 행으로 만들까요, 한 행 타입만 쓸까요?**'),
+      table(['만들고 싶은 것', 'TYPE을 쓸 때', '이렇게 읽어요'], [
+        ['기준 타입 그대로', '<code>TYPE 기준타입</code>', '기준 타입과 같은 타입으로 선언한다.<br>Structure → Work Area<br>Table Type → Internal Table'],
+        ['한 행 타입으로 여러 행을 담는 Internal Table', '<code>TYPE <mark class="declaration-modifier">TABLE OF</mark> 행타입</code>', '이 타입을 한 행의 타입으로 쓰는 Internal Table을 선언한다.<br>예: Structure → Internal Table'],
+        ['Table Type에서 한 행의 타입만 사용하는 Work Area', '<code>TYPE <mark class="declaration-modifier">LINE OF</mark> Table타입</code>', '이 Table Type의 한 행과 같은 타입으로 선언한다.<br>Table Type → Work Area']
+      ]),
+      text('**이미 선언한 변수가 기준이면 TYPE 자리에 LIKE를 써요.** 같은 타입의 새 변수는 `LIKE`, Work Area를 기준으로 Internal Table을 만들면 `LIKE TABLE OF`, Internal Table을 기준으로 Work Area를 만들면 `LIKE LINE OF`예요.'),
+      code('Structure 하나를 기준으로 읽어 보기', `*ts_flight는 아래에서 정의하는 Structure Type
+*같은 타입의 Work Area를 만든다
+DATA gs_flight TYPE ts_flight.
+
+*ts_flight를 한 행 타입으로 쓰는 Internal Table을 만든다
+DATA gt_flights TYPE TABLE OF ts_flight.
+
+*이미 선언한 gt_flights의 한 행 타입으로 새 Work Area를 만든다
+DATA gs_flight2 LIKE LINE OF gt_flights.`),
+      text('**Table Type은 이미 여러 행을 담는 타입이에요.** 그래서 `DATA gt_flights TYPE bc400_t_flights.`처럼 TYPE만 쓰면 돼요. 같은 모양의 Internal Table을 만들려는 경우에는 TABLE OF를 더 붙이지 않아요.', '**LINE OF는 첫 번째 행의 값을 읽는 문장이 아니에요.** 아직 Table에 데이터가 없어도 한 행의 타입을 기준으로 Work Area를 선언할 수 있어요. 값이 담기는 모습은 [[abap-thinking-flow|Internal Table 구조]]에서 확인할 수 있어요.'),
       text('**먼저 준비할 Local Type**', '아래 표는 `bc400_t_flights`·`bc400_s_flight`와 S_* Data Element가 있는 수업 실습 시스템을 기준으로 합니다. Local Type `ts_flight`와 `tt_flights`는 먼저 아래처럼 정의합니다.'),
       code('비교 예제의 Local Type 선언', `*로컬 스트럭쳐 선언
 TYPES: BEGIN OF ts_flight,
@@ -1972,6 +2013,48 @@ START-OF-SELECTION.
     [
       take('abap-data-report', '리스트 아이콘과 컬럼 서식 참고', 'l1', 'Lesson 1', 'p. 365'),
       take('abap-data-report', 'Classic ABAP Report와 Selection Screen', 'l2', 'Lesson 2', 'p. 370'),
+      {
+        tab: 'l2', badge: 'Lesson 2', page: 'p. 370', title: 'SELECT-OPTIONS 입력 검사 · 첫 행과 전체 조건',
+        blocks: [
+          text('입력칸을 검사한다는 것은 **SELECT-OPTIONS의 조건 목록**을 검사하는 일이에요. `READ TABLE so_carr INTO gs_carr INDEX 1.`은 첫 조건 한 행을 읽어요. `WITH INDEX 1`이 아니라 **INDEX 1**이고, 바로 `sy-subrc`를 확인해야 해요. 성공해도 DB에 해당 항공사가 있다는 뜻은 아니에요.'),
+          table(['무엇을 검사하나요?', '어떻게 확인하나요?'], [
+            ['조건이 하나라도 입력됐나?', '`so_carr[] IS INITIAL`로 본문이 비었는지 확인해요. Header Line인 `so_carr IS INITIAL`과 구분해요.'],
+            ['첫 조건 한 행의 내용은?', '`READ TABLE so_carr INTO gs_carr INDEX 1` → `sy-subrc = 0`이면 SIGN·OPTION·LOW·HIGH를 확인해요.'],
+            ['여러 조건을 모두 검사해야 하나?', '`LOOP AT so_carr INTO gs_carr`로 모든 행을 확인해요. INDEX 1만 읽으면 두 번째 이후의 조건은 검사하지 않아요.'],
+            ['DB 조회에 조건을 적용하려면?', '`WHERE carrid IN so_carr`로 조건 목록 전체를 사용해요. 검사 목적으로 한 행을 읽었다고 WHERE를 `= gs_carr-low`로 바꾸지 않아요.']
+          ]),
+          code('SELECT-OPTIONS 첫 행 검사와 조건 조회', `REPORT zabap_f##_##.
+DATA gv_carr TYPE scarr-carrid.
+DATA gv_lines TYPE i.
+DATA gt_carriers TYPE TABLE OF scarr.
+SELECT-OPTIONS so_carr FOR gv_carr NO INTERVALS NO-EXTENSION.
+DATA gs_carr LIKE LINE OF so_carr.
+
+AT SELECTION-SCREEN.
+  CLEAR gs_carr.
+  READ TABLE so_carr INTO gs_carr INDEX 1.
+  IF sy-subrc <> 0.
+    MESSAGE '항공사 코드 한 개를 입력하세요.' TYPE 'E'.
+  ENDIF.
+
+  DESCRIBE TABLE so_carr LINES gv_lines.
+  IF gv_lines <> 1 OR gs_carr-sign <> 'I'
+     OR gs_carr-option <> 'EQ' OR gs_carr-high IS NOT INITIAL.
+    MESSAGE '포함(I)·같음(EQ) 조건 한 줄만 입력하세요.' TYPE 'E'.
+  ENDIF.
+  IF gs_carr-low IS INITIAL.
+    MESSAGE '항공사 코드를 입력하세요.' TYPE 'E'.
+  ENDIF.
+
+START-OF-SELECTION.
+  SELECT * FROM scarr
+    INTO TABLE gt_carriers
+    WHERE carrid IN so_carr.
+  cl_demo_output=>display( gt_carriers ).`),
+          text('이 예제의 규칙은 **항공사 코드 하나를 I/EQ로 입력**하는 것이에요. NO-EXTENSION·NO INTERVALS만으로 SIGN·OPTION이 I/EQ로 고정되는 것은 아니므로 별도로 검사해요. 목록 길이도 검사해 Program이나 Variant에서 다른 조건이 추가된 경우를 막아요. 여러 값·범위를 허용하는 과제라면 이 한 줄 제한을 그대로 적용하지 말고 각 조건을 검증하세요.',
+            '입력 오류는 AT SELECTION-SCREEN에서 `MESSAGE \'내용\' TYPE \'E\'.`로 알려요. 리터럴 \'E\'는 대문자이며, 줄 끝 주석은 별표가 아니라 큰따옴표로 시작해요. [[abap-useful-syntax|유용한 함수 · 문법 모음]]에서 INITIAL·문자열·비교 연산자를, [[abap-thinking-flow|검색조건 · Decision Tree]]에서 연도를 날짜 범위로 바꾸는 예제를 확인하세요.')
+        ]
+      },
       take('abap-data-report', 'Report 처리 순서', 'l3', 'Lesson 3', 'p. 386'),
       {
         tab: 'l3', badge: '실전 비교', page: 'p. 386', title: '실전 예제 비교: SBOOK 흡연자·비흡연자 예약 건수 집계 (3가지 풀이)',
@@ -2803,17 +2886,18 @@ START-OF-SELECTION.
     hideToc: true,
     title: 'ABAP 사고 흐름',
     hideIntro: true,
-    subtitle: 'Internal Table 구조 · Report Program · 데이터 삽입 · 검색조건',
+    subtitle: 'Internal Table 구조 · Internal Table 만들기 · Report Program · 데이터 삽입 · 검색조건',
     hideAllTab: true,
     defaultTab: 'overview',
     sidebarTabs: true,
     sectionTabs: [
       { id: 'overview', label: 'Internal Table 구조', hideCount: true, desc: 'Internal Table부터 Work Area, Data Element, Domain까지 참조 관계를 확인합니다.' },
+      { id: 'build-table', label: 'Internal Table 만들기', hideCount: true, desc: 'Internal Table에 필요한 Structure부터 Data Element·Domain까지, 없는 타입을 거슬러 찾아 준비합니다.' },
       { id: 'flow', label: 'Report Program', hideCount: true, desc: '입력부터 조회·처리·출력까지 Report를 만드는 순서입니다.' },
       { id: 'decision-tree', label: '데이터 삽입', hideCount: true, desc: '어떤 값을 채워야 하나요? 값을 구하는 방법을 고르고 예제 코드를 보세요.' },
       { id: 'selection-conditions', label: '검색조건', hideCount: true, desc: 'Selection Screen의 입력을 WHERE에 넣는 방법을 골라보세요.' }
     ],
-    aliases: ['ABAP 사고 흐름', '사고 흐름', 'ABAP 사고법', '오븐 비유', '오븐 트레이', '트레이', '출력용 테이블', '계산용 테이블', '검색조건 Decision Tree', '출생연도 검색', 'LOOP 안과 밖', '라벨링 처리 위치'],
+    aliases: ['ABAP 사고 흐름', '사고 흐름', 'ABAP 사고법', '오븐 비유', '오븐 트레이', '트레이', '출력용 테이블', '계산용 테이블', 'Internal Table 만들기', '계산용 칼럼 고르기', '검색조건 Decision Tree', '출생연도 검색', 'LOOP 안과 밖', '라벨링 처리 위치'],
     tcodes: [],
     specs: {},
     summary: '',
@@ -4720,15 +4804,137 @@ ENDLOOP.`)
   for (const sec of docs['abap-thinking-flow'].sections) {
     sec.tab = sec.title === 'Internal Table 구조' ? 'overview' : 'flow';
   }
+  // Explicit sidebar-view links stay clickable within the same document.
+  // Both arguments below are authored content, never user input.
+  const thinkingGuideLink = (tab, label) => `<a href="#doc/abap-thinking-flow/${tab}" class="wiki-link" data-doc="abap-thinking-flow" data-doc-tab="${tab}">${label}</a>`;
   docs['abap-thinking-flow'].sections[0].blocks.push(text(
-    '선언 방법은 [[unit-05|Internal Table · Work Area]], 참조하는 타입은 [[bc430-02|Data Element · Domain]]에서 이어서 확인하세요.'
+    `만들려는 Internal Table에서 출발해 필요한 타입을 거슬러 찾는 과정은 ${thinkingGuideLink('build-table', 'Internal Table 만들기')}, 선언 문법은 [[unit-05|Internal Table 타입과 변수 선언]], 참조하는 타입은 [[bc430-02|Data Element · Domain]]에서 이어서 확인하세요.`
   ));
+  const tableBuildSections = [
+    section('Internal Table 만들기',
+      text('**“예약 목록을 담을 Internal Table이 필요하네? 그럼 한 행에 쓸 Structure가 있어야겠네.”** 여기서 출발해요. 맞는 Global Structure가 이미 있으면 쓰고, 없으면 새 Global Structure를 만들지 Local Structure로 선언할지 고릅니다. 새로 만들 때는 각 필드에 쓸 Data Element가 있는지, 없다면 그 Data Element에 연결할 Domain이 있는지까지 거슬러 확인해요.'),
+      { type: 'widget', widgetId: 'internal-table-build-tree' },
+      { type: 'callout', style: 'point', title: '타입 준비와 데이터 조회는 다른 단계예요', body: 'Structure는 **한 행에 어떤 필드와 타입이 있는지** 정해요. Internal Table 변수는 그 타입의 값을 여러 행 담아요. `DATA`로 선언만 하면 아직 0행이고, 이후 `SELECT`나 `APPEND`로 값을 채워요. **Global Structure를 만든다고 DB에 데이터를 저장하는 Table이 생기는 것은 아니에요.**' }
+    ),
+    section('Local Structure 또는 Global Structure 준비',
+      text('**“Internal Table 한 행으로 쓸 Global Structure가 이미 있나?”** 필요한 필드와 각 필드의 타입을 확인해요. 맞는 Structure가 있으면 그 이름을 `TYPE TABLE OF` 뒤에 쓰면 됩니다. 기존 Structure 안의 Data Element·Domain을 다시 만들 필요는 없어요. 여기서는 CUSTOMID·FLDATE를 담는 한 행 타입을 예로 들어요.', '**“맞는 Global Structure가 없네. 어디에 새로 준비할까?”** 현재 Report에서만 쓸 거면 Local Structure를 선언하고, 여러 Program에서 같은 타입을 쓰거나 과제에서 요구하면 SE11에서 Global Structure를 만듭니다.'),
+      table(['선택', '어디에서 준비하나요?', '언제 선택하나요?'], [
+        ['Local Structure', '현재 Report 선언부에서 `TYPES`', '현재 Program 안에서 사용할 한 행의 타입을 정의할 때'],
+        ['Global Structure', '[[sap-tcode-reference|SE11]]의 ABAP Dictionary', '여러 Program에서 같은 타입을 사용하거나, 과제·Interface에서 Global 타입을 요구할 때']
+      ]),
+      text('**“새 Structure에 CUSTOMID 필드를 넣으려는데, 어떤 타입을 쓰지?”** 이제 필드 하나씩 내려가며 확인해요. Local Structure를 골랐어도 이미 있는 Global Data Element를 그대로 사용할 수 있어요.'),
+      table(['지금 드는 질문', '있다면', '없다면'], [
+        ['이 필드의 의미·타입에 맞는 [[bc430-02|Data Element]]가 있나?', '그 Data Element를 사용해요. 예: Local Structure의 `customid TYPE s_customer`, Global Structure의 Component Type에 `S_CUSTOMER`.', '공통 의미·Field Label을 가진 타입이 필요하면 SE11에서 Data Element를 새로 준비해요.'],
+        ['새 Data Element에 연결할 [[bc430-02|Domain]]이 있나?', '필요한 Data Type·길이·소수 자릿수·값 범위가 맞는 Domain을 연결해요. 이름이 비슷하다는 이유만으로 고르지 않아요.', 'Domain에서 필요한 기술 속성을 새로 정의하고 Activate한 뒤 Data Element에 연결해요.'],
+        ['Data Element나 Domain을 꼭 새로 만들어야 하나?', '공통 정의가 필요한 경우에는 위 과정을 따라가요.', 'Local Structure는 `fldate TYPE d`처럼 직접 타입을 지정하거나 기존 필드의 타입 `TYPE sbook-fldate`를 참조할 수 있어요. Data Element 자체도 Domain 없이 Built-in Type을 직접 지정할 수 있어요.']
+      ]),
+      { type: 'callout', style: 'point', title: '찾아가는 순서와 실제로 준비하는 순서를 구분해요', body: '**필요한 것을 찾을 때:** Internal Table → Structure → 필드의 Data Element → Domain. **새 Domain까지 필요했다면 준비할 때:** Domain을 만들고 Activate → Data Element에서 Domain을 연결하고 Activate → Structure의 필드에 Data Element를 지정 → Report에서 Internal Table 선언. 이미 있는 객체를 찾으면 그 객체를 재사용하고 더 아래 객체를 새로 만들지 않아도 돼요. Global Structure는 SE11에서 Activate하고, Local Structure는 Report의 `TYPES`로 선언해요.' },
+      text('**Report에서 `TYPES`로 정의하는 Local Type과 SE11에서 만드는 Data Element·Domain 객체는 달라요.** Report에서 `TYPE c`나 `TYPE d`를 썼다고 ABAP Dictionary에 Data Element·Domain이 새로 생기는 것은 아니에요. 자세한 생성 절차는 [[bc430-02|SE11에서 Domain 조회 · 만드는 법]]과 [[bc430-02|SE11에서 Data Element 조회 · 만드는 법]]에서 확인하세요.'),
+      code('Internal Table 만들기 · Local Structure', `TYPES: BEGIN OF ts_data,
+         customid TYPE sbook-customid,
+         fldate   TYPE sbook-fldate,
+       END OF ts_data.`),
+      text('`ts_data`는 타입 이름이에요. 아직 데이터를 담는 변수는 만들지 않았어요. CUSTOMID와 FLDATE의 타입은 각각 SBOOK의 해당 필드 타입을 참조해요.'),
+      {
+        type: 'practice', title: 'Global Structure를 선택했다면 SE11에서 만들기', steps: [
+          { step: '1', action: 'Data type 선택 → 이름 입력 → Create', detail: '`ZS_BOOKING_F##`처럼 수업 네이밍 규칙에 맞는 이름을 입력하고 Structure를 선택해요. ##은 본인 번호로 바꾸세요.' },
+          { step: '2', action: 'Short Description과 Components 입력', detail: 'SE11에서 SBOOK을 Display해 원본 필드의 Data Element를 확인하고 재사용하세요. 이 예제는 Component CUSTOMID에 S_CUSTOMER, 다음 Component FLDATE에 S_DATE를 사용해요. SELECT와 같은 CUSTOMID → FLDATE 순서로 배치하세요.' },
+          { step: '3', action: 'Save → Check → Activate', detail: '수업에서 정한 Package에 저장하고 필요한 Change Request를 지정해요. Enhancement Category를 요구하면 수업 기준에 맞게 설정하세요. 오류를 수정하고 Activate한 다음 Report에서 타입으로 참조해요.' }
+        ]
+      },
+      text('이 준비는 **Program을 작성하는 단계**에서 해요. `INITIALIZATION`이나 `LOOP` 실행 중에 SE11 Structure를 만드는 것이 아니에요. Structure 설정은 [[bc430-02|Structure — 종류(Flat · Deep)와 .INCLUDE]], Package·Change Request는 [[unit-02|ABAP Workbench]]에서 더 볼 수 있어요.')
+    ),
+    section('Internal Table과 Work Area 선언',
+      text('**Local / Global 중 선택한 한쪽 코드만** 사용하세요. 둘 다 같은 `gt_data`·`gs_data` 이름을 쓰므로 한 Program에 동시에 넣지 않아요.'),
+      code('Internal Table 만들기 · Local 타입으로 변수 선언', `DATA gt_data TYPE TABLE OF ts_data.
+DATA gs_data LIKE LINE OF gt_data.`),
+      code('Internal Table 만들기 · Global 타입으로 변수 선언', `DATA gt_data TYPE TABLE OF zs_booking_f##.
+DATA gs_data LIKE LINE OF gt_data.`),
+      table(['선언', '이렇게 읽어요'], [
+        ['<code>TYPE <mark class="declaration-modifier">TABLE OF</mark> ts_data</code>', 'ts_data를 **한 행 타입**으로 쓰는 Internal Table을 만들어요.'],
+        ['<code>LIKE <mark class="declaration-modifier">LINE OF</mark> gt_data</code>', '이미 선언한 gt_data의 **한 행과 같은 타입**으로 별도 Work Area를 만들어요. 실제 행의 값을 가져오는 문장은 아니에요.']
+      ]),
+      text('`TYPE TABLE OF`는 여기서 STANDARD TABLE을 만들어요. 같은 고객·날짜의 예약이 여러 건이어도 행을 모두 담을 수 있어요. 이미 준비한 **Table Type**을 쓰는 경우에는 `DATA gt_data TYPE tt_data.`처럼 TYPE만 써요. TYPE·LIKE와 TABLE OF·LINE OF를 고르는 기준은 [[unit-05|Internal Table 타입과 변수 선언]]에서 비교해 보세요.')
+    ),
+    section('조회해서 채우고 확인하기',
+      text('위에서 타입과 `gt_data`·`gs_data`를 먼저 선언한 뒤, 아래 검색조건과 실행부를 넣어요. **이 예제는 비행일을 한 해의 1월 1일~12월 31일로 입력하는 전제**예요. 예를 들어 2026년이면 20260101~20261231로 조회하세요. 날짜를 비우거나 여러 해를 선택하면 그 범위의 예약도 합쳐지므로, 연도별 결과가 필요하다면 연도 구분도 추가해야 해요.'),
+      code('Internal Table 만들기 · 예약 조회와 한 행 읽기', `*선언부: gs_data를 먼저 선언한 뒤 검색조건을 선언
+SELECT-OPTIONS: so_id   FOR gs_data-customid,
+                so_date FOR gs_data-fldate.
+
+START-OF-SELECTION.
+  SELECT customid fldate
+    INTO TABLE gt_data
+    FROM sbook
+    WHERE customid IN so_id
+      AND fldate   IN so_date
+      AND cancelled = space.
+
+  LOOP AT gt_data INTO gs_data.
+    WRITE: / gs_data-customid, gs_data-fldate.
+  ENDLOOP.`),
+      text('**INTO TABLE은 여기서 칼럼 순서대로 받아요.** SELECT의 CUSTOMID → FLDATE와 Structure의 필드 순서·타입을 맞추세요. 이름으로 받는 방법은 [[unit-06|INTO CORRESPONDING FIELDS OF TABLE]]에서 비교할 수 있어요.', '**확인할 것:** SELECT 뒤에 gt_data에 조건에 맞는 예약 행이 들어갔는지, LOOP 안에서 gs_data에 한 행의 CUSTOMID·FLDATE가 들어오는지 디버거로 확인하세요. **SELECT가 gs_data까지 채우지는 않아요.** gs_data에는 LOOP ... INTO에서 한 행씩 들어와요. 조회 결과가 0행이면 LOOP는 실행되지 않아요. 같은 고객·비행일에 예약이 여러 건일 수 있으므로, 건수를 세는 이 예제에서는 `DISTINCT`로 행을 합치지 않아요.'),
+      { type: 'callout', style: 'tip', title: '여기까지가 계산 재료를 담는 과정이에요', body: `이제 \`gt_data\`에 예약 원본이 들어 있어요. 다음은 ${thinkingGuideLink('decision-tree', '데이터 삽입 · Decision Tree')}에서 고객별 전체·분기별 건수를 만들고 \`gs_output\` → \`gt_output\`에 넣는 과정이에요. 입력 조건을 WHERE에 연결하는 기준은 ${thinkingGuideLink('selection-conditions', '검색조건 · Decision Tree')}, 전체 실행 순서는 ${thinkingGuideLink('flow', 'Report 구조별 사고 프로세스')}에서 이어집니다.` },
+      text('관련 문법은 [[unit-05|Internal Table 타입과 변수 선언]] · [[unit-06|SELECT 기본 구조와 호스트 변수]] · [[abap-sql-guide|ABAP SQL 가이드]], 실습 Program은 [[sap-gui-programs|SAP GUI 프로그램 정리표]], 교재 Lesson은 [[abap-textbook|교재 목차]]에서 확인하세요.')
+    ),
+  ];
+  const calculationColumnsSection = section('계산용 Internal Table의 칼럼 고르기',
+      text('**출력 칼럼의 값을 어디서 구할지 정했다면, 계산용 테이블을 선언·SELECT하기 전에** 이 과정을 거쳐요. 여기서는 출력용 테이블 `gt_output`에 고객별 전체·분기별 예약 건수를 보여 주려고 해요. 계산용 테이블 `gt_data`에는 선택한 한 해의 SBOOK 예약 원본을 담고, **한 행 = 예약 한 건**으로 정해요.', '“계산용”은 ABAP에 정해진 Table 종류가 아니라 **이 Program에서 맡긴 역할**이에요. 원본 예약을 담을 수도 있고 DB에서 미리 센 건수를 담을 수도 있어요. **한 행의 의미에 따라 필요한 칼럼이 달라집니다.** 이 설계는 Program을 작성할 때 하며, 실행 중 LOOP 안에서 타입을 정하는 작업이 아니에요.'),
+      table(['단계', '스스로 할 질문', '이 예제에서 고르는 값'], [
+        ['1. 출력 칼럼', '출력용 테이블 gt_output에 무엇을 보여 줄까?', '고객 ID·이름·전체 건수·1~4분기 건수'],
+        ['2. 값의 출처', 'DB에서 바로 가져올 값과 계산할 값은?', 'ID·이름은 `SCUSTOM`, 예약 건수는 `SBOOK`의 예약 행을 세어서 만들어요.'],
+        ['3. 연결 키', '계산용 테이블의 예약이 출력할 어느 고객 것인지 알려면?', '`SBOOK-CUSTOMID`가 필요해요. 출력 고객의 `SCUSTOM-ID`와 연결할 키예요.'],
+        ['4. 계산 재료', '계산용 테이블의 예약이 어느 분기인지 알려면?', '비행일 기준이므로 `SBOOK-FLDATE`가 필요해요. 예약을 접수한 날짜 기준이라면 `ORDER_DATE`를 골라요.'],
+        ['5. 필요 없는 칼럼', '계산용 테이블을 조회한 뒤 LOOP에서 쓰지 않는 칼럼도 넣었나?', '취소 예약을 제외하려고 DB의 `WHERE cancelled = space`에서만 거른다면, `CANCELLED`는 `gt_data`에 넣지 않아도 돼요. 위 집계 예제는 취소 예약을 포함하고, Internal Table 만들기의 조회 예제는 제외해요.']
+      ]),
+      { type: 'callout', style: 'tip', title: '이 예제의 계산용 칼럼은 CUSTOMID · FLDATE', body: '**CUSTOMID = 누구의 예약인지 / FLDATE = 어느 분기인지.** 예약 한 건당 한 행을 받아서 세면 되므로, 전체 건수·분기별 건수는 출력 Work Area `gs_output`에서 누적해요. **출력 칼럼을 계산용 Internal Table에 전부 복제할 필요는 없어요.**' },
+      table(['계산용 테이블 gt_data 한 행의 의미', '필요한 칼럼 예시', 'LOOP에서 할 일'], [
+        ['예약 한 건', '`customid` · `fldate`', '고객·분기를 확인하고 1씩 더해요. 이 페이지에서 만드는 방식이에요.'],
+        ['고객별·비행일별로 DB에서 미리 센 건수', '`customid` · `fldate` · `bookcnt`', '[[unit-06|GROUP BY]]로 집계한 `bookcnt`를 해당 고객·분기에 더해요.'],
+        ['고객별 전체 건수만 DB에서 미리 센 결과', '`customid` · `bookcnt`', '전체 건수에는 쓸 수 있지만 **날짜별 구분이 없어 분기별 건수는 계산할 수 없어요.**']
+      ]),
+      text('**WHERE는 어떤 행을 가져올지, SELECT 뒤의 필드 목록은 어떤 칼럼을 가져올지 정해요.** WHERE에서만 쓰는 필드가 반드시 SELECT 목록에도 있어야 하는 것은 아니에요. 반대로 DB에서 거른 필드라도 이후 분기 판단에 쓰는 FLDATE는 가져와야 해요.',
+        `예약 0건인 고객도 보여 주려면 \`SCUSTOM\`에서 고객 목록을 준비한 뒤 고객마다 예약 목록을 찾아 세세요. 예약 목록 \`gt_data\`만 LOOP하면 예약 없는 고객은 나오지 않아요. 실제 예약 건수 누적 코드는 ${thinkingGuideLink('decision-tree', '데이터 삽입 · Decision Tree')}의 예제에서 이어서 볼 수 있어요.`)
+    );
+  tableBuildSections.forEach(sec => { sec.tab = 'build-table'; });
+  docs['abap-thinking-flow'].sections.splice(1, 0, ...tableBuildSections);
+  for (const id of ['unit-05', 'unit-06', 'bc430-02']) {
+    docs[id].sections.find(sec => sec.title === '관련 문서').blocks[0].paragraphs.push(
+      '[[abap-thinking-flow|Internal Table 만들기]]에서 Internal Table → 필요한 Structure → 필드의 Data Element → Domain을 거슬러 찾고, 없는 타입만 준비해 선언하는 과정을 볼 수 있어요.'
+    );
+  }
   docs['abap-thinking-flow'].sections.push({
     tab: 'decision-tree',
     title: '데이터 삽입 · Decision Tree',
     blocks: [
-      text('먼저 현재 출력 Work Area(gs_output)의 어느 필드를 채울지 정하세요. 그 필드에 완성된 값이 있으면 그대로 사용해요. 없다면 원본 값이 DB Table에 있는지, 조회한 Internal Table에 있는지, Work Area의 값으로 계산해야 하는지 구분하세요. 출력 필드마다 값을 구하는 방법은 달라도 돼요.'),
+      text('먼저 **출력용 테이블 gt_output에 보여 줄 칼럼**을 정하고, 현재 출력 Work Area gs_output에 그 칼럼의 완성된 값이 있는지 확인해요. 없다면 **계산용 테이블에 조회한 원본**으로 구할지, 출력 Work Area에 이미 있는 값으로 계산할지 정해요. 계산용 원본을 아직 조회하지 않았다면 필요한 칼럼을 설계한 뒤 선언·SELECT를 진행해요.', `아래 예제에서 **값을 구할 방법 선택 → 계산용 칼럼 결정 → 선언·SELECT → 계산 → 출력용 테이블 반영** 순서로 보세요. 칼럼을 고르는 상세 기준은 ${thinkingGuideLink('decision-tree', '계산용 Internal Table의 칼럼 고르기')}에 있어요.`),
       { type: 'widget', widgetId: 'abap-decision-tree' },
+    ]
+  }, {
+    ...calculationColumnsSection, tab: 'decision-tree'
+  }, {
+    tab: 'decision-tree',
+    title: 'Function Module 계산 · 타입 확인과 변수 선언',
+    blocks: [
+      text('**“이 값은 Function Module로 계산해야겠네. 무엇을 보내고 무엇으로 받아야 하지?”** 계산용 테이블에 필요한 입력 칼럼과 결과를 받을 변수를 선언하기 전에, Function Module에 들어가 Interface를 먼저 확인해요. **EXPORTING·IMPORTING은 전달 방향이고, 단일 값·Structure·Internal Table 여부는 타입으로 판단해요.**'),
+      { type: 'flow', steps: [
+        { title: 'Pattern으로 찾기', desc: 'Program Editor → Pattern → CALL FUNCTION → 이름 입력 또는 F4 검색. 호출문을 넣어요.' },
+        { title: 'Interface 열기', desc: 'Function Module 이름 더블클릭 또는 [[sap-tcode-reference|SE37]] → Display. Parameter의 방향·Typing·Associated Type을 확인해요.' },
+        { title: '헷갈리면 테스트', desc: 'UNIT_CONVERSION_SIMPLE 같은 계산용 Function Module은 Test/Execute(F8)에서 실습값을 넣고 실행해 OUTPUT·Exceptions를 확인해요.' },
+        { title: '변수 선언 후 연결', desc: '확인한 타입에 맞는 변수·Work Area·Internal Table을 선언해 호출문의 = 오른쪽에 연결하고, 호출 결과를 출력 Work Area에 넣어요.' }
+      ] },
+      table(['Interface에서 확인한 타입', 'Report에 무엇을 준비하나요?', '확인할 것'], [
+        ['Elementary Type 또는 Data Element', '한 값을 담는 변수', '숫자·문자·날짜 등 타입, 길이, 소수 자릿수를 확인해요. 변환 결과가 소수라면 무조건 TYPE i로 선언하지 않아요.'],
+        ['Structure', '그 Structure 타입의 Work Area', '반환된 Work Area의 필요한 필드를 gs_output의 출력 필드로 옮겨요.'],
+        ['Table Type', '그 Table Type의 Internal Table', '`TYPE` 뒤에 확인한 Table Type 이름을 써요. Table Type에 다시 TABLE OF를 붙이지 않아요. 반환 행을 읽을 Work Area는 LIKE LINE OF로 준비해요.'],
+        ['Generic 타입', '문서에서 허용하는 구체 타입의 변수', 'ANY 등의 Generic 타입은 그대로 DATA 변수의 완전한 타입으로 선언하지 않아요. 기능 설명·입출력 요구사항·테스트로 적절한 구체 타입을 정해요.']
+      ]),
+      text('**마일 변환 예제:** 계산용 테이블 `gt_routes`에는 `DISTANCE`·`DISTID`와 출력에 함께 넣을 `CARRID`·`CONNID`를 준비해요. Function Module의 OUTPUT을 받을 `gv_miles`는 예제에서 소수점 3자리 숫자로 선언하고, 호출 성공 후 `gs_output-miles`에 넣어요. 이 변수 선언은 LOOP 실행 전에 Program 선언부에 쓰고, 각 노선의 실제 변환은 LOOP 안에서 해요.', 'SE37의 Import에 보낼 값은 호출문에서 `EXPORTING`, Export에서 받을 값은 `IMPORTING`에 연결해요. **Pattern이 넣어 주는 것은 호출문 틀이며, 내 변수 선언과 입력값 준비까지 자동으로 해 주지는 않아요.** 방향별 표·TABLES Parameter의 행 타입 확인·단계별 테스트는 [[unit-04|호출자와 함수의 방향]]에서 이어서 볼 수 있어요.')
+    ]
+  }, {
+    tab: 'decision-tree',
+    title: '언제, 어디서 처리할까?',
+    blocks: [
       {
         type: 'callout', style: 'tip', title: '언제, 어디서 처리할까?',
         body: '**Selection Screen 표시 전에 필요한가? → 출력할 모든 행이 같은 참조 목록을 쓰는가? → 현재 Work Area의 값에 따라 결과가 달라지는가?** 순서로 보세요. ‘한 번만 실행한다’는 이유로 INITIALIZATION에 넣는 것은 아니에요. INITIALIZATION에서는 Selection Screen의 기본값이나 입력 조건과 무관한 공통 Internal Table을 준비할 수 있어요. 사용자가 입력한 조건에 따른 DB 조회·가공은 START-OF-SELECTION에서 시작해요. 코드에 맞는 이름을 붙일 때도 ‘공통 Internal Table에 코드·설명 목록 준비’와 ‘현재 Work Area의 코드에 맞는 설명을 찾아 출력 필드에 대입’으로 나누세요. [[exam-2026-12-01|11/30 Exam 1-1]]의 GET_DOMAIN_VALUES와 READ TABLE이 그 예입니다.'
@@ -4751,7 +4957,7 @@ ENDLOOP.`)
     blocks: [
       text('Selection Screen에서 입력받은 값과 DB Table에서 검색할 필드를 먼저 확인하세요. 항공사 코드와 SFLIGHT-CARRID처럼 같은 종류의 값이면 그대로 비교해요. 연도와 생년월일처럼 기준이 다르면 DB 필드와 비교할 날짜 범위로 바꿔요. SELECT-OPTIONS에 담긴 단일값·범위·제외 조건은 DB 필드와 비교 가능한 경우 WHERE … IN으로 적용해요.'),
       { type: 'widget', widgetId: 'abap-selection-tree' },
-      text('입력 항목은 [[unit-07|Classic ABAP Reports]]의 Selection Screen, WHERE 비교는 [[abap-sql-guide|ABAP SQL 가이드]] · [[unit-06|Data Modeling and Data Retrieval]]에서 이어서 보세요. READ TABLE과 sy-subrc는 [[unit-05|Complex Data Objects]], 필드의 Data Element·Domain은 [[bc430-02|ABAP Dictionary Data Types]]와 연결됩니다.',
+      text('입력 검사에서는 [[unit-07|SELECT-OPTIONS 입력 검사 · 첫 행과 전체 조건]]을 먼저 구분하세요. INDEX 1은 첫 조건만 읽으며, 입력 조건 전체가 옳다는 뜻은 아니에요. 입력 항목은 [[unit-07|Classic ABAP Reports]]의 Selection Screen, WHERE 비교는 [[abap-sql-guide|ABAP SQL 가이드]] · [[unit-06|Data Modeling and Data Retrieval]]에서 이어서 보세요. READ TABLE과 sy-subrc는 [[unit-05|Complex Data Objects]], 필드의 Data Element·Domain은 [[bc430-02|ABAP Dictionary Data Types]]와 연결됩니다.',
         '문제 풀이 점검은 [[basic-session-review|11/26 Basic Session]], 실습 Program은 [[sap-gui-programs|SAP GUI 프로그램 정리표]], SE38·Selection Texts는 [[sap-tcode-reference|자주 쓰는 T-Code 모음]] · [[sap-gui-shortcuts|단축키 모음]], 교재 페이지는 [[abap-textbook|교재 목차]]에서 찾으세요.')
     ]
   });

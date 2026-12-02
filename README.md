@@ -52,9 +52,10 @@ node scripts/preview.cjs
 - `js/knowledge-map.js`, `js/visualizers.js`: ABAP 개념 지도 및 대문 진입 배너
 - `js/object-game.js`, `js/object-game-bank.js`: DATA 미니게임
 - `js/schedule.js`, `js/schedule-data.js`: 교육 일정 달력·목록
-- `js/practice.js`, `js/practice-ui.js`: 관리자 연습문제 (6개 주제 × 10문제, 회차별 중복 없는 출제와 복사)
+- `js/practice.js`: 퇴역한 연습문제의 문제은행 보관용 (6개 주제 × 10문제). 시작 화면에서 로드하지 않으며, 현재 SQL 연습문제는 `js/sql-practice.js`가 담당합니다.
 - `js/progress.js`: 계정별 학습 완료 저장·동기화
 - `js/auth.js`, `auth/transport.mjs`, `js/secure-auth.js`: JWE 암호화 인증·세션 관리와 기능별 세션 전달
+- `js/program-review.js`: Program Review 문서 목록·학생 사이드바·탭별 원격 잠금의 공통 기준. 새 문서는 `programReview: true`로 등록하면 자동 포함됩니다.
 - `js/admin.js`, `js/admin-members.js`, `js/presence.js`: 관리자 승인 관리·학생 목록/로그인 내역·비밀번호 재설정·접속 현황
 - `js/study.js`, `js/study-store.js`, `js/study-folders.js`, `editor/study-editor.js`: 학생 개인 공부방·폴더·리치 에디터
 - `js/mentoring.js`, `js/mentoring-model.js`, `js/mentoring-store.js`, `js/mentoring-team-store.js`: 멘토 전용 로컬 활동 기록·결과보고서
@@ -64,6 +65,13 @@ node scripts/preview.cjs
 - `supabase-setup.sql`, `migrations/`, `SECURITY-UPDATE.md`: DB 구성·마이그레이션·보안 업데이트 안내
 
 원본 PPT·PDF·필기는 이 저장소에 포함하지 않았습니다. 위키에 정리한 내용은 포함되어 있습니다. 비밀번호 메모와 `.env` 파일은 커밋하지 마세요.
+
+## 기능을 수정할 때
+
+- 문서 렌더링·검색·링크 이동은 `CodeWikiApp`이 담당합니다. 별도 기능 화면으로 이동할 때는 `CodeWikiApp.clearDocumentSelection()`으로 문서 메뉴 표시를 해제하며, 개별 문서 ID 목록을 복제하지 않습니다.
+- 기능별 사용자 상태는 인증 모듈의 `setUser` 호출로 전달합니다. 비동기 응답을 화면에 반영하기 전에 시작 시점의 세션과 현재 화면이 여전히 같은지 확인합니다. 로그아웃·계정 전환 시 요청, 표시 데이터, 열려 있는 팝업을 함께 정리합니다.
+- 같은 DOM에 위젯을 다시 연결할 때는 이전 이벤트 리스너를 먼저 해제합니다. 위젯은 `WIKI_WIDGETS`에 추가 등록하고 기존 레지스트리 전체를 교체하지 않습니다.
+- `js/study-editor.js`와 `js/secure-auth.js`는 생성 파일입니다. 각각 `editor/`와 `auth/` 소스를 수정한 뒤 빌드합니다. 기존 개인 기록 import와 DB 마이그레이션은 현재 화면에서 직접 호출하지 않는다는 이유만으로 삭제하지 않습니다.
 
 ## 검증
 
@@ -86,7 +94,7 @@ ABAP 예제는 SAP 시스템에서 별도로 실행·검증해야 합니다. SQL
 
 완료/취소 기록은 계정별로 동기화합니다. 네트워크 실패 시 해당 계정의 브라우저 캐시에 변경을 보관하고 재접속·탭 복귀·재시도 버튼에서 재전송합니다. 같은 문서를 여러 기기에서 바꾸면 서버에 마지막으로 저장된 값이 적용됩니다. 기존 공용 `codewiki_read_docs_v2` 기록은 소유 계정을 알 수 없어 자동 이전하지 않으며 원본 저장값은 남겨 둡니다.
 
-연습문제 회차는 현재 탭을 새로고침하면 초기화됩니다. 고정 문제 번호는 유지됩니다. 예제의 예상 결과는 설명용이며 SAP에서 실행 확인한 결과로 표시하지 않습니다.
+예제의 예상 결과는 설명용이며 SAP에서 실행 확인한 결과로 표시하지 않습니다.
 
 ## 교육 일정
 

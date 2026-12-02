@@ -7,7 +7,8 @@
   let listChanges=null,listMarkup=null;
   let folders=null;
   const visible=()=>Boolean(session||previewStudent)&&window.location.hash==='#study';
-  const date=value=>value?new Date(value).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'새 노트';
+  const savedDateFormat=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  const date=value=>{if(!value)return '새 노트';const parsed=new Date(value);return Number.isNaN(parsed.getTime())?'—':savedDateFormat.format(parsed);};
   const byId=id=>host.querySelector('#'+id);
   const titleCollator=new Intl.Collator('ko',{numeric:true,sensitivity:'base'});
   function titleDate(title) {
@@ -61,7 +62,14 @@
     const open=visible();
     host.hidden=!open;shell.classList.toggle('study-hidden',open);
     document.getElementById('openStudyBtn')?.classList.toggle('active',open);
-    if(open){window.CodeWikiBoard?.closeIfActive();window.CodeWikiFoundation?.leave?.();document.getElementById('quizModeBtn')?.classList.add('hidden');document.getElementById('sbHomeItem')?.classList.remove('active');document.getElementById('sbScheduleItem')?.classList.remove('active');document.getElementById('sbThinkingFlowItem')?.classList.remove('active');document.getElementById('sbProgramCatalogItem')?.classList.remove('active');document.getElementById('sbBasicSessionItem')?.classList.remove('active');document.getElementById('sbSqlGuideItem')?.classList.remove('active');document.querySelectorAll('.nav-doc-link.active').forEach(el=>el.classList.remove('active'));if(previewStudent&&!session){renderPreviewNotice();return;}if(!window.CodeWikiStudyEditor){loadEditor();return;}if(!mounted)mount();else void folders?.load();void list();}
+    if(!open)return;
+    window.CodeWikiBoard?.closeIfActive();window.CodeWikiFoundation?.leave?.();
+    window.CodeWikiApp?.clearDocumentSelection?.();
+    document.getElementById('quizModeBtn')?.classList.add('hidden');
+    if(previewStudent&&!session){renderPreviewNotice();return;}
+    if(!window.CodeWikiStudyEditor){loadEditor();return;}
+    if(!mounted)mount();else void folders?.load();
+    void list();
   }
   function loadEditor() {
     if(editorLoad)return;

@@ -115,19 +115,12 @@
     const isCurrent = () => version === viewVersion && isBoardViewActive && token === window.CodeWikiAuth?.getSessionToken();
     articleContainer.classList.remove('calendar-article', 'sql-practice-mode');
     document.querySelector(".app-shell")?.classList.remove("sql-practice-wide");
-    document.getElementById('sbScheduleItem')?.classList.remove('active');
-    document.getElementById('sbThinkingFlowItem')?.classList.remove('active');
-    document.getElementById('sbProgramCatalogItem')?.classList.remove('active');
-    document.getElementById('sbBasicSessionItem')?.classList.remove('active');
-    document.getElementById('sbSqlGuideItem')?.classList.remove('active');
+    window.CodeWikiApp?.clearDocumentSelection?.();
     isBoardViewActive = true;
     if (openBoardBtn) openBoardBtn.classList.add("active");
     if (sidebarRight) sidebarRight.classList.add("hidden");
     document.querySelector(".app-shell")?.classList.add("board-mode-shell");
 
-    // 좌측 메뉴 활성 표시 잠시 해제
-    document.querySelectorAll(".nav-doc-link.active").forEach(el => el.classList.remove("active"));
-    document.getElementById("sbHomeItem")?.classList.remove("active");
     document.getElementById("quizModeBtn")?.classList.add("hidden");
 
     let posts;

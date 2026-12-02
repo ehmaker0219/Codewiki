@@ -83,7 +83,7 @@ assert.equal(state.activities[0].status,'complete');
 // Folder CRUD, assignment isolation (no revision bump), duplicate checks, legacy normalization, and cleanup on delete.
 const legacyView=m.view({activities:[],drafts:{},submissions:{},feedback:{},comments:[]},mentor.id);
 assert.deepEqual(Array.from(legacyView.folders),[]);assert.equal(Object.keys(legacyView.folderAssignments).length,0);assert.equal(Object.keys(legacyView.checklists).length,0);
-assert.equal(m.processSteps.length,6);
+assert.equal(m.processStepsFor(mentor).length,6);
 assert.throws(()=>m.apply(state,mentor.id,{type:'checklist',id,checked:['unknown-step']}),/invalid/);
 state=m.apply(state,mentor.id,{type:'checklist',id,checked:['notice','report','notice']});
 assert.deepEqual(Array.from(state.checklists[id]),['notice','report']);

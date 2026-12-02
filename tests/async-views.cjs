@@ -43,12 +43,12 @@ async function admin() {
   const modal = node(), requests = [], calls = [];
   const context = {window:{}};
   for (const file of ['learning-tools','admin']) vm.runInNewContext(fs.readFileSync(`js/${file}.js`,'utf8'),context);
-  const api = context.window.CodeWikiAdmin.create({modal,getToken:()=>token,getUser:()=>user,isRemote:true,onChange:async()=>{},
-    client:{rpc:(name,args)=>{calls.push({name,args});return new Promise(resolve=>requests.push({name,resolve}));}}});
+  const api = context.window.CodeWikiAdmin.create({getContainer:()=>modal,getToken:()=>token,getUser:()=>user,onChange:async()=>{},
+    getClient:()=>({rpc:(name,args)=>{calls.push({name,args});return new Promise(resolve=>requests.push({name,resolve}));}})});
   const answer = (name,result) => { const i = requests.findIndex(r=>r.name===name); assert.notEqual(i,-1); requests.splice(i,1)[0].resolve(result); };
-  const click = (selector,attributes={}) => modal.events.click({target:{closest:s=>s===selector ? {getAttribute:key=>attributes[key]} : null}});
+  const click = (selector,attributes={}) => api.handleClick({target:{closest:s=>s===selector ? {getAttribute:key=>attributes[key]} : null}});
   api.setUser(user);
-  let opening = api.open(); await flush();
+  let opening = api.ensureLoaded(true); await flush();
   assert.equal(requests.length,2,'independent list/birthday reads start together');
   const members = [{id:'member',status:'pending',full_name:'<img src=x>',username:'test',class_name:'6반'}];
   answer('cw_admin_list_users',{data:members}); answer('cw_admin_birthdays',{data:[{user_id:'member',birth_date:'2000-01-01'}]});
@@ -63,13 +63,13 @@ async function admin() {
   assert.match(modal.innerHTML,/승인 대기 중/);
   assert.ok(!modal.innerHTML.includes(' disabled'));
 
-  opening = api.open(); await flush(); api.close();
+  opening = api.ensureLoaded(true); await flush(); api.reset(); modal.innerHTML='';
   answer('cw_admin_list_users',{data:members}); answer('cw_admin_birthdays',{data:[]}); await opening;
   assert.equal(modal.innerHTML,'','closing must invalidate pending requests');
-  opening = api.open(); await flush(); token = 'student-b'; user = {id:'b',role:'student'}; api.setUser(user);
+  opening = api.ensureLoaded(true); await flush(); token = 'student-b'; user = {id:'b',role:'student'}; api.setUser(user); modal.innerHTML='';
   answer('cw_admin_list_users',{data:members}); answer('cw_admin_birthdays',{data:[]}); await opening;
   assert.equal(modal.innerHTML,'','admin information is cleared on session change');
-  await api.open(); assert.equal(requests.length,0,'non-admin cannot open the approval UI');
+  await api.ensureLoaded(true); assert.equal(requests.length,0,'non-admin cannot open the approval UI');
 }
 
 async function createPost() {

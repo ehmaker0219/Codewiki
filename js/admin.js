@@ -1,12 +1,10 @@
-/* Admin approval UI. Authentication owns the session and injects data access.
- * Supports both full-page console mode (#admin/approvals) and legacy modal mode. */
+/* Full-page student approval controller (#admin/approvals).
+ * Authentication owns the session; admin-members owns rendering and delegated events. */
 (() => {
-  function create({modal, mode = 'modal', getContainer, getToken, getUser, client, getClient, isActive, onChange, onUsersChange}) {
-    const isPage = mode === 'page';
+  function create({getContainer, getToken, getUser, getClient, isActive, onChange, onUsersChange}) {
     const escape = window.CodeWikiLearning.escape;
-    const resolveClient = () => (typeof getClient === 'function' ? getClient() : client);
     const rpcCall = (name, args) => {
-      const c = resolveClient();
+      const c = getClient();
       if (!c) return Promise.reject(new Error('서버 연결을 확인해 주세요.'));
       return window.CodeWikiLearning?.rpcWithTimeout
         ? window.CodeWikiLearning.rpcWithTimeout(() => c.rpc(name, args))
@@ -20,10 +18,9 @@
     let users = [], filter = 'ALL', statusFilter = 'ALL', searchQuery = '', loaded = false;
     let generation = 0, sessionKey = '', busy = false, errorMessage = '', errorTarget = '';
     const className = user => user.class_name || '기본반';
-    const hostEl = () => (typeof getContainer === 'function' ? getContainer() : modal);
+    const hostEl = getContainer;
     const isViewActive = () => (typeof isActive === 'function' ? Boolean(isActive()) : true);
     const sameSession = (version, token, id) => generation === version && getToken() === token && getUser()?.id === id && getUser()?.role === 'admin';
-    const current = (version, token, id) => sameSession(version, token, id) && isViewActive();
 
     function formatDateTime(value) {
       if (!value) return '—';
@@ -53,14 +50,6 @@
       }
     }
 
-    function close() {
-      resetState(false);
-      if (!isPage && modal) {
-        modal.classList.add('hidden');
-        modal.innerHTML = '';
-      }
-    }
-
     function invalidate() {
       generation++;
       loaded = false;
@@ -74,28 +63,7 @@
       if (key !== sessionKey || !key) {
         sessionKey = key;
         resetState(true);
-        if (!isPage && modal) {
-          modal.classList.add('hidden');
-          modal.innerHTML = '';
-        }
       }
-    }
-
-    function renderModalRow(user, group) {
-      const date = user.birthday_error ? '조회 실패' : escape(user.birth_date || '미등록');
-      return `<div class="admin-user-entry"><div class="admin-user-row">
-        <div>
-          <div class="admin-user-name">
-            <span class="cat-type-pill" style="margin-right:4px;">${escape(className(user))}</span>
-            ${user.mbti && group.status !== 'rejected' ? `<span class="toss-badge-blue" style="font-size:11px;padding:2px 6px;margin-right:4px;">${escape(user.mbti)}</span>` : ''}
-            ${escape(user.full_name)} ${group.status === 'approved' ? '<span class="approved-tag">승인됨</span>' : ''}
-          </div>
-          <div class="admin-user-email">@${escape(user.username)}${group.status === 'pending' ? ' · '+escape(user.created_at || '') : ''}</div>
-          <div class="admin-user-email">생년월일: ${date} · 관리자 전용</div>
-        </div>
-        <div class="admin-action-btns">${group.actions.map(([next,label,style]) =>
-          `<button class="${style}-btn" data-uid="${escape(user.id)}" data-next="${next}" ${busy ? 'disabled' : ''}>${label}</button>`).join('')}</div>
-      </div>${errorMessage && errorTarget === String(user.id) ? `<p class="admin-row-error" data-admin-row-error role="alert">${escape(errorMessage)} <button class="toss-chip-btn" data-admin-retry>목록 새로고침</button></p>` : ''}</div>`;
     }
 
     function renderPageRow(user, group) {
@@ -226,51 +194,15 @@
 
     function render() {
       const container = hostEl();
-      if (!container) return;
-      if (isPage) {
-        if (!isViewActive()) return;
-        renderPage(container);
-        return;
-      }
-      const doc = globalThis.document;
-      const hadFocus = Boolean(doc?.activeElement && container.contains?.(doc.activeElement));
-      const focusedFilter = hadFocus ? doc.activeElement.getAttribute?.('data-class-filter') : null;
-      const counts = new Map();
-      for (const user of users) counts.set(className(user), (counts.get(className(user)) || 0) + 1);
-      const classes = [...counts.keys()].sort((a,b) => a.localeCompare(b,'ko',{numeric:true}));
-      if (filter !== 'ALL' && !counts.has(filter)) filter = 'ALL';
-      const visible = filter === 'ALL' ? users : users.filter(user => className(user) === filter);
-      container.innerHTML = `<div class="admin-modal-card toss-card" role="dialog" aria-modal="true" aria-labelledby="adminApprovalTitle" tabindex="-1" style="max-width:560px;">
-        <div class="admin-modal-header"><div><span class="toss-badge-blue">Admin</span><h3 id="adminApprovalTitle" class="admin-modal-title">학생 승인 관리</h3></div>
-          <button id="closeAdminModalBtn" class="icon-btn" aria-label="닫기">✕</button></div>
-        ${classes.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;">${[['ALL','전체',users.length],...classes.map(name=>[name,name,counts.get(name)])].map(([id,label,count]) =>
-          `<button type="button" class="toss-chip-btn ${filter === id ? 'active' : ''}" data-class-filter="${escape(id)}" style="height:30px;font-size:12px;">${escape(label)} (${count})</button>`).join('')}</div>` : ''}
-        ${errorMessage && !errorTarget ? `<p role="alert">${escape(errorMessage)} <button class="toss-chip-btn" data-admin-retry>다시 시도</button></p>` : ''}
-        <div class="admin-modal-body">${groups.map((group,index) => {
-          const members = visible.filter(user => user.status === group.status);
-          if (!members.length && !group.empty) return '';
-          return `<div class="admin-group-title" ${index ? 'style="margin-top:24px;"' : ''}><span>${group.title}</span><span class="count-pill">${members.length}명</span></div>`+
-            (members.length ? `<div class="admin-user-list">${members.map(user=>renderModalRow(user,group)).join('')}</div>` : `<div class="admin-empty-box">${busy ? '불러오는 중…' : group.empty}</div>`);
-        }).join('')}</div></div>`;
-      if (hadFocus && !container.classList.contains('hidden')) {
-        const target = focusedFilter !== null
-          ? [...(container.querySelectorAll?.('[data-class-filter]') || [])].find(el => el.getAttribute?.('data-class-filter') === focusedFilter)
-          : null;
-        (target || container.querySelector?.('.admin-modal-card'))?.focus?.({preventScroll:true});
-      }
+      if (container && isViewActive()) renderPage(container);
     }
 
     async function load(force = false) {
       if (getUser()?.role !== 'admin' || !isViewActive()) return;
       if (busy && !force) return;
       const version = ++generation, token = getToken(), id = getUser().id;
-      if (!isPage) users = [];
       busy = true; errorMessage = ''; errorTarget = '';
-      if (!isPage && modal) {
-        modal.classList.remove('hidden');
-      }
       render();
-      if (!isPage && modal) modal.querySelector?.('.admin-modal-card')?.focus?.();
       try {
         // Independent reads run together; birthday failure doesn't hide approval requests.
         const [list, birthdays] = await Promise.all([
@@ -296,10 +228,6 @@
       if (!isViewActive() || getUser()?.role !== 'admin') return;
       if (loaded && !force) { render(); return; }
       return load(force);
-    }
-
-    async function open() {
-      return load(true);
     }
 
     async function updateStatus(button) {
@@ -354,7 +282,6 @@
     }
 
     function handleClick(event) {
-      if (!isPage && (event.target === modal || event.target.closest('#closeAdminModalBtn'))) { close(); return true; }
       const statusButton = event.target.closest?.('[data-approval-status]');
       if (statusButton) {
         statusFilter = statusButton.getAttribute('data-approval-status') || 'ALL';
@@ -388,19 +315,7 @@
       return false;
     }
 
-    if (!isPage && modal) {
-      // One listener survives rerenders; filtering uses the fetched snapshot, not another RPC.
-      modal.addEventListener('click', handleClick);
-      const onEscape = event => { if (event.key === 'Escape' && !modal.classList.contains('hidden')) close(); };
-      modal.addEventListener('keydown', onEscape);
-      if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-        document.addEventListener('keydown', onEscape);
-      }
-    }
-
     return {
-      open,
-      close,
       setUser,
       reset: () => resetState(false),
       invalidate,

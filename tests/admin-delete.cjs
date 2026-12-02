@@ -5,16 +5,16 @@ function setup(){
   const requests=[],modal={innerHTML:'',events:{},classList:{add(){},remove(){}},addEventListener(k,fn){this.events[k]=fn;}};
   const ctx={window:{confirm:()=>confirmed}};
   for(const file of ['learning-tools','admin'])vm.runInNewContext(fs.readFileSync(`js/${file}.js`,'utf8'),ctx);
-  const api=ctx.window.CodeWikiAdmin.create({modal,getToken:()=>token,getUser:()=>user,isRemote:true,onChange:async()=>{},
-    client:{rpc:(name,args)=>new Promise(resolve=>requests.push({name,args,resolve}))}});
+  const api=ctx.window.CodeWikiAdmin.create({getContainer:()=>modal,getToken:()=>token,getUser:()=>user,onChange:async()=>{},
+    getClient:()=>({rpc:(name,args)=>new Promise(resolve=>requests.push({name,args,resolve}))})});
   const members=[{id:'rejected',status:'rejected',role:'student',full_name:'거절학생',username:'rejected',class_name:'6반'},
     {id:'approved',status:'approved',role:'student',full_name:'승인학생',username:'approved',class_name:'6반'}];
-  const click=id=>modal.events.click({target:{closest:s=>s==='[data-uid]'?{getAttribute:k=>k==='data-uid'?id:'delete'}:null}});
+  const click=id=>api.handleClick({target:{closest:s=>s==='[data-uid]'?{getAttribute:k=>k==='data-uid'?id:'delete'}:null}});
   async function open(){
-    const p=api.open();await flush();
+    const p=api.ensureLoaded(true);await flush();
     requests.shift().resolve({data:members});requests.shift().resolve({data:[]});await p;
   }
-  return {api,modal,requests,click,open,confirm:()=>confirmed=true,logout:()=>{token='';user=null;api.setUser(null);}};
+  return {api,modal,requests,click,open,confirm:()=>confirmed=true,logout:()=>{token='';user=null;api.setUser(null);modal.innerHTML='';}};
 }
 (async()=>{
   const a=setup();await a.open();

@@ -12,20 +12,17 @@
   let insightsMessage='',dialogVersion=0,insightDialogBusy=false;
   let query='',classFilter='',statusFilter='',selectedUserId='',dialog=null,resetBusy=false,usernameBusy=false,logoutAllBusy=false;
   let online=null,livePresence=null;
-  const ADMIN_TAB_HASHES={students:'#admin/students',accounts:'#admin/accounts',approvals:'#admin/approvals',logins:'#admin/logins',notices:'#admin/notices',dashboard:'#admin/dashboard',controls:'#admin/controls',insights:'#admin/insights',security:'#admin/security'};
-  const isAdminRoute=()=>Object.values(ADMIN_TAB_HASHES).includes(window.location.hash);
-  const currentTab=()=>{
-    const h=window.location.hash;
-    if(h==='#admin/accounts')return 'accounts';
-    if(h==='#admin/approvals')return 'approvals';
-    if(h==='#admin/logins')return 'logins';
-    if(h==='#admin/notices')return 'notices';
-    if(h==='#admin/dashboard')return 'dashboard';
-    if(h==='#admin/controls')return 'controls';
-    if(h==='#admin/insights')return 'insights';
-    if(h==='#admin/security')return 'security';
-    return 'students';
-  };
+  const ADMIN_TABS=[
+    ['students','openStudentDirectoryBtn'], ['accounts','openStudentAccountsBtn'],
+    ['approvals','openAdminModalBtn'], ['logins','openLoginHistoryBtn'],
+    ['notices','openAdminNoticesBtn'], ['dashboard','openAdminDashboardBtn'],
+    ['controls','openAdminControlsBtn'], ['insights','openAdminInsightsBtn'],
+    ['security','openAdminSecurityBtn']
+  ];
+  const ADMIN_TAB_HASHES=Object.fromEntries(ADMIN_TABS.map(([tab])=>[tab,'#admin/'+tab]));
+  const TABS_BY_HASH=new Map(ADMIN_TABS.map(([tab])=>[ADMIN_TAB_HASHES[tab],tab]));
+  const isAdminRoute=()=>TABS_BY_HASH.has(window.location.hash);
+  const currentTab=()=>TABS_BY_HASH.get(window.location.hash)||'students';
   const visible=()=>Boolean(session)&&isAdminRoute();
   const current=(s,v)=>session===s&&version===v&&active;
   const currentLogins=(s,v)=>session===s&&loginsVersion===v&&active;
@@ -80,15 +77,9 @@
   }
   function syncSidebarActive(){
     const tab=currentTab();
-    document.getElementById('openStudentDirectoryBtn')?.classList[active&&tab==='students'?'add':'remove']('active');
-    document.getElementById('openStudentAccountsBtn')?.classList[active&&tab==='accounts'?'add':'remove']('active');
-    document.getElementById('openAdminModalBtn')?.classList[active&&tab==='approvals'?'add':'remove']('active');
-    document.getElementById('openLoginHistoryBtn')?.classList[active&&tab==='logins'?'add':'remove']('active');
-    document.getElementById('openAdminNoticesBtn')?.classList[active&&tab==='notices'?'add':'remove']('active');
-    document.getElementById('openAdminDashboardBtn')?.classList[active&&tab==='dashboard'?'add':'remove']('active');
-    document.getElementById('openAdminControlsBtn')?.classList[active&&tab==='controls'?'add':'remove']('active');
-    document.getElementById('openAdminInsightsBtn')?.classList[active&&tab==='insights'?'add':'remove']('active');
-    document.getElementById('openAdminSecurityBtn')?.classList[active&&tab==='security'?'add':'remove']('active');
+    ADMIN_TABS.forEach(([key,id])=>{
+      document.getElementById(id)?.classList[active&&tab===key?'add':'remove']('active');
+    });
   }
   function closeReset(){dialogVersion++;insightDialogBusy=false;if(dialog){dialog.classList?.remove?.('profile-dialog-wide');dialog.close();dialog.innerHTML='';}resetBusy=false;usernameBusy=false;logoutAllBusy=false;const lb=host.querySelector('[data-logout-all]');if(lb)lb.disabled=false;}
   function ensureDialog(labelledBy,wide=false){
@@ -155,7 +146,6 @@
   function getApprovalCtrl(){
     if(!approvalCtrl&&window.CodeWikiAdmin?.create){
       approvalCtrl=window.CodeWikiAdmin.create({
-        mode:'page',
         getContainer:()=>host.querySelector('#membersTable'),
         getToken:()=>session?.token||'',
         getUser:()=>window.CodeWikiAuth?.getCurrentUser?.()||(session?{id:session.id,role:'admin'}:null),
@@ -432,13 +422,7 @@
       window.CodeWikiObjectGame?.leave();
       window.CodeWikiKnowledgeMap?.leave?.();
       document.getElementById('quizModeBtn')?.classList.add('hidden');
-      document.getElementById('sbHomeItem')?.classList.add('active');
-      document.getElementById('sbScheduleItem')?.classList.remove('active');
-      document.getElementById('sbThinkingFlowItem')?.classList.remove('active');
-      document.getElementById('sbProgramCatalogItem')?.classList.remove('active');
-      document.getElementById('sbBasicSessionItem')?.classList.remove('active');
-      document.getElementById('sbSqlGuideItem')?.classList.remove('active');
-      document.querySelectorAll('.nav-doc-link.active').forEach(el=>el.classList.remove('active'));
+      window.CodeWikiApp?.clearDocumentSelection?.();
       active=true;
     }
     syncSidebarActive();

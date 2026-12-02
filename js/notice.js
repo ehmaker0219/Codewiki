@@ -178,9 +178,6 @@
   }
 
   window.CodeWikiNotice = {
-    // Keep the login hook compatible; the Basic Session announcement is retired.
-    getActiveNotice: () => null,
-    maybeShow: () => false,
     showLiveNotice,
     setUser,
     close

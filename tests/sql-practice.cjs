@@ -118,6 +118,7 @@ assert.ok(hl.includes('&lt;img'), 'highlightAbap preserves escaped angle bracket
 // 5. Verify mount, per-account progress isolation, and UI interactions.
 function makeSlot() {
   const events = {};
+  const listeners = new Map();
   const editor = { id: 'sqlpEditor', value: '', scrollTop: 0, scrollLeft: 0, focus() {} };
   const layer = { innerHTML: '', scrollTop: 0, scrollLeft: 0 };
   const gutter = { textContent: '', scrollTop: 0 };
@@ -125,8 +126,15 @@ function makeSlot() {
     isConnected: true,
     innerHTML: '',
     events,
+    listeners,
     editor,
-    addEventListener(k, fn) { events[k] = fn; },
+    addEventListener(k, fn, capture = false) {
+      const key = `${k}:${capture}`;
+      if (!listeners.has(key)) listeners.set(key, new Set());
+      listeners.get(key).add(fn);
+      events[k] = event => { for (const handler of listeners.get(key)) handler(event); };
+    },
+    removeEventListener(k, fn, capture = false) { listeners.get(`${k}:${capture}`)?.delete(fn); },
     querySelector(sel) {
       if (sel === '#sqlpEditor') return editor;
       if (sel === '#sqlpHighlightLayer') return layer;
@@ -138,7 +146,7 @@ function makeSlot() {
 
 const slot = makeSlot();
 engine.setUser({ id: 'stu-a', role: 'student', status: 'approved' });
-engine.mount(slot);
+const firstMount = engine.mount(slot);
 assert.ok(slot.innerHTML.includes('SCARR'), 'initial problem renders SCARR table');
 assert.ok(slot.innerHTML.includes('푼 문제 <strong>0</strong> / 30'));
 
@@ -158,4 +166,28 @@ assert.ok(slot.innerHTML.includes('푼 문제 <strong>0</strong> / 30'), 'logout
 engine.setUser({ id: 'stu-a', role: 'student', status: 'approved' });
 assert.ok(slot.innerHTML.includes('푼 문제 <strong>1</strong> / 30'), 'original student progress restored');
 
-console.log('PASS: 30 ABAP SQL problems (classic + new), Strict Mode checks, JOIN/COALESCE/EXISTS/CASE grading, diagnostics, XSS escaping and per-user state');
+// Reusing the same host must execute one controller, including captured scroll.
+let answers = 0;
+ctx.window.CodeWikiTelemetry = {trackQuizAnswer() { answers++; }};
+const secondMount = engine.mount(slot);
+assert.notEqual(firstMount, secondMount);
+for (const handlers of slot.listeners.values()) assert.equal(handlers.size, 1, 'remount removes every previous event handler');
+slot.editor.value = byId('sql-01').answers.new;
+slot.events.click({target: {closest: selector => selector === '[data-sqlp-grade]' ? {} : null}});
+assert.equal(answers, 1, 'remount does not duplicate grading or telemetry');
+const currentMarkup = slot.innerHTML;
+firstMount.syncUser('stale-user');
+assert.equal(slot.innerHTML, currentMarkup, 'disposed controller cannot redraw a new mount');
+slot.isConnected = false;
+engine.setUser(null);
+for (const handlers of slot.listeners.values()) assert.equal(handlers.size, 0, 'detached widget releases its listeners');
+
+// Auth fallback for a newly mounted widget must obey the same ownership rule.
+ctx.window.CodeWikiAuth = {getCurrentUser: () => ({id: 'admin', role: 'admin', status: 'approved'})};
+const previewSlot = makeSlot();
+engine.mount(previewSlot);
+previewSlot.editor.value = byId('sql-01').answers.new;
+previewSlot.events.click({target: {closest: selector => selector === '[data-sqlp-grade]' ? {} : null}});
+assert.equal(storage.has('codewiki_sql_practice_v1:admin'), false, 'admin preview does not create student progress');
+
+console.log('PASS: 30 ABAP SQL problems, Classic/Strict Mode grading, XSS escaping, account isolation and disposable single-mount handlers');

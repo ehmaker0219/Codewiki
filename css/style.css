@@ -307,7 +307,6 @@ code, pre, .mono {
 .admin-workspace #sbBasicSessionItem,
 .admin-workspace #sbProgramReviewGroup,
 .admin-workspace #sbSqlGuideItem,
-.admin-workspace #openPracticeBtn,
 .admin-workspace #mealMenuGroup { display:none; }
 .admin-workspace #workspaceNavigation { gap:24px; }
 .admin-workspace #adminSidebarSlot,
@@ -790,15 +789,6 @@ code, pre, .mono {
   font-size: 13px;
   font-weight: 700;
   color: var(--text-muted);
-}
-
-.count-pill {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--toss-blue);
-  background: var(--toss-blue-soft);
-  padding: 3px 9px;
-  border-radius: var(--tds-radius-full);
 }
 
 /* ==========================================================================
@@ -2058,7 +2048,7 @@ body:not(.authenticated) .app-layout {
   transform: scale(0.98);
 }
 
-/* 관리자 학생 승인 관리 모달 */
+/* Shared overlay cards for the board and account notices. */
 .admin-modal-backdrop {
   position: fixed;
   inset: 0;
@@ -2230,16 +2220,6 @@ body:not(.authenticated) .app-layout {
   height: 44px;
 }
 
-.admin-group-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 14px;
-  font-weight: 800;
-  color: var(--text-strong);
-  margin-bottom: 12px;
-}
-
 .admin-empty-box {
   background: var(--bg-subtle);
   border-radius: var(--tds-radius-md);
@@ -2247,79 +2227,6 @@ body:not(.authenticated) .app-layout {
   text-align: center;
   font-size: 13.5px;
   color: var(--text-muted);
-}
-
-.admin-user-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.admin-user-row {
-  background: var(--bg-subtle);
-  border-radius: var(--tds-radius-md);
-  padding: 14px 18px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.admin-user-name {
-  font-size: 15px;
-  font-weight: 800;
-  color: var(--text-strong);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.approved-tag {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--toss-green);
-  background: var(--toss-green-soft);
-  padding: 2px 8px;
-  border-radius: var(--tds-radius-full);
-}
-
-.admin-user-email {
-  font-size: 12.5px;
-  color: var(--text-muted);
-  margin-top: 2px;
-}
-
-.admin-action-btns {
-  display: flex;
-  gap: 8px;
-}
-
-.approve-btn {
-  background: var(--toss-blue);
-  color: var(--on-accent, #fff);
-  border: none;
-  padding: 8px 14px;
-  border-radius: 10px;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform 0.1s;
-}
-
-.approve-btn:active {
-  transform: scale(0.95);
-}
-
-.reject-btn,
-.revoke-btn {
-  background: var(--bg-chip-hover);
-  color: var(--text-sub);
-  border: none;
-  padding: 8px 12px;
-  border-radius: 10px;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
 }
 
 /* ==========================================================================
@@ -2936,17 +2843,6 @@ body:not(.authenticated) .app-layout {
    ========================================================================== */
 body.admin-preview-mode #adminSidebarSlot,
 body.admin-preview-mode #adminOperationsLabel {
-  display: none !important;
-}
-
-body.cw-flag-off-basicSession #sbBasicSessionItem,
-body.cw-flag-off-basicSession #sbProgramReviewGroup,
-body.cw-flag-off-sqlGuide #sbSqlGuideItem,
-body.cw-flag-off-dataGame #openObjectGameBtn,
-body.cw-flag-off-study #studySidebarSlot,
-body.cw-flag-off-mentoring #openMentoringBtn,
-body.cw-flag-off-knowledgeMap #openKnowledgeMapBtn,
-body.cw-flag-off-practice #openPracticeBtn {
   display: none !important;
 }
 
@@ -3728,4 +3624,166 @@ body.guide-lightbox-open {
   display: block;
   margin: 0 auto;
   border: 1px solid rgba(25, 42, 66, 0.18);
+}
+
+/* Internal Table creation: trace missing type dependencies, then build upwards. */
+.itbuild {
+  --itbuild-line: var(--border-subtle);
+  --itbuild-gap: 20px;
+  margin: 20px 0 28px;
+  padding: 20px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--bg-card);
+  color: var(--text-body);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.itbuild p { margin: 8px 0 0; }
+.itbuild strong { color: var(--text-strong); }
+.itbuild .itbuild-intro { margin: 0 0 22px; color: var(--text-sub); }
+.itbuild .itbuild-node {
+  position: relative;
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+}
+.itbuild .itbuild-question { max-width: 510px; margin: 0 auto; text-align: center; }
+.itbuild .itbuild-step {
+  display: inline-grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  margin-right: 7px;
+  border-radius: 6px;
+  background: var(--toss-blue-soft);
+  color: var(--toss-blue);
+  font-size: 11px;
+  font-weight: 800;
+}
+.itbuild .itbuild-down {
+  position: relative;
+  height: 22px;
+  width: 2px;
+  margin: 0 auto;
+  background: var(--itbuild-line);
+}
+.itbuild .itbuild-down::after {
+  position: absolute;
+  content: '';
+  left: -3px;
+  bottom: 2px;
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid var(--itbuild-line);
+  border-bottom: 2px solid var(--itbuild-line);
+  transform: rotate(45deg);
+}
+.itbuild .itbuild-fork {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--itbuild-gap);
+  padding-top: 28px;
+  position: relative;
+}
+.itbuild .itbuild-fork::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: calc(50% - 1px);
+  height: 14px;
+  border-left: 2px solid var(--itbuild-line);
+}
+.itbuild .itbuild-answer {
+  position: relative;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+}
+.itbuild .itbuild-answer::before {
+  content: '';
+  position: absolute;
+  top: -15px;
+  height: 14px;
+  pointer-events: none;
+  border: 0 solid var(--itbuild-line);
+  border-top-width: 2px;
+}
+.itbuild .itbuild-answer:first-child::before {
+  left: calc(50% - 1px);
+  right: calc(var(--itbuild-gap) / -2 - 1px);
+  border-left-width: 2px;
+}
+.itbuild .itbuild-answer:last-child::before {
+  left: calc(var(--itbuild-gap) / -2 - 1px);
+  right: calc(50% - 1px);
+  border-right-width: 2px;
+}
+.itbuild .itbuild-answer-label { display: block; margin-bottom: 7px; color: var(--toss-blue); font-size: 12px; font-weight: 750; }
+.itbuild .itbuild-from-right {
+  width: calc(25% + var(--itbuild-gap) / 4);
+  height: 18px;
+  margin-left: 50%;
+  border-right: 2px solid var(--itbuild-line);
+  border-bottom: 2px solid var(--itbuild-line);
+}
+.itbuild .itbuild-new-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.itbuild .itbuild-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: var(--bg-card);
+  color: var(--text-sub);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.itbuild .itbuild-choice:hover { border-color: var(--toss-blue); background: var(--toss-blue-soft); }
+.itbuild .itbuild-choice:focus-visible { outline: 3px solid var(--toss-blue); outline-offset: 3px; }
+.itbuild .itbuild-choice-kind { color: var(--text-strong); font-size: 13px; font-weight: 750; }
+.itbuild .itbuild-choice-action { margin-top: auto; padding-top: 5px; color: var(--toss-blue); font-size: 11px; font-weight: 700; }
+.itbuild .is-selected .itbuild-choice { border-color: var(--toss-blue); background: var(--toss-blue-soft); }
+.itbuild .itbuild-missing-types[hidden] { display: none; }
+.itbuild .itbuild-structure-context { margin: 0 0 10px; text-align: center; color: var(--toss-blue); }
+.itbuild .itbuild-caption { color: var(--text-caption); font-size: 12px; }
+.itbuild .itbuild-end { color: var(--toss-blue); font-size: 12px; font-weight: 700; }
+.itbuild .itbuild-alternative { margin-top: 18px; padding: 12px 14px; border-left: 2px solid var(--border-subtle); font-size: 12px; color: var(--text-sub); }
+.itbuild .itbuild-alternative summary { cursor: pointer; color: var(--text-sub); }
+.itbuild .itbuild-result { margin: 24px 0 18px; border-color: var(--toss-blue); }
+.itbuild .itbuild-return { display: block; color: var(--toss-blue); font-size: 11px; margin-bottom: 4px; }
+.itbuild .itbuild-create-order { font-weight: 700; color: var(--toss-blue); line-height: 1.9; }
+.itbuild .itbuild-example { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-subtle); }
+.itbuild pre {
+  margin: 9px 0 0;
+  padding: 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 5px;
+  background: var(--bg-card);
+  color: var(--text-strong);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+  font-size: 12px;
+}
+.itbuild pre code { padding: 0; background: transparent; color: inherit; font-size: inherit; }
+.itbuild .itbuild-current { margin: 12px 0; color: var(--text-sub); }
+.itbuild .itbuild-next { padding: 16px 0; }
+.itbuild .itbuild-reuse { padding-top: 14px; border-top: 1px solid var(--border-subtle); color: var(--text-sub); font-size: 12px; }
+@media (max-width: 650px) {
+  .itbuild { padding: 12px; --itbuild-gap: 12px; }
+  .itbuild .itbuild-new-choices { grid-template-columns: 1fr; }
+  .itbuild .itbuild-choice, .itbuild .itbuild-answer { padding: 10px; }
+}
+@media (max-width: 440px) {
+  .itbuild .itbuild-fork { grid-template-columns: 1fr; padding-top: 12px; }
+  .itbuild .itbuild-answer::before, .itbuild .itbuild-fork::before, .itbuild .itbuild-from-right { display: none; }
 }

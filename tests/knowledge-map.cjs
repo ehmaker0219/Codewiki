@@ -249,4 +249,13 @@ const unsafeDocs = { 'unit-03': { id: 'unit-03', title: '<img src=x>', summary: 
 const escapedGraph = api.buildGraph(unsafeDocs, []);
 assert.equal(escapedGraph.topicById.get('unit-03').summary, 'bad');
 
+// Home-entry registration is additive even if another widget loads first.
+const existingWidget = () => {};
+const registry = {existing: existingWidget};
+const widgetContext = vm.createContext({window: {WIKI_WIDGETS: registry}});
+vm.runInContext(fs.readFileSync('js/visualizers.js', 'utf8'), widgetContext);
+assert.equal(widgetContext.window.WIKI_WIDGETS, registry);
+assert.equal(registry.existing, existingWidget);
+assert.equal(typeof registry['knowledge-map-entry'], 'function');
+
 console.log('PASS: knowledge map graph, native-size node projection, compact fit/non-overlap, cursor zoom/drag, Escape navigation, doc CTA and logout isolation');

@@ -5,7 +5,8 @@
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const dateKey = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
   const localDate = key => new Date(key+'T12:00:00');
-  const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date());
+  const dateFormatter = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' });
+  const today = () => dateFormatter.format(new Date());
   const weekdays = ['일','월','화','수','목','금','토'];
   // Derived from the imported schedule; never alter source dates or claim
   // attendance-based eligibility. Every scheduled teaching day has equal weight.
@@ -26,8 +27,9 @@
   const baseMonths = [];
   for (let date=localDate(data.start.slice(0,7)+'-01');dateKey(date).slice(0,7)<=data.end.slice(0,7);date.setMonth(date.getMonth()+1)) baseMonths.push(dateKey(date).slice(0,7));
   const byDate = new Map(scheduleEntries.map(entry=>[entry.date,entry]));
-  let month = baseMonths.includes(today().slice(0,7)) ? today().slice(0,7) : today()<data.start ? baseMonths[0] : baseMonths[baseMonths.length-1];
-  let selected = today().startsWith(month) ? today() : month+'-01';
+  const initialToday = today();
+  let month = baseMonths.includes(initialToday.slice(0,7)) ? initialToday.slice(0,7) : initialToday<data.start ? baseMonths[0] : baseMonths[baseMonths.length-1];
+  let selected = initialToday.startsWith(month) ? initialToday : month+'-01';
   let filter='all', view='calendar';
   let overviewOpen=true;
   let selectedBirthday='';
@@ -69,13 +71,13 @@
       return day<1 || day>count ? null : `${key}-${String(day).padStart(2,'0')}`;
     });
   }
-  function dayButton(key) {
+  function dayButton(key, currentDate) {
     if (!key) return '<div class="schedule-day empty" aria-hidden="true"></div>';
-    const entry=byDate.get(key), visible=matches(entry), day=localDate(key).getDay();
+    const entry=byDate.get(key), visible=matches(entry), day=localDate(key).getDay(), isToday=key===currentDate;
     const heading=(entry ? entry.title : day===0 || day===6 ? '주말' : '등록 일정 없음')+birthdaysFor(key).map(b=>' · '+b.full_name+' 생일').join('');
     const badge=visible ? `<span class="schedule-event kind-${entry.kind}">${esc(entry.title)}</span>${entry.milestones.map(m=>`<span class="schedule-milestone${m===completion?.title?' schedule-completion-badge':''}">${esc(m)}</span>`).join('')}` : '';
-    return `<button type="button" class="schedule-day ${selected===key?'selected':''} ${today()===key?'today':''} ${day===0?'sunday':day===6?'saturday':''}" data-calendar-day="${key}" aria-pressed="${selected===key}" aria-label="${esc(fullDate(key)+' · '+heading+(entry?.milestones.length?' · '+entry.milestones.join(', '):''))}" ${today()===key?'aria-current="date"':''}>
-      <span class="schedule-date-number">${Number(key.slice(-2))}${today()===key?'<small>오늘</small>':''}</span>${badge}${birthdayBadges(key)}</button>`;
+    return `<button type="button" class="schedule-day ${selected===key?'selected':''} ${isToday?'today':''} ${day===0?'sunday':day===6?'saturday':''}" data-calendar-day="${key}" aria-pressed="${selected===key}" aria-label="${esc(fullDate(key)+' · '+heading+(entry?.milestones.length?' · '+entry.milestones.join(', '):''))}" ${isToday?'aria-current="date"':''}>
+      <span class="schedule-date-number">${Number(key.slice(-2))}${isToday?'<small>오늘</small>':''}</span>${badge}${birthdayBadges(key)}</button>`;
   }
   function detail() {
     if(filter==='birthday') return birthdayDirectory();
@@ -117,6 +119,7 @@
     </section>`;
   }
   function render() {
+    const currentDate = today();
     const months=viewMonths();
     const entries=monthEntries(), index=months.indexOf(month);
     const birthdayStatus=window.CodeWikiBirthdays?.getStatus();
@@ -125,11 +128,11 @@
     const active=entries.filter(e=>e.kind!=='holiday').length, off=entries.filter(e=>e.kind==='holiday').length;
     container.innerHTML=`<header class="schedule-header"><div><p class="schedule-eyebrow">SAP CODE 아카데미 2기</p><h1 class="article-main-title">교육 일정</h1><p>${data.start.replaceAll('-','.')} – ${data.end.replaceAll('-','.')} <span>월–금 ${data.hours}</span></p></div><div class="schedule-header-actions"><span class="schedule-revision">${data.revision.replaceAll('-','.')} 기준</span><div class="schedule-header-tools"><button type="button" id="scheduleBirthdays" aria-pressed="${filter==='birthday'}" aria-controls="scheduleDetailPanel">${cakeIcon}<span>우리 반 생일</span></button><div class="schedule-view-controls" role="group" aria-label="일정 보기 방식"><button type="button" data-schedule-view="calendar" aria-pressed="${view==='calendar'}">달력</button><button type="button" data-schedule-view="list" aria-pressed="${view==='list'}">목록</button></div></div></div></header>
       ${completion?`<button type="button" class="schedule-completion" data-schedule-jump="${completion.date}" aria-label="80% 수료 시점 ${fullDate(completion.date)} 일정 보기"><span class="schedule-completion-mark" aria-hidden="true">80%</span><span class="schedule-completion-copy"><strong>80% 수료 시점 <small>수업일 기준 예상</small></strong><span><time datetime="${completion.date}">${fullDate(completion.date)}</time> · ${completion.totalDays}일 중 ${completion.completedDays}일째 종료</span><small>주말·휴강 제외 · 평가·프로젝트·행사 포함</small></span><span class="schedule-completion-link" aria-hidden="true">일정 보기 →</span></button>`:''}
-      <div class="schedule-controls"><button type="button" id="scheduleToday" ${!baseMonths.includes(today().slice(0,7))?'disabled title="오늘은 교육기간 밖입니다."':''}>오늘</button><div class="schedule-month-controls"><button type="button" data-month-step="-1" aria-label="이전 달" ${index===0?'disabled':''}>‹</button><label class="visually-hidden" for="scheduleMonth">월 선택</label><select id="scheduleMonth">${months.map(m=>`<option value="${m}" ${m===month?'selected':''}>${monthTitle(m)}</option>`).join('')}</select><button type="button" data-month-step="1" aria-label="다음 달" ${index===months.length-1?'disabled':''}>›</button></div>
+      <div class="schedule-controls"><button type="button" id="scheduleToday" ${!baseMonths.includes(currentDate.slice(0,7))?'disabled title="오늘은 교육기간 밖입니다."':''}>오늘</button><div class="schedule-month-controls"><button type="button" data-month-step="-1" aria-label="이전 달" ${index===0?'disabled':''}>‹</button><label class="visually-hidden" for="scheduleMonth">월 선택</label><select id="scheduleMonth">${months.map(m=>`<option value="${m}" ${m===month?'selected':''}>${monthTitle(m)}</option>`).join('')}</select><button type="button" data-month-step="1" aria-label="다음 달" ${index===months.length-1?'disabled':''}>›</button></div>
       <div class="schedule-view-controls"><label class="visually-hidden" for="scheduleFilter">일정 분류</label><select id="scheduleFilter"><option value="all">전체 일정</option>${Object.entries(labels).map(([key,label])=>`<option value="${key}" ${filter===key?'selected':''}>${label}</option>`).join('')}<option value="birthday" ${filter==='birthday'?'selected':''}>우리 반 생일</option></select></div></div>
       <div class="schedule-month-meta"><p id="scheduleMonthSummary" aria-live="polite">${monthTitle(month)} · 교육 ${active}일 · 휴강 ${off}일${filter!=='all'?' · '+(filter==='birthday'?'우리 반 생일':labels[filter]):''}</p><div class="schedule-legend" aria-label="일정 색상 범례">${Object.entries(labels).map(([key,label])=>`<span><i class="kind-${key}" aria-hidden="true"></i>${label}</span>`).join('')}</div></div>
       <div class="schedule-layout"><div class="schedule-main">
-        ${view==='calendar'?`<div class="schedule-calendar" role="group" aria-label="${monthTitle(month)} 교육 일정"><div class="schedule-weekdays">${weekdays.map(d=>`<span>${d}</span>`).join('')}</div><div class="schedule-grid">${monthCells(month).map(dayButton).join('')}</div></div>`:
+        ${view==='calendar'?`<div class="schedule-calendar" role="group" aria-label="${monthTitle(month)} 교육 일정"><div class="schedule-weekdays">${weekdays.map(d=>`<span>${d}</span>`).join('')}</div><div class="schedule-grid">${monthCells(month).map(key=>dayButton(key,currentDate)).join('')}</div></div>`:
           `<div class="schedule-list">${listDates.length?listDates.map(key=>{const e=byDate.get(key);return `<button type="button" class="schedule-list-item ${selected===key?'selected':''}" data-calendar-day="${key}" aria-pressed="${selected===key}"><span>${fullDate(key)}</span><span>${matches(e)?`<span class="schedule-event kind-${e.kind}">${esc(e.title)}</span>`:''}${birthdayBadges(key)}</span><span>${matches(e)?esc(e.milestones.join(' · ')):''}</span></button>`}).join(''):'<p class="schedule-empty">이번 달에는 선택한 분류의 일정이 없습니다.</p>'}</div>`}
         ${view==='calendar'&&!listDates.length?'<p class="schedule-empty">이번 달에는 선택한 분류의 일정이 없습니다.</p>':''}
       </div><div id="scheduleDetailPanel">${detail()}</div></div>

@@ -90,6 +90,7 @@ async function testTelemetryAndLiveNotice() {
           if (sel === '[data-spotlight-dismiss]') return el('spotlightDismissBtn');
           return null;
         },
+        querySelectorAll: () => [],
         focus() {}
       });
     }
@@ -107,7 +108,7 @@ async function testTelemetryAndLiveNotice() {
   let syncResponse = {
     data: {
       maintenance: { enabled: false, message: '' },
-      feature_flags: { basicSession: true, sqlGuide: true, dataGame: false, study: true, mentoring: true, knowledgeMap: true, practice: true },
+      feature_flags: { dataGame: false, programReviewTabs: { 'exam-2026-12-01': false } },
       spotlight: { active: true, doc_id: 'basic-session-review', section_id: 'sec-2', label: 'Basic Session Review', message: '지금 여기 보세요!', sent_at: '2026-11-27T08:00:00Z' },
       active_notice: { id: 'n-1', badge: '긴급', title: '라이브 공지', body: '첫 번째 안내\n\n두 번째 안내', cheer: '화이팅!' },
       direct_messages: [{ id: 'dm-1', title: '1:1 확인', body: '출석번호 확인해 주세요', created_at: '2026-11-27T08:00:00Z' }]
@@ -117,7 +118,10 @@ async function testTelemetryAndLiveNotice() {
   const window = {
     innerWidth: 1280,
     location: { hash: '#doc/abap-basics' },
-    WIKI_DOCS: { 'basic-session-review': { id: 'basic-session-review', title: 'Basic Session Review' } },
+    WIKI_DOCS: {
+      'basic-session-review': { id: 'basic-session-review', title: 'Basic Session Review', programReview: true },
+      'exam-2026-12-01': { id: 'exam-2026-12-01', title: '11/30 Exam 1-1', programReview: true }
+    },
     addEventListener: (k, fn) => { winEvents[k] = fn; },
     CodeWikiApp: { openDoc: (...args) => openedDocs.push(args) },
     CodeWikiNotice: {
@@ -165,6 +169,7 @@ async function testTelemetryAndLiveNotice() {
     clearTimeout: id => timers.delete(id)
   };
 
+  vm.runInNewContext(read('js/program-review.js'), ctx);
   vm.runInNewContext(read('js/telemetry.js'), ctx);
   const tel = window.CodeWikiTelemetry;
 
@@ -174,8 +179,9 @@ async function testTelemetryAndLiveNotice() {
   assert.equal(subscribedTopics[0], 'cw:runtime-signal', 'telemetry uses dedicated runtime channel isolated from presence');
   assert.equal(rpcCalls[0].name, 'cw_client_sync');
   assert.equal(rpcCalls[0].args.p_client_id, '12345678-1234-4234-8234-1234567890ab');
-  assert.equal(tel.isFeatureEnabled('dataGame'), false, 'disabled feature flag applied');
-  assert.equal(el('body').classList.contains('cw-flag-off-dataGame'), true, 'disabled flag adds restrictive body class');
+  assert.equal(tel.isProgramReviewEnabled('exam-2026-12-01'), false, 'individual review lock applied');
+  assert.equal(tel.isProgramReviewEnabled('basic-session-review'), true, 'another review remains available');
+  assert.equal(el('body').classList.contains('cw-flag-off-dataGame'), false, 'retired broad flags do not hide other menus');
   assert.equal(el('openMentoringBtn').hidden, true, 'mentor-only button stays hidden for regular student');
   assert.equal(el('liveSpotlightBanner').hidden, false, 'spotlight banner shown');
   assert.ok(el('liveSpotlightBanner').innerHTML.includes('Basic Session Review'));
@@ -683,12 +689,201 @@ async function testReorganizedAdminViews() {
   assert.equal(confirmDialog.open, false);
 }
 
+// 5. Program Review locks follow the document catalog, and each save patches one tab.
+async function testProgramReviewLocks() {
+  const table = { innerHTML: '' }, calls = [], messages = [];
+  let session = { id: 'admin-1', token: 'token-1' }, active = true, tab = 'controls';
+  let notifications = 0, resolveWrite = null, nextReply = null;
+  const settings = { feature_flags: { programReviewTabs: { 'basic-session-review': false } } };
+  const docs = {
+    'basic-session-review': { id: 'basic-session-review', title: '11/26 Basic Session', programReview: true },
+    'exam-2026-12-01': { id: 'exam-2026-12-01', title: '11/30 Exam 1-1', programReview: true },
+    'abap-sql-guide': { id: 'abap-sql-guide', title: 'ABAP SQL' }
+  };
+  const window = {
+    WIKI_DOCS: docs,
+    CodeWikiTelemetry: { notifyRuntimeUpdate() { notifications++; } }
+  };
+  const ctx = { window, document: { getElementById: () => null }, setTimeout, clearTimeout };
+  vm.runInNewContext(read('js/program-review.js'), ctx);
+  vm.runInNewContext(read('js/admin-insights.js'), ctx);
+  const ctrl = window.CodeWikiAdminInsights.create({
+    host: { querySelector: selector => selector === '#membersTable' ? table : null },
+    callRpc: async (name, args) => {
+      if (name === 'cw_admin_controls_state') return { settings: structuredClone(settings) };
+      if (name === 'cw_admin_update_setting') {
+        calls.push(args);
+        if (nextReply === 'pending') return new Promise(resolve => { resolveWrite = resolve; });
+        if (nextReply === 'error') throw new Error('network');
+        if (nextReply) return nextReply;
+        Object.assign(settings.feature_flags.programReviewTabs, args.p_value.programReviewTabs);
+        return { ok: true, value: structuredClone(settings.feature_flags) };
+      }
+      if (name === 'cw_admin_insights_and_security') return {
+        audit_logs: [{ action: 'update_feature_flags', details: { programReviewTabs: { 'review-next': false } } }]
+      };
+      return {};
+    },
+    getSession: () => session, getStudents: () => [], isActive: () => active, getCurrentTab: () => tab,
+    onMessage: message => messages.push(message)
+  });
+  const checkbox = (id, checked) => ({
+    dataset: { programReviewFlag: id }, checked,
+    closest(selector) { return selector === '[data-program-review-flag]' ? this : null; }
+  });
+  const checked = id => new RegExp(`data-program-review-flag="${id}" checked`).test(table.innerHTML);
+  ctrl.ensureLoaded('controls');
+  await flush();
+  assert.equal(checked('basic-session-review'), false);
+  assert.equal(checked('exam-2026-12-01'), true);
+  assert.ok(!table.innerHTML.includes('data-feature-flag='), 'retired menu controls are absent');
+  assert.ok(!table.innerHTML.includes('data-program-review-flag="abap-sql-guide"'), 'only reviews can be remotely locked');
+
+  docs['review-next'] = { id: 'review-next', title: '12/02 Review <img src=x onerror=alert(1)>', programReview: true };
+  ctrl.renderTab('controls');
+  assert.equal(checked('review-next'), true, 'new catalog documents automatically appear, available by default');
+  assert.ok(table.innerHTML.includes('12/02 Review &lt;img'), 'dynamic titles are escaped');
+  assert.ok(!table.innerHTML.includes('<img'), 'dynamic title cannot inject HTML');
+
+  const migratedFlags = settings.feature_flags;
+  settings.feature_flags = { basicSession: false };
+  ctrl.reset();
+  ctrl.ensureLoaded('controls');
+  await flush();
+  assert.match(table.innerHTML, /탭별 잠금 설정을 사용하려면 서버 업데이트가 필요합니다/);
+  assert.match(table.innerHTML, /data-program-review-flag="review-next" checked disabled/, 'unmigrated server disables every review control');
+  await ctrl.handleChange({ target: checkbox('exam-2026-12-01', true) });
+  assert.equal(calls.length, 0, 'no new payload is sent to an old server that would discard it and reset legacy locks');
+  settings.feature_flags = migratedFlags;
+  ctrl.reset();
+  ctrl.ensureLoaded('controls');
+  await flush();
+
+  await ctrl.handleChange({ target: checkbox('exam-2026-12-01', false) });
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[0])), {
+    p_key: 'feature_flags', p_value: { programReviewTabs: { 'exam-2026-12-01': false } }
+  }, 'save sends only the changed tab rather than a stale full map');
+  assert.equal(checked('basic-session-review'), false, 'server result preserves another tab lock');
+  assert.equal(checked('exam-2026-12-01'), false);
+  assert.equal(checked('review-next'), true);
+  assert.equal(notifications, 1);
+
+  const beforeInvalid = calls.length;
+  assert.equal(await ctrl.handleChange({ target: checkbox('abap-sql-guide', false) }), false);
+  assert.equal(await ctrl.handleChange({ target: checkbox('__proto__', false) }), false);
+  assert.equal(calls.length, beforeInvalid, 'unknown and non-review keys never reach the setting RPC');
+
+  nextReply = 'pending';
+  const pending = ctrl.handleChange({ target: checkbox('review-next', false) });
+  assert.match(table.innerHTML, /data-program-review-flag="review-next" checked disabled/, 'pending write disables controls');
+  const beforeDouble = calls.length;
+  const repeated = checkbox('basic-session-review', true);
+  await ctrl.handleChange({ target: repeated });
+  assert.equal(calls.length, beforeDouble, 'pending changes cannot send another write');
+  assert.equal(repeated.checked, false, 'blocked repeated action restores persisted state');
+  resolveWrite({ ok: true, value: { programReviewTabs: { 'basic-session-review': false, 'exam-2026-12-01': false, 'review-next': false } } });
+  await pending;
+  assert.equal(checked('review-next'), false);
+  assert.equal(notifications, 2);
+
+  nextReply = { ok: true, value: { basicSession: true, study: true } };
+  await ctrl.handleChange({ target: checkbox('review-next', true) });
+  assert.match(messages.at(-1), /아직 서버 DB에 적용되지 않았습니다/, 'old server cannot falsely report a successful per-tab save');
+  assert.equal(checked('review-next'), false, 'unsupported server restores the previous checkbox state');
+  assert.equal(notifications, 2, 'unsupported saves never announce a runtime update');
+  nextReply = 'error';
+  await ctrl.handleChange({ target: checkbox('review-next', true) });
+  assert.match(messages.at(-1), /저장하지 못했습니다/);
+  assert.equal(checked('review-next'), false, 'network failure leaves persisted state unchanged');
+
+  nextReply = 'pending';
+  const closing = ctrl.handleChange({ target: checkbox('review-next', true) });
+  active = false;
+  table.innerHTML = 'closed';
+  const beforeClosedMessages = messages.length;
+  resolveWrite({ ok: true, value: { programReviewTabs: { 'review-next': true } } });
+  await closing;
+  assert.equal(table.innerHTML, 'closed', 'a closed admin surface is not replaced by a late render');
+  assert.equal(messages.length, beforeClosedMessages, 'late response does not display a message on another page');
+  assert.equal(notifications, 3, 'successful server change still wakes student clients');
+  active = true;
+  ctrl.renderTab('controls');
+  assert.equal(checked('review-next'), true, 'returning to controls uses the confirmed server state');
+
+  const stale = ctrl.handleChange({ target: checkbox('review-next', false) });
+  session = { id: 'admin-2', token: 'token-2' };
+  ctrl.reset();
+  ctrl.ensureLoaded('controls');
+  await flush();
+  const afterSwitch = table.innerHTML;
+  resolveWrite({ ok: true, value: { programReviewTabs: { 'review-next': false } } });
+  await stale;
+  assert.equal(table.innerHTML, afterSwitch, 'previous administrator response cannot overwrite the current session');
+  assert.equal(notifications, 3, 'stale response does not broadcast using the new administrator session');
+
+  tab = 'security';
+  ctrl.ensureLoaded('security');
+  await flush();
+  assert.ok(table.innerHTML.includes('잠금: 12/02 Review &lt;img'), 'audit logs resolve dynamic review names safely');
+}
+
+async function testTelemetrySessionIsolation() {
+  let token = 'token-a';
+  let syncResult = { data: { active_notice: { id: 'notice-a', title: 'Notice' } } };
+  const calls = [], tracking = [], notices = [];
+  const window = {
+    location: { hash: '#doc/welcome-abap' }, addEventListener() {},
+    CodeWikiNotice: { showLiveNotice: (notice, ack) => { notices.push({ notice, ack }); return true; } },
+    CodeWikiAuth: {
+      getSessionToken: () => token,
+      getSupabaseClient: () => ({ rpc(name, args) {
+        calls.push({ name, args });
+        if (name === 'cw_track_event') return new Promise(resolve => tracking.push(resolve));
+        return Promise.resolve(name === 'cw_client_sync' ? syncResult : { data: { ok: true } });
+      } })
+    }
+  };
+  vm.runInNewContext(read('js/telemetry.js'), {
+    window, AbortController,
+    navigator: { userAgent: 'desktop' }, localStorage: { getItem: () => 'client-1234' },
+    document: { hidden: false, getElementById: () => null, addEventListener() {}, removeEventListener() {} },
+    setTimeout: () => 1, clearTimeout() {}
+  });
+  const tel = window.CodeWikiTelemetry;
+  const student = id => ({ id, role: 'student', status: 'approved' });
+  tel.setUser(student('a')); await flush();
+  tel.trackQuizAnswer('quiz', 'a-question', 'Question', true);
+  const oldAck = notices[0].ack;
+  syncResult = { data: {} }; token = 'token-b';
+  tel.setUser(student('b')); await flush();
+  assert.equal(await oldAck('notice-a'), false, 'old notice cannot acknowledge under another student session');
+  assert.equal(calls.some(c => c.name === 'cw_ack_notice'), false);
+  tracking.shift()({ error: { code: 'PGRST202' } }); await flush();
+  tel.trackQuizAnswer('quiz', 'b-question', 'Question', true);
+  assert.equal(tracking.length, 1, 'late previous-session failure cannot disable current telemetry');
+  tracking.shift()({ error: { code: 'PGRST202' } }); await flush();
+  tel.trackQuizAnswer('quiz', 'b-disabled', 'Question', true);
+  assert.equal(tracking.length, 0, 'unsupported endpoint remains suppressed for the current session');
+  syncResult = { error: { code: 'PGRST202' } };
+  await tel.syncNow(true);
+  syncResult = { data: {} }; token = 'token-c';
+  const syncCount = calls.filter(c => c.name === 'cw_client_sync').length;
+  tel.setUser(student('c')); await flush();
+  assert.equal(calls.filter(c => c.name === 'cw_client_sync').length, syncCount + 1, 'new session can recover after endpoint deployment');
+  tel.trackQuizAnswer('quiz', 'c-question', 'Question', true);
+  assert.equal(tracking.length, 1, 'new session retries telemetry support');
+  tracking.shift()({ data: { ok: true } });
+  tel.setUser(null);
+}
+
 (async () => {
   testCsvAndInsightsUi();
   await testTelemetryAndLiveNotice();
+  await testTelemetrySessionIsolation();
   await testSubtabPresence();
   testStaticWiring();
   await testReorganizedAdminViews();
+  await testProgramReviewLocks();
   console.log('PASS: admin command center CSV sanitization, telemetry sync, sub-tab presence and stable document metrics, live notice, spotlight, 1:1 DM, maintenance, feature flags, unified feed, multi-DM, split analytics & security views');
 })().catch(e => {
   console.error(e);

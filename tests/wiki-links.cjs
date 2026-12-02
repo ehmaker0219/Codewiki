@@ -89,7 +89,7 @@ assert.ok(parseInline('[[unit-05|`<img src=x onerror=alert(1)>`]]').includes('&l
 const basis = '<span data-no-autolink>Internal Table<br><code>gt_flights</code></span>';
 assert.equal(parseInline(basis), basis, 'basis labels keep their no-autolink opt-out');
 const flowDoc = context.window.WIKI_DOCS['abap-thinking-flow'];
-const processFlow = flowDoc.sections.flatMap(s => s.blocks).find(b => b.type === 'flow');
+const processFlow = flowDoc.sections.filter(s => s.tab === 'flow').flatMap(s => s.blocks).find(b => b.type === 'flow');
 const flowTargets = ['unit-07', 'unit-05', 'unit-06', 'unit-05'];
 processFlow.steps.forEach((step, i) => assert.ok(parseInline(step.title, flowDoc.id).includes(`data-doc="${flowTargets[i]}"`), 'each process card title links to its topic'));
 const flowHtml = processFlow.steps.map(step => parseInline(step.desc, flowDoc.id)).join('');
@@ -98,6 +98,17 @@ for (const [term, target] of Object.entries({ PARAMETERS:'unit-07', 'SELECT-OPTI
 }
 assert.ok(!flowHtml.includes('`'), 'manual code links render without visible Markdown markers');
 assert.ok(flowHtml.includes('data-doc="unit-07">참조 변수</a>'), 'FOR operand links to Selection Screen rather than an object reference topic');
+for (const [sourceTab, label, targetTab] of [['overview', 'Internal Table 만들기', 'build-table'], ['decision-tree', '계산용 Internal Table의 칼럼 고르기', 'decision-tree']]) {
+  const paragraph = flowDoc.sections.filter(s => s.tab === sourceTab).flatMap(s => s.blocks)
+    .filter(b => b.type === 'text').flatMap(b => b.paragraphs).find(p => p.includes(label));
+  assert.ok(paragraph, `${sourceTab}: build guide reference exists`);
+  const rendered = parseInline(paragraph, flowDoc.id);
+  const buildLink = rendered.match(new RegExp(`<a\\b[^>]*data-doc-tab="${targetTab}"[^>]*>[\\s\\S]*?<\\/a>`, 'g')) || [];
+  assert.equal(buildLink.length, 1, `${sourceTab}: the same-document build guide link stays clickable`);
+  assert.ok(buildLink[0].includes(`href="#doc/abap-thinking-flow/${targetTab}"`), 'guide link keeps its same-document route');
+  assert.ok(buildLink[0].includes('data-doc="abap-thinking-flow"'), 'build guide link uses the shared document dispatcher');
+  assert.ok(buildLink[0].includes(label), 'the exact section label remains available to navigation');
+}
 assert.ok(computeBacklinks('unit-05').some(d => d.id === 'test-title-links'), 'explicit code links participate in backlinks');
 assert.equal(parseInline('Program ZBC400_F##_HELLO'), 'Program ZBC400_F##_HELLO', '#-suffixed alias must not split longer identifiers');
 assert.match(parseInline('Package ZBC400_F## 열기'), /data-doc="sap-gui-programs"/, 'standalone ZBC400_F## still links');

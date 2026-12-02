@@ -13,13 +13,14 @@
   const today=()=>activityDateFormat.format(new Date());
   let session=null,actor=null,previewActor=null,store=null,state=model.empty(),selected=null,editing=null,dirty=false;
   const uploads=new Map();
-  let loaded=false,busy=false,preview=false,version=0,urls=[],importVersion=0;
+  let loaded=false,busy=false,preview=false,version=0,urls=[],importVersion=0,discordVersion=0;
   let savedDocTitle=null,appliedDocTitle='';
   let libraryCollapsed=false,folderFilter='all',folderEditing=null,renderedFolderEditId=null,folderMessage='',folderMarkup='',folderMoveMarkup='',listMarkup='';
   let draggedActivity=null,dragSource=null,dropTarget=null;
   const $=id=>host.querySelector('#'+id);
   const visible=()=>Boolean(session||previewActor)&&location.hash==='#mentoring';
   const activity=()=>state.activities.find(a=>a.id===selected);
+  const filesOf=entry=>Array.isArray(entry?.attachments)?entry.attachments:[];
   const folderList=()=>Array.isArray(state.folders)?state.folders:[];
   const folderOf=id=>{
     const assigned=state.folderAssignments?.[id]||'';
@@ -46,7 +47,8 @@
     const copy=structuredClone(a);
     const missingTimes=copy.startTime===undefined&&copy.endTime===undefined;
     return {
-      startTime:missingTimes?defaultStartTime:'',endTime:missingTimes?defaultEndTime:'',goals:'',result:'',code:'',summary:'',nextPlan:'',attachments:[],...copy,
+      startTime:missingTimes?defaultStartTime:'',endTime:missingTimes?defaultEndTime:'',goals:'',result:'',code:'',summary:'',nextPlan:'',...copy,
+      attachments:filesOf(copy),
       participants:resolveParticipants(copy,actor),
       participantsVersion:2,
       location:typeof copy.location==='string'?copy.location:defaultLocation
@@ -385,7 +387,7 @@
   }
   async function download(owner,id){
     const ticket=version,entry=owner===actor.id?editing.activity:state.submissions[key(selected,owner)];
-    const f=entry?.attachments.find(f=>f.id===id)||state.submissions[key(selected,owner)]?.attachments.find(f=>f.id===id);if(!f)return;
+    const f=filesOf(entry).find(f=>f.id===id)||filesOf(state.submissions[key(selected,owner)]).find(f=>f.id===id);if(!f)return;
     const blob=(owner===actor.id&&uploads.get(id))||await store.file(selected,owner,id);if(ticket!==version||!blob)return;
     const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
@@ -395,7 +397,7 @@
     const range=formatTimeRange(a);
     const people=resolveParticipants(a,actor);
     const locationText=typeof a.location==='string'?a.location.trim():defaultLocation;
-    const files=Array.isArray(a.attachments)?a.attachments:[];
+    const files=filesOf(a);
     const infoItems=`<div><dt>작성자 · 멘토</dt><dd>${esc(actor.name)}</dd></div><div><dt>참여 인원</dt><dd>${esc(`${people.length}명${people.length?` (${people.join(',')})`:''}`)}</dd></div>${locationText?`<div><dt>장소</dt><dd>${esc(locationText)}</dd></div>`:''}`;
     const filesSection=files.length?`<section class="mentoring-report-files"><h3>첨부 자료 (${files.length}건)</h3><div id="report-files"></div></section>`:'';
     $('mentoringReport').innerHTML='<header><p>멘토링 활동 결과보고서</p><h1>'+esc(a.title)+'</h1><span>'+esc(a.date)+(range?' · '+esc(range):'')+'</span></header><dl class="mentoring-report-info">'+infoItems+'</dl>'+textBlock('진행 내용',a.task)+(a.code?textBlock('작성한 코드',a.code,true):'')+filesSection+'<footer>코드위키 · 멘토링 활동 기록</footer>';
@@ -453,7 +455,7 @@
     const pdfApi=window.CodeWikiMentoringPdf;
     if(!pdfApi?.generate){status('PDF 생성기를 불러오지 못했습니다. 새로고침해 주세요.');return;}
     status('PDF 파일을 만드는 중…');
-    const files=Array.isArray(a.attachments)?a.attachments:[];
+    const files=filesOf(a);
     const imageFiles=files.filter(isPreviewableImage),otherFiles=files.filter(f=>!isPreviewableImage(f));
     const images=[];
     for(const f of imageFiles){
@@ -484,6 +486,7 @@
   }
   function openDiscord(){
     if(!editing)return;
+    discordVersion++;
     const text=formatDiscordTemplate(editing.activity,state.activities,actor);
     $('mentoringDiscordText').value=text;
     $('mentoringDiscordHelp').textContent=dirty?'작성 중인 내용(미저장 포함)을 반영했습니다. 필요하면 아래에서 수정한 뒤 복사해 디스코드에 붙여넣어 주세요.':'활동 기록을 바탕으로 디스코드 제출 양식을 만들었습니다. 필요하면 수정한 뒤 복사해 디스코드에 붙여넣어 주세요.';
@@ -494,7 +497,11 @@
     $('mentoringDiscordText')?.focus?.({preventScroll:true});
   }
   async function copyDiscord(){
+    const ticket=version,dialog=$('mentoringDiscord');
+    if(!dialog?.open)return;
+    const request=++discordVersion;
     const text=$('mentoringDiscordText')?.value||'';
+    const isCurrent=()=>ticket===version&&request===discordVersion&&visible()&&$('mentoringDiscord')===dialog&&dialog.open;
     try{
       if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);}
       else{
@@ -502,10 +509,11 @@
         box?.select?.();
         if(!document.execCommand?.('copy'))throw Error('copy-unavailable');
       }
+      if(!isCurrent())return;
       if($('mentoringDiscordStatus'))$('mentoringDiscordStatus').textContent='디스코드 양식을 복사했습니다. 디스코드에 붙여넣기(Ctrl+V) 하세요.';
       status('디스코드 양식을 복사했습니다.');
     }catch{
-      if($('mentoringDiscordStatus'))$('mentoringDiscordStatus').textContent='클립보드 복사에 실패했습니다. 위 텍스트를 직접 선택해 복사해 주세요.';
+      if(isCurrent()&&$('mentoringDiscordStatus'))$('mentoringDiscordStatus').textContent='클립보드 복사에 실패했습니다. 위 텍스트를 직접 선택해 복사해 주세요.';
     }
   }
   let importItems=[];
@@ -541,7 +549,9 @@
       }
       return;
     }
-    window.CodeWikiBoard?.closeIfActive();window.CodeWikiFoundation?.leave?.();document.querySelectorAll('#sbHomeItem.active,#sbScheduleItem.active,#sbThinkingFlowItem.active,#sbProgramCatalogItem.active,#sbBasicSessionItem.active,#sbSqlGuideItem.active,.nav-doc-link.active').forEach(el=>el.classList.remove('active'));document.getElementById('quizModeBtn')?.classList.add('hidden');
+    window.CodeWikiBoard?.closeIfActive();window.CodeWikiFoundation?.leave?.();
+    window.CodeWikiApp?.clearDocumentSelection?.();
+    document.getElementById('quizModeBtn')?.classList.add('hidden');
     if(entering)window.scrollTo({top:0,behavior:'instant'});
     if(previewActor&&!session){renderPreviewNotice();return;}
     if(!loaded&&!busy&&!dirty){frame();void run(load);}
@@ -638,7 +648,7 @@
     if(action==='close-import'){importVersion++;$('mentoringImport').close();return;}
     if(action==='discord'){openDiscord();return;}
     if(action==='close-discord'){$('mentoringDiscord').close();return;}
-    if(action==='reset-discord'){if(editing&&$('mentoringDiscordText')){$('mentoringDiscordText').value=formatDiscordTemplate(editing.activity,state.activities,actor);if($('mentoringDiscordStatus'))$('mentoringDiscordStatus').textContent='활동 기록 기준으로 양식을 다시 생성했습니다.';}return;}
+    if(action==='reset-discord'){if(editing&&$('mentoringDiscordText')){discordVersion++;$('mentoringDiscordText').value=formatDiscordTemplate(editing.activity,state.activities,actor);if($('mentoringDiscordStatus'))$('mentoringDiscordStatus').textContent='활동 기록 기준으로 양식을 다시 생성했습니다.';}return;}
     if(action==='copy-discord'){void copyDiscord();return;}
     if(action==='pdf-from-discord'){$('mentoringDiscord').close();void run(downloadPdf);return;}
     const actions={new:create,save,refresh,delete:remove,preview:()=>preview?render():report(),pdf:downloadPdf};

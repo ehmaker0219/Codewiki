@@ -8,25 +8,27 @@ function boot(storage, rpc) {
   const get = id => {
     if (!nodes.has(id)) {
       const classes = new Set();
-      nodes.set(id, {innerHTML:'', events:{},
+      nodes.set(id, {innerHTML:'', events:{}, dataset: {},
         classList:{add(...n){n.forEach(c=>classes.add(c));},remove(...n){n.forEach(c=>classes.delete(c));},contains:c=>classes.has(c)},
-        addEventListener(name,fn){this.events[name]=fn;},querySelectorAll:()=>[]});
+        addEventListener(name,fn){this.events[name]=fn;},querySelectorAll:()=>id==='programReviewLinks'?[get('sbBasicSessionItem'),get('sbExamReviewItem')]:[]});
     }
     return nodes.get(id);
   };
   const timers=new Map();let timerId=0;
-  let noticeShownFor = null;
   let readyEvents = 0;
   const context = {window:{location:{hash:'#study'},supabase:{createClient:(url,key,options)=>{assert.equal(typeof options.accessToken,'function');return {rpc};}},scrollTo(){},
-      CodeWikiNotice:{maybeShow(u){noticeShownFor=u?.id||null;}},
+      WIKI_DOCS:{'basic-session-review':{id:'basic-session-review',title:'11/26 Basic Session',programReview:true},'exam-2026-12-01':{id:'exam-2026-12-01',title:'11/30 Exam 1-1',programReview:true}},
       dispatchEvent(ev){if(ev?.type==='cw-workspace-ready')readyEvents++;}},
     Event: class Event { constructor(type){ this.type = type; } },
     AbortController,setTimeout:fn=>{const id=++timerId;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id),
     document:{getElementById:get,body:get('body')},
     localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}};
+  get('sbBasicSessionItem').dataset.doc='basic-session-review';
+  get('sbExamReviewItem').dataset.doc='exam-2026-12-01';
+  vm.runInNewContext(fs.readFileSync('js/program-review.js','utf8'),context);
   vm.runInNewContext(source.replace(/  renderAuthState\(\);\s*\}\)\(\);\s*$/,
     '  renderPreLoginLanding = () => {}; window.refresh = renderAuthState;\n})();'),context);
-  return {...context,get,timers,getNoticeShownFor:()=>noticeShownFor,getReadyEvents:()=>readyEvents};
+  return {...context,get,timers,getReadyEvents:()=>readyEvents};
 }
 (async()=>{
   const saved = new Map([[key,'saved-session']]);
@@ -44,7 +46,6 @@ function boot(storage, rpc) {
   assert.equal(app.get('body').classList.contains('authenticated'),true,'approved student enters workspace directly');
   assert.equal(app.get('body').classList.contains('track-selecting'),false,'retired track-selection gate must not activate');
   assert.equal(app.get('authGateOverlay').classList.contains('hidden'),true);
-  assert.equal(app.getNoticeShownFor(),'student','login notice runs immediately without a track gate');
   assert.equal(app.getReadyEvents(),1,'workspace-ready event fires for deferred runtime modals');
   assert.equal(app.get('learningContentsGroup').hidden,false);
   assert.equal(app.get('sbThinkingFlowItem').hidden,false);

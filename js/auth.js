@@ -357,12 +357,7 @@
     if (thinkingFlow) thinkingFlow.hidden = !canViewStudentUi;
     const programCatalog = document.getElementById('sbProgramCatalogItem');
     if (programCatalog) programCatalog.hidden = !canViewStudentUi;
-    const basicSession = document.getElementById('sbBasicSessionItem');
-    if (basicSession) basicSession.hidden = !canViewStudentUi;
-    const examReview = document.getElementById('sbExamReviewItem');
-    if (examReview) examReview.hidden = !canViewStudentUi;
-    const programReview = document.getElementById('sbProgramReviewGroup');
-    if (programReview) programReview.hidden = ![basicSession, examReview].some(item => item && !item.hidden);
+    window.CodeWikiProgramReview?.syncSidebar({ canView: canViewStudentUi, enforceLocks: isApprovedStudent });
     const sqlGuide = document.getElementById('sbSqlGuideItem');
     if (sqlGuide) sqlGuide.hidden = !canViewStudentUi;
     const learningContents = document.getElementById('learningContentsGroup');
@@ -381,7 +376,6 @@
     window.CodeWikiStudy?.setUser(user);
     window.CodeWikiMentoring?.setUser(user);
     window.CodeWikiFoundation?.setUser?.(user);
-    window.CodeWikiPractice?.setUser(user);
     window.CodeWikiObjectGame?.setUser(user);
     window.CodeWikiKnowledgeMap?.setUser?.(user);
     window.CodeWikiSqlPractice?.setUser?.(user);
@@ -438,7 +432,6 @@
     authGateOverlay.classList.add("hidden");
     renderTopbarAuthControls(user, pendingCount);
     if (window.CodeWikiBoard) window.CodeWikiBoard.refreshBadge();
-    window.CodeWikiNotice?.maybeShow?.(user);
     if (typeof Event === "function") window.dispatchEvent?.(new Event("cw-workspace-ready"));
     window.scrollTo({ top: 0 });
   }

@@ -5,18 +5,7 @@
   const SIGNAL_CHANNEL = 'cw:runtime-signal';
   const RUNTIME_EVENT = 'runtime_update';
   const DEVICE_ID_KEY = 'codewiki_device_id_v1';
-  const FLAG_KEYS = Object.freeze([
-    'basicSession', 'sqlGuide', 'dataGame', 'study', 'mentoring', 'knowledgeMap', 'practice'
-  ]);
-  const DEFAULT_FLAGS = Object.freeze({
-    basicSession: true,
-    sqlGuide: true,
-    dataGame: true,
-    study: true,
-    mentoring: true,
-    knowledgeMap: true,
-    practice: true
-  });
+  const DEFAULT_FLAGS = Object.freeze({});
 
   let session = null;
   let pollTimer = null;
@@ -197,11 +186,6 @@
     }
   }
 
-  function clearFeatureFlagClasses() {
-    if (!document.body?.classList) return;
-    for (const key of FLAG_KEYS) document.body.classList.remove(`cw-flag-off-${key}`);
-  }
-
   function renderMaintenance() {
     const overlay = document.getElementById('maintenanceOverlay');
     if (!overlay) return;
@@ -248,34 +232,13 @@
   }
 
   function applyFeatureFlags() {
-    if (session?.role !== 'student') {
-      clearFeatureFlagClasses();
-      return;
-    }
     const flags = runtimeState.feature_flags || DEFAULT_FLAGS;
-    // Use restrictive CSS classes on <body> so feature flags only intersect with module-owned role visibility.
-    if (document.body?.classList) {
-      for (const key of FLAG_KEYS) {
-        const disabled = flags[key] === false;
-        document.body.classList[disabled ? 'add' : 'remove'](`cw-flag-off-${key}`);
-      }
-    }
-    if (flags.practice === false) {
-      const dlg = document.getElementById('practiceDialog');
-      if (dlg?.open) dlg.close?.();
-    }
-
+    window.CodeWikiProgramReview?.syncSidebar({ flags });
+    if (session?.role !== 'student') return;
     const h = String(window.location?.hash || '');
     const rawDocId = h.startsWith('#doc/') ? h.slice(5).split('/')[0] : '';
     const docId = window.WIKI_DOC_REDIRECTS?.[rawDocId] || rawDocId;
-    const isProgramReview = docId === 'basic-session-review' || Boolean(window.WIKI_DOCS?.[docId]?.programReview);
-    const blocked =
-      (flags.basicSession === false && isProgramReview) ||
-      (flags.sqlGuide === false && h.startsWith('#doc/abap-sql-guide')) ||
-      (flags.dataGame === false && h === '#data-game') ||
-      (flags.study === false && h === '#study') ||
-      (flags.mentoring === false && h === '#mentoring') ||
-      (flags.knowledgeMap === false && h === '#map');
+    const blocked = window.CodeWikiProgramReview?.isEnabled(docId, flags) === false;
     if (blocked) {
       window.CodeWikiStudy?.leave?.();
       window.CodeWikiMentoring?.leave?.();
@@ -368,9 +331,9 @@
     if (isOverlayOpen('authGateOverlay')) return;
     if (pendingLiveNotice?.id && !isOverlayOpen('siteNoticeModal')) {
       const notice = pendingLiveNotice;
+      const s = session;
       const shown = window.CodeWikiNotice?.showLiveNotice?.(notice, async noticeId => {
-        const s = session;
-        if (!s?.token) return false;
+        if (session !== s || !s?.token) return false;
         const client = window.CodeWikiAuth?.getSupabaseClient?.();
         if (!client?.rpc) return false;
         const res = await client.rpc('cw_ack_notice', { p_token: s.token, p_notice_id: noticeId });
@@ -391,6 +354,7 @@
     if (isOverlayOpen('authGateOverlay') || isOverlayOpen('siteNoticeModal')) return;
     if (activeDmId || !dmQueue.length) return;
     const msg = dmQueue[0];
+    const s = session;
     if (!msg?.id) return;
     activeDmId = msg.id;
     dmPrevFocus = document.activeElement || null;
@@ -413,7 +377,7 @@
     modal.classList.remove('hidden');
 
     const ack = () => {
-      const s = session;
+      if (session !== s || activeDmId !== msg.id) return;
       const targetId = msg.id;
       ackedDmIds.add(targetId);
       dmQueue = dmQueue.filter(item => item.id !== targetId);
@@ -421,8 +385,8 @@
       if (s?.token) {
         const client = window.CodeWikiAuth?.getSupabaseClient?.();
         Promise.resolve(client?.rpc?.('cw_ack_direct_message', { p_token: s.token, p_message_id: targetId }))
-          .then(res => { if (res?.error) ackedDmIds.delete(targetId); })
-          .catch(() => { ackedDmIds.delete(targetId); });
+          .then(res => { if (session === s && res?.error) ackedDmIds.delete(targetId); })
+          .catch(() => { if (session === s) ackedDmIds.delete(targetId); });
       }
       flushDeferredModals();
     };
@@ -459,7 +423,10 @@
       if (Array.isArray(data.direct_messages) && data.direct_messages.length) {
         const known = new Set(dmQueue.map(m => m.id));
         for (const m of data.direct_messages) {
-          if (m?.id && !known.has(m.id) && !ackedDmIds.has(m.id)) dmQueue.push(m);
+          if (m?.id && !known.has(m.id) && !ackedDmIds.has(m.id)) {
+            dmQueue.push(m);
+            known.add(m.id);
+          }
         }
       }
       flushDeferredModals();
@@ -561,7 +528,7 @@
       p_meta: meta && typeof meta === 'object' ? meta : {},
       p_device_type: getDeviceType()
     })).then(res => {
-      if (res?.error?.code === 'PGRST202') trackUnsupported = true;
+      if (session === s && res?.error?.code === 'PGRST202') trackUnsupported = true;
     }).catch(() => {});
   }
 
@@ -666,13 +633,14 @@
     session?.controller?.abort?.();
     teardownSignal();
     closeDmModal();
-    clearFeatureFlagClasses();
     dmQueue = [];
     ackedDmIds.clear();
     recentCopies.clear();
     recentErrors.clear();
     recentProbes.clear();
     pendingLiveNotice = null;
+    syncUnsupported = false;
+    trackUnsupported = false;
     currentDoc = { id: '', label: '', enteredAt: 0 };
     dismissedSpotlightAt = null;
     lastMaintenanceKey = '';
@@ -683,6 +651,7 @@
       spotlight: { active: false, doc_id: '', section_id: '', label: '', message: '', sent_at: null }
     };
     session = null;
+    window.CodeWikiProgramReview?.syncSidebar({ flags: DEFAULT_FLAGS });
     renderMaintenance();
     renderSpotlight();
 
@@ -705,9 +674,9 @@
     }
   }
 
-  function isFeatureEnabled(key) {
+  function isProgramReviewEnabled(docId) {
     if (!session || session.role !== 'student') return true;
-    return runtimeState.feature_flags?.[key] !== false;
+    return window.CodeWikiProgramReview?.isEnabled(docId, runtimeState.feature_flags) !== false;
   }
 
   document.addEventListener('visibilitychange', () => {
@@ -760,8 +729,9 @@
     trackQuizAnswer,
     trackClientError,
     trackSecurityProbe,
-    isFeatureEnabled,
-    getFeatureFlags: () => ({ ...runtimeState.feature_flags }),
+    isProgramReviewEnabled,
+    getFeatureFlags: () => ({ ...runtimeState.feature_flags,
+      programReviewTabs: window.CodeWikiProgramReview?.getTabFlags(runtimeState.feature_flags) || {} }),
     getClientId,
     getDeviceType
   };

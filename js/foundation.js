@@ -708,7 +708,7 @@
     window.CodeWikiMentoring?.leave?.();
     window.CodeWikiObjectGame?.leave?.();
     window.CodeWikiKnowledgeMap?.leave?.();
-    document.querySelectorAll('#sbHomeItem.active,#sbScheduleItem.active,#sbThinkingFlowItem.active,#sbProgramCatalogItem.active,#sbBasicSessionItem.active,#sbSqlGuideItem.active,.nav-doc-link.active').forEach(el => el.classList.remove('active'));
+    window.CodeWikiApp?.clearDocumentSelection?.();
     document.getElementById('quizModeBtn')?.classList.add('hidden');
     if (!mounted) render();
     if (entering) window.scrollTo?.({ top: 0, behavior: 'instant' });

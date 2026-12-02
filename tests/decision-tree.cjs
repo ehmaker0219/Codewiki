@@ -7,8 +7,9 @@ for (const name of ['data','class-notes','exam-reviews','lesson-days','textbook'
 }
 const {WIKI_DOCS:docs, CodeWikiLearning:learning, CodeWikiDecisionTree:tree, CodeWikiDecisionTreeData:data} = ctx.window;
 const doc = docs['abap-thinking-flow'];
-assert.deepEqual(Array.from(doc.sectionTabs, t => t.id), ['overview','flow','decision-tree','selection-conditions']);
+assert.deepEqual(Array.from(doc.sectionTabs, t => t.id), ['overview','build-table','flow','decision-tree','selection-conditions']);
 assert.equal(doc.hideAllTab, true, 'sidebar views without an extra all tab');
+assert.equal(doc.sectionTabs.find(t => t.id === 'build-table').label, 'Internal Table 만들기');
 assert.equal(doc.sectionTabs.find(t => t.id === 'decision-tree').label, '데이터 삽입');
 assert.equal(doc.sectionTabs.find(t => t.id === 'selection-conditions').label, '검색조건');
 assert.equal(doc.sidebarTabs, true, 'views are selected in the sidebar, not by in-page tabs');
@@ -20,13 +21,20 @@ assert.equal(doc.sections[0].blocks[0].root.children[0].title, 'WORK AREA');
 assert.ok(doc.sections.some(s => s.tab === 'flow' && s.title === 'Report 구조별 사고 프로세스'));
 assert.ok(doc.sections.some(s => s.tab === 'flow' && s.title.includes('전체 코드')));
 const insertionSection = doc.sections.find(s => s.tab === 'decision-tree');
-const placementBlockIndex = insertionSection.blocks.findIndex(b => b.title === '언제, 어디서 처리할까?');
-assert.equal(placementBlockIndex, insertionSection.blocks.findIndex(b => b.widgetId === 'abap-decision-tree') + 1, 'processing-location guide immediately follows the data-insertion tree');
+const columnsSection = doc.sections.find(s => s.title === '계산용 Internal Table의 칼럼 고르기');
+assert.equal(columnsSection.tab, 'decision-tree', 'calculation column planning belongs to data insertion');
+assert.equal(doc.sections.indexOf(columnsSection), doc.sections.indexOf(insertionSection) + 1, 'column reference follows the interactive insertion example');
 const placementSections = doc.sections.filter(s => s.blocks.some(b => b.title === '언제, 어디서 처리할까?'));
 assert.equal(placementSections.length, 1, 'processing-location guide is not duplicated');
 assert.equal(placementSections[0].tab, 'decision-tree', 'processing-location guide belongs only to data insertion');
-assert.match(insertionSection.blocks[placementBlockIndex].body, /‘한 번만 실행한다’는 이유로 INITIALIZATION에 넣는 것은 아니에요/);
-const placementTable = insertionSection.blocks[placementBlockIndex + 1];
+const placementSection = placementSections[0];
+const functionSection = doc.sections.find(s => s.title === 'Function Module 계산 · 타입 확인과 변수 선언');
+assert.equal(functionSection.tab, 'decision-tree');
+assert.equal(doc.sections.indexOf(functionSection), doc.sections.indexOf(columnsSection) + 1, 'Function Module type preparation follows source-column planning');
+assert.equal(doc.sections.indexOf(placementSection), doc.sections.indexOf(functionSection) + 1, 'execution-location guide follows preparation guides');
+const placementBlockIndex = placementSection.blocks.findIndex(b => b.title === '언제, 어디서 처리할까?');
+assert.match(placementSection.blocks[placementBlockIndex].body, /‘한 번만 실행한다’는 이유로 INITIALIZATION에 넣는 것은 아니에요/);
+const placementTable = placementSection.blocks[placementBlockIndex + 1];
 assert.equal(placementTable.type, 'table');
 const placementText = JSON.stringify(placementTable);
 for (const id of ['unit-05', 'unit-06', 'unit-07', 'unit-09']) assert.ok(placementText.includes(`[[${id}|`), `processing guide links to ${id}`);
@@ -101,10 +109,29 @@ assert.match(ready.code, /WRITE:/);
 assert.doesNotMatch(ready.code, /\b(?:MODIFY|APPEND|SELECT)\b/i, 'prepared values need no rewrite or reload');
 
 const index = learning.indexDocuments(Object.values(docs));
+const buildSectionTitles = ['Internal Table 만들기', 'Local Structure 또는 Global Structure 준비', 'Internal Table과 Work Area 선언', '조회해서 채우고 확인하기'];
+for (const title of buildSectionTitles) {
+  const section = doc.sections.find(s => s.tab === 'build-table' && s.title === title);
+  assert.ok(section, `build guide section exists: ${title}`);
+  const target = learning.resolveLinkTarget(index, doc.id, title);
+  assert.equal(target.tabId, 'build-table', `explicit section link opens build guide: ${title}`);
+  assert.equal(target.sectionId, `sec-${doc.sections.indexOf(section) + 1}`, `explicit section link points to the exact position: ${title}`);
+  const result = learning.search(index, title).find(r => r.doc.id === doc.id);
+  assert.ok(result, `build guide is searchable: ${title}`);
+  assert.equal(result.sectionTab, 'build-table', `search opens build guide: ${title}`);
+}
 const placementTarget = learning.resolveLinkTarget(index, doc.id, '언제, 어디서 처리할까?');
 assert.equal(placementTarget.tabId, 'decision-tree');
-assert.equal(placementTarget.sectionId, `sec-${doc.sections.indexOf(insertionSection) + 1}`);
-assert.equal(placementTarget.blockIndex, placementBlockIndex, 'backlink points at the processing-location guide, not just the tab');
+assert.equal(placementTarget.sectionId, `sec-${doc.sections.indexOf(placementSection) + 1}`, 'backlink points at the processing-location section, not just the tab');
+const columnsTarget = learning.resolveLinkTarget(index, doc.id, columnsSection.title);
+assert.equal(columnsTarget.tabId, 'decision-tree');
+assert.equal(columnsTarget.sectionId, `sec-${doc.sections.indexOf(columnsSection) + 1}`);
+assert.equal(learning.search(index, columnsSection.title).find(r => r.doc.id === doc.id).sectionTab, 'decision-tree');
+const functionTarget = learning.resolveLinkTarget(index, doc.id, functionSection.title);
+assert.equal(functionTarget.tabId, 'decision-tree');
+assert.equal(functionTarget.sectionId, `sec-${doc.sections.indexOf(functionSection) + 1}`);
+const interfaceTarget = learning.resolveLinkTarget(index, 'unit-04', '호출자와 함수의 방향');
+assert.equal(interfaceTarget.tabId, 'l3', 'type preparation links back to Function Module Lesson');
 for (const term of ['Decision Tree','여러 건 합치기','UNIT_CONVERSION_SIMPLE','Q1–Q4']) {
   const result = learning.search(index, term).find(r => r.doc.id === doc.id);
   assert.ok(result, `searchable: ${term}`);
@@ -253,6 +280,11 @@ assert.equal(applied.length,0,'let hashchange handle navigation once');
 handlers.hashchange();
 assert.deepEqual(applied.at(-1),['decision-tree',null]);
 assert.equal(rendered.length,0,'same document does not remount widgets');
+nav.window.go(doc.id,'build-table');
+handlers.hashchange();
+assert.equal(nav.window.location.hash,'#doc/abap-thinking-flow/build-table');
+assert.deepEqual(applied.at(-1),['build-table',null]);
+assert.equal(rendered.length,0,'new build guide uses the shared same-document router');
 nav.window.go(doc.id,'selection-conditions');
 handlers.hashchange();
 assert.equal(nav.window.location.hash,'#doc/abap-thinking-flow/selection-conditions');
@@ -269,4 +301,21 @@ nav.window.go('abap-sql-guide/classic');
 assert.equal(nav.window.location.hash,'#doc/abap-sql-guide/classic','SQL mode routing is unchanged');
 handlers.hashchange();
 assert.equal(rendered.at(-1),'abap-sql-guide/classic');
+// The column-planning step belongs before declarations/query execution, and
+// its scenario-specific data must remain plain text in the rendered document.
+for (const scenario of data.scenarios) {
+  assert.ok(scenario.tablePlan?.rows?.length, `${scenario.id}: explain whether a calculation table is needed`);
+  const detail = renderScenario(tree, data, scenario).querySelector('.dtree-detail').innerHTML;
+  assert.ok(detail.indexOf('class="dtree-table-plan"') < detail.indexOf('class="dtree-reasoning"'), 'choose columns before writing code');
+  assert.ok(detail.indexOf('class="dtree-reasoning"') < detail.indexOf('class="dtree-code"'));
+  for (const [,answer] of scenario.tablePlan.rows) assert.ok(detail.includes(learning.escape(answer)), `${scenario.id}: matching plan displayed`);
+  if (['calculate','api'].includes(scenario.id)) assert.ok(detail.includes(`data-doc-term="${functionSection.title}"`), 'calculation examples link to the exact type/test guide');
+}
+const unsafePlan = {
+  ...data.scenarios[0],
+  tablePlan: {rows:[[unsafeKeyword,unsafeKeyword]],decision:unsafeKeyword,next:unsafeKeyword}
+};
+const planHtml = renderScenario(tree,data,unsafePlan).querySelector('.dtree-detail').innerHTML;
+assert.doesNotMatch(planHtml, /<img\b/);
+assert.equal(planHtml.split(learning.escape(unsafeKeyword)).length - 1, 4, 'all plan text is escaped');
 console.log('PASS: sidebar thinking views, deep links/history/search, Decision Tree routes and Classic examples');

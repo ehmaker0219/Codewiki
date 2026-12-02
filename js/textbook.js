@@ -40,9 +40,9 @@
       [225, 'Lesson: Using Local Classes', ['unit-04'], '완료']
     ]],
     [5, 239, 'unit-05', '복합 데이터 객체', 'Complex Data Objects', [
-      [240, 'Lesson: Using Structured Data Objects', ['unit-05'], '완료'],
+      [240, 'Lesson: Using Structured Data Objects', ['unit-05', 'abap-thinking-flow'], '완료'],
       [247, 'Exercise 13: Use Structured Data Objects', ['unit-05'], '실습 정리'],
-      [253, 'Lesson: Using Internal Tables', ['unit-05', 'exam-2026-12-01'], '완료'],
+      [253, 'Lesson: Using Internal Tables', ['unit-05', 'abap-thinking-flow', 'exam-2026-12-01'], '완료'],
       [273, 'Exercise 14: Use Internal Tables', ['unit-05'], '실습 정리']
     ]],
     [6, 283, 'unit-06', '데이터 모델링과 데이터 조회', 'Data Modeling and Data Retrieval', [
@@ -103,7 +103,7 @@
     [2, 11, 'bc430-02', 'ABAP Dictionary 데이터 타입', 'Data Types in the ABAP Dictionary', [
       [12, 'Lesson: Creating Domains and Data Elements', ['bc430-02', 'exam-2026-12-01'], '완료'],
       [19, 'Exercise 1: Create Elementary Data Types', ['bc430-02'], '실습 정리'],
-      [25, 'Lesson: Creating Flat Structures', ['bc430-02'], '완료'],
+      [25, 'Lesson: Creating Flat Structures', ['bc430-02', 'abap-thinking-flow'], '완료'],
       [29, 'Exercise 2: Create Simple and Nested Structures', ['bc430-02'], '실습 정리'],
       [34, 'Lesson: Creating Table Types and Deep Structures', ['bc430-02'], '완료'],
       [37, 'Exercise 3: Create Table Types', ['bc430-02'], '실습 정리'],

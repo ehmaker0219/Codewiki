@@ -99,10 +99,8 @@ const liveNotice = { id: 'live-1', title: '새 공지', body: '첫 번째 안내
   const admin = { id: 'adm-1', role: 'admin', status: 'approved' };
   const pending = { id: 'stu-3', role: 'student', status: 'pending' };
   h.store.set('codewiki_notice_seen_v1:2026-11-26-basic-session-review:stu-2', '1');
-  assert.equal(h.notice.getActiveNotice(), null);
   for (const user of [studentA, studentB, admin, pending, null]) {
     h.setUser(user);
-    assert.equal(h.notice.maybeShow(user), false, 'login never shows the retired announcement');
   }
   assert.equal(h.modal.classList.contains('hidden'), true);
   assert.equal(h.modal.innerHTML, '');
@@ -124,7 +122,6 @@ const liveNotice = { id: 'live-1', title: '새 공지', body: '첫 번째 안내
   assert.ok(h.modal.innerHTML.includes('첫 번째 안내'));
   assert.equal(h.document.keydownCount(), 1, 'single Escape listener attached');
   assert.equal(h.getConfirmBtn().isFocused(), true, 'confirm button receives focus');
-  assert.equal(h.notice.maybeShow(studentA), false, 'the retired login hook does not interrupt a live notice');
   assert.equal(h.modal.classList.contains('hidden'), false);
   assert.equal(h.notice.showLiveNotice(liveNotice), true);
   assert.equal(h.notice.showLiveNotice({ ...liveNotice, id: 'other' }), false, 'another notice waits until the open notice closes');
@@ -188,7 +185,7 @@ assert.ok(indexHtml.indexOf('js/notice.js') > 0 && indexHtml.indexOf('js/notice.
   'notice.js loads before auth.js');
 const authJs = fs.readFileSync(path.join(__dirname, '..', 'js', 'auth.js'), 'utf8');
 assert.ok(authJs.includes('CodeWikiNotice?.setUser?.(user)'), 'auth.js propagates logout/user changes to notice');
-assert.ok(authJs.includes('CodeWikiNotice?.maybeShow?.(user'), 'retired login hook remains compatible');
+assert.doesNotMatch(authJs, /CodeWikiNotice?.maybeShow/, 'retired login hook is removed');
 
 // 7. Failed acknowledgements allow retry; successful ones persist as seen.
 (async () => {

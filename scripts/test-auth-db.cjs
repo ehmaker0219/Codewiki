@@ -120,8 +120,21 @@ const read = file => {
     await db.exec(read('migrations/20261126-admin-update-username.sql'));
     await db.exec(read('migrations/20261127-admin-command-center.sql'));
     await db.exec(read('migrations/20261128-relax-security-thresholds.sql'));
+    // Preserve a legacy shared lock only for existing reviews; unrelated menus reopen.
+    await db.exec("update cw_auth_private.site_settings set value = '{\"basicSession\":false,\"study\":false}'::jsonb where key='feature_flags'");
+    await db.exec(read('migrations/20261202-program-review-tab-locks.sql'));
+    const reviewFlags = async () => (await db.query("select value from cw_auth_private.site_settings where key='feature_flags'")).rows[0].value;
+    const migratedFlags = await reviewFlags();
+    assert.equal(migratedFlags.study, true);
+    assert.deepEqual(migratedFlags.programReviewTabs, {'basic-session-review':false,'exam-2026-12-01':false});
+    await db.exec(read('migrations/20261202-program-review-tab-locks.sql'));
+    assert.deepEqual(await reviewFlags(), migratedFlags, 'review migration is idempotent');
+    await db.exec("update cw_auth_private.site_settings set value = jsonb_set(value, '{programReviewTabs,future-review}', 'false'::jsonb) where key='feature_flags'");
+    await db.exec(read('migrations/20261202-program-review-tab-locks.sql'));
+    assert.equal((await reviewFlags()).programReviewTabs['future-review'], false, 'migration rerun preserves newly configured tabs');
     for (const file of [
       'admin-command-center.sql',
+      'program-review-tab-locks.sql',
       'admin-update-username.sql',
       'admin-logout-all.sql',
       'auto-revisit-login-log.sql',

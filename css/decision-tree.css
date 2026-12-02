@@ -57,6 +57,17 @@
 .dtree-detail ol, .dtree-detail ul { margin:10px 0 18px; padding-left:22px; }
 .dtree-detail li { padding:3px 0 3px 3px; }
 .dtree-detail li::marker { color:var(--toss-blue); font-weight:700; }
+.dtree-table-plan { margin-bottom:24px; padding:16px; border:1px solid var(--border-subtle); border-radius:8px; background:var(--bg-card); }
+.dtree-table-plan h3 { margin-bottom:8px; }
+.dtree-table-plan-flow { color:var(--text-sub); font-size:12px; }
+.dtree-table-plan table { width:100%; margin:14px 0; border-collapse:collapse; font-size:12px; line-height:1.7; }
+.dtree-table-plan th, .dtree-table-plan td { padding:10px 12px; border-bottom:1px solid var(--border-subtle); text-align:left; vertical-align:top; overflow-wrap:anywhere; }
+.dtree-table-plan thead { background:var(--bg-subtle); color:var(--text-strong); }
+.dtree-table-plan th[scope="row"] { width:24%; min-width:100px; color:var(--text-strong); font-weight:600; }
+.dtree-table-plan-note { border-left:2px solid var(--toss-blue); padding:8px 12px; background:var(--dtree-active-fill); }
+.dtree-table-plan .dtree-table-plan-next { margin-top:10px; color:var(--text-sub); font-size:12px; }
+.dtree-table-plan-next strong { color:var(--toss-blue); margin-right:6px; }
+.dtree .dtree-function-guide { margin:0 0 20px; font-size:12px; }
 .dtree-code { border:1px solid var(--border-subtle); border-radius:8px; overflow:hidden; margin:18px 0; }
 .dtree-code-bar { padding:9px 12px; display:flex; gap:12px; justify-content:space-between; align-items:center; background:var(--bg-subtle); border-bottom:1px solid var(--border-subtle); font-size:11px; }
 .dtree-copy { border:1px solid var(--border-subtle); border-radius:5px; background:var(--bg-card); color:var(--text-body); padding:4px 9px; white-space:nowrap; }
