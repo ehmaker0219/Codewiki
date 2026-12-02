@@ -2,21 +2,27 @@
 (function () {
   'use strict';
   const groups = [
-    {id:'same', title:'DB 필드와 입력값을 그대로 비교해요', detail:'Selection Screen의 입력값과 DB Table 필드의 의미·형식이 같아요.', cases:['parameter','options','no-extension']},
-    {id:'convert', title:'DB 필드에 맞는 조건을 먼저 만들어요', detail:'Radio Button 선택·입력 연도·Program 규칙을 WHERE에서 사용할 조건으로 바꿔요.', cases:['radio','year','ranges']}
+    {id:'parameters', title:'PARAMETERS로 받았어요', detail:'값 하나를 받았어요. DB 값 전체와 비교할지, 입력한 글자가 포함됐는지 찾아볼지 정해요.', cases:['parameter','parameter-like']},
+    {id:'select-options', title:'SELECT-OPTIONS로 받았어요', detail:'포함·제외·범위가 담긴 조건 목록이에요. DB 필드와 같은 형식인지 먼저 확인해요.', cases:['options','no-extension','year']},
+    {id:'radio', title:'Radio Button으로 받았어요', detail:'어느 버튼에 X가 들어갔는지 확인하고, 선택한 뜻에 맞는 DB 조회 조건을 만들어요.', cases:['radio']}
   ];
+  const supplement = {id:'program', title:'화면 입력 없이 Program에서 조건 만들기', detail:'입력 종류와 별개로, Program이 정한 코드를 Range 조건 목록에 넣을 수도 있어요.', cases:['ranges']};
   const labels = {
     parameter:['입력 코드와 DB 코드가 같은 행을 찾아요','코드 완전 일치 → WHERE의 ='],
-    options:['입력한 포함·제외 조건을 DB 조회에 써요','SELECT-OPTIONS 조건 목록 → IN'],
-    'no-extension':['Selection Screen에서 조건 한 줄만 받아요','NO-EXTENSION → 조건 목록은 IN'],
+    'parameter-like':['입력한 글자가 이름에 들어 있는지 찾아요','PARAMETERS → %검색어% 만들기 → LIKE'],
+    options:['DB 필드와 같은 형식으로 받았어요','포함·제외·범위 조건 전체 → WHERE ... IN'],
+    'no-extension':['NO-EXTENSION을 붙였나요?','한 줄만 받아도 조건 목록 → WHERE ... IN'],
     radio:['선택한 Radio Button을 DB 코드로 바꿔요',"CASE 'X' → Range에 조건 APPEND → IN"],
-    year:['입력 연도를 DB 날짜 범위로 바꿔요','연도 조건 READ TABLE → 날짜 만들기 → BETWEEN'],
+    year:['연도를 받았는데 DB에는 날짜가 있나요?','조건 한 줄 확인 → 날짜 범위로 변환 → BETWEEN'],
     ranges:['Program에서 DB 조회 조건을 정해요','RANGES에 조건 작성 → IN']
   };
   const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   // Here '=' is a WHERE comparison, not an assignment to a Work Area.
   const keywordTargets = new Map([
     ['PARAMETERS', ['unit-07', 'PARAMETERS']],
+    ['LIKE', ['unit-06', 'LIKE']],
+    ['% · _', ['unit-06', 'LIKE']],
+    ['CONCATENATE', ['abap-useful-syntax', 'CONCATENATE']],
     ['=', ['unit-06', 'WHERE 조건과 NULL']],
     ['SELECT-OPTIONS', ['unit-07', 'SELECT-OPTIONS']],
     ['IN', ['unit-06', 'IN']],
@@ -36,16 +42,19 @@
     const [docId, term] = target;
     return `<a class="wiki-link code-wiki-link" data-doc="${escape(docId)}" data-doc-term="${escape(term)}" href="#doc/${escape(docId)}">${code}</a>`;
   }
-  let selectedId = 'year';
+  let selectedId = 'parameter';
 
   function getRoute(scenario) {
-    const group = groups.find(item => item.id === scenario?.branch && item.cases.includes(scenario.id));
+    const group = [...groups,supplement].find(item => item.id === scenario?.branch && item.cases.includes(scenario.id));
     if (!group) throw new Error('Invalid selection condition scenario');
     return ['input', group.id, scenario.id];
   }
   function renderChoice(id) {
     const [title, detail] = labels[id];
     return `<li><button type="button" class="dtree-node dtree-choice" data-selection-case="${id}" aria-pressed="false" aria-controls="selection-tree-example"><span class="dtree-step" aria-hidden="true"></span><strong>${escape(title)}</strong><span class="dtree-node-detail">${escape(detail)}</span><span class="dtree-choice-action"><span class="dtree-choice-label">예제 보기</span><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path class="dtree-choice-arrow" d="m4 6 4 4 4-4"/><path class="dtree-choice-check" d="m3 8 3 3 7-7"/></svg></span></button></li>`;
+  }
+  function renderGroup(group) {
+    return `<section class="selection-tree-group" data-selection-group="${group.id}" aria-label="${escape(group.title)}"><div class="dtree-node selection-tree-branch"><span class="dtree-step" aria-hidden="true"></span><strong>${escape(group.title)}</strong><span class="dtree-node-detail">${escape(group.detail)}</span></div><ul class="selection-tree-cases">${group.cases.map(renderChoice).join('')}</ul></section>`;
   }
   function mount(slot) {
     slot._selectDocScenario = null;
@@ -58,11 +67,12 @@
     slot.innerHTML = `<div class="dtree selection-tree">
       <div class="dtree-intro"><p>‘예제 보기’를 누르면 해당 경로와 구문법 코드가 나와요.</p><span class="dtree-legend"><i aria-hidden="true"></i>고른 방법</span></div>
       <p class="dtree-announcement" aria-live="polite" aria-atomic="true"></p>
-      <div class="selection-tree-graph" role="group" aria-label="Selection Screen 입력과 Program 규칙을 DB 조회 조건으로 만드는 흐름">
-        <div class="selection-tree-root dtree-node is-path"><span class="dtree-step" aria-hidden="true">1</span><strong>DB Table을 조회할 검색조건은 어떻게 만들까요?</strong><span class="dtree-node-detail">비교할 DB 필드를 먼저 정하고, Selection Screen의 입력값을 그대로 쓸지 변환할지 확인해요. 직접 입력받지 않는 조건은 Program에서 만들어요.</span></div>
-        <div class="selection-tree-groups">${groups.map(group=>`<section class="selection-tree-group" data-selection-group="${group.id}" aria-label="${escape(group.title)}"><div class="dtree-node selection-tree-branch"><span class="dtree-step" aria-hidden="true"></span><strong>${escape(group.title)}</strong><span class="dtree-node-detail">${escape(group.detail)}</span></div><ul class="selection-tree-cases">${group.cases.map(renderChoice).join('')}</ul></section>`).join('')}</div>
+      <div class="selection-tree-graph" role="group" aria-label="PARAMETERS·SELECT-OPTIONS·Radio Button 입력별 검색조건 흐름">
+        <div class="selection-tree-root dtree-node is-path"><span class="dtree-step" aria-hidden="true">1</span><strong>어떤 입력을 받았나요?</strong><span class="dtree-node-detail">원본을 조회할 SELECT를 정했다면, 선언부의 입력 종류부터 확인하고 WHERE 조건을 붙여요.</span></div>
+        <div class="selection-tree-groups">${groups.map(renderGroup).join('')}</div>
       </div>
-      <p class="dtree-note">SELECT는 WHERE 조건을 만족하는 DB Table의 행을 읽어 결과 Internal Table(gt_output)에 담아요. SELECT-OPTIONS·Range에는 조회 결과가 아니라 검색조건이 들어 있어요. NO-EXTENSION을 붙여도 조건 목록이므로 IN으로 비교해요. 입력 연도와 DB 날짜처럼 의미·형식이 다르면 먼저 조건을 변환하세요.</p>
+      <p class="dtree-note">Radio Button도 선언할 때는 PARAMETERS ... RADIOBUTTON GROUP을 써요. 여기서는 화면에서 입력받는 방식에 따라 세 갈래로 나눴어요. 입력 종류를 확인한 뒤, 어떤 DB 필드와 어떤 방식으로 비교할지 정하세요.</p>
+      <div class="selection-tree-supplement">${renderGroup(supplement)}</div>
       <div class="dtree-example" id="selection-tree-example"></div>
       <div class="dtree-detail"></div>
     </div>`;
@@ -114,9 +124,12 @@
     };
     select(current);
   }
-  window.CodeWikiSelectionTree = {getRoute, groups, mount};
+  window.CodeWikiSelectionTree = {getRoute, groups, supplement, mount};
   window.WIKI_WIDGETS = window.WIKI_WIDGETS || {};
   window.WIKI_WIDGETS['abap-selection-tree'] = mount;
-  const block = window.WIKI_DOCS?.['abap-thinking-flow']?.sections?.find(section => section.tab === 'selection-conditions')?.blocks?.find(item => item.widgetId === 'abap-selection-tree');
+  const block = window.WIKI_DOCS?.['abap-thinking-flow']?.sections
+    ?.filter(section => section.tab === 'selection-conditions')
+    .flatMap(section => section.blocks || [])
+    .find(item => item.widgetId === 'abap-selection-tree');
   if (block) block.scenarios = window.CodeWikiSelectionTreeData?.scenarios || [];
 })();

@@ -167,7 +167,7 @@ window.WIKI_DOCS = {
         { type: "table", headers: ["문서", "내용"], rows: [
           ["[[abap-textbook|교재 목차 (BC400 · BC430)]]", "BC400 (Unit 1–13) · BC430 ABAP Dictionary (Unit 1–9) 교재별 탭 목차 및 페이지 색인"],
           ["[[abap-sql-guide|ABAP SQL 가이드]]", "Open SQL 구문법(Classic) · 신문법(7.40+) 분리 레퍼런스"],
-            ["[[abap-thinking-flow|ABAP 사고 흐름]]", "Internal Table 구조 · Internal Table 만들기 · Report Program · 데이터 삽입 · 검색조건"],
+            ["[[abap-thinking-flow|ABAP 사고 흐름]]", "Internal Table 구조 · Internal Table 만들기 · Report Program · 데이터 삽입 · 검색조건 · 데이터 계산"],
           ["[[sap-gui-programs|SAP GUI 프로그램 정리표]]", "SE80 · Package ZBC400_F## 실습 Program 파트별 가이드"],
           ["[[basic-session-review|11/26 Basic Session]]", "ABAP 시험 대비 Basic Session 핵심 강조점 · 실전 코드 리뷰 · 모범 개선안"],
           ["[[sap-tcode-reference|T-Code 모음]]", "개발 도구 · ABAP Dictionary · 시스템 조회 · 전송 관리"],

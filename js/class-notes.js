@@ -2898,7 +2898,7 @@ START-OF-SELECTION.
     hideToc: true,
     title: 'ABAP 사고 흐름',
     hideIntro: true,
-    subtitle: 'Internal Table 구조 · Internal Table 만들기 · Report Program · 데이터 삽입 · 검색조건',
+    subtitle: 'Internal Table 구조 · Internal Table 만들기 · Report Program · 데이터 삽입 · 검색조건 · 데이터 계산',
     hideAllTab: true,
     defaultTab: 'overview',
     sidebarTabs: true,
@@ -2906,10 +2906,11 @@ START-OF-SELECTION.
       { id: 'overview', label: 'Internal Table 구조', hideCount: true, desc: 'Internal Table부터 Work Area, Data Element, Domain까지 참조 관계를 확인합니다.' },
       { id: 'build-table', label: 'Internal Table 만들기', hideCount: true, desc: 'Internal Table에 필요한 Structure부터 Data Element·Domain까지, 없는 타입을 거슬러 찾아 준비합니다.' },
       { id: 'flow', label: 'Report Program', hideCount: true, desc: '입력부터 조회·처리·출력까지 Report를 만드는 순서입니다.' },
-      { id: 'decision-tree', label: '데이터 삽입', hideCount: true, desc: '어떤 값을 채워야 하나요? 값을 구하는 방법을 고르고 예제 코드를 보세요.' },
-      { id: 'selection-conditions', label: '검색조건', hideCount: true, desc: 'Selection Screen의 입력을 WHERE에 넣는 방법을 골라보세요.' }
+      { id: 'decision-tree', label: '데이터 삽입', hideCount: true, desc: '필요한 칼럼이 DB Table에 있나요? SELECT·JOIN으로 검색조건에 맞는 원본을 가져와요.' },
+      { id: 'selection-conditions', label: '검색조건', hideCount: true, desc: 'DB·계산용·출력용 중 조건을 적용할 위치를 정하고, 입력값을 비교하는 방법을 골라보세요.' },
+      { id: 'data-calculation', label: '데이터 계산', hideCount: true, desc: '조회한 원본으로 새 결과를 만들어요. Work Area·COLLECT·LOOP·MODIFY를 연결해 봐요.' }
     ],
-    aliases: ['ABAP 사고 흐름', '사고 흐름', 'ABAP 사고법', '오븐 비유', '오븐 트레이', '트레이', '출력용 테이블', '계산용 테이블', 'Internal Table 만들기', '계산용 칼럼 고르기', '검색조건 Decision Tree', '출생연도 검색', 'LOOP 안과 밖', '라벨링 처리 위치'],
+    aliases: ['ABAP 사고 흐름', '사고 흐름', 'ABAP 사고법', '오븐 비유', '오븐 트레이', '트레이', '출력용 테이블', '계산용 테이블', 'Internal Table 만들기', '계산용 칼럼 고르기', '검색조건 Decision Tree', '출생연도 검색', 'LOOP 안과 밖', '라벨링 처리 위치', '검색조건 적용 위치', '계산 전후 필터', 'gs_data 수정 반영', '데이터 계산', '계산용 Work Area'],
     tcodes: [],
     specs: {},
     summary: '',
@@ -4886,7 +4887,7 @@ START-OF-SELECTION.
     WRITE: / gs_data-customid, gs_data-fldate.
   ENDLOOP.`),
       text('**INTO TABLE은 여기서 칼럼 순서대로 받아요.** SELECT의 CUSTOMID → FLDATE와 Structure의 필드 순서·타입을 맞추세요. 이름으로 받는 방법은 [[unit-06|INTO CORRESPONDING FIELDS OF TABLE]]에서 비교할 수 있어요.', '**확인할 것:** SELECT 뒤에 gt_data에 조건에 맞는 예약 행이 들어갔는지, LOOP 안에서 gs_data에 한 행의 CUSTOMID·FLDATE가 들어오는지 디버거로 확인하세요. **SELECT가 gs_data까지 채우지는 않아요.** gs_data에는 LOOP ... INTO에서 한 행씩 들어와요. 조회 결과가 0행이면 LOOP는 실행되지 않아요. 같은 고객·비행일에 예약이 여러 건일 수 있으므로, 건수를 세는 이 예제에서는 `DISTINCT`로 행을 합치지 않아요.'),
-      { type: 'callout', style: 'tip', title: '여기까지가 계산 재료를 담는 과정이에요', body: `이제 \`gt_data\`에 예약 원본이 들어 있어요. 다음은 ${thinkingGuideLink('decision-tree', '데이터 삽입 · Decision Tree')}에서 고객별 전체·분기별 건수를 만들고 \`gs_output\` → \`gt_output\`에 넣는 과정이에요. 입력 조건을 WHERE에 연결하는 기준은 ${thinkingGuideLink('selection-conditions', '검색조건 · Decision Tree')}, 전체 실행 순서는 ${thinkingGuideLink('flow', 'Report 구조별 사고 프로세스')}에서 이어집니다.` },
+      { type: 'callout', style: 'tip', title: '여기까지가 계산 재료를 담는 과정이에요', body: `이제 \`gt_data\`에 예약 원본이 들어 있어요. 다음은 ${thinkingGuideLink('data-calculation', '데이터 계산 · Decision Tree')}에서 고객별 전체·분기별 건수를 만들고 \`gs_output\` → \`gt_output\`에 넣는 과정이에요. 입력 조건을 WHERE에 연결하는 기준은 ${thinkingGuideLink('selection-conditions', '검색조건 · Decision Tree')}, 전체 실행 순서는 ${thinkingGuideLink('flow', 'Report 구조별 사고 프로세스')}에서 이어집니다.` },
       text('관련 문법은 [[unit-05|Internal Table 타입과 변수 선언]] · [[unit-06|SELECT 기본 구조와 호스트 변수]] · [[abap-sql-guide|ABAP SQL 가이드]], 실습 Program은 [[sap-gui-programs|SAP GUI 프로그램 정리표]], 교재 Lesson은 [[abap-textbook|교재 목차]]에서 확인하세요.')
     ),
   ];
@@ -4906,7 +4907,7 @@ START-OF-SELECTION.
         ['고객별 전체 건수만 DB에서 미리 센 결과', '`customid` · `bookcnt`', '전체 건수에는 쓸 수 있지만 **날짜별 구분이 없어 분기별 건수는 계산할 수 없어요.**']
       ]),
       text('**WHERE는 어떤 행을 가져올지, SELECT 뒤의 필드 목록은 어떤 칼럼을 가져올지 정해요.** WHERE에서만 쓰는 필드가 반드시 SELECT 목록에도 있어야 하는 것은 아니에요. 반대로 DB에서 거른 필드라도 이후 분기 판단에 쓰는 FLDATE는 가져와야 해요.',
-        `예약 0건인 고객도 보여 주려면 \`SCUSTOM\`에서 고객 목록을 준비한 뒤 고객마다 예약 목록을 찾아 세세요. 예약 목록 \`gt_data\`만 LOOP하면 예약 없는 고객은 나오지 않아요. 실제 예약 건수 누적 코드는 ${thinkingGuideLink('decision-tree', '데이터 삽입 · Decision Tree')}의 예제에서 이어서 볼 수 있어요.`)
+        `예약 0건인 고객도 보여 주려면 \`SCUSTOM\`에서 고객 목록을 준비한 뒤 고객마다 예약 목록을 찾아 세세요. 예약 목록 \`gt_data\`만 LOOP하면 예약 없는 고객은 나오지 않아요. 실제 예약 건수 누적 코드는 ${thinkingGuideLink('data-calculation', '데이터 계산 · Decision Tree')}의 예제에서 이어서 볼 수 있어요.`)
     );
   tableBuildSections.forEach(sec => { sec.tab = 'build-table'; });
   docs['abap-thinking-flow'].sections.splice(1, 0, ...tableBuildSections);
@@ -4919,13 +4920,31 @@ START-OF-SELECTION.
     tab: 'decision-tree',
     title: '데이터 삽입 · Decision Tree',
     blocks: [
-      text('먼저 **출력용 테이블 gt_output에 보여 줄 칼럼**을 정하고, 현재 출력 Work Area gs_output에 그 칼럼의 완성된 값이 있는지 확인해요. 없다면 **계산용 테이블에 조회한 원본**으로 구할지, 출력 Work Area에 이미 있는 값으로 계산할지 정해요. 계산용 원본을 아직 조회하지 않았다면 필요한 칼럼을 설계한 뒤 선언·SELECT를 진행해요.', `아래 예제에서 **값을 구할 방법 선택 → 계산용 칼럼 결정 → 선언·SELECT → 계산 → 출력용 테이블 반영** 순서로 보세요. 칼럼을 고르는 상세 기준은 ${thinkingGuideLink('decision-tree', '계산용 Internal Table의 칼럼 고르기')}에 있어요.`),
+      text('**필요한 칼럼(값)이 DB Table에 있는지** 먼저 확인해요. 고객 이름처럼 원본 값이 있으면 SELECT로 가져오고, 여러 DB Table에 나뉘어 있으면 JOIN으로 연결해요. 고객별 총 Mileage처럼 원본에 없는 결과는 ' + thinkingGuideLink('data-calculation', '데이터 계산 · Decision Tree') + '에서 만드는 방법을 고르세요.'),
       { type: 'widget', widgetId: 'abap-decision-tree' },
+      { type: 'subheading', text: '원본 조회 → 검색조건 → 데이터 계산 → 출력' },
+      { type: 'flow', steps: [
+        { title: '원본 조회', desc: '어느 DB Table의 어떤 칼럼을 가져올지 정하고, [[unit-06|SELECT]]·JOIN을 먼저 구성해요.' },
+        { title: '검색조건', desc: '어떤 입력을 받았는지 확인하고 앞에서 만든 SELECT에 WHERE를 붙여요. ' + thinkingGuideLink('selection-conditions', '검색조건 · Decision Tree') },
+        { title: '데이터 계산', desc: '가져온 원본으로 총 Mileage·등급 등 새 결과를 만들고 출력용 `gt_output`에 담아요. ' + thinkingGuideLink('data-calculation', '데이터 계산 · Decision Tree') },
+        { title: '결과 조건 확인 후 출력', desc: '“총 Mileage 10만 이상”은 합계가 완성된 뒤 비교해요. 남은 결과를 [[unit-09|CL_SALV_TABLE]]로 보여 줘요.' }
+      ] },
+      { type: 'callout', style: 'tip', title: '원본 조회를 구성한 뒤 검색조건을 붙여요', body: '위 도식은 **코드를 생각하고 작성하는 순서**예요. 실행할 때는 WHERE를 붙인 SELECT가 조건에 맞는 원본만 가져와요. **고객 ID·예약일·취소 여부**는 이 WHERE에 넣고, **고객별 총 Mileage·계산한 등급**은 결과를 만든 뒤 비교해요. SQL로 직접 집계하면 GROUP BY·HAVING을 사용할 수도 있어요. ' + thinkingGuideLink('selection-conditions', '검색조건을 어디에서 적용할까?') + '에서 비교하세요.' },
+      text('조회한 값이 그대로 최종 결과라면 **SELECT → gt_output → ALV**로 끝낼 수 있어요. 계산용 테이블과 계산 단계를 항상 추가할 필요는 없어요. SQL 구문은 [[abap-sql-guide|ABAP SQL 가이드]], 원본 Table과 JOIN은 [[unit-06|Data Modeling and Data Retrieval]]에서 이어집니다.')
     ]
   }, {
-    ...calculationColumnsSection, tab: 'decision-tree'
+    tab: 'data-calculation',
+    title: '데이터 계산 · Decision Tree',
+    blocks: [
+      text(thinkingGuideLink('decision-tree', '데이터 삽입 · Decision Tree') + '에서 **검색조건에 맞는 DB 원본**을 가져왔다면, 이제 원본에 없는 합계·점유율·등급 등을 만들어요. DB 집계로 끝낼 수 있는지는 ' + thinkingGuideLink('data-calculation', '데이터 계산 방법 고르기 · 1순위부터 확인') + '에서 먼저 확인하세요. 아래는 ABAP에서 조회한 행을 처리하는 예제예요.'),
+      { type: 'callout', style: 'tip', title: '행을 읽고 계산할 때 Work Area가 등장해요', body: '**계산용 gt_data → 한 행을 gs_data에 읽기 → 필요한 값을 계산 → 출력용 gt_output에 결과 담기** 순서로 생각해요. gs_data는 계산용 행을 담는 Work Area, gs_output은 출력용 행을 담는 Work Area예요. INTO로 읽은 Work Area만 수정해도 원래 Table이 자동으로 바뀌지는 않아요. ' + thinkingGuideLink('data-calculation', 'GS_DATA 사용 방식 · 읽기와 수정 반영') + '에서 MODIFY·APPEND·COLLECT의 대상을 구분하세요.' },
+      text(`실행할 때는 **검색조건 → SELECT WHERE → 계산 → 결과 조건 확인 → 출력** 순서예요. 다만 코드를 작성할 때는 계산에 필요한 원본 칼럼을 SELECT 전에 정해야 해요. ${thinkingGuideLink('data-calculation', '계산용 Internal Table의 칼럼 고르기')}에서 미리 확인하고, 가져온 값을 다시 조회하지 않고 사용하세요.`),
+      { type: 'widget', widgetId: 'abap-calculation-tree' }
+    ]
   }, {
-    tab: 'decision-tree',
+    ...calculationColumnsSection, tab: 'data-calculation'
+  }, {
+    tab: 'data-calculation',
     title: 'Function Module 계산 · 타입 확인과 변수 선언',
     blocks: [
       text('**“이 값은 Function Module로 계산해야겠네. 무엇을 보내고 무엇으로 받아야 하지?”** 계산용 테이블에 필요한 입력 칼럼과 결과를 받을 변수를 선언하기 전에, Function Module에 들어가 Interface를 먼저 확인해요. **EXPORTING·IMPORTING은 전달 방향이고, 단일 값·Structure·Internal Table 여부는 타입으로 판단해요.**'),
@@ -4944,7 +4963,7 @@ START-OF-SELECTION.
       text('**마일 변환 예제:** 계산용 테이블 `gt_routes`에는 `DISTANCE`·`DISTID`와 출력에 함께 넣을 `CARRID`·`CONNID`를 준비해요. Function Module의 OUTPUT을 받을 `gv_miles`는 예제에서 소수점 3자리 숫자로 선언하고, 호출 성공 후 `gs_output-miles`에 넣어요. 이 변수 선언은 LOOP 실행 전에 Program 선언부에 쓰고, 각 노선의 실제 변환은 LOOP 안에서 해요.', 'SE37의 Import에 보낼 값은 호출문에서 `EXPORTING`, Export에서 받을 값은 `IMPORTING`에 연결해요. **Pattern이 넣어 주는 것은 호출문 틀이며, 내 변수 선언과 입력값 준비까지 자동으로 해 주지는 않아요.** 방향별 표·TABLES Parameter의 행 타입 확인·단계별 테스트는 [[unit-04|호출자와 함수의 방향]]에서 이어서 볼 수 있어요.')
     ]
   }, {
-    tab: 'decision-tree',
+    tab: 'data-calculation',
     title: '언제, 어디서 처리할까?',
     blocks: [
       {
@@ -4964,18 +4983,148 @@ START-OF-SELECTION.
     ]
   });
   docs['abap-thinking-flow'].sections.push({
+    tab: 'data-calculation',
+    title: '데이터 계산 방법 고르기 · 1순위부터 확인',
+    blocks: [
+      text('출력에 필요한 값과 계산용 칼럼을 정했다면, **아래 1순위부터 먼저 검토해요.** 위 방법으로 요구한 결과를 만들기 어렵다면 다음 방법을 살펴봐요. 네 방법을 모두 순서대로 실행하거나, 언제나 위쪽 방법이 더 빠르다는 뜻은 아니에요. 한 Report에서 DB 조회는 1순위, 단위 변환 후 합산은 2순위, 등급 수정은 3순위처럼 조합할 수 있어요.'),
+      { type: 'flow', caption: '데이터 계산 시 · 먼저 검토할 순서', steps: [
+        { badge: '1순위', title: 'GROUP BY · SUM · COUNT', desc: 'DB에서 직접 집계할 수 있을 때' },
+        { badge: '2순위', title: 'COLLECT', desc: 'ABAP에서 데이터를 가공한 후 Key별로 합산할 때' },
+        { badge: '3순위', title: 'LOOP + MODIFY', desc: '복잡한 계산이나 개별 행 수정이 필요할 때' },
+        { badge: '4순위', title: '중첩 LOOP', desc: '테이블 간 비교 및 복잡한 개별 처리가 필요할 때' }
+      ] },
+      table(['순위', '먼저 떠올릴 항공 예제', '적용 전에 확인해요'], [
+        ['1 · [[unit-06|GROUP BY]] · SUM · COUNT', 'SBOOK에서 고객별 예약 수를 COUNT(*)로 세거나, 같은 통화·단위의 값을 SUM으로 합해요.', 'GROUP BY에는 묶을 기준을 넣어요. DB의 WHERE로 집계 재료를 고르고, 합계 조건은 HAVING으로 비교할 수 있어요. 원본 상세 행이 다른 계산에 필요하면 집계 결과만 조회해서는 부족할 수 있어요.'],
+        ['2 · [[unit-05|COLLECT]]', '예약별 KM를 MI로 바꾼 뒤 고객별 Mileage·분기별 Mileage·건수를 합산해요.', '실제 Primary Key 전체가 같은 행을 묶고, Key가 아닌 필드는 모두 숫자형이어야 해요. DEFAULT KEY의 문자형 필드도 묶는 기준에 들어갈 수 있어요. 숫자 필드 중 합하면 안 되는 값이 있다면 그 행 타입을 그대로 쓰면 안 돼요.'],
+        ['3 · [[unit-05|LOOP]] + [[unit-05|MODIFY]]', '고객별 합계로 Platinum·Diamond 등급을 정하고, gt_output의 grade·grade_txt를 반영해요.', '계산은 LOOP 안의 수식·IF·CASE·호출에서 해요. MODIFY는 Work Area의 계산값을 Table의 해당 행에 돌려놓을 뿐 자동 합산하지 않아요.'],
+        ['4 · 중첩 [[unit-05|LOOP]]', '바깥 LOOP에서 고객 한 명을 읽고, 안쪽 LOOP에서 그 고객의 예약들을 하나씩 처리해요.', '안쪽 LOOP의 WHERE로 연결 키를 비교해요. 큰 STANDARD TABLE을 고객마다 다시 훑으면 느려질 수 있어요. 단순 조회·합산이면 JOIN·DB 집계·COLLECT나 알맞은 Table Key로 해결할 수 있는지 먼저 봐요.']
+      ]),
+      { type: 'callout', style: 'tip', title: '11/30 Exam 1-2는 2순위와 3순위를 연결해요', body: '예약별 [[unit-04|Function Module]]로 MI·분기를 구한 뒤 **COLLECT로 고객별 합산 → 합산이 끝난 gt_output을 LOOP → 등급을 계산하고 MODIFY**해요. 합산 중인 예약 한 건만 보고 최종 등급을 결정하지 않아요. [[exam-2026-11-30-2|11/30 Exam 1-2]]에서 원본 코드를 따라가세요.' },
+      text('세 가지 집계 코드의 비교는 [[unit-07|SBOOK 흡연자·비흡연자 예약 건수 집계 3가지 방식 (Classic ABAP)]], 조건을 거는 시점은 ' + thinkingGuideLink('selection-conditions', '검색조건을 어디에서 적용할까?') + ', Work Area와 Table의 변경 관계는 아래 ' + thinkingGuideLink('data-calculation', 'GS_DATA 사용 방식 · 읽기와 수정 반영') + '으로 이어져요.')
+    ]
+  }, {
+    tab: 'data-calculation',
+    title: 'GS_DATA 사용 방식 · 읽기와 수정 반영',
+    blocks: [
+      { type: 'callout', style: 'tip', title: 'GT_DATA는 여러 행, GS_DATA는 현재 한 행의 복사본', body: '`LOOP AT gt_data INTO gs_data.` 또는 `READ TABLE gt_data INTO gs_data ...`는 Table의 한 행을 Work Area에 복사해요. **gs_data를 바꿔도 gt_data의 행은 자동으로 바뀌지 않아요.** 다음 행을 INTO로 읽으면 gs_data는 그 행의 값으로 바뀝니다. READ TABLE은 바로 sy-subrc = 0을 확인한 경우에만 읽은 값을 사용해요. 여기서는 INTO 방식만 비교해요.' },
+      table(['먼저 할 질문', '선택할 방식', '바뀌는 곳'], [
+        ['계산 결과를 출력에만 쓰나요?', 'Case 1 · gs_data는 읽고, gs_output에 계산 결과를 넣어요.', '출력용 gt_output. 계산용 gt_data는 그대로예요.'],
+        ['계산 결과를 계산용 Table에 보관해서 나중에 다시 쓰나요?', 'Case 2 · gs_data를 바꾸고 MODIFY gt_data로 돌려놓아요.', '계산용 gt_data. gs_data만 바꾼 상태에서 끝내면 Table에는 남지 않아요.'],
+        ['조회한 행이 이미 출력 모양과 같고 별도 계산 재료가 필요 없나요?', 'Case 3 · SELECT로 gt_output을 바로 채워요.', '출력용 gt_output. gt_data·gs_data를 반드시 만들 필요는 없어요.']
+      ]),
+      { type: 'subheading', text: 'Case 1 · GS_DATA는 읽고, 계산 결과는 GS_OUTPUT에 넣기' },
+      { type: 'flow', steps: [
+        { title: 'GT_DATA에서 한 행', desc: '예약 원본을 `LOOP AT ... INTO gs_data`로 읽어요.' },
+        { title: 'GS_DATA → 계산', desc: '`distance`·`distid`를 Function Module에 보내 `gv_miles`로 MI 값을 받아요.' },
+        { title: 'GS_OUTPUT에 대입', desc: '`gs_output-mileage = gv_miles`. 현재 예약의 출력 값이 돼요.' },
+        { title: 'GT_OUTPUT에 반영', desc: '예약별 출력이면 APPEND, 고객별 합산이면 키·숫자 필드 조건을 확인해 COLLECT해요.' }
+      ] },
+      code('GS_DATA Case 1 · 출력 Work Area로 계산값 전달', `* 현재 예약을 읽고, MI 변환이 성공한 직후의 부분 코드
+CLEAR gs_output.
+MOVE-CORRESPONDING gs_data TO gs_output.
+gs_output-mileage = gv_miles.
+gs_output-distid = 'MI'.
+* 분기 칸·book_cnt 등을 채운 뒤 COLLECT 또는 APPEND`),
+      text('[[exam-2026-11-30-2|11/30 Exam 1-2]]가 이 방식이에요. 계산 재료인 `gs_data-distance`·`distid`는 읽고, 변환 결과·분기별 Mileage·건수는 `gs_output`에 채운 뒤 COLLECT해요. 원본 답안은 변환 결과를 `gs_output-mileage`로 직접 받아요. 위 부분 코드는 그 결과를 중간 변수 `gv_miles`로 받은 경우예요. 원본의 KM가 복사돼도 계산한 값의 단위는 MI로 맞춰요. **MODIFY gt_data를 할 필요는 없어요.**'),
+      { type: 'subheading', text: 'Case 2 · GS_DATA를 계산한 뒤 GT_DATA에 돌려놓기' },
+      { type: 'flow', steps: [
+        { title: 'GT_DATA에서 한 행', desc: '원본 `distance`·`distid`와 계산값을 담을 `mileage` 칼럼을 준비해요.' },
+        { title: 'GS_DATA를 계산', desc: 'MI 변환 성공 후 `gs_data-mileage`를 채워요. 아직 Work Area만 바뀌었어요.' },
+        { title: 'MODIFY GT_DATA', desc: '현재 예약 행의 `mileage` 칼럼에 계산값을 반영해요.' },
+        { title: '다음 처리에서 재사용', desc: '나중에 gt_data를 다시 읽어도 계산한 MI 값이 남아 있어요.' }
+      ] },
+      code('GS_DATA Case 2 · 계산값을 GT_DATA에 반영', `* LOOP AT gt_data INTO gs_data. 안에서
+* 현재 예약의 MI 변환이 성공한 직후에 넣는 부분 코드
+gs_data-mileage = gv_miles.
+MODIFY gt_data FROM gs_data TRANSPORTING mileage.`),
+      text('이 코드는 **현재 gt_data를 반복하는 LOOP 안**에 넣어요. INDEX를 생략한 MODIFY는 그 LOOP의 현재 행에 반영하므로, READ TABLE이 sy-tabix를 바꿨다는 이유로 `INDEX sy-tabix`를 덧붙이지 마세요. LOOP 밖에서 READ TABLE로 찾은 행을 수정하려면 찾은 직후 sy-subrc를 확인하고 행의 INDEX 또는 키를 별도로 지정해야 해요.',
+        '**gt_data의 행 타입에 mileage 칼럼을 먼저 선언**해야 해요. `distance`·`distid`는 원본으로 남기고 MI 계산값을 별도 칼럼에 보관하면, 나중에 원본 단위를 다시 확인할 수 있어요. MODIFY gt_data는 Program 메모리를 바꾸며 DB Table을 저장하는 명령이 아니에요.'),
+      { type: 'subheading', text: 'Case 3 · 조회 결과를 바로 GT_OUTPUT에 넣기' },
+      { type: 'flow', steps: [
+        { title: 'DB Table', desc: '예: SCARR의 항공사 코드·이름을 그대로 보여 줄 거예요.' },
+        { title: 'SELECT → GT_OUTPUT', desc: '출력 행 타입에 맞춰 조회해 바로 담아요. 별도 계산용 Table은 필요 없어요.' },
+        { title: '필요하면 GS_OUTPUT 수정', desc: '현재 출력 행을 바꾸면 MODIFY gt_output으로 반영하고 ALV로 보여 줘요.' }
+      ] },
+      { type: 'callout', style: 'point', title: '어느 Table의 행을 바꿨는지 따라가세요', body: '**gt_data → gs_data → MODIFY gt_data**는 계산용 행 수정이에요. **gt_data → gs_data → gs_output → APPEND/COLLECT gt_output**은 출력용 결과 만들기예요. **gt_output → gs_output → MODIFY gt_output**은 이미 만든 출력 행 수정이에요. 이름 자체에 특별한 기능은 없으며, INTO·대입·MODIFY의 대상을 따라가면 돼요.' },
+      text('이 차이는 필터 위치에도 영향을 줘요. Case 2에서는 **gt_data 각 행의 mileage**가 예약별 MI이므로 이 값으로 예약을 고를 수 있지만, **고객별 총 Mileage 조건은 고객별 합계를 만든 뒤** 적용해야 해요. ' + thinkingGuideLink('selection-conditions', '검색조건을 어디에서 적용할까?') + '에서 집계 전·후를 비교하세요. Work Area와 Table의 관계는 ' + thinkingGuideLink('overview', 'Internal Table 구조') + ', 구문은 [[unit-05|행 추가·조회·수정·삭제]], 변환 호출 준비는 ' + thinkingGuideLink('data-calculation', 'Function Module 계산 · 타입 확인과 변수 선언') + '으로 이어집니다.')
+    ]
+  }, {
     tab: 'selection-conditions',
     title: '검색조건 · Decision Tree',
     blocks: [
-      text('Selection Screen에서 입력받은 값과 DB Table에서 검색할 필드를 먼저 확인하세요. 항공사 코드와 SFLIGHT-CARRID처럼 같은 종류의 값이면 그대로 비교해요. 연도와 생년월일처럼 기준이 다르면 DB 필드와 비교할 날짜 범위로 바꿔요. SELECT-OPTIONS에 담긴 단일값·범위·제외 조건은 DB 필드와 비교 가능한 경우 WHERE … IN으로 적용해요.'),
+      text('**어떤 입력을 받았나요?** 먼저 선언부에서 PARAMETERS·SELECT-OPTIONS·Radio Button을 구분해요. 그다음 입력값의 의미와 DB 필드를 비교해서, 앞에서 구성한 SELECT에 붙일 WHERE 조건을 정해요. PARAMETERS 값 하나는 `=` 또는 LIKE, SELECT-OPTIONS 조건 목록은 IN, Radio Button은 선택한 값을 DB 코드 조건으로 바꾸는 흐름으로 따라가세요.'),
       { type: 'widget', widgetId: 'abap-selection-tree' },
       text('입력 검사에서는 [[unit-07|SELECT-OPTIONS 입력 검사 · 첫 행과 전체 조건]]을 먼저 구분하세요. INDEX 1은 첫 조건만 읽으며, 입력 조건 전체가 옳다는 뜻은 아니에요. 입력 항목은 [[unit-07|Classic ABAP Reports]]의 Selection Screen, WHERE 비교는 [[abap-sql-guide|ABAP SQL 가이드]] · [[unit-06|Data Modeling and Data Retrieval]]에서 이어서 보세요. READ TABLE과 sy-subrc는 [[unit-05|Complex Data Objects]], 필드의 Data Element·Domain은 [[bc430-02|ABAP Dictionary Data Types]]와 연결됩니다.',
         '문제 풀이 점검은 [[basic-session-review|11/26 Basic Session]], 실습 Program은 [[sap-gui-programs|SAP GUI 프로그램 정리표]], SE38·Selection Texts는 [[sap-tcode-reference|자주 쓰는 T-Code 모음]] · [[sap-gui-shortcuts|단축키 모음]], 교재 페이지는 [[abap-textbook|교재 목차]]에서 찾으세요.')
     ]
+  }, {
+    tab: 'selection-conditions',
+    title: '검색조건을 어디에서 적용할까?',
+    blocks: [
+      { type: 'callout', style: 'tip', title: '합계에 넣을 예약을 고르나요, 합계가 나온 고객을 고르나요?', body: '테이블 이름보다 **조건이 뜻하는 대상과 계산 시점**을 먼저 보세요. “이 기간의 예약만 합산”은 계산 재료를 거르는 조건이고, “총 Mileage가 1,000 이상인 고객만 표시”는 계산이 끝난 고객을 고르는 조건이에요. 계산용 `gt_data`와 출력용 `gt_output`은 Program에서 맡긴 역할이며, SQL이나 ABAP의 고정된 종류가 아니에요.' },
+      { type: 'flow', steps: [
+        { title: '무엇을 고르나요?', desc: '계산에 포함할 예약인가요? 완성된 고객별 합계·등급인가요?' },
+        { title: '비교할 값이 어디 있나요?', desc: 'DB 원본 / gt_data에 조회한 행·계산한 칼럼 / gt_output의 완성된 합계 중에서 찾아요.' },
+        { title: '해당 시점에 적용', desc: 'SELECT WHERE / LOOP AT ... WHERE / 집계 후 결과 필터 중에서 골라요. 셋을 무조건 모두 쓰는 것은 아니에요.' }
+      ] },
+      table(['조건의 의미', '어디에 적용하나요?', '코드로 떠올리기'], [
+        ['조회할 고객의 ID·이름 범위', 'SCUSTOM 조회 또는 예약 JOIN의 고객 조건. 이후 계산할 고객 범위를 먼저 줄여요.', '`WHERE a~id IN so_id` · `AND a~name LIKE gv_name`'],
+        ['합계에 넣을 예약의 날짜·취소 여부', 'SBOOK을 조회해 계산용 gt_data에 담기 전. DB에서 비교할 수 있고 다른 계산에도 제외할 예약이면 먼저 거르는 편이 좋아요.', '`WHERE b~fldate IN so_fdt AND b~cancelled <> \'X\'`'],
+        ['이미 가져온 예약 중 현재 고객의 예약만 계산', '계산용 gt_data를 반복할 때. 다른 고객의 예약 행은 Table에 그대로 남아요.', '`LOOP AT gt_data INTO gs_data WHERE id = gs_output-id.`'],
+        ['Function Module로 계산해 둔 예약별 MI 조건', '예약별 MI가 gt_data에 반영된 뒤. 아직 KM 원본인 distance와 MI 기준값을 비교하지 않아요.', thinkingGuideLink('data-calculation', 'GS_DATA 사용 방식 · 읽기와 수정 반영') + '의 Case 2 → `LOOP ... WHERE mileage >= pa_mile`'],
+        ['고객별 총 Mileage·예약 건수·계산된 등급', '모든 대상 예약을 집계하고 등급까지 계산한 출력용 gt_output. 이 Report에서 처음 만드는 결과라면 계산 전에 비교할 수 없어요.', '`DELETE gt_output WHERE book_cnt < pa_cnt.` → 남은 결과를 ALV로 표시']
+      ]),
+      text('**여기서는 ABAP LOOP로 합계를 만드는 과정을 기준으로 설명해요.** SQL에서 GROUP BY로 먼저 집계한다면 합계 조건은 HAVING에 둘 수도 있어요. 핵심은 이름이 gt_data냐 gt_output이냐가 아니라 **원하는 합계가 완성된 뒤 그 합계와 비교하는 것**이에요.',
+        '이미 조회한 Table에서 `LOOP ... WHERE`는 이번 LOOP의 처리 대상만 고릅니다. 모든 예약을 다시 쓸 필요가 있으면 원본을 지우지 않고 이런 방식으로 고를 수 있어요. 반면 DB에서 처음부터 제외한 행은 gt_data에 없으므로, 나중에 전체 합계를 내야 한다면 조회 범위부터 다시 생각해야 해요.'),
+      { type: 'compare', items: [
+        { title: '예약을 먼저 거르면 합계가 달라져요', points: ['고객 A의 예약별 Mileage는 600MI + 600MI예요.', '예약마다 1,000MI 이상만 고르면 두 예약 모두 빠져요.', '“총 Mileage 1,000 이상”이라는 요구와는 다른 결과예요.'] },
+        { title: '고객 합계를 먼저 만든 뒤 고르기', points: ['고객 A의 총 Mileage는 1,200MI예요.', '완성된 gt_output에서 고객 A 행의 mileage가 1,000 이상인지 확인해요.', '고객 A는 표시 대상에 포함돼요.'] }
+      ] },
+      { type: 'subheading', text: '예제 · 기간 내 예약을 센 뒤, 예약 2건 이상인 고객만 표시' },
+      code('검색조건 위치 · DB에서 계산 재료 조회', `* so_id: 고객 ID 조건 / so_fdt: 비행일 조건
+* gt_data의 한 행: id · fldate (예약 한 건)
+SELECT a~id b~fldate
+  FROM scustom AS a
+  INNER JOIN sbook AS b ON a~id = b~customid
+  INTO CORRESPONDING FIELDS OF TABLE gt_data
+  WHERE a~id IN so_id
+    AND b~fldate IN so_fdt
+    AND b~cancelled <> 'X'.`),
+      code('검색조건 위치 · 계산용 행 반복 후 출력용 결과 필터', `* gt_output에는 SCUSTOM에서 가져온 고객별 행이 있어요.
+* pa_cnt는 선언부에서 PARAMETERS pa_cnt TYPE i DEFAULT 2.
+LOOP AT gt_output INTO gs_output.
+  CLEAR gs_output-book_cnt.
+
+  LOOP AT gt_data INTO gs_data WHERE id = gs_output-id.
+    ADD 1 TO gs_output-book_cnt.
+  ENDLOOP.
+
+  MODIFY gt_output FROM gs_output TRANSPORTING book_cnt.
+ENDLOOP.
+
+* 고객별 합계가 완성된 다음, 기준 미만의 출력 행을 제외해요.
+DELETE gt_output WHERE book_cnt < pa_cnt.
+* 이제 남은 gt_output을 CL_SALV_TABLE로 보여 줘요.`),
+      table(['처리 단계', '고객 A', '고객 B', '고객 C'], [
+        ['SCUSTOM에서 준비한 출력 고객 목록', '있음', '있음', '있음'],
+        ['날짜·취소 조건을 적용한 gt_data의 예약 수', '2건', '1건', '0건'],
+        ['고객별 LOOP가 끝난 gt_output 각 행의 book_cnt', '2', '1', '0'],
+        ['pa_cnt = 2를 적용한 최종 출력', '표시', '제외', '제외']
+      ]),
+      { type: 'callout', style: 'point', title: '예약 0건인 고객도 보여 줘야 한다면', body: '위 예제는 고객 목록을 따로 준비하므로 집계가 끝날 때까지 C도 0건으로 남아요. **마지막 최소 건수 필터를 적용할지는 문제의 요구**예요. “모든 고객 표시”라면 그 필터를 넣지 않아요. [[exam-2026-11-30-2|11/30 Exam 1-2]]처럼 예약 INNER JOIN 결과만 COLLECT하면 처음부터 예약 없는 고객의 출력 행이 생기지 않으므로 별도 고객 목록이 필요해요.' },
+      text('`DELETE gt_output WHERE ...`는 **Program 메모리의 결과 행을 없애며 DB Table을 삭제하지 않아요.** 제거한 결과도 다시 필요하다면 별도 표시용 Table을 만들거나 ALV Filter를 사용하세요. ALV Filter는 표시 대상을 고르는 기능이며 원본 예약으로부터 고객별 합계를 다시 계산하지 않아요.',
+        '날짜·취소 조건을 입력값과 비교하는 방법은 위 **검색조건 · Decision Tree**에서 고르세요. Table의 계산값을 어디에 남기는지는 ' + thinkingGuideLink('data-calculation', 'GS_DATA 사용 방식 · 읽기와 수정 반영') + ', 원본 조회는 [[unit-06|WHERE 조건과 NULL]], 반복·수정은 [[unit-05|행 추가·조회·수정·삭제]], 집계는 [[exam-2026-11-30-2|COLLECT가 실제로 더하는 모습을 따라가요]]에서 연결해 볼 수 있어요.')
+    ]
+
   });
   for (const id of ['unit-06', 'unit-07']) {
     docs[id].sections.find(sec => sec.title === '관련 문서').blocks[0].paragraphs.push(
       '[[abap-thinking-flow|ABAP 사고 흐름]]의 검색조건에서 PARAMETERS·SELECT-OPTIONS·NO-EXTENSION·Radio Button을 WHERE에 연결하는 Decision Tree와 구문법 예제를 볼 수 있어요.'
+    );
+  }
+  for (const id of ['unit-05', 'unit-06', 'unit-07']) {
+    docs[id].sections.find(sec => sec.title === '관련 문서').blocks[0].paragraphs.push(
+      '[[abap-thinking-flow|검색조건을 어디에서 적용할까?]]에서 DB 조회·계산용 행 반복·출력용 합계 필터를 구분하고, [[abap-thinking-flow|GS_DATA 사용 방식 · 읽기와 수정 반영]]에서 Work Area의 변경을 어느 Table에 돌려놓는지 비교하세요.'
     );
   }
   docs['unit-07'].sections.find(sec => sec.title === 'Report 처리 순서').blocks.push(text(

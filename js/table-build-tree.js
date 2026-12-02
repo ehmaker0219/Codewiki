@@ -38,7 +38,7 @@
   function mount(slot) {
     slot.innerHTML = `<div class="itbuild">
       <p class="itbuild-intro"><strong>만들고 싶은 것부터, 필요한 재료를 거슬러 찾아봐요.</strong><br>아래 Structure 경로를 누르면 이어서 확인할 내용과 선언 예제가 바뀌어요.</p>
-      <div class="itbuild-node itbuild-question" data-stage="need"><span class="itbuild-step">1</span><strong>Internal Table이 필요하네?</strong><p>고객 ID와 비행일을 여러 행 담아야 하네.<br>그럼 한 행에 이 칼럼들을 묶을 <strong>Structure가 필요하겠다.</strong></p>${guideLink('계산용 Internal Table의 칼럼 고르기', '어떤 칼럼이 필요한지부터 막힌다면 →', 'decision-tree')}</div>
+      <div class="itbuild-node itbuild-question" data-stage="need"><span class="itbuild-step">1</span><strong>Internal Table이 필요하네?</strong><p>고객 ID와 비행일을 여러 행 담아야 하네.<br>그럼 한 행에 이 칼럼들을 묶을 <strong>Structure가 필요하겠다.</strong></p>${guideLink('계산용 Internal Table의 칼럼 고르기', '어떤 칼럼이 필요한지부터 막힌다면 →', 'data-calculation')}</div>
       ${down}
       <div class="itbuild-node itbuild-question" data-stage="structure"><span class="itbuild-step">2</span><strong>맞는 Global Structure가 이미 있나?</strong><p>SE11에서 필요한 칼럼과 각 칼럼의 타입을 확인해 보자.</p></div>
       <div class="itbuild-fork">

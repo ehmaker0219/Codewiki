@@ -54,6 +54,13 @@ for (const section of thinking.sections) {
 thinking.article._applyDocView('selection-conditions');
 assert.equal(thinking.calls.at(-1).tabId, 'selection-conditions', 'sidebar/back/search view switch is reported');
 assert.equal(thinking.ctx.window.location.hash, '#doc/abap-thinking-flow/selection-conditions');
+thinking.article._applyDocView('data-calculation');
+assert.equal(thinking.calls.at(-1).tabId, 'data-calculation', 'calculation view reports its own presence');
+assert.equal(thinking.ctx.window.location.hash, '#doc/abap-thinking-flow/data-calculation');
+assert.ok(thinking.sections.some(s => s.dataset.sectionTab === 'data-calculation'));
+for (const section of thinking.sections) {
+  assert.equal(section.hidden, section.dataset.sectionTab !== 'data-calculation', 'calculation view displays only its own sections');
+}
 
 const review = mount('basic-session-review');
 review.tabs.find(b => b.dataset.docTab === 'review').events.click();

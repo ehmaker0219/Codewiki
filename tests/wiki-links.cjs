@@ -97,8 +97,20 @@ for (const [term, target] of Object.entries({ PARAMETERS:'unit-07', 'SELECT-OPTI
   assert.ok(flowHtml.includes(`data-doc="${target}"><code>${term}</code></a>`), `${term}: flow code pill links to its contextual document`);
 }
 assert.ok(!flowHtml.includes('`'), 'manual code links render without visible Markdown markers');
+for (const [sourceTab, targetTab, label] of [
+  ['decision-tree', 'data-calculation', '데이터 계산 · Decision Tree'],
+  ['data-calculation', 'decision-tree', '데이터 삽입 · Decision Tree'],
+  ['data-calculation', 'data-calculation', 'GS_DATA 사용 방식 · 읽기와 수정 반영'],
+  ['decision-tree', 'selection-conditions', '검색조건을 어디에서 적용할까?']
+]) {
+  const strings = flowDoc.sections.filter(section => section.tab === sourceTab)
+    .flatMap(section => section.blocks).flatMap(block => [...(block.paragraphs || []), block.body || '']);
+  const rendered = strings.map(text => parseInline(text, flowDoc.id)).join('');
+  assert.ok(rendered.includes(`href="#doc/abap-thinking-flow/${targetTab}" class="wiki-link" data-doc="abap-thinking-flow" data-doc-tab="${targetTab}">${label}</a>`),
+    `${sourceTab}: the ${label} cross-section reference must render as a clickable link`);
+}
 assert.ok(flowHtml.includes('data-doc="unit-07">참조 변수</a>'), 'FOR operand links to Selection Screen rather than an object reference topic');
-for (const [sourceTab, label, targetTab] of [['overview', 'Internal Table 만들기', 'build-table'], ['decision-tree', '계산용 Internal Table의 칼럼 고르기', 'decision-tree']]) {
+for (const [sourceTab, label, targetTab] of [['overview', 'Internal Table 만들기', 'build-table'], ['data-calculation', '계산용 Internal Table의 칼럼 고르기', 'data-calculation']]) {
   const paragraph = flowDoc.sections.filter(s => s.tab === sourceTab).flatMap(s => s.blocks)
     .filter(b => b.type === 'text').flatMap(b => b.paragraphs).find(p => p.includes(label));
   assert.ok(paragraph, `${sourceTab}: build guide reference exists`);

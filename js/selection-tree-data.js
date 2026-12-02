@@ -7,7 +7,7 @@
       {
         id: 'parameter',
         label: '입력 코드와 DB 코드 비교',
-        branch: 'same',
+        branch: 'parameters',
         keywords: ['PARAMETERS', '='],
         hint: 'Selection Screen에서 입력받은 pa_carr와 DB Table SFLIGHT의 CARRID를 WHERE carrid = pa_carr로 비교해요. 두 코드가 같은 행만 조회해요.',
         goal: 'SFLIGHT에서 입력한 항공사 코드와 일치하는 행을 gt_output으로 가져와요.',
@@ -34,9 +34,49 @@ START-OF-SELECTION.
         related: ['unit-07', 'unit-06', 'abap-sql-guide']
       },
       {
+        id: 'parameter-like',
+        label: 'PARAMETERS · LIKE와 와일드카드로 이름 검색',
+        branch: 'parameters',
+        keywords: ['PARAMETERS', 'CONCATENATE', 'LIKE', '% · _'],
+        hint: 'PARAMETERS는 입력값 하나를 받아요. 이름 일부를 찾으려면 입력값 양쪽에 %를 붙여 gv_name을 만들고, DB Table SCUSTOM의 NAME과 LIKE로 비교해요.',
+        goal: 'SCUSTOM에서 입력한 글자가 NAME에 포함된 고객을 gt_output으로 가져와요.',
+        input: 'pa_name에 Anna를 입력해요. Program에서 gv_name을 %Anna%로 만들어요. 사용자가 %를 직접 입력할 필요는 없어요.',
+        output: 'WHERE name LIKE gv_name으로 조회해 NAME에 Anna가 포함된 고객만 gt_output에 담아요. 고객별 합계까지 계산하는 Report라면 이 고객들의 예약을 gt_data로 가져와 계산을 이어가요.',
+        reasoning: [
+          '먼저 DB 필드 SCUSTOM-NAME에서 전체 이름 일치가 필요한지, 이름 일부 포함 검색이 필요한지 정해요.',
+          'PARAMETERS pa_name으로 검색어 하나를 받고, gv_name은 %를 더 붙여도 잘리지 않도록 TYPE string으로 선언해요.',
+          "START-OF-SELECTION에서 CONCATENATE '%' pa_name '%' INTO gv_name.으로 검색 패턴을 만들어요.",
+          'SELECT의 WHERE name LIKE gv_name으로 DB의 이름과 패턴을 비교해요. LIKE가 자동으로 %를 붙여 주지는 않아요.'
+        ],
+        checks: [
+          'PARAMETERS라고 항상 =를 쓰는 것은 아니에요. =는 값 전체 일치, LIKE는 패턴 비교예요.',
+          '%는 0글자 이상, _는 정확히 한 글자예요. %Anna%는 포함, Anna%는 Anna로 시작, %Anna는 Anna로 끝, A_na는 A와 na 사이에 한 글자가 있는 패턴이에요.',
+          '이 예제에서 pa_name을 비우면 패턴은 %%가 되어 고객 이름을 제한하지 않아요. 필수 검색어라면 PARAMETERS에 OBLIGATORY를 붙여요.',
+          '사용자가 입력한 %나 _도 이 예제에서는 와일드카드로 동작해요. 그 기호 자체를 찾으려면 ESCAPE 문자와 패턴의 이스케이프 처리를 별도로 준비하세요.',
+          'Anna 예시는 입력한 대소문자가 그대로 전달된다는 전제예요. Selection Screen에서 입력이 대문자로 바뀌는지 SCUSTOM-NAME의 DDIC 설정을 확인하고, DB에 저장된 대소문자도 확인하세요. LIKE가 자동으로 대소문자를 무시하는 것은 아니에요.',
+          'SQL LIKE의 %·_와 ABAP의 CP 비교에 쓰는 *·+를 섞지 마세요. LOOP AT의 WHERE는 ABAP 조건식이므로 SQL의 LIKE를 그대로 옮겨 쓰지 않아요.'
+        ],
+        code: `DATA gt_output TYPE TABLE OF scustom.
+DATA gv_name TYPE string.
+PARAMETERS pa_name TYPE scustom-name.
+
+START-OF-SELECTION.
+  CONCATENATE '%' pa_name '%' INTO gv_name.
+
+  SELECT * FROM scustom
+    INTO TABLE gt_output
+    WHERE name LIKE gv_name.
+
+* 시작 부분 검색: CONCATENATE pa_name '%' INTO gv_name.
+* 끝부분 검색: CONCATENATE '%' pa_name INTO gv_name.
+* 위 두 방법 중 하나를 쓸 때는 SELECT 전의 CONCATENATE를 바꿔요.`,
+        placement: '선언은 Report 위쪽, 패턴 만들기와 SELECT는 START-OF-SELECTION 아래에 넣어요. 조회 후 ALV에 연결하는 코드는 생략했어요. CONCATENATE는 기본적으로 고정 길이 pa_name의 뒤쪽 공백을 제외하고 이어 붙여요.',
+        related: ['unit-07', 'unit-06', 'abap-sql-guide', 'abap-useful-syntax', 'exam-2026-11-30-2']
+      },
+      {
         id: 'options',
         label: '입력한 조건 목록으로 DB 조회',
-        branch: 'same',
+        branch: 'select-options',
         keywords: ['SELECT-OPTIONS', 'IN'],
         hint: 'Selection Screen에서 입력한 조건은 so_carr에 담겨요. WHERE carrid IN so_carr는 DB 필드 SFLIGHT-CARRID를 이 조건 목록과 비교해요.',
         goal: 'so_carr의 항공사 조건에 맞는 SFLIGHT 행을 gt_output으로 가져와요.',
@@ -66,7 +106,7 @@ START-OF-SELECTION.
       {
         id: 'no-extension',
         label: '조건 한 줄만 입력받아 DB 조회',
-        branch: 'same',
+        branch: 'select-options',
         keywords: ['NO-EXTENSION', 'IN'],
         hint: 'NO-EXTENSION은 Selection Screen의 여러 조건 추가 버튼을 숨겨요. so_date는 여전히 조건 목록이므로 DB 필드 SFLIGHT-FLDATE와 IN으로 비교해요.',
         goal: 'so_date에 입력한 날짜 조건 한 줄로 SFLIGHT를 조회해요.',
@@ -97,7 +137,7 @@ START-OF-SELECTION.
       {
         id: 'radio',
         label: 'Radio Button을 DB 코드 조건으로 변환',
-        branch: 'convert',
+        branch: 'radio',
         keywords: ["CASE 'X'", 'WHEN', 'APPEND … TO', 'IN'],
         hint: "Selection Screen에서 선택한 Radio Button 변수에 X가 들어가요. CASE 'X'로 그 변수를 확인하고, DB 필드 GESCH와 비교할 조건 한 줄을 RS_GESCH에 작성해 RT_GESCH에 APPEND해요.",
         goal: "CASE 'X'로 고른 버튼을 찾아 RT_GESCH에 검색조건을 넣어요.",
@@ -147,7 +187,7 @@ START-OF-SELECTION.
       {
         id: 'year',
         label: '연도를 날짜 범위로 바꾸기',
-        branch: 'convert',
+        branch: 'select-options',
         keywords: ['READ TABLE', 'sy-subrc = 0', 'gv_begda · gv_endda', 'BETWEEN'],
         hint: 'Selection Screen의 so_bdt에는 1990 같은 연도 조건이 있지만, 비교할 DB 필드에는 19900315 같은 날짜가 있어요. so_bdt의 조건 줄을 읽어 gv_begda·gv_endda에 날짜를 만든 뒤 DB 날짜와 BETWEEN으로 비교해요.',
         goal: 'so_bdt의 연도 조건으로 DB 조회에 사용할 gv_begda·gv_endda를 만들어요.',
@@ -216,7 +256,7 @@ START-OF-SELECTION.
       {
         id: 'ranges',
         label: 'Program에서 DB 조회 조건 만들기',
-        branch: 'convert',
+        branch: 'program',
         keywords: ['RANGES', 'SIGN · OPTION · LOW · HIGH', 'APPEND', 'IN'],
         hint: 'Selection Screen에서 입력받지 않는 조건은 Program에서 Range gr_carr에 작성해요. WHERE carrid IN gr_carr로 DB 필드 SFLIGHT-CARRID를 이 조건 목록과 비교해요.',
         goal: 'Program이 정한 AA·LH 조건으로 SFLIGHT를 조회해 gt_output에 담아요.',

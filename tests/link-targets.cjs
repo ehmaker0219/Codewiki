@@ -58,7 +58,7 @@ assert.equal(resolve('unit-05', '  '), null);
 for (const [term, tabId, scenarioId] of [
   ['RANGES', 'selection-conditions', 'ranges'],
   ['출생연도', 'selection-conditions', 'year'],
-  ['UNIT_CONVERSION_SIMPLE', 'decision-tree', 'api']
+  ['UNIT_CONVERSION_SIMPLE', 'data-calculation', 'api']
 ]) {
   const target = resolve('abap-thinking-flow', term, { tabId });
   assert.equal(target.tabId, tabId);

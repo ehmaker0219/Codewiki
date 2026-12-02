@@ -5,6 +5,30 @@
   const sqlExample = (input, expected) => ({input, expected, requirements:sqlRequirements});
   const classicSqlExample = (input, expected) => ({input, expected, requirements:classicSqlRequirements});
   const notes = {
+    'GS_DATA Case 1 · 출력 Work Area로 계산값 전달': {
+      input: '현재 예약을 gs_data로 읽고, 단위 변환이 성공해 gv_miles에 이번 예약의 MI 값이 들어 있는 상태입니다.',
+      expected: 'gs_output을 비운 뒤 이름이 같은 필드와 이번 예약의 MI 값이 들어갑니다. distid는 MI로 맞춥니다. gt_data는 바뀌지 않으며, 이 부분 코드만으로 gt_output에 행이 추가되지는 않습니다.',
+      placement: '예약 LOOP 안에서 이번 예약의 변환 성공을 확인한 뒤, 분기·건수 설정 및 COLLECT/APPEND 전에 넣습니다.',
+      requirements: 'gs_data·gs_output 선언과 숫자형 gv_miles, gs_output의 숫자형 mileage 및 단위 distid 필드가 필요합니다. 변환 호출 자체는 포함하지 않은 부분 코드입니다. 원답안의 gs_output 직접 반환 방식과 둘 중 하나를 사용하세요.'
+    },
+    'GS_DATA Case 2 · 계산값을 GT_DATA에 반영': {
+      input: 'LOOP AT gt_data INTO gs_data 안에서 현재 예약의 변환이 성공했고 gv_miles=600인 상황입니다.',
+      expected: 'gs_data-mileage와 gt_data의 현재 예약 행 mileage가 600으로 바뀝니다. 원본 distance·distid와 다른 행은 그대로입니다. DB 저장은 하지 않습니다.',
+      placement: '현재 gt_data를 반복하는 LOOP 안에서 각 예약의 MI 변환 성공을 확인한 직후, ENDLOOP 전에 넣습니다.',
+      requirements: 'gt_data는 STANDARD TABLE로 선언하고 행 타입에 원본 distance·distid와 별도 숫자형 mileage를 준비합니다. gs_data는 LIKE LINE OF gt_data, gv_miles는 소수 자릿수가 맞는 숫자형입니다. 변환 호출은 포함하지 않았습니다.'
+    },
+    '검색조건 위치 · DB에서 계산 재료 조회': {
+      input: 'so_id의 고객 조건과 so_fdt의 비행일 조건. 예: 한 해의 1월 1일~12월 31일을 입력합니다.',
+      expected: '고객·비행일 조건을 만족하고 취소되지 않은 예약 한 건당 gt_data에 한 행이 들어갑니다. 같은 고객·날짜의 여러 예약도 각각 남으며 아직 고객별 건수를 계산하지 않습니다.',
+      placement: 'START-OF-SELECTION에서 고객별 집계 LOOP를 시작하기 전에 넣습니다.',
+      requirements: 'SCUSTOM·SBOOK이 있는 교육 시스템용 부분 코드입니다. gt_data에는 id TYPE scustom-id, fldate TYPE sbook-fldate를, gs_data는 LIKE LINE OF gt_data로 선언합니다. so_id·so_fdt는 해당 타입 변수를 FOR 대상으로 선언한 SELECT-OPTIONS여야 합니다.'
+    },
+    '검색조건 위치 · 계산용 행 반복 후 출력용 결과 필터': {
+      input: 'SCUSTOM의 대상 고객 A·B·C가 gt_output에 각각 한 행씩 있고, 앞의 조회로 gt_data에 A의 예약 2행·B의 예약 1행·C의 예약 0행이 들어 있다고 가정합니다. pa_cnt=2입니다.',
+      expected: '집계 직후 gt_output 각 행의 book_cnt는 A=2·B=1·C=0입니다. DELETE 후 A만 출력용 Table에 남습니다. 계산용 gt_data와 DB의 고객·예약 행은 그대로입니다.',
+      placement: 'DB 조회 후 START-OF-SELECTION에 넣고, 마지막 DELETE까지 수행한 뒤 ALV를 호출합니다.',
+      requirements: 'gt_output은 id TYPE scustom-id와 book_cnt TYPE i를 가진 STANDARD TABLE이며 고객별 행을 먼저 채워야 합니다. gs_output은 LIKE LINE OF gt_output, gt_data·gs_data는 앞의 조회 예제 선언을 사용합니다. 선언부에 PARAMETERS pa_cnt TYPE i DEFAULT 2.를 추가하고 필요하면 음수 입력을 검사하세요.'
+    },
     'Internal Table 만들기 · Local Structure': {
       input: 'SBOOK의 CUSTOMID·FLDATE 필드 타입을 참조합니다.',
       expected: '두 필드로 된 Structure Type ts_data만 정의됩니다. gt_data·gs_data 변수나 데이터 행은 아직 만들어지지 않습니다.',

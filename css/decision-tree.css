@@ -1,5 +1,6 @@
 /* ABAP thinking guide: natural-size text, independent scroll on narrow screens. */
-.block-widget-slot[data-widget-id="abap-decision-tree"] { padding:0; background:transparent; border-radius:0; }
+.block-widget-slot[data-widget-id="abap-decision-tree"],
+.block-widget-slot[data-widget-id="abap-calculation-tree"] { padding:0; background:transparent; border-radius:0; }
 .dtree { --dtree-line:color-mix(in srgb,var(--text-sub) 30%,var(--bg-card)); --dtree-active-fill:color-mix(in srgb,var(--toss-blue) 5%,var(--bg-card)); color:var(--text-body); font-size:13px; line-height:1.65; }
 .dtree *, .dtree *::before, .dtree *::after { box-sizing:border-box; }
 .dtree h3, .dtree p, .dtree dl, .dtree dd { margin:0; }
@@ -40,7 +41,6 @@
 .dtree-choice[aria-pressed="true"] .dtree-choice-check { display:block; }
 .dtree-step { position:absolute; left:6px; top:11px; min-width:14px; height:15px; border-radius:4px; line-height:15px; font-size:9px; font-weight:700; text-align:center; }
 .dtree-node.is-path .dtree-step { color:var(--on-accent,#fff); background:var(--toss-blue); }
-.dtree-source-branches { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:28px; width:85%; margin-inline:auto; align-items:start; }
 .dtree-rail { height:30px; }
 .dtree-connectors { position:absolute; z-index:0; left:0; top:0; display:block; overflow:visible; pointer-events:none; }
 .dtree-connectors path { fill:none; stroke:var(--dtree-line); stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
@@ -76,8 +76,28 @@
 .dtree-code code { font-family:inherit; background:none; padding:0; white-space:pre; }
 .dtree-code > p { border-top:1px solid var(--border-subtle); padding:10px 14px; font-size:11px; color:var(--text-sub); background:var(--bg-subtle); }
 .dtree-verification { font-size:11px; color:var(--text-caption); }
+.insertion-tree-diagram { padding:20px; border:1px solid var(--border-subtle); border-radius:8px; }
+.insertion-tree-root { width:min(100%,420px); margin-inline:auto; padding:14px 18px; text-align:center; }
+.insertion-tree-branches { display:grid; grid-template-columns:1fr 1fr; gap:18px; position:relative; padding-top:32px; }
+.insertion-tree-branches::before { content:''; position:absolute; top:0; left:50%; height:16px; border-left:1px solid var(--dtree-line); }
+.insertion-tree-branch { min-width:0; position:relative; padding:16px; border:1px solid var(--border-subtle); border-radius:7px; }
+.insertion-tree-branch::before { content:''; position:absolute; bottom:100%; height:17px; border-top:1px solid var(--dtree-line); }
+.insertion-tree-branch:first-child::before { left:50%; width:calc(50% + 10px); border-left:1px solid var(--dtree-line); }
+.insertion-tree-branch:last-child::before { right:50%; width:calc(50% + 10px); border-right:1px solid var(--dtree-line); }
+.insertion-tree-branch h3 { font-size:13px; color:var(--text-strong); }
+.insertion-tree-branch > p { margin:8px 0 14px; font-size:12px; color:var(--text-sub); }
+.insertion-tree-branch .dtree-choice { padding-left:14px; margin-top:10px; }
+.insertion-tree-next { display:inline-block; padding:9px 12px; border:1px solid var(--border-subtle); border-radius:5px; background:var(--dtree-active-fill); font-weight:600; }
+.insertion-tree-next:focus-visible { outline:2px solid var(--toss-blue); outline-offset:3px; }
+.insertion-tree-followup { margin-top:14px; text-align:center; }
+.insertion-tree-followup > span { color:var(--text-caption); }
+.insertion-tree-followup > p { margin:8px 0 12px; font-size:12px; color:var(--text-sub); text-align:left; }
+.insertion-tree-followup .insertion-tree-next { display:block; border-color:var(--toss-blue); }
 @media(max-width:720px) {
   .dtree-example dl { grid-template-columns:1fr; gap:10px; }
+  .insertion-tree-diagram { padding:14px; }
+  .insertion-tree-branches { grid-template-columns:1fr; gap:12px; padding-top:20px; }
+  .insertion-tree-branches::before, .insertion-tree-branch::before { display:none; }
 }
 @media print {
   .dtree-copy { display:none; }

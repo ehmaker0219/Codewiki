@@ -5,118 +5,6 @@
   window.CodeWikiDecisionTreeData = {
     scenarios: [
       {
-        id: 'direct',
-        label: 'DB에서 가져오기',
-        subtitle: 'SCUSTOM → 고객 이름',
-        firstThought: {
-          keywords: ['SELECT', '=', 'MOVE-CORRESPONDING'],
-          hint: 'DB Table SCUSTOM의 값을 SELECT로 조회해 출력용 테이블 gt_output에 넣어요. 아래 코드는 흐름을 보여주려고 원본 보관용 gt_customers를 거치지만, 같은 필드를 그대로 출력한다면 gt_output으로 바로 조회해도 돼요.'
-        },
-        branch: 'table',
-        persist: 'append',
-        goal: 'DB Table SCUSTOM에서 고객 번호와 이름을 조회해 출력용 테이블 gt_output에 넣어요.',
-        input: 'DB Table SCUSTOM의 ID·NAME에 고객 번호와 이름이 있어요. 아직 출력용 gt_output이나 원본 보관용 gt_customers에는 조회하지 않았어요.',
-        output: 'gt_output에 고객 한 명당 한 줄씩, ID와 NAME이 들어갑니다.',
-        placement: 'TYPES · DATA는 Program 위쪽에 써요. SELECT부터는 START-OF-SELECTION 아래에 넣으세요.',
-        tablePlan: {
-          rows: [
-            ['출력할 필드', '출력용 gt_output의 ID·NAME. 출력 Work Area gs_output에는 아직 조회한 고객 값이 없어요.'],
-            ['필요한 원본', 'SCUSTOM의 ID·NAME을 그대로 가져와요. 계산식이나 다른 Table과의 연결은 필요 없어요.'],
-            ['한 행과 칼럼', '고객 한 명이 한 행이에요. 필요한 칼럼은 ID·NAME 두 개예요.'],
-            ['별도 계산용 테이블?', '필요 없어요. SELECT 결과를 gt_output에 바로 넣을 수 있어요. 아래 gt_customers는 대입·APPEND 흐름을 연습하기 위한 중간 테이블이에요.']
-          ],
-          decision: '출력용 테이블을 먼저 정했다고 항상 계산용 테이블도 만들어야 하는 것은 아니에요. 원본을 그대로 보여주기만 하면 중간 테이블을 생략해요.',
-          next: 'ID·NAME으로 출력 Structure·gt_output 선언 → SCUSTOM SELECT → 화면에 표시. 중간 테이블을 쓰는 아래 연습에서는 SELECT → LOOP → gs_output 대입 → APPEND 순서예요.'
-        },
-        reasoning: [
-          '출력용 gt_output에는 고객 한 명당 한 행, ID·NAME 두 칼럼만 필요해요. 그에 맞춰 ts_output·gt_output·gs_output을 선언해요.',
-          'SELECT로 SCUSTOM의 ID·NAME을 gt_customers에 조회해요.',
-          'LOOP가 gt_customers의 한 행을 gs_customer로 읽으면, =로 ID·NAME을 gs_output의 같은 필드에 옮겨요.',
-          'APPEND gs_output TO gt_output으로 출력 행을 추가해요. DB Table SCUSTOM에 저장하는 작업은 아니에요.'
-        ],
-        checks: [
-          '실제 과제에서는 Selection Screen에 입력한 검색조건도 SELECT에 넣으세요.',
-          '고객 LOOP를 돌 때마다 값을 대입하기 전에 CLEAR로 Work Area gs_output을 비워요.',
-          '값을 그대로 가져오기만 한다면 SELECT ... INTO CORRESPONDING FIELDS OF TABLE gt_output으로 바로 넣어도 돼요.'
-        ],
-        related: ['unit-06', 'unit-05', 'abap-sql-guide'],
-        code: `TYPES: BEGIN OF ts_output,
-         id   TYPE scustom-id,
-         name TYPE scustom-name,
-       END OF ts_output.
-DATA gt_output TYPE TABLE OF ts_output.
-DATA gs_output LIKE LINE OF gt_output.
-DATA gt_customers TYPE TABLE OF ts_output.
-DATA gs_customer LIKE LINE OF gt_customers.
-
-SELECT id name FROM scustom
-  INTO CORRESPONDING FIELDS OF TABLE gt_customers.
-
-LOOP AT gt_customers INTO gs_customer.
-  CLEAR gs_output.
-  gs_output-id = gs_customer-id.
-  gs_output-name = gs_customer-name.
-  APPEND gs_output TO gt_output.
-ENDLOOP.`
-      },
-      {
-        id: 'lookup',
-        label: '한 건 찾기',
-        subtitle: 'CARRID → CARRNAME',
-        firstThought: {
-          keywords: ['READ TABLE … WITH KEY', 'sy-subrc'],
-          hint: '계산용 테이블 gt_carriers에 SCARR의 CARRID·CARRNAME을 미리 조회해 둬요. 출력 행의 CARRID와 같은 행을 READ TABLE로 찾아 gs_carrier에 읽고, sy-subrc = 0이면 gs_output-carrname에 이름을 대입해요.'
-        },
-        branch: 'table',
-        persist: 'modify',
-        goal: 'gt_output의 항공사 코드로 gt_carriers에서 이름을 찾아 출력 행의 CARRNAME에 넣어요.',
-        input: '출력용 테이블 gt_output의 CARRID는 채워져 있어요. 이름 조회용 계산용 테이블 gt_carriers에는 DB Table SCARR에서 조회한 CARRID·CARRNAME이 있어요. 예: LH → Lufthansa.',
-        output: 'gt_output에서 CARRID가 LH인 행의 CARRNAME에 Lufthansa를 넣어요. gt_carriers에서 이름을 못 찾으면 해당 CARRNAME을 빈칸으로 둬요.',
-        placement: 'gt_output과 gt_carriers에 값을 가져온 다음 이 LOOP를 실행하세요. SELECT 코드는 생략했어요.',
-        tablePlan: {
-          rows: [
-            ['출력할 필드', 'gs_output-carrname에 항공사 이름을 채워야 해요. 현재 출력 행에는 CARRID만 있어요.'],
-            ['계산용 한 행의 의미', 'gt_carriers의 한 행은 항공사 한 곳이에요. SCARR에서 항공사 목록을 가져와요.'],
-            ['출력 행과 연결할 키', 'CARRID가 필요해요. gt_carriers-carrid와 현재 출력 행의 gs_output-carrid를 비교해요.'],
-            ['가져올 값', 'CARRNAME이 필요해요. 따라서 계산용 칼럼은 CARRID·CARRNAME이에요. 사용하지 않는 통화·URL 등은 가져오지 않아도 돼요.']
-          ],
-          decision: '계산용 테이블이라고 꼭 숫자를 계산하는 것은 아니에요. gt_carriers는 출력에 필요한 이름을 찾는 참조 목록 역할이에요.',
-          next: 'CARRID·CARRNAME으로 gt_carriers 선언 → 출력 LOOP 전에 SCARR를 SELECT → 출력 행마다 READ TABLE → gs_output-carrname 대입 → MODIFY.'
-        },
-        reasoning: [
-          '계산용 gt_carriers에는 연결키 CARRID와 가져올 값 CARRNAME을 정해 선언하고, 출력 LOOP에 들어가기 전에 SELECT로 채워 둬요.',
-          'LOOP로 읽은 gs_output-carrname은 아직 채우지 않았지만, gt_carriers의 CARRNAME 필드에는 조회한 이름이 있어요.',
-          'READ TABLE gt_carriers로 gs_output-carrid와 CARRID가 같은 한 행을 gs_carrier에 읽어요.',
-          'READ TABLE 직후 sy-subrc = 0이면 gs_carrier-carrname을 gs_output-carrname에 대입해요.',
-          '같은 gt_output LOOP 안에서 MODIFY gt_output FROM gs_output으로 현재 출력 행에 반영해요. DB Table SCARR를 수정하는 것은 아니에요.'
-        ],
-        checks: [
-          'READ TABLE은 계산용 gt_carriers에서 한 행만 읽어요. 같은 고객의 예약 여러 행을 합산하려면 예약을 담은 계산용 테이블에 LOOP를 써요.',
-          'READ TABLE 전에 gs_carrier와 gs_output-carrname을 CLEAR해요. 조회에 실패해도 이전 항공사 이름이 남지 않게 해요.',
-          'gt_carriers가 비었다면 SCARR를 아직 SELECT하지 않은 것인지, SELECT 결과가 0건인 것인지 구분하세요.'
-        ],
-        related: ['unit-05', 'unit-06'],
-        code: `TYPES: BEGIN OF ts_output,
-         carrid   TYPE scarr-carrid,
-         carrname TYPE scarr-carrname,
-       END OF ts_output.
-DATA gt_output TYPE TABLE OF ts_output.
-DATA gs_output LIKE LINE OF gt_output.
-DATA gt_carriers TYPE TABLE OF ts_output.
-DATA gs_carrier LIKE LINE OF gt_carriers.
-
-* gt_output and gt_carriers are already filled.
-LOOP AT gt_output INTO gs_output.
-  CLEAR: gs_carrier, gs_output-carrname.
-  READ TABLE gt_carriers INTO gs_carrier
-    WITH KEY carrid = gs_output-carrid.
-  IF sy-subrc = 0.
-    gs_output-carrname = gs_carrier-carrname.
-  ENDIF.
-  MODIFY gt_output FROM gs_output.
-ENDLOOP.`
-      },
-      {
         id: 'calculate',
         label: '계산하기',
         subtitle: '예약 좌석 ÷ 전체 좌석',
@@ -402,56 +290,99 @@ LOOP AT gt_routes INTO gs_route.
     APPEND gs_output TO gt_output.
   ENDIF.
 ENDLOOP.`
-      },
+      }
+    ]
+  };
+  window.CodeWikiInsertionTreeData = {
+    scenarios: [
       {
-        id: 'ready',
-        label: '그대로 사용',
-        subtitle: '이미 구해 둔 값',
+        id: 'select',
+        label: '한 DB Table에서 가져오기',
         firstThought: {
-          keywords: ['WRITE'],
-          hint: '출력용 테이블 gt_output 각 행의 PERCENTAGE에 최종 계산 결과가 이미 들어 있어요. LOOP로 gs_output에 읽어 WRITE로 출력해요. DB Table을 다시 조회하거나 재계산할 필요가 없어요.'
+          keywords: ['SELECT', 'WHERE', 'IN'],
+          hint: '필요한 고객 번호와 이름이 모두 SCUSTOM에 있어요. SELECT의 WHERE에서 고객 ID 검색조건을 적용하고, 일치하는 고객만 출력용 gt_output에 담아요.'
         },
-        branch: 'ready',
-        persist: 'none',
-        goal: '출력용 테이블 gt_output에 저장한 최종 좌석 점유율을 화면에 보여줘요.',
-        input: 'gt_output에 CARRID · CONNID · PERCENTAGE가 들어 있어요. PERCENTAGE 계산도 끝났어요.',
-        output: 'PERCENTAGE가 75.00이면 75.00을 보여줘요. 예약 좌석이 없어 계산 결과가 0이면 0.00을 보여줘요.',
-        placement: 'gt_output에 값을 가져오고 PERCENTAGE 계산까지 끝낸 다음 실행하세요. 여기에는 선언과 출력 LOOP만 있어요.',
-        tablePlan: {
-          rows: [
-            ['출력할 필드', '출력용 gt_output의 CARRID·CONNID·PERCENTAGE를 보여줘요.'],
-            ['현재 출력 행의 상태', 'gs_output으로 읽은 PERCENTAGE에는 이미 최종 계산 결과가 있어요. 0.00도 실제 결과일 수 있어요.'],
-            ['별도 계산용 테이블?', '필요 없어요. 값을 찾거나 새로 계산할 단계가 끝났으므로 DB 조회·계산용 칼럼 설계를 다시 하지 않아요.']
-          ],
-          decision: '필요한 결과가 출력용 테이블에 이미 완성되어 있다면 그대로 사용해요. 추가 테이블을 만들거나 같은 값을 다시 계산하지 않아요.',
-          next: '완성된 gt_output의 한 행을 gs_output으로 읽기 → 화면에 표시.'
-        },
+        goal: 'SCUSTOM에서 검색조건에 맞는 고객의 ID·NAME을 gt_output에 바로 가져와요.',
+        input: 'DB Table SCUSTOM에 ID·NAME이 있어요. Selection Screen의 so_id에는 가져올 고객 ID 범위를 입력해요.',
+        output: '출력용 gt_output의 한 행은 고객 한 명이에요. ID·NAME을 그대로 보여 준다면 추가 계산용 Table은 필요 없어요.',
+        placement: 'REPORT의 ##는 수업 번호로 바꾸세요. TYPES·DATA·SELECT-OPTIONS는 선언부, SELECT는 START-OF-SELECTION에 둬요. 이 예제는 조회까지이며 화면 표시는 다음 단계예요.',
         reasoning: [
-          '화면에 보여줄 값은 항공편마다 계산한 PERCENTAGE예요.',
-          'gt_output의 PERCENTAGE 필드만 선언한 것인지, 각 행에 계산한 값까지 넣었는지 확인해요.',
-          'gt_output 각 행에 최종 계산 결과가 있으니 SELECT · READ TABLE로 다시 찾거나 계산할 필요가 없어요.',
-          'LOOP AT gt_output INTO gs_output으로 한 행씩 읽어 gs_output-percentage를 WRITE해요. gt_output의 행을 수정·추가하지 않으므로 MODIFY · APPEND도 필요 없어요.'
+          '출력할 고객 번호·이름이 SCUSTOM의 ID·NAME에 있는지 확인해요.',
+          '두 칼럼을 담을 ts_output과 gt_output을 선언해요. so_id의 FOR 뒤에는 선언한 gv_id를 연결해요.',
+          '사용자가 Selection Screen에서 고객 ID 조건을 입력하고 실행해요.',
+          'SELECT ... WHERE id IN so_id로 조건에 맞는 고객만 gt_output에 가져와요.',
+          '조회한 값 자체가 최종 결과라면 별도 계산 없이 gt_output을 ALV에 연결해요.'
         ],
         checks: [
-          'DATA로 Internal Table·Work Area를 선언하는 것과, 그 안의 필드에 조회·계산한 값을 넣는 것은 달라요.',
-          'gs_output-percentage가 0이어도 실제 계산 결과일 수 있어요. IS INITIAL만 보고 계산 전이라고 판단하지 마세요.',
-          '좌석 점유율 계산에 쓴 SEATSOCC·SEATSMAX가 바뀌었다면 PERCENTAGE를 다시 계산해 gt_output에 반영한 뒤 출력하세요.'
+          'WHERE는 DB에서 가져올 대상을 고르는 조건이에요. 전체 데이터를 먼저 가져와 나중에 거르는 순서가 아니에요.',
+          'so_id가 비어 있으면 고객 ID 제한이 없어요. 필수 입력이 필요하다면 선언에 OBLIGATORY를 붙이세요.',
+          'INTO CORRESPONDING FIELDS는 이름이 같은 칼럼끼리 연결해요. 출력 칼럼 ID·NAME과 SELECT 필드 이름을 맞추세요.'
         ],
-        related: ['unit-03', 'unit-05', 'unit-07'],
-        code: `TYPES: BEGIN OF ts_output,
-         carrid     TYPE sflight-carrid,
-         connid     TYPE sflight-connid,
-         percentage TYPE p LENGTH 8 DECIMALS 2,
+        related: ['unit-05', 'unit-06', 'unit-07', 'unit-09', 'abap-sql-guide'],
+        code: `REPORT zabap_f##_##.
+
+TYPES: BEGIN OF ts_output,
+         id   TYPE scustom-id,
+         name TYPE scustom-name,
        END OF ts_output.
 DATA gt_output TYPE TABLE OF ts_output.
-DATA gs_output LIKE LINE OF gt_output.
+DATA gv_id TYPE scustom-id.
 
-* gt_output already contains the final calculated values.
-LOOP AT gt_output INTO gs_output.
-  WRITE: / gs_output-carrid,
-           gs_output-connid,
-           gs_output-percentage.
-ENDLOOP.`
+SELECT-OPTIONS so_id FOR gv_id.
+
+START-OF-SELECTION.
+  SELECT id name
+    FROM scustom
+    INTO CORRESPONDING FIELDS OF TABLE gt_output
+    WHERE id IN so_id.`
+      },
+      {
+        id: 'join',
+        label: '여러 DB Table을 연결해 가져오기',
+        firstThought: {
+          keywords: ['SELECT', 'INNER JOIN', 'WHERE', 'IN'],
+          hint: '고객 번호·이름은 SCUSTOM, 예약 날짜는 SBOOK에 있어요. 고객 ID로 연결하고 검색조건에 맞는 예약만 계산용 gt_data에 담아요. 고객별 예약 건수와 분기는 데이터를 가져온 뒤 계산해요.'
+        },
+        goal: 'SCUSTOM·SBOOK을 고객 ID로 연결해, 조건에 맞는 예약의 ID·NAME·FLDATE를 gt_data에 가져와요.',
+        input: 'SCUSTOM의 ID·NAME과 SBOOK의 CUSTOMID·FLDATE·CANCELLED를 사용해요. so_id는 고객 조건, so_fdt는 예약의 비행일 조건이에요.',
+        output: '계산용 gt_data의 한 행은 고객 한 명이 아니라 예약 한 건이에요. 같은 고객의 예약이 여러 건이면 ID·NAME이 여러 행에 반복돼요. 아직 고객별 예약 건수나 분기별 합계는 없어요.',
+        placement: 'REPORT의 ##는 수업 번호로 바꾸세요. 선언부에서 조회할 칼럼과 검색조건을 준비하고, START-OF-SELECTION에서 조회해요. 이후 데이터 계산 단계에서 고객별 결과를 만들어요.',
+        reasoning: [
+          '고객별 예약 건수를 만들려면 고객을 구분할 ID와 분기를 정할 FLDATE가 필요해요. 출력에 쓸 NAME도 함께 가져와요.',
+          'SCUSTOM-ID와 SBOOK-CUSTOMID가 연결 기준이에요. JOIN의 ON에는 두 DB Table을 연결할 조건을 적어요.',
+          '조회 결과를 담을 ts_data·gt_data와 검색조건의 기준 변수 gv_id·gv_fdt를 선언해요.',
+          'WHERE에 고객·비행일 검색조건과 취소 예약 제외 조건을 넣어요. 조건에 맞는 예약만 gt_data에 들어가요.',
+          '조회가 끝나면 데이터 계산 단계에서 gt_data의 예약들을 고객별·분기별로 세어 출력용 결과를 만들어요.'
+        ],
+        checks: [
+          'INNER JOIN 결과에는 연결되는 예약이 있는 고객만 들어와요. 예약이 0건인 고객도 출력해야 한다면 고객 목록을 따로 준비하는 등 조회 설계를 바꿔야 해요.',
+          '고객 ID와 비행일이 같아도 서로 다른 예약일 수 있어요. 건수를 셀 원본이므로 중복처럼 보인다는 이유로 DISTINCT를 붙이지 마세요.',
+          'CANCELLED는 WHERE에서만 검사하므로 gt_data 칼럼으로 가져오지 않아도 돼요. ABAP 계산에도 사용할 값만 조회 칼럼에 포함하세요.',
+          '고객별 최종 예약 건수 조건은 여기서 원본 예약에 적용하지 않아요. 고객별 건수를 계산한 뒤 결과와 비교해요.'
+        ],
+        related: ['unit-05', 'unit-06', 'unit-07', 'abap-sql-guide', 'exam-2026-11-30-2'],
+        code: `REPORT zabap_f##_##.
+
+TYPES: BEGIN OF ts_data,
+         id     TYPE scustom-id,
+         name   TYPE scustom-name,
+         fldate TYPE sbook-fldate,
+       END OF ts_data.
+DATA gt_data TYPE TABLE OF ts_data.
+DATA: gv_id  TYPE scustom-id,
+      gv_fdt TYPE sbook-fldate.
+
+SELECT-OPTIONS: so_id  FOR gv_id,
+                so_fdt FOR gv_fdt.
+
+START-OF-SELECTION.
+  SELECT a~id a~name b~fldate
+    FROM scustom AS a
+    INNER JOIN sbook AS b ON a~id = b~customid
+    INTO CORRESPONDING FIELDS OF TABLE gt_data
+    WHERE a~id IN so_id
+      AND b~fldate IN so_fdt
+      AND b~cancelled <> 'X'.`
       }
     ]
   };
