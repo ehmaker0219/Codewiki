@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const read = file => fs.readFileSync(file, 'utf8');
 const data = { window: {} };
-for (const name of ['data', 'class-notes', 'exam-reviews', 'textbook']) vm.runInNewContext(read(`js/${name}.js`), data);
+for (const name of ['data', 'class-notes', 'exam-reviews', 'error-guide', 'textbook']) vm.runInNewContext(read(`js/${name}.js`), data);
 const app = read('js/app.js');
 const start = app.indexOf('    if (hasSectionTabs || hasSyntaxModes) {');
 const end = app.indexOf('    const toggleReadBtn', start);
@@ -20,6 +20,14 @@ function mount(id) {
   const tabs = (doc.sectionTabs || []).map(t => node({ docTab: t.id }));
   const modes = (doc.syntaxModes || []).map(m => node({ docMode: m.id }));
   const sections = (doc.sections || []).map(s => node({ sectionTab: s.tab, sectionMode: s.mode }));
+  const tocSlot = () => ({ append(el) { el.parentElement = this; } });
+  const defaultTocSlot = tocSlot();
+  const tocCard = { parentElement: defaultTocSlot };
+  const tocLinks = sections.map((s, i) => ({ getAttribute: () => `sec-${i + 1}`, hidden: false }));
+  sections.forEach((section, i) => {
+    section.tocSlot = doc.sections[i].tocAfter ? tocSlot() : null;
+    section.querySelector = selector => selector === '[data-section-toc-slot]' ? section.tocSlot : null;
+  });
   const panels = (doc.syntaxModes || []).filter(m => m.widgetId)
     .map(m => node({ modePanel: m.id, lazyWidgetId: m.widgetId }));
   const article = node({});
@@ -31,16 +39,31 @@ function mount(id) {
     hasSectionTabs: Boolean(doc.sectionTabs?.length), hasSyntaxModes: Boolean(doc.syntaxModes?.length),
     initialMode: doc.defaultSyntaxMode || null, syntaxModeMap: new Map((doc.syntaxModes || []).map(m => [m.id, m])),
     activeDocTabs: new Map(), activeDocModes: new Map(),
-    appShell: node({}), tocList: null, syncSidebarTabs() {}, syncSqlSidebarActive() {},
-    document: { getElementById: () => null },
+    appShell: node({}), tocCardWrap: tocCard, tocList: { querySelectorAll: () => tocLinks }, syncSidebarTabs() {}, syncSqlSidebarActive() {},
+    document: { getElementById: id => id === 'documentTocSlot' ? defaultTocSlot : /^sec-\d+$/.test(id) ? sections[Number(id.slice(4)) - 1] : null },
     window: { location: { hash: `#doc/${id}` }, CodeWikiTelemetry: {
       trackDocView: (docId, title, view) => calls.push({ docId, title, ...view })
     } },
     history: { replaceState(_state, _title, hash) { ctx.window.location.hash = hash; } }
   };
   vm.runInNewContext(app.slice(start, end), ctx);
-  return { calls, tabs, modes, article, panels, sections, ctx };
+  return { calls, tabs, modes, article, panels, sections, ctx, tocCard, defaultTocSlot, tocLinks };
 }
+
+const errorGuide = mount('abap-error-guide');
+const editorIntro = errorGuide.sections.find(section => section.tocSlot && section.dataset.sectionTab === 'editor');
+const dumpIntro = errorGuide.sections.find(section => section.tocSlot && section.dataset.sectionTab === 'dump');
+assert.equal(errorGuide.tocCard.parentElement, editorIntro.tocSlot, 'Editor TOC follows its screenshots and reading steps');
+errorGuide.article._applyDocView('dump');
+assert.equal(errorGuide.tocCard.parentElement, dumpIntro.tocSlot, 'Short Dump TOC follows its reading guide');
+errorGuide.tocLinks.forEach((link, i) => assert.equal(link.hidden, errorGuide.sections[i].dataset.sectionTab !== 'dump'));
+errorGuide.article._applyDocView('message');
+assert.equal(errorGuide.calls.at(-1).tabId, 'editor', 'a retired category falls back to Editor');
+assert.equal(errorGuide.tocCard.parentElement, editorIntro.tocSlot, 'retired category links keep the TOC visible in the default view');
+errorGuide.article._applyDocView('dump');
+assert.equal(errorGuide.tocCard.parentElement, dumpIntro.tocSlot, 'returning through navigation preserves the same TOC node');
+errorGuide.article._applyDocView('editor');
+assert.equal(errorGuide.tocCard.parentElement, editorIntro.tocSlot, 'returning to Editor restores its position after the reading steps');
 
 const thinking = mount('abap-thinking-flow');
 assert.equal(thinking.calls.at(-1).tabId, 'overview', 'initial sidebar tab is reported');

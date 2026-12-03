@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const context = { window: {} };
-for (const name of ['data', 'ui5-data', 'class-notes', 'exam-reviews', 'lesson-days', 'textbook', 'example-notes', 'learning-tools',
+for (const name of ['data', 'ui5-data', 'class-notes', 'exam-reviews', 'error-guide', 'lesson-days', 'textbook', 'example-notes', 'learning-tools',
   'decision-tree-data', 'decision-tree', 'selection-tree-data', 'selection-tree']) {
   vm.runInNewContext(fs.readFileSync(`js/${name}.js`, 'utf8'), context);
 }
@@ -11,6 +11,41 @@ const docs = Object.values(context.window.WIKI_DOCS);
 const index = indexDocuments(docs);
 const resolve = (id, term, options) => resolveLinkTarget(index, id, term, options);
 const section = (id, target) => context.window.WIKI_DOCS[id].sections[Number(target.sectionId.slice(4)) - 1];
+for (const [oldTerm, screenMessage] of [
+  ['Field is unknown', 'Field "GV_CARRID" is unknown.'],
+  ['Type is unknown', 'Type "TS_FLIGHT" is unknown.'],
+  ['Component · Internal Table 구분 오류', '"GT_FLIGHTS" is a table without a header line and therefore has no component called "CARRID".'],
+  ['Activate 실패', 'Activation errors'],
+  ['Host Variable @ 오류', 'The variable "GT_DATA" must be escaped using "@".'],
+  ['SELECT 쉼표 오류', 'The elements in the "SELECT LIST" list must be separated using commas.'],
+  ['INTO 위치', 'The INTO/APPENDING clause must be at the end of the SELECT.'],
+  ['Inline DATA 오류', 'The INTO/APPENDING clause must be at the end of the SELECT.']
+]) {
+  const target = resolve('abap-error-guide', screenMessage);
+  const legacyTarget = resolve('abap-error-guide', oldTerm);
+  assert.ok(target, `${screenMessage}: actual diagnostic message can be located`);
+  assert.ok(legacyTarget, `${oldTerm}: existing diagnostic links remain valid`);
+  assert.equal(target.tabId, 'editor');
+  assert.equal(legacyTarget.tabId, target.tabId);
+  assert.equal(legacyTarget.sectionId, target.sectionId, `${oldTerm}: legacy and actual messages reach the same explanation`);
+  assert.ok(section('abap-error-guide', target).title.startsWith(screenMessage), `${screenMessage}: link reaches its explanation instead of a category summary`);
+}
+for (const term of [
+  'BCD_ZERODIVIDE', 'COMPUTE_FLOAT_ZERODIVIDE', 'COMPUTE_INT_ZERODIVIDE',
+  'CONVT_NO_NUMBER', 'GETWA_NOT_ASSIGNED', 'OBJECTS_OBJREF_NOT_ASSIGNED',
+  'CALL_FUNCTION_CONFLICT_TYPE', 'ITAB_DUPLICATE_KEY',
+  'DATA_LENGTH_0', 'GEN_INCLUDE_NOT_EXEC', 'DYNPRO_NOT_FOUND', 'DYNPRO_SYNTAX_ERROR',
+  'LOAD_PROGRAM_NOT_FOUND', 'SYNTAX_ERROR', 'TYPELOAD_NEW_VERSION',
+  'COLLECT_OVERFLOW', 'COLLECT_OVERFLOW_TYPE_P', 'CALL_METHOD_CONFLICT_TYPE',
+  'COMPUTE_BCD_OVERFLOW', 'COMPUTE_INT_PLUS_OVERFLOW', 'TABLE_ILLEGAL_STATEMENT', 'SAPSQL_PARSE_ERROR'
+]) {
+  const dumpTarget = resolve('abap-error-guide', term);
+  assert.ok(dumpTarget, `${term}: Runtime Error link has a target`);
+  assert.equal(dumpTarget.tabId, 'dump', `${term}: opens Short Dump`);
+  const diagnostic = section('abap-error-guide', dumpTarget);
+  assert.ok(diagnostic.title.split(' · ').includes(term) || diagnostic.aliases?.includes(term), `${term}: opens its own diagnostic instead of a similarly named error`);
+  assert.equal(diagnostic.hideToc, undefined, `${term}: diagnostic is listed in the Short Dump contents`);
+}
 function assertRow(id, term, title, rowTerm, options) {
   const target = resolve(id, term, options);
   assert.ok(target, `${id}/${term}: has a document target`);
@@ -99,8 +134,8 @@ assert.equal(resolveLinkTarget(fixtureIndex, 'fixture', 'COMMIT', { modeId: 'cla
 assert.equal(resolveLinkTarget(fixtureIndex, 'fixture', 'COMMIT').modeId, null, 'both is never returned as a selected mode');
 assert.equal(resolveLinkTarget(fixtureIndex, 'fixture', 'IF', { modeId: 'new' }).sectionId, 'sec-3');
 
-// Metadata must not reorder or rewrite the pre-existing search corpus. This
-// checks all real blocks, including nested diagrams, tables and code samples.
+// Extra search aliases must not reorder or rewrite the visible search corpus.
+// Check all real blocks, including nested diagrams, tables and code samples.
 function legacyBlockText(block) {
   if (typeof block === 'string') return [plain(block)];
   if (Array.isArray(block)) return block.flatMap(legacyBlockText);
@@ -112,7 +147,8 @@ for (const indexed of index) {
   const doc = indexed.doc;
   const originalText = [doc.summary, doc.subtitle, ...doc.sections.flatMap(s => [s.title, ...legacyBlockText(s.blocks)])]
     .map(raw => String(raw ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean);
-  assert.deepEqual(Array.from(indexed.entries, entry => entry.text), originalText, `${doc.id}: search text and ordering unchanged`);
+  const visibleEntries = indexed.entries.filter(entry => entry.entryKind !== 'section-alias');
+  assert.deepEqual(Array.from(visibleEntries, entry => entry.text), originalText, `${doc.id}: visible search text and ordering unchanged`);
 }
 for (const term of ['CHANGING', 'sy-subrc', 'lv_double', 'LZDEMOTOP']) {
   assert.ok(search(index, term).some(result => result.snippet.toLowerCase().includes(term.toLowerCase())));

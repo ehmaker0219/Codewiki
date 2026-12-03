@@ -24,7 +24,7 @@
     reset_password: '비밀번호 재설정',
     logout_all: '전원 로그아웃',
     logout_student: '개별 강제 로그아웃',
-    publish_notice: '실시간 공지 발송',
+    publish_notice: '전체공지 발송',
     toggle_notice: '공지 노출 전환',
     delete_notice: '공지 삭제',
     send_direct_message: '1:1 알림 발송',
@@ -423,6 +423,40 @@
       ctrlData = null; ctrlLoading = false;
       fallbackStudents = []; studentsLoading = false;
       insData = null; insLoading = false;
+    }
+
+    function readNoticeDraft(form) {
+      const fd = new FormData(form);
+      return {
+        title: String(fd.get('title') || '').trim(),
+        body: String(fd.get('body') || '').trim(),
+        badge: String(fd.get('badge') || '실시간 공지').trim(),
+        cheer: String(fd.get('cheer') || '').trim(),
+        target_class: String(fd.get('target_class') || '').trim() || null
+      };
+    }
+
+    function showNoticePreview(form) {
+      if (!getSession() || !form || form.reportValidity?.() === false) return;
+      const draft = readNoticeDraft(form);
+      if (!draft.title || !draft.body) {
+        onMessage('미리보기 전에 공지 제목과 내용을 입력해 주세요.');
+        return;
+      }
+      if (typeof window.CodeWikiNotice?.renderCard !== 'function') {
+        onMessage('미리보기를 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.');
+        return;
+      }
+      const { dlg } = getDialog('adminNoticePreviewTitle', true);
+      dlg.innerHTML = `
+        <div class="profile-dialog-header">
+          <h2 id="adminNoticePreviewTitle">전체공지 미리보기</h2>
+          <button type="button" class="icon-btn" data-notice-preview-close aria-label="미리보기 닫기">✕</button>
+        </div>
+        <p class="members-reset-note">대상: <strong>${esc(draft.target_class || '전체 반')}</strong> · 아직 발송되지 않은 미리보기입니다.</p>
+        <div class="admin-notice-preview-stage">${window.CodeWikiNotice.renderCard(draft, { preview: true })}</div>`;
+      dlg.querySelectorAll('[data-notice-preview-close]').forEach(button => button.addEventListener('click', closeDialog));
+      dlg.showModal();
     }
 
     function showNoticeReadsDialog(noticeId) {
@@ -941,7 +975,7 @@
                 }).join('')
                 : '<p class="members-reset-note">조건에 맞는 승인 학생이 없습니다.</p>'}
           </div>
-          ${selectedCount > 30 ? '<p class="admin-dm-picker-warn" role="alert">한 번에 최대 30명까지 발송할 수 있습니다. 전체 대상은 왼쪽 실시간 공지 발송을 이용해 주세요.</p>' : ''}
+          ${selectedCount > 30 ? '<p class="admin-dm-picker-warn" role="alert">한 번에 최대 30명까지 발송할 수 있습니다. 전체 대상은 왼쪽 전체공지 발송을 이용해 주세요.</p>' : ''}
         </div>`;
     }
 
@@ -1019,7 +1053,7 @@
         <div class="admin-panel-grid">
           <div class="admin-stack-col">
             <section class="admin-panel">
-              <div class="admin-panel-head"><div><h3>배포 없는 실시간 공지 발송</h3><p>저장 즉시 접속 중인 학생 화면에 공지 팝업이 뜨고, 읽음 여부가 실시간 집계됩니다.</p></div></div>
+              <div class="admin-panel-head"><div><h3>전체공지 발송</h3><p>발송하면 대상 학생 화면에 공지 팝업이 뜨고, 읽음 여부가 실시간 집계됩니다.</p></div></div>
               <form id="adminPublishNoticeForm" class="admin-form-stack">
                 <div class="admin-form-row">
                   <label>배지<input name="badge" type="text" maxlength="40" value="실시간 공지"></label>
@@ -1029,7 +1063,8 @@
                 <label>공지 내용 (빈 줄로 항목 구분)<textarea name="body" rows="4" maxlength="4000" placeholder="학생들에게 전달할 공지 내용을 입력해 주세요." required></textarea></label>
                 <label>하단 응원 문구 (선택)<input name="cheer" type="text" maxlength="200" placeholder="예: 시험공부 화이팅입니다!"></label>
                 <div class="admin-form-actions">
-                  <button type="submit" class="toss-primary-btn" ${ctrlBusy ? 'disabled' : ''}>전체 공지 발송</button>
+                  <button type="button" class="toss-chip-btn" data-notice-preview ${ctrlBusy ? 'disabled' : ''}>미리보기</button>
+                  <button type="submit" class="toss-primary-btn" ${ctrlBusy ? 'disabled' : ''}>전체공지 발송</button>
                 </div>
               </form>
             </section>
@@ -1690,6 +1725,10 @@
       const s = getSession();
       if (!s) return false;
 
+      if (e.target.closest('[data-notice-preview]')) {
+        if (!ctrlBusy) showNoticePreview(host.querySelector('#adminPublishNoticeForm'));
+        return true;
+      }
       if (e.target.closest('[data-toggle-unit-sort]')) {
         unitSortAsc = !unitSortAsc;
         renderTab(getCurrentTab?.() === 'dashboard' ? 'dashboard' : 'insights');
@@ -1938,28 +1977,26 @@
       if (e.target.id === 'adminPublishNoticeForm') {
         e.preventDefault();
         if (ctrlBusy) return true;
-        const fd = new FormData(e.target);
-        const title = String(fd.get('title') || '').trim();
-        const body = String(fd.get('body') || '').trim();
-        if (!title || !body) return true;
+        const draft = readNoticeDraft(e.target);
+        if (!draft.title || !draft.body) return true;
         ctrlBusy = true;
         try {
           const res = await callRpc('cw_admin_publish_notice', {
-            p_title: title,
-            p_body: body,
-            p_badge: String(fd.get('badge') || '실시간 공지').trim(),
-            p_cheer: String(fd.get('cheer') || '').trim(),
-            p_target_class: String(fd.get('target_class') || '').trim() || null
+            p_title: draft.title,
+            p_body: draft.body,
+            p_badge: draft.badge,
+            p_cheer: draft.cheer,
+            p_target_class: draft.target_class
           }, s);
           if (getSession() !== s) return true;
           if (res?.ok !== true) throw new Error();
           void window.CodeWikiTelemetry?.notifyRuntimeUpdate?.();
-          onMessage('실시간 공지를 발송했습니다. 접속 중인 학생에게 즉시 표시됩니다.');
+          onMessage('전체공지를 발송했습니다. 접속 중인 대상 학생에게 즉시 표시됩니다.');
           ctrlBusy = false;
           await loadControls(true);
         } catch {
           ctrlBusy = false;
-          if (getSession() === s) onMessage('실시간 공지 발송에 실패했습니다.');
+          if (getSession() === s) onMessage('전체공지 발송에 실패했습니다.');
         }
         return true;
       }

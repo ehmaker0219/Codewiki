@@ -44,6 +44,7 @@
         const isAuxSection = s.title === '관련 문서' || s.title === '필기와 참고 자료';
         const base = { sectionId, sectionTitle: s.title || null, sectionTab: s.tab || null, sectionMode: s.mode || null, isAuxSection };
         pushEntry(s.title, { ...base, isSectionTitle: true });
+        (s.aliases || []).forEach(alias => pushEntry(alias, { ...base, isSectionTitle: true, entryKind: 'section-alias' }));
         (s.blocks || []).forEach((block, blockIndex) => {
           indexBlockText(block, { ...base, blockIndex, entryKind: 'text' }, pushEntry);
         });
@@ -158,8 +159,10 @@
   function search(index, input) {
     const q = input.trim().toLowerCase();
     if (!q) return [];
+    const wholeTerm = termPattern(q);
     return index.map(entry => {
       const hit =
+        entry.entries.find(e => e.isSectionTitle && !e.isAuxSection && wholeTerm.test(e.text)) ||
         entry.entries.find(e => e.isSectionTitle && !e.isAuxSection && e.lower.includes(q)) ||
         entry.entries.find(e => e.sectionId && !e.isAuxSection && e.lower.includes(q)) ||
         entry.entries.find(e => e.sectionId && e.lower.includes(q)) ||

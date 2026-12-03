@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const app = fs.readFileSync('js/app.js', 'utf8');
 const context = { window: {} };
-for (const name of ['data', 'class-notes', 'exam-reviews', 'lesson-days', 'textbook', 'example-notes', 'decision-tree-data', 'decision-tree', 'selection-tree-data', 'selection-tree', 'learning-tools']) {
+for (const name of ['data', 'class-notes', 'exam-reviews', 'error-guide', 'lesson-days', 'textbook', 'example-notes', 'decision-tree-data', 'decision-tree', 'selection-tree-data', 'selection-tree', 'learning-tools']) {
   vm.runInNewContext(fs.readFileSync(`js/${name}.js`, 'utf8'), context);
 }
 const learning = context.window.CodeWikiLearning;
@@ -30,6 +30,9 @@ function click(docId, label, attrs = {}, isWikiLink = true, extras = {}) {
   events.click({ target: { closest: () => link }, preventDefault() { prevented = true; }, ...extras });
   return prevented;
 }
+click('abap-error-guide', 'CONVT_NO_NUMBER');
+assert.equal(visits.at(-1)[1], 'dump', 'an error keyword opens its hidden category');
+assert.ok(docs['abap-error-guide'].sections[Number(visits.at(-1)[3].slice(4))-1].title.includes('CONVT_NO_NUMBER'), 'error links point to the exact diagnostic section');
 click('unit-05', 'READ TABLE');
 assert.equal(visits.at(-1)[1], 'l2');
 assert.equal(visits.at(-1)[3], 'sec-5');

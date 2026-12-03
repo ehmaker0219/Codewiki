@@ -16,6 +16,36 @@
     }[c]));
   }
 
+  // Rendering is shared with the administrator preview and has no notice lifecycle effects.
+  function renderCard(notice, { preview = false } = {}) {
+    const prefix = preview ? 'noticePreview' : 'siteNotice';
+    const closeAttribute = preview ? ' data-notice-preview-close' : '';
+    const paragraphs = String(notice.body || '')
+      .split(/\n{2,}/)
+      .map(block => block.trim())
+      .filter(Boolean)
+      .map(block => `<li class="site-notice-item"><p>${esc(block).replace(/\n/g, '<br>')}</p></li>`)
+      .join('');
+
+    return `
+      <div class="toss-card site-notice-card"${preview ? '' : ' role="dialog" aria-modal="true" aria-labelledby="siteNoticeTitle"'}>
+        <div class="site-notice-header">
+          <div>
+            ${notice.badge ? `<span class="site-notice-badge">${esc(notice.badge)}</span>` : ''}
+            <h2 id="${prefix}Title" class="site-notice-title">${esc(notice.title)}</h2>
+          </div>
+          <button type="button" id="${prefix}CloseBtn" class="icon-btn" aria-label="공지사항 닫기"${closeAttribute}>✕</button>
+        </div>
+        <ul class="site-notice-list">${paragraphs}</ul>
+        ${notice.cheer ? `<div class="site-notice-cheer">${esc(notice.cheer)}</div>` : ''}
+        <div class="site-notice-footer">
+          <span class="site-notice-hint">관리자가 발송한 실시간 공지입니다.</span>
+          <button type="button" id="${prefix}ConfirmBtn" class="toss-primary-btn site-notice-confirm-btn"${closeAttribute}>확인</button>
+        </div>
+      </div>
+    `;
+  }
+
   function isEligibleStudent(user) {
     return Boolean(user && user.id != null && user.role === 'student' && user.status === 'approved');
   }
@@ -126,30 +156,7 @@
     activeLiveAck = typeof onAck === 'function' ? onAck : null;
     previousFocus = document.activeElement || null;
 
-    const paragraphs = String(notice.body || '')
-      .split(/\n{2,}/)
-      .map(block => block.trim())
-      .filter(Boolean)
-      .map(block => `<li class="site-notice-item"><p>${esc(block).replace(/\n/g, '<br>')}</p></li>`)
-      .join('');
-
-    modal.innerHTML = `
-      <div class="toss-card site-notice-card" role="dialog" aria-modal="true" aria-labelledby="siteNoticeTitle">
-        <div class="site-notice-header">
-          <div>
-            ${notice.badge ? `<span class="site-notice-badge">${esc(notice.badge)}</span>` : ''}
-            <h2 id="siteNoticeTitle" class="site-notice-title">${esc(notice.title)}</h2>
-          </div>
-          <button type="button" id="siteNoticeCloseBtn" class="icon-btn" aria-label="공지사항 닫기">✕</button>
-        </div>
-        <ul class="site-notice-list">${paragraphs}</ul>
-        ${notice.cheer ? `<div class="site-notice-cheer">${esc(notice.cheer)}</div>` : ''}
-        <div class="site-notice-footer">
-          <span class="site-notice-hint">관리자가 발송한 실시간 공지입니다.</span>
-          <button type="button" id="siteNoticeConfirmBtn" class="toss-primary-btn site-notice-confirm-btn">확인</button>
-        </div>
-      </div>
-    `;
+    modal.innerHTML = renderCard(notice);
 
     modal.classList.remove('hidden');
 
@@ -178,6 +185,7 @@
   }
 
   window.CodeWikiNotice = {
+    renderCard,
     showLiveNotice,
     setUser,
     close

@@ -342,7 +342,7 @@
   }
 
   function renderTextbookReferences(doc) {
-    if (doc.unitMeta || !doc.textbookParts?.length) return '';
+    if (doc.hideTextbookReferences || doc.unitMeta || !doc.textbookParts?.length) return '';
     const esc = window.CodeWikiLearning.escape;
     const courses = [...new Set(doc.textbookParts.map(part => part.course || 'BC400'))];
     const textbookLinks = courses.map(course => {
@@ -407,6 +407,16 @@
     syncProgramReviewSidebar();
     syncSqlSidebarActive();
     document.getElementById('sbTextbookItem')?.classList.toggle('active', currentDocId === 'abap-textbook');
+    const errorGuideLink = document.getElementById('sbErrorGuideItem');
+    if (errorGuideLink) {
+      const active = currentDocId === 'abap-error-guide';
+      errorGuideLink.classList.toggle('active', active);
+      if (active) {
+        errorGuideLink.setAttribute('aria-current', 'page');
+        const group = errorGuideLink.closest('details');
+        if (group) group.open = true;
+      } else errorGuideLink.removeAttribute('aria-current');
+    }
     syncTrackChrome();
 
     const allDocs = Object.values(window.WIKI_DOCS).filter(
@@ -809,6 +819,7 @@
     let widgetCounter = 0;
     const sections = doc.sections || [];
     const hasSectionTabs = Array.isArray(doc.sectionTabs) && doc.sectionTabs.length > 0;
+    const hasCardTabs = hasSectionTabs && doc.sectionTabStyle === 'cards';
     const hasSyntaxModes = Array.isArray(doc.syntaxModes) && doc.syntaxModes.length > 0;
     const initialMode = hasSyntaxModes
       ? (doc.syntaxModes.some(m => m.id === activeDocModes.get(doc.id))
@@ -849,7 +860,19 @@
           : ""
       }
 
+      ${doc.headerNotice && !doc.hideIntro ? '<div class="article-title-row">' : ''}
       <h1 class="${doc.hideIntro ? "visually-hidden" : "article-main-title"}">${esc(doc.title)}</h1>
+      ${doc.headerNotice && !doc.hideIntro ? `
+        <button type="button" class="article-help-btn" data-header-notice aria-haspopup="dialog" aria-controls="articleHelpDialog">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/></svg>
+          <span>${esc(doc.headerNotice.label)}</span><span class="article-help-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+      <dialog id="articleHelpDialog" class="article-help-dialog" aria-labelledby="articleHelpTitle" aria-describedby="articleHelpMessage">
+        <h2 id="articleHelpTitle">${esc(doc.headerNotice.label)}</h2>
+        <p id="articleHelpMessage">${esc(doc.headerNotice.message)}</p>
+        <button type="button" class="toss-chip-btn" data-header-notice-close autofocus>확인</button>
+      </dialog>` : ''}
       ${doc.hideIntro ? "" : `
         ${doc.subtitle ? `<div class="article-subtitle">${esc(doc.subtitle)}</div>` : `<div style="margin-bottom:20px;"></div>`}
         ${renderUnitMetaBanner(doc)}
@@ -894,7 +917,7 @@
       ${
         hasSectionTabs && !doc.sidebarTabs
           ? `
-        <div class="doc-tab-shell">
+        <div class="doc-tab-shell${hasCardTabs ? ' is-card-tabs' : ''}">
           <div class="doc-tab-bar" role="tablist" aria-label="${esc(doc.title)} 주제 탭">
             ${doc.hideAllTab ? "" : `<button type="button" class="doc-tab-btn" role="tab" id="docTab-all" data-doc-tab="all" aria-selected="false" tabindex="-1"><span class="doc-tab-label">전체 보기</span><span class="doc-tab-count">${sections.filter(sec => sec.tab).length || sections.length}</span></button>`}
             ${doc.sectionTabs
@@ -902,6 +925,21 @@
                 const count = sections.filter(sec => sec.tab === tab.id).length;
                 const kindClass = tab.kind ? ` kind-${esc(tab.kind)}` : "";
                 const pendingClass = tab.pending ? " is-pending" : "";
+                if (hasCardTabs) {
+                  const iconPath = tab.icon === 'alert'
+                    ? '<path d="M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20h15.8a2 2 0 0 0 1.7-2.5L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 3h.01"/>'
+                    : '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m9 9-3 3 3 3m6-6 3 3-3 3"/>';
+                  return `<button type="button" class="doc-tab-btn${pendingClass}" role="tab" id="docTab-${esc(tab.id)}" data-doc-tab="${esc(tab.id)}" aria-label="${esc(tab.label)}"${tab.desc ? ` aria-describedby="docTabDesc-${esc(tab.id)}"` : ''} aria-selected="false" tabindex="-1">
+                    <span class="doc-tab-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${iconPath}</svg></span>
+                    <span class="doc-tab-card-body">
+                      ${tab.eyebrow ? `<span class="doc-tab-card-eyebrow">${esc(tab.eyebrow)}</span>` : ''}
+                      <span class="doc-tab-label">${esc(tab.label)}</span>
+                      ${tab.desc ? `<span class="doc-tab-card-description" id="docTabDesc-${esc(tab.id)}">${esc(tab.desc)}</span>` : ''}
+                      ${tab.hideCount ? '' : `<span class="doc-tab-count">${count}</span>`}
+                    </span>
+                    <span class="doc-tab-card-check" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 8 3 3 5-6"/></svg></span>
+                  </button>`;
+                }
                 return `<button type="button" class="doc-tab-btn${pendingClass}" role="tab" id="docTab-${esc(tab.id)}" data-doc-tab="${esc(tab.id)}" aria-selected="false" tabindex="-1">${tab.badge ? `<span class="doc-tab-kind${kindClass}${pendingClass}">${esc(tab.badge)}</span>` : ""}<span class="doc-tab-label">${esc(tab.label)}</span>${tab.hideCount ? "" : `<span class="doc-tab-count">${count}</span>`}</button>`;
               })
               .join("")}
@@ -932,7 +970,7 @@
                       : "";
                     return `
           <section class="doc-section" id="sec-${sIdx + 1}"${sec.tab ? ` data-section-tab="${esc(sec.tab)}"` : ""}${hasSyntaxModes ? ` data-section-mode="${esc(secMode)}"` : ""}>
-            <h2 class="doc-sec-title">
+            <h2 class="${sec.hideTitle ? "visually-hidden" : "doc-sec-title"}">
               ${doc.hideSectionNumbers ? "" : `<span class="doc-sec-num">${sIdx + 1}.</span>`}
               ${unitPill}
               <span>${esc(sec.title)}</span>
@@ -945,6 +983,7 @@
                 return renderBlock(b, widgetCounter, bIdx);
               })
               .join("")}
+            ${sec.tocAfter ? '<div data-section-toc-slot></div>' : ""}
           </section>
         `;
                   }
@@ -971,6 +1010,10 @@
           : ""
       }
     `;
+
+    const headerNoticeDialog = articleContainer.querySelector('#articleHelpDialog');
+    articleContainer.querySelector('[data-header-notice]')?.addEventListener('click', () => headerNoticeDialog.showModal());
+    articleContainer.querySelector('[data-header-notice-close]')?.addEventListener('click', () => headerNoticeDialog.close());
 
     if (hasSectionTabs || hasSyntaxModes) {
       const tabButtons = [...articleContainer.querySelectorAll(".doc-tab-btn[data-doc-tab]")];
@@ -1001,6 +1044,12 @@
 
       const syncTocVisibility = () => {
         if (!doc.filterTocByTab || !tocList) return;
+        const inlineTocSlot = sectionNodes.filter(sec => !sec.hidden)
+          .map(sec => sec.querySelector('[data-section-toc-slot]')).find(Boolean);
+        const tocTarget = inlineTocSlot || document.getElementById("documentTocSlot");
+        if (tocCardWrap && tocTarget && tocCardWrap.parentElement !== tocTarget) {
+          tocTarget.append(tocCardWrap);
+        }
         tocList.querySelectorAll(".toc-link").forEach(link => {
           const targetEl = document.getElementById(link.getAttribute("data-target"));
           link.hidden = Boolean(targetEl?.hidden);
@@ -1223,7 +1272,7 @@
     if (hasToc) {
       tocList.innerHTML = sections
         .map(
-          (sec, sIdx) => `
+          (sec, sIdx) => sec.hideToc ? "" : `
           <a href="#sec-${sIdx + 1}" class="toc-link" data-target="sec-${sIdx + 1}">
             ${doc.hideSectionNumbers ? "" : `${sIdx + 1}. `}${esc(sec.title)}
           </a>

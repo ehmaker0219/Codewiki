@@ -178,7 +178,52 @@ const liveNotice = { id: 'live-1', title: '새 공지', body: '첫 번째 안내
   assert.ok(h.modal.innerHTML.includes('&lt;i&gt;'));
 }
 
-// 6. Static wiring checks across index.html and auth.js.
+// 6. Previews share the exact live rendering without touching session, DOM or read state.
+{
+  const isolated = { window: {} };
+  for (const name of ['document', 'localStorage', 'fetch']) {
+    Object.defineProperty(isolated, name, { get() { throw new Error(`preview accessed ${name}`); } });
+  }
+  Object.defineProperty(isolated.window, 'CodeWikiAuth', { get() { throw new Error('preview accessed session'); } });
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'notice.js'), 'utf8'), isolated);
+  const notice = {
+    id: 'draft', title: '<img src=x onerror=alert(1)>', badge: '<b>공지</b>',
+    body: '첫 항목\n다음 줄\n\n<script>unsafe()</script>', cheer: '<em>응원</em>'
+  };
+  const preview = isolated.window.CodeWikiNotice.renderCard(notice, { preview: true });
+  assert.ok(preview.includes('&lt;img src=x onerror=alert(1)&gt;'));
+  assert.ok(preview.includes('&lt;b&gt;공지&lt;/b&gt;'));
+  assert.ok(preview.includes('&lt;script&gt;unsafe()&lt;/script&gt;'));
+  assert.ok(preview.includes('&lt;em&gt;응원&lt;/em&gt;'));
+  assert.ok(!preview.includes('<script>') && !preview.includes('<img src=x'));
+  assert.equal((preview.match(/class="site-notice-item"/g) || []).length, 2, 'blank lines create separate notice items');
+  assert.ok(preview.includes('첫 항목<br>다음 줄'), 'single line breaks remain inside one item');
+  assert.equal((preview.match(/data-notice-preview-close/g) || []).length, 2);
+  assert.ok(preview.includes('id="noticePreviewTitle"'));
+  assert.ok(!preview.includes('id="siteNotice') && !preview.includes('role="dialog"') && !preview.includes('aria-modal'), 'preview uses separate IDs and does not nest dialogs');
+
+  const h = createHarness();
+  const admin = { id: 'admin-preview', role: 'admin', status: 'approved' };
+  let ackCount = 0;
+  h.setUser(admin);
+  h.notice.renderCard(notice, { preview: true });
+  assert.equal(h.notice.showLiveNotice(notice, () => { ackCount++; }), false, 'rendering a preview does not bypass live student role gating');
+  assert.equal(h.modal.innerHTML, '', 'preview rendering does not open the live notice');
+  assert.equal(h.document.keydownCount(), 0);
+  assert.equal(h.store.size, 0);
+  h.setUser(studentA);
+  assert.equal(h.notice.showLiveNotice(notice, () => { ackCount++; }), true, 'preview does not mark a notice as read');
+  const liveMarkup = h.modal.innerHTML;
+  assert.equal(liveMarkup, h.notice.renderCard(notice), 'live notice uses the shared renderer');
+  h.notice.renderCard({ ...notice, title: '다른 초안' }, { preview: true });
+  assert.equal(h.modal.innerHTML, liveMarkup, 'preview does not replace an open live notice');
+  assert.equal(h.document.keydownCount(), 1, 'preview does not add or remove live keyboard handlers');
+  assert.equal(ackCount, 0, 'preview never acknowledges a live notice');
+  assert.equal(h.store.size, 0, 'preview never persists seen state');
+  h.notice.close();
+}
+
+// 7. Static wiring checks across index.html and auth.js.
 const indexHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 assert.ok(indexHtml.includes('id="siteNoticeModal"'), 'index.html mounts notice modal');
 assert.ok(indexHtml.indexOf('js/notice.js') > 0 && indexHtml.indexOf('js/notice.js') < indexHtml.indexOf('js/auth.js'),
@@ -187,7 +232,7 @@ const authJs = fs.readFileSync(path.join(__dirname, '..', 'js', 'auth.js'), 'utf
 assert.ok(authJs.includes('CodeWikiNotice?.setUser?.(user)'), 'auth.js propagates logout/user changes to notice');
 assert.doesNotMatch(authJs, /CodeWikiNotice?.maybeShow/, 'retired login hook is removed');
 
-// 7. Failed acknowledgements allow retry; successful ones persist as seen.
+// 8. Failed acknowledgements allow retry; successful ones persist as seen.
 (async () => {
   const h = createHarness();
   h.setUser(studentA);

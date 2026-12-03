@@ -185,6 +185,10 @@
 .admin-form-stack input[type="text"],.admin-form-stack select,.admin-form-stack textarea {width:100%;padding:8px 10px;border:1px solid var(--border-subtle);border-radius:6px;background:var(--bg-card);color:var(--text-body);font:inherit;font-size:12.5px;box-sizing:border-box;}
 .admin-form-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .admin-form-actions .toss-primary-btn {width:auto;height:36px;padding:0 16px;margin-top:0;font-size:13px;}
+.admin-notice-preview-stage {display:flex;justify-content:center;padding-top:12px;}
+.admin-notice-preview-stage .site-notice-card {max-height:none;overflow:visible;}
+.profile-dialog .admin-notice-preview-stage .site-notice-title {margin-top:8px;font-size:19px;}
+.admin-notice-preview-stage .site-notice-list {overflow-wrap:anywhere;}
 .admin-switch-row {flex-direction:row!important;align-items:center;gap:8px!important;cursor:pointer;color:var(--text-strong)!important;}
 .admin-switch-row input {width:16px;height:16px;accent-color:var(--toss-blue);}
 .admin-maint-toggle-box {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;padding:14px 16px;margin-bottom:14px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-subtle);}

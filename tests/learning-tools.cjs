@@ -1,8 +1,42 @@
 const fs=require('node:fs'), vm=require('node:vm'), assert=require('node:assert/strict');
 const ctx={window:{}};
-for(const name of ['data','ui5-data','class-notes','exam-reviews','lesson-days','textbook','example-notes','learning-tools']) vm.runInNewContext(fs.readFileSync(`js/${name}.js`,'utf8'),ctx);
+for(const name of ['data','ui5-data','class-notes','exam-reviews', 'error-guide', 'lesson-days','textbook','example-notes','learning-tools']) vm.runInNewContext(fs.readFileSync(`js/${name}.js`,'utf8'),ctx);
 const docs=ctx.window.WIKI_DOCS, tools=ctx.window.CodeWikiLearning;
 const index=tools.indexDocuments(Object.values(docs));
+const errorGuide=docs['abap-error-guide'];
+assert.equal(errorGuide.studentOnly,true);
+assert.deepEqual(Array.from(errorGuide.sectionTabs,t=>t.id),['editor','dump']);
+assert.ok(errorGuide.sections.every(section=>errorGuide.sectionTabs.some(tab=>tab.id===section.tab)), 'all error guide content remains visible in a category');
+for(const term of [
+  'BCD_ZERODIVIDE','COMPUTE_FLOAT_ZERODIVIDE','COMPUTE_INT_ZERODIVIDE',
+  'CONVT_NO_NUMBER','GETWA_NOT_ASSIGNED','OBJECTS_OBJREF_NOT_ASSIGNED',
+  'CALL_FUNCTION_CONFLICT_TYPE','ITAB_DUPLICATE_KEY',
+  'DATA_LENGTH_0','GEN_INCLUDE_NOT_EXEC','DYNPRO_NOT_FOUND','DYNPRO_SYNTAX_ERROR',
+  'LOAD_PROGRAM_NOT_FOUND','SYNTAX_ERROR','TYPELOAD_NEW_VERSION',
+  'COLLECT_OVERFLOW','COLLECT_OVERFLOW_TYPE_P','CALL_METHOD_CONFLICT_TYPE',
+  'COMPUTE_BCD_OVERFLOW','COMPUTE_INT_PLUS_OVERFLOW','TABLE_ILLEGAL_STATEMENT','SAPSQL_PARSE_ERROR'
+]) {
+  const hit=tools.search(index,term).find(result=>result.doc.id===errorGuide.id);
+  assert.ok(hit,`${term}: error name is searchable`);
+  assert.equal(hit.sectionTab,'dump');
+  const diagnostic=errorGuide.sections[Number(hit.sectionId.slice(4))-1];
+  assert.ok(diagnostic.title.split(' · ').includes(term) || diagnostic.aliases?.includes(term),`${term}: search opens its own diagnostic rather than a similar error name`);
+}
+for(const [oldTerm,screenMessage] of [
+  ['Field is unknown','Field "GV_CARRID" is unknown.'],
+  ['Type is unknown','Type "TS_FLIGHT" is unknown.'],
+  ['Host Variable @ 오류','The variable "GT_DATA" must be escaped using "@".'],
+  ['INTO 위치','The INTO/APPENDING clause must be at the end of the SELECT.']
+]) {
+  const oldHit=tools.search(index,oldTerm).find(result=>result.doc.id===errorGuide.id);
+  const messageHit=tools.search(index,screenMessage).find(result=>result.doc.id===errorGuide.id);
+  assert.ok(oldHit,`${oldTerm}: original wording remains searchable`);
+  assert.ok(messageHit,`${screenMessage}: displayed error message is searchable`);
+  assert.equal(oldHit.sectionId,messageHit.sectionId,`${oldTerm}: aliases locate the actual explanation`);
+  assert.equal(oldHit.sectionTab,'editor');
+  assert.equal(messageHit.sectionTab,'editor');
+  assert.ok(oldHit.sectionTitle.startsWith(screenMessage),'search results retain the actual diagnostic heading rather than the alias');
+}
 for(const term of ['CHANGING','sy-subrc','lv_double','LZDEMOTOP']) assert.ok(tools.search(index,term).some(r=>r.snippet.toLowerCase().includes(term.toLowerCase())),term);
 assert.equal(tools.search(index,'ABAP 기초')[0].doc.id,'unit-03');
 assert.equal(tools.search(index,'zz-nonexistent-123').length,0);
@@ -156,6 +190,7 @@ const indexHtml=fs.readFileSync('index.html','utf8');
 const mapAt=indexHtml.indexOf('id="openKnowledgeMapBtn"');
 const flowAt=indexHtml.indexOf('id="sbThinkingFlowItem"');
 const progAt=indexHtml.indexOf('id="sbProgramCatalogItem"');
+const errorAt=indexHtml.indexOf('id="sbErrorGuideItem"');
 const basicSessionAt=indexHtml.indexOf('id="sbProgramReviewGroup"');
 const sqlAt=indexHtml.indexOf('id="sbSqlGuideItem"');
 const sqlClassicAt=indexHtml.indexOf('id="sbSqlClassicItem"');
@@ -165,7 +200,8 @@ const sqlEndAt=indexHtml.indexOf('</details>',sqlAt);
 const toolsAt=indexHtml.indexOf('id="learningToolsGroup"');
 const textbookSiteAt=indexHtml.indexOf('id="openTextbookSiteLink"');
 const toolsEndAt=indexHtml.indexOf('</details>',toolsAt);
-assert.ok(mapAt!==-1&&mapAt<flowAt&&flowAt<progAt&&progAt<basicSessionAt&&basicSessionAt<sqlAt&&sqlAt<toolsAt);
+assert.ok(mapAt!==-1&&mapAt<flowAt&&flowAt<sqlAt&&sqlAt<progAt&&progAt<errorAt&&errorAt<basicSessionAt&&basicSessionAt<toolsAt);
+assert.ok(indexHtml.indexOf('</details>',flowAt)<sqlAt,'ABAP SQL follows thinking flow at the same menu level');
 assert.equal(docs['basic-session-review'].title,'11/26 Basic Session');
 assert.equal(docs['basic-session-review'].sectionTabs.length,4);
 assert.ok(docs['basic-session-review'].sections.filter(s=>s.tab).every(s=>docs['basic-session-review'].sectionTabs.some(t=>t.id===s.tab)),'every tabbed Basic Session Review section must belong to a declared tab');

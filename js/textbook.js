@@ -10,7 +10,7 @@
       [21, 'Lesson: Introducing the ABAP Workbench', ['unit-02', 'sap-tcode-reference'], '완료'],
       [30, 'Lesson: Organizing ABAP Development Projects', ['unit-02'], '완료'],
       [37, 'Exercise 1: Create a Package', ['unit-02'], '실습 정리'],
-      [40, 'Lesson: Developing ABAP Programs', ['unit-02'], '완료'],
+      [40, 'Lesson: Developing ABAP Programs', ['unit-02', 'abap-error-guide'], '완료'],
       [51, 'Exercise 2: Develop a Simple ABAP Program', ['unit-02'], '실습 정리'],
       [55, 'Lesson: Finalizing ABAP Development Projects', ['unit-02'], '완료'],
       [59, 'Exercise 3: Create a Transaction', ['unit-02'], '실습 정리']
@@ -19,7 +19,7 @@
       [75, 'Lesson: Defining Elementary Data Objects', ['unit-03'], '완료'],
       [87, 'Lesson: Using Basic ABAP Statements', ['unit-03', 'abap-useful-syntax'], '완료'],
       [97, 'Exercise 4: Use Basic ABAP Statements', ['unit-03'], '실습 정리'],
-      [104, 'Lesson: Analyzing Programs with the ABAP Debugger', ['unit-03'], '완료'],
+      [104, 'Lesson: Analyzing Programs with the ABAP Debugger', ['unit-03', 'abap-error-guide'], '완료'],
       [113, 'Exercise 5: Debug Statements on Elementary Data Objects', ['unit-03'], '실습 정리']
     ]],
     [4, 125, 'unit-04', 'ABAP 모듈화 기법', 'Modularization Techniques in ABAP', [

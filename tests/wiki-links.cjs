@@ -6,7 +6,7 @@ vm.runInContext(fs.readFileSync('js/data.js', 'utf8'), context);
 vm.runInContext(fs.readFileSync('js/ui5-data.js', 'utf8'), context);
 vm.runInContext(fs.readFileSync('js/class-notes.js', 'utf8'), context);
 vm.runInContext(fs.readFileSync('js/exam-reviews.js', 'utf8'), context);
-for (const name of ['lesson-days','textbook','example-notes','learning-tools']) vm.runInContext(fs.readFileSync('js/'+name+'.js','utf8'),context);
+for (const name of ['error-guide','lesson-days','textbook','example-notes','learning-tools']) vm.runInContext(fs.readFileSync('js/'+name+'.js','utf8'),context);
 // Keep backlink fixtures isolated from explicit related-document links in real pages.
 const backlinkFixtures = {
   'test-nested-links': [{ type: 'nested', root: { title: 'DATA TYPE', children: [
@@ -43,6 +43,7 @@ const originalParse = parseInline;
 parseInline = (...args) => { parseCalls++; return originalParse(...args); };
 globalThis.api = { parseInline, computeBacklinks, parseCalls: () => parseCalls };`, context);
 const { parseInline, computeBacklinks } = context.api;
+assert.match(parseInline('CONVT_NO_NUMBER'), /data-doc="abap-error-guide"/, 'exact error names become diagnostic links');
 assert.match(parseInline('ABAP Dictionary와 함수 모듈, SE38'), /data-doc="bc430-01"/);
 assert.match(parseInline('함수 모듈'), /data-doc="unit-04"/);
 assert.match(parseInline('`SE38`'), /data-doc="sap-tcode-reference"/);

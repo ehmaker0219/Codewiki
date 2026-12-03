@@ -556,7 +556,7 @@ async function testReorganizedAdminViews() {
   ctrl.ensureLoaded('notices');
   await flush();
   const feedIdx = tableEl.innerHTML.indexOf('알림 발송 내역');
-  const formIdx = tableEl.innerHTML.indexOf('배포 없는 실시간 공지 발송');
+  const formIdx = tableEl.innerHTML.indexOf('전체공지 발송');
   assert.ok(feedIdx > -1 && formIdx > -1 && feedIdx < formIdx, 'unified notification feed renders at the very top');
   assert.ok(tableEl.innerHTML.includes('전체 공지 제목') && tableEl.innerHTML.includes('개인 안내'), 'both broadcast notices and 1:1 DMs appear in one feed box');
 

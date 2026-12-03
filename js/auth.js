@@ -357,6 +357,8 @@
     if (thinkingFlow) thinkingFlow.hidden = !canViewStudentUi;
     const programCatalog = document.getElementById('sbProgramCatalogItem');
     if (programCatalog) programCatalog.hidden = !canViewStudentUi;
+    const errorGuide = document.getElementById('sbErrorGuideItem');
+    if (errorGuide) errorGuide.hidden = !canViewStudentUi;
     window.CodeWikiProgramReview?.syncSidebar({ canView: canViewStudentUi, enforceLocks: isApprovedStudent });
     const sqlGuide = document.getElementById('sbSqlGuideItem');
     if (sqlGuide) sqlGuide.hidden = !canViewStudentUi;
