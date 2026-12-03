@@ -1,6 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
-const nodes=new Map(),requests=[],timers=new Map();let token='admin-session',timerId=0;
+const nodes=new Map(),requests=[],timers=new Map(),timerDelays=new Map();let token='admin-session',timerId=0,now=Date.now();
+class TestDate extends Date {static now(){return now;}}
 function node(id){
  if(!nodes.has(id))nodes.set(id,{innerHTML:'',textContent:'',value:'',hidden:true,open:false,isConnected:true,events:{},classList:{add(){},remove(){}},
   addEventListener(k,fn){this.events[k]=fn;},setAttribute(){},focus(){},select(){},showModal(){this.open=true;},close(){this.open=false;this.events.close?.();},
@@ -10,9 +11,9 @@ function node(id){
 const window={location:{hash:'#admin/students'},events:{},addEventListener(k,fn){this.events[k]=fn;},CodeWikiLearning:{escape:s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))},
  CodeWikiAuth:{getSessionToken:()=>token,getSupabaseClient:()=>({rpc:(name,args)=>new Promise((resolve,reject)=>requests.push({name,args,resolve,reject}))})}};
 window.CodeWikiAuth.credentialRequest=(name,args)=>window.CodeWikiAuth.getSupabaseClient().rpc(name,args);
-const context={window,document:{getElementById:node,querySelectorAll:()=>[],createElement:()=>node('dialog'),body:{append(){}}},
- history:{replaceState:(a,b,hash)=>window.location.hash=hash},AbortController,TextEncoder,
- setTimeout:fn=>{const id=++timerId;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id)};
+const context={window,document:{hidden:false,events:{},addEventListener(k,fn){this.events[k]=fn;},getElementById:node,querySelectorAll:()=>[],createElement:()=>node('dialog'),body:{append(){}}},
+ history:{replaceState:(a,b,hash)=>window.location.hash=hash},AbortController,TextEncoder,Date:TestDate,
+ setTimeout:(fn,delay)=>{const id=++timerId;timers.set(id,fn);timerDelays.set(id,delay);return id;},clearTimeout:id=>{timers.delete(id);timerDelays.delete(id);}};
 vm.runInNewContext(fs.readFileSync('js/admin-members.js','utf8'),context);
 const api=window.CodeWikiAdminMembers,host=node('adminMembersPage');
 const click=(kind,id,extra={})=>host.events.click({target:{closest:selector=>selector===kind?{dataset:{resetStudent:id,editUsername:id,membersSort:id,membersTab:id,viewLogins:id,...extra}}:null}});
@@ -65,9 +66,10 @@ const fixtures=[{id:'s1',username:'student-one',full_name:'<img onerror=alert(1)
  input('membersClass','2반');assert.deepEqual(order(),['n2']);input('membersClass','');assert.deepEqual(order(),['n2','n3','n1']);
  assert.equal(requests.length,0,'sorting and filtering must not request the server');
  api.invalidate();requests.shift().resolve({data:sortable});await flush();assert.deepEqual(order(),['n2','n3','n1'],'refresh retains sorting');
- // Login history tab: lazy load, no refresh button, coalescing, escaping, local filtering, drill-down, PGRST202 and stale isolation.
+ // Login history tab: lazy load, refresh control, coalescing, escaping, local filtering, drill-down, PGRST202 and stale isolation.
  click('[data-members-tab]','logins');assert.equal(window.location.hash,'#admin/logins');assert.equal(requests.length,1);
  assert.equal(host.innerHTML.includes('data-members-refresh'),false,'login history tab hides refresh button');
+ assert.equal(host.innerHTML.includes('data-login-refresh'),true,'login history offers an explicit refresh');
  assert.equal(requests[0].name,'cw_admin_login_history');assert.equal(requests[0].args.p_limit,100);
  click('[data-members-tab]','logins');assert.equal(requests.length,1,'login history read coalescing');
  const loginFixtures=[
@@ -160,5 +162,35 @@ const fixtures=[{id:'s1',username:'student-one',full_name:'<img onerror=alert(1)
  assert.match(node('studentUsernameMessage').textContent,/아이디를 변경하지 못했습니다/);
  requests.shift().resolve({data:{ok:true,user_id:'n2',username:'slow_user2'}});await flush();
  assert.equal(node('dialog').open,true,'late timeout success must not overwrite username dialog');
+ // A later student login must appear without reloading the administrator page.
+ api.setUser(null);context.document.activeElement=null;
+ window.location.hash='#admin/logins';token='admin-live-history';api.setUser({id:'a-live',role:'admin'});
+ requests.shift().resolve({data:loginFixtures});await flush();
+ const fireRefresh=()=>{const id=[...timerDelays].find(([,delay])=>delay===30000)?.[0];assert.ok(id,'visible history schedules a refresh');const fn=timers.get(id);timers.delete(id);timerDelays.delete(id);now+=30000;fn();};
+ const latest={...loginFixtures[0],id:3,logged_in_at:'2026-12-03T01:00:00Z',full_name:'김성재'};
+ input('membersSearch','김성재');fireRefresh();
+ assert.equal(requests.length,1);assert.equal(requests[0].name,'cw_admin_login_history');
+ window.events.focus();click('[data-login-refresh]');assert.equal(requests.length,1,'poll, focus and manual refresh coalesce');
+ requests.shift().resolve({data:[latest,...loginFixtures]});await flush();
+ assert.match(node('membersTable').innerHTML,/김성재/,'new login appears automatically');
+ assert.match(node('membersCount').textContent,/1건 \/ 전체 3건/,'background refresh preserves search filter');
+ click('[data-login-refresh]');assert.match(node('membersTable').innerHTML,/김성재/,'keep existing rows during refresh');
+ requests.shift().reject(Error('network'));await flush();
+ assert.match(node('membersTable').innerHTML,/김성재/,'failed refresh keeps previous records');
+ assert.match(node('membersMessage').textContent,/불러오지 못했습니다/);
+ context.document.hidden=true;context.document.events.visibilitychange();
+ assert.equal([...timerDelays.values()].includes(30000),false,'hidden tabs stop polling');
+ window.events.focus();assert.equal(requests.length,0,'hidden tab focus does not request');
+ context.document.hidden=false;context.document.events.visibilitychange();assert.equal(requests.length,1,'returning to page refreshes history immediately');
+ requests.shift().resolve({data:[latest,...loginFixtures]});await flush();
+ click('[data-members-tab]','accounts');assert.equal([...timerDelays.values()].includes(30000),false,'leaving login history stops polling');
+ requests.shift().resolve({data:sortable});await flush();
+ now+=30001;click('[data-members-tab]','logins');assert.equal(requests.length,1,'expired cache refreshes on returning to login history');
+ requests.shift().resolve({data:[latest,...loginFixtures]});await flush();
+ click('[data-members-tab]','accounts');
+ click('[data-view-logins]','user10',{viewLoginsId:'n1'});fireRefresh();
+ assert.equal(requests.length,1);assert.equal(requests[0].args.p_user_id,'n1','per-student auto refresh keeps target user');
+ const lastRead=requests.shift();api.setUser(null);lastRead.resolve({data:[latest]});await flush();
+ assert.equal(host.innerHTML,'');assert.equal(timers.size,0,'logout stops polling and ignores late refresh');
  console.log('PASS: admin-only directory, username change, login history, escaped fields, local filters, bounded/coalesced reads, reauthentication reset, duplicate guard, credential clearing, timeout and session isolation');
 })().catch(e=>{console.error(e);process.exitCode=1;});

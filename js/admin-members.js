@@ -9,6 +9,8 @@
   let sortKey='full_name',sortDirection=1;
   let session=null,active=false,rows=[],rowsLoaded=false,version=0,loading=false,rowsMessage='';
   let logins=[],loginsLoaded=false,loginsVersion=0,loginsLoading=false,loginsMessage='',loginsUserId='';
+  const LOGIN_REFRESH_MS=30000;
+  let loginsFetchedAt=0,loginRefreshTimer=null;
   let insightsMessage='',dialogVersion=0,insightDialogBusy=false;
   let query='',classFilter='',statusFilter='',selectedUserId='',dialog=null,resetBusy=false,usernameBusy=false,logoutAllBusy=false;
   let online=null,livePresence=null;
@@ -158,9 +160,10 @@
     return approvalCtrl;
   }
   function clear(){
+    stopLoginRefresh();
     version++;loginsVersion++;
     rows=[];rowsLoaded=false;loading=false;rowsMessage='';toolBusyUsers.clear();
-    logins=[];loginsLoaded=false;loginsLoading=false;loginsMessage='';loginsUserId='';selectedUserId='';
+    logins=[];loginsLoaded=false;loginsLoading=false;loginsMessage='';loginsUserId='';selectedUserId='';loginsFetchedAt=0;
     insightsMessage='';
     livePresence=null;
     insightsCtrl?.reset?.();
@@ -235,7 +238,7 @@
       students:['학생 정보','가입한 학생의 기본 프로필, 학습 진도, 최근 접속 현황을 확인합니다.'],
       accounts:['계정 관리','학생별 화면 미리보기, 아이디 변경, 비밀번호 재설정 및 세션 로그아웃을 관리합니다.'],
       approvals:['학생 승인 관리','가입 신청 학생의 승인·반려 처리와 거절된 요청 정리를 한눈에 관리합니다.'],
-      logins:['학생 로그인 내역','학생들의 로그인 및 자동 재방문 기록(접속 기기 · OS · 브라우저 · IP · 국가)을 시간순으로 확인합니다.'],
+      logins:['학생 로그인 내역','학생들의 로그인 및 자동 재방문 기록을 확인합니다. 이 화면을 보는 동안 30초마다 자동 갱신됩니다.'],
       notices:['공지 · 1:1 알림','전체 공지 팝업, 수업 스포트라이트 배너, 1:1 학생 알림 발송 및 통합 발송 내역을 관리합니다.'],
       dashboard:['출석부','일별 순방문자, 접속 히트맵, 출석부 가입률, 미가입자 명단 및 장기 미접속 학생을 확인합니다.'],
       controls:['원격 제어','원격 점검 모드(Maintenance)와 학생 메뉴 원격 잠금(Feature Flags)을 제어합니다.'],
@@ -245,7 +248,7 @@
     const [title,desc]=meta;
     const statusText=tab==='logins'?(loginsLoading?'로그인 내역을 불러오는 중…':loginsMessage):(isDirectoryTab?(loading?'학생 정보를 불러오는 중…':rowsMessage):(tab==='approvals'?'':insightsMessage));
     const hasInsights=Boolean(window.CodeWikiAdminInsights);
-    const headingActions=`${(tab==='students'||tab==='logins')&&hasInsights?'<button type="button" class="toss-chip-btn" data-export-csv>CSV 내보내기</button>':''}${tab==='accounts'?`<button type="button" class="toss-chip-btn members-danger-btn" data-logout-all ${logoutAllBusy?'disabled':''}>전원 로그아웃</button>`:''}`;
+    const headingActions=`${tab==='logins'?`<button type="button" class="toss-chip-btn" data-login-refresh ${loginsLoading?'disabled':''}>새로고침</button>`:''}${(tab==='students'||tab==='logins')&&hasInsights?'<button type="button" class="toss-chip-btn" data-export-csv>CSV 내보내기</button>':''}${tab==='accounts'?`<button type="button" class="toss-chip-btn members-danger-btn" data-logout-all ${logoutAllBusy?'disabled':''}>전원 로그아웃</button>`:''}`;
     host.innerHTML=`<header class="members-heading"><div><h1>${title}</h1><p>${desc}</p></div>${headingActions?`<div class="members-heading-actions">${headingActions}</div>`:''}</header><section id="membersPresence" class="members-presence" aria-label="현재 접속자"></section>
       ${isTableTab?`<div class="members-filters"><label>검색<input id="membersSearch" type="search" placeholder="${tab==='logins'?'이름, 아이디, IP, 기기, 브라우저':'이름 또는 아이디'}" value="${esc(query)}"></label><label>반<select id="membersClass"><option value="">전체 반</option>${classes.map(c=>`<option value="${esc(c)}" ${classFilter===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label><label>상태<select id="membersStatus"><option value="">전체 상태</option>${Object.entries(statuses).map(([id,name])=>`<option value="${id}" ${statusFilter===id?'selected':''}>${name}</option>`).join('')}</select></label><span class="members-count" id="membersCount"></span></div>`:''}
       <p id="membersMessage" role="status"></p><div class="members-table-wrap" id="membersTable"></div>`;
@@ -365,15 +368,28 @@
   async function loadLogins(targetUserId=selectedUserId,force=false){
     const uid=targetUserId||'';
     if(!active||!session||(loginsLoading&&!force&&loginsUserId===uid))return;
+    stopLoginRefresh();
     const s=session,v=++loginsVersion;
-    loginsLoading=true;logins=[];loginsLoaded=false;loginsUserId=uid;loginsMessage='';
+    // Keep the displayed list and filters while refreshing the same history.
+    if(loginsUserId!==uid){logins=[];loginsLoaded=false;}
+    loginsLoading=true;loginsUserId=uid;loginsMessage='';
     if(currentTab()==='logins')render();
     try{
       const args=uid?{p_limit:100,p_user_id:uid}:{p_limit:100};
       const result=await call('cw_admin_login_history',args,s);
       if(!currentLogins(s,v))return;if(!Array.isArray(result))throw Error();
-      logins=result;loginsLoaded=true;loginsLoading=false;if(currentTab()==='logins')render();
+      logins=result;loginsLoaded=true;loginsLoading=false;loginsFetchedAt=Date.now();if(currentTab()==='logins')render();
     }catch(error){if(currentLogins(s,v)){loginsLoading=false;loginsMessage=error?.code==='PGRST202'?'로그인 내역 기능이 아직 서버에 적용되지 않았습니다.':'로그인 내역을 불러오지 못했습니다. 새로고침해 주세요.';if(currentTab()==='logins')render();}}
+    finally{if(currentLogins(s,v))scheduleLoginRefresh();}
+  }
+  function stopLoginRefresh(){clearTimeout(loginRefreshTimer);loginRefreshTimer=null;}
+  function loginHistoryVisible(){return active&&session&&currentTab()==='logins'&&!document.hidden;}
+  function scheduleLoginRefresh(){
+    stopLoginRefresh();
+    if(loginHistoryVisible())loginRefreshTimer=setTimeout(()=>{loginRefreshTimer=null;refreshLoginHistory();},LOGIN_REFRESH_MS);
+  }
+  function refreshLoginHistory(){
+    if(loginHistoryVisible())void loadLogins(selectedUserId);
   }
   function switchTab(tab,presetQuery,presetUserId){
     if(!active||!session)return;
@@ -407,6 +423,7 @@
     dl('codewiki-students.csv',['번호','이름','반','아이디','생년월일','MBTI','가입 상태','완료 문서','최근 로그인(KST)','누적 로그인','가입일'],filtered.map(u=>[u.student_number??'',u.full_name,u.class_name||'기본반',u.username,u.birth_date||'',u.mbti||'',statuses[u.status]||u.status,u.completed_docs??0,formatDateTime(u.last_login_at),u.login_count??0,formatDate(u.created_at)]));
   }
   function route(){
+    stopLoginRefresh();
     if(session&&isAdminRoute()&&window.CodeWikiAuth?.isAdminPreviewMode?.()){
       window.CodeWikiAuth.setAdminPreviewMode(false,window.location.hash);
       return;
@@ -430,10 +447,11 @@
     if(tab==='logins'){
       // Reuse complete global cache (<100 rows) without an extra RPC; fetch exact
       // per-user history whenever global history was truncated or uncached.
-      const canReuseGlobal=loginsLoaded&&!loginsUserId&&logins.length<100;
-      const canReuseSameUser=loginsLoaded&&loginsUserId===selectedUserId;
+      const cacheFresh=loginsLoaded&&Date.now()-loginsFetchedAt<LOGIN_REFRESH_MS;
+      const canReuseGlobal=cacheFresh&&!loginsUserId&&logins.length<100;
+      const canReuseSameUser=cacheFresh&&loginsUserId===selectedUserId;
       if((!loginsLoading||loginsUserId!==selectedUserId)&&!canReuseSameUser&&!(selectedUserId&&canReuseGlobal))void loadLogins(selectedUserId);
-      else render();
+      else {render();if(!loginsLoading)scheduleLoginRefresh();}
     }else if(tab==='students'||tab==='accounts'){
       if(!rowsLoaded&&!loading)void load();
       else render();
@@ -558,6 +576,7 @@
     (dialog.querySelector('.profile-dialog-actions [data-logout-close]')||confirmBtn)?.focus?.();
   }
   host.addEventListener('click',e=>{
+    if(e.target.closest('[data-login-refresh]')){refreshLoginHistory();return;}
     const previewStu=e.target.closest('[data-preview-student]');if(previewStu){const stu=rows.find(u=>u.id===previewStu.dataset.previewStudent);if(stu)window.CodeWikiAuth?.setAdminPreviewMode?.(true,stu);return;}
     if(e.target.closest('[data-export-csv]')){exportCurrentCsv();return;}
     if(e.target.closest('[data-logout-all]')){openLogoutAllConfirm();return;}
@@ -597,6 +616,8 @@
   });
   host.addEventListener('submit',e=>{void getInsightsCtrl()?.handleSubmit(e);});
   window.addEventListener('hashchange',route);
+  window.addEventListener('focus',refreshLoginHistory);
+  document.addEventListener?.('visibilitychange',()=>{if(document.hidden)stopLoginRefresh();else refreshLoginHistory();});
   function invalidate(options={}){
     version++;loginsVersion++;
     rowsLoaded=false;loading=false;loginsLoaded=false;loginsLoading=false;
