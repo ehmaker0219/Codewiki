@@ -118,7 +118,7 @@
     if (h === '#study') return { id: 'page:study', label: '내 공부방' };
     if (h === '#mentoring') return { id: 'page:mentoring', label: '멘토링' };
     if (h === '#foundation') return { id: 'page:foundation', label: '파운데이션' };
-    if (h === '#map') return { id: 'page:map', label: '개념 지도' };
+    if (h === '#map') return { id: 'page:map', label: 'ABAP 사고 흐름' };
     if (h === '#data-game') return { id: 'page:data-game', label: 'DATA 미니게임' };
     if (h.startsWith('#admin/')) return { id: 'page:admin', label: '관리자 페이지' };
     if (document.getElementById('appShell')?.classList?.contains('board-mode-shell')) {

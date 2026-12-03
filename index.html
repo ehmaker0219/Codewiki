@@ -13,7 +13,7 @@
   <link rel="manifest" href="site.webmanifest" />
   <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=bc7fc9dc75d6" />
+  <link rel="stylesheet" href="css/style.css?v=f1a39a44a2bf" />
   <link rel="stylesheet" href="css/theme.css?v=cb7c97ce8f36" />
   <link rel="stylesheet" href="css/profile.css?v=6aca51bce008" />
   <link rel="stylesheet" href="css/admin-members.css?v=52ba506b19ba" />
@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="css/study.css?v=39cb323a015c" />
   <link rel="stylesheet" href="css/mentoring.css?v=430b68d944da" />
   <link rel="stylesheet" href="css/object-game.css?v=00bc89dd4d0b" />
-  <link rel="stylesheet" href="css/knowledge-map.css?v=b174e530cc8f" />
+  <link rel="stylesheet" href="css/knowledge-map.css?v=252e8889df36" />
   <link rel="stylesheet" href="css/sql-practice.css?v=2fd268ae68f7" />
   <link rel="stylesheet" href="css/decision-tree.css?v=1773ac136340" />
   <link rel="stylesheet" href="css/selection-tree.css?v=f3b57dbf9354" />
@@ -73,17 +73,13 @@
               </svg>
               <span>홈</span>
             </a>
-            <a href="#map" class="sb-menu-item" id="openKnowledgeMapBtn" hidden>
-              <svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="3"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M6.6 7.4 9.8 10M17.4 7.4 14.2 10M6.6 16.6 9.8 14M17.4 16.6 14.2 14"/>
-              </svg>
-              <span>개념 지도</span>
-            </a>
             <details class="sidebar-menu-group" id="sbThinkingFlowItem" open hidden>
-              <summary class="sb-menu-item">
-              <svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="5" rx="1.5"/><rect x="14" y="4" width="7" height="5" rx="1.5"/><rect x="8.5" y="15" width="7" height="5" rx="1.5"/><path d="M10 6.5h4M17.5 9v2.5a1.5 1.5 0 0 1-1.5 1.5H12v2"/></svg>
-              <span>ABAP 사고 흐름</span>
-                <svg class="sidebar-group-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+              <summary class="sidebar-split-summary" aria-label="ABAP 사고 흐름 하위 메뉴 접기·펼치기">
+                <a href="#map" class="sb-menu-item" id="openKnowledgeMapBtn" hidden>
+                  <svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="5" rx="1.5"/><rect x="14" y="4" width="7" height="5" rx="1.5"/><rect x="8.5" y="15" width="7" height="5" rx="1.5"/><path d="M10 6.5h4M17.5 9v2.5a1.5 1.5 0 0 1-1.5 1.5H12v2"/></svg>
+                  <span>ABAP 사고 흐름</span>
+                </a>
+                <span class="sidebar-group-toggle" title="하위 메뉴 접기·펼치기" aria-hidden="true"><svg class="sidebar-group-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 5 7 7-7 7"/></svg></span>
               </summary>
               <div class="sidebar-submenu">
                 <a href="#doc/abap-thinking-flow/overview" class="sb-menu-item nav-doc-link sb-doc-tab-link" data-doc="abap-thinking-flow" data-doc-tab="overview"><svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10" rx="1"/><path d="M10 10h4v4h-4z"/></svg><span>Internal Table 구조</span></a>
@@ -227,7 +223,7 @@
       <section id="mentoringPage" class="mentoring-page" aria-label="멘토링 활동 기록" hidden></section>
       <section id="foundationPage" class="foundation-page" aria-label="파운데이션" hidden></section>
       <section id="adminMembersPage" class="members-page" aria-label="학생 정보" hidden></section>
-      <section id="knowledgeMapPage" class="kmap-page" aria-label="ABAP 개념 지도" hidden></section>
+      <section id="knowledgeMapPage" class="kmap-page" aria-label="ABAP 사고 흐름" hidden></section>
       <section id="objectGamePage" class="object-game-page" hidden aria-labelledby="objectGameTitle" aria-describedby="objectGameIntro">
         <div class="object-game-header"><h1 id="objectGameTitle">DATA 미니게임</h1></div>
         <p id="objectGameIntro" class="object-game-intro">표시된 이름의 가장 구체적인 종류를 고르세요. 코드가 있으면 그 코드에서의 역할을 기준으로 판단하세요. 접두어는 명명 관례이며, 실제 객체 종류는 선언이나 저장소에서 확인하세요.</p>
@@ -262,7 +258,7 @@
           </div>
         </aside>
       </div>
-      <footer class="site-footer">최근 업데이트 <time id="siteUpdatedAt" datetime="2026-12-03T02:05:05.710Z" data-version="f5da7bf21f9b624c">2026.12.03 11:05 (KST)</time></footer>
+      <footer class="site-footer">최근 업데이트 <time id="siteUpdatedAt" datetime="2026-12-03T03:35:55.551Z" data-version="168779bc9f656f3e">2026.12.03 12:35 (KST)</time></footer>
     </div>
   </div>
 
@@ -290,7 +286,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 
   <script src="js/data.js?v=4bb95972b677"></script>
-  <script src="js/class-notes.js?v=0da7b8e2a72a"></script>
+  <script src="js/class-notes.js?v=ee1dace00c74"></script>
   <script src="js/exam-reviews.js?v=7185a2533272"></script>
   <script src="js/error-guide.js?v=cb983fba645e"></script>
   <script src="js/lesson-days.js?v=7b412cc28cf2"></script>
@@ -301,7 +297,7 @@
   <script src="js/profile.js?v=97be9f8756df"></script>
   <script src="js/birthdays.js?v=6a0a2208af45"></script>
   <script src="js/progress.js?v=b7f8969118e4"></script>
-  <script src="js/visualizers.js?v=50e745338858"></script>
+  <script src="js/visualizers.js?v=76eb9fb140f1"></script>
   <script src="js/table-build-tree.js?v=e20ed8d0e4ec"></script>
   <script src="js/decision-tree-data.js?v=3c005c5da295"></script>
   <script src="js/decision-tree.js?v=189304dad4b8"></script>
@@ -313,14 +309,14 @@
   <script src="js/schedule.js?v=33d17c3948f3"></script>
   <script src="js/app.js?v=46e25da1df6e"></script>
   <script src="js/admin.js?v=a6ed251682dd"></script>
-  <script src="js/admin-insights.js?v=9ddb8d5f637b"></script>
+  <script src="js/admin-insights.js?v=290a8106c37f"></script>
   <script src="js/admin-members.js?v=9805a5b162cd"></script>
   <script src="js/presence.js?v=76fae24e1d5b"></script>
-  <script src="js/telemetry.js?v=a5a8df68d3d8"></script>
+  <script src="js/telemetry.js?v=6561003a34f8"></script>
   <script type="application/json" id="studyEditorSource" data-src="js/study-editor.js?v=ac7ac071cd33"></script>
   <script src="js/study-store.js?v=095394bae9d4"></script>
   <script src="js/study-folders.js?v=540517f5a4bb"></script>
-  <script src="js/study.js?v=774e9b7a517b"></script>
+  <script src="js/study.js?v=e97ceaa6f39e"></script>
   <script src="js/mentoring-store.js?v=ce90f52eae26"></script>
   <script src="js/mentoring-model.js?v=19579c87f27e"></script>
   <script src="js/mentoring-team-store.js?v=fb8484901f14"></script>
@@ -333,6 +329,7 @@
   <script src="js/board.js?v=76c86725512c"></script>
   <script type="application/json" id="objectGameBankSource" data-src="js/object-game-bank.js?v=1b211f9229fb"></script>
   <script src="js/object-game.js?v=81176d190931"></script>
-  <script src="js/knowledge-map.js?v=9942e76eacc1"></script>
+  <script src="js/report-map-data.js?v=e135b11edd88"></script>
+  <script src="js/knowledge-map.js?v=2fe9a2c3009e"></script>
 </body>
 </html>

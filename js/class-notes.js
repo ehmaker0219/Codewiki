@@ -2910,7 +2910,7 @@ START-OF-SELECTION.
       { id: 'selection-conditions', label: '검색조건', hideCount: true, desc: 'DB·계산용·출력용 중 조건을 적용할 위치를 정하고, 입력값을 비교하는 방법을 골라보세요.' },
       { id: 'data-calculation', label: '데이터 계산', hideCount: true, desc: '조회한 원본으로 새 결과를 만들어요. Work Area·COLLECT·LOOP·MODIFY를 연결해 봐요.' }
     ],
-    aliases: ['ABAP 사고 흐름', '사고 흐름', 'ABAP 사고법', '오븐 비유', '오븐 트레이', '트레이', '출력용 테이블', '계산용 테이블', 'Internal Table 만들기', '계산용 칼럼 고르기', '검색조건 Decision Tree', '출생연도 검색', 'LOOP 안과 밖', '라벨링 처리 위치', '검색조건 적용 위치', '계산 전후 필터', 'gs_data 수정 반영', '데이터 계산', '계산용 Work Area'],
+    aliases: ['ABAP 사고 흐름', '사고 흐름', 'ABAP 사고법', 'ABAP 사고 흐름 한눈에 보기', 'Report Program 전체 사고 지도', '입력부터 ALV', '오븐 비유', '오븐 트레이', '트레이', '출력용 테이블', '계산용 테이블', 'Internal Table 만들기', '계산용 칼럼 고르기', '검색조건 Decision Tree', '출생연도 검색', 'LOOP 안과 밖', '라벨링 처리 위치', '검색조건 적용 위치', '계산 전후 필터', 'gs_data 수정 반영', '데이터 계산', '계산용 Work Area'],
     tcodes: [],
     specs: {},
     summary: '',
@@ -3140,7 +3140,8 @@ ENDLOOP.`
               }
             ]
           }
-        }
+        },
+        { type: 'widget', widgetId: 'knowledge-map-entry', title: 'ABAP 사고 흐름 한눈에 보기', summary: '입력부터 ALV까지 사고 흐름을 보고, 필요한 하위 탭의 설명으로 바로 이동합니다.' }
       ),
       section(
         '전체 코드 (SCUSTOM · SBOOK)',

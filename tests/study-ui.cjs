@@ -1,7 +1,9 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),{randomUUID}=require('node:crypto');
 const elements=new Map(),saved=new Map(),memory=new Map(),calls=[],alerts=[];
+const OWNER_ID='2eafc83d-09cd-4ea6-98a8-9bbb1ebdeb06';
 let failSaveTitle='',deferList=false,finishList,timerSchedules=0,deferSave=false,finishSave;
 let downloadedBlob,downloadedName;
+let noteNow=null;
 function get(id){if(!elements.has(id))elements.set(id,{innerHTML:'',textContent:'',value:'',hidden:false,events:{},dataset:{},
   classList:{toggle(){},remove(){},add(){}},addEventListener(name,handler){this.events[name]=handler;},
   querySelector(selector){return get(selector.replace(/^#/,''));},querySelectorAll(selector){
@@ -11,6 +13,7 @@ function get(id){if(!elements.has(id))elements.set(id,{innerHTML:'',textContent:
     });
   },focus(){},attributes:{},setAttribute(name,value){this.attributes[name]=value;},getAttribute(name){return this.attributes[name]??null;}});return elements.get(id);}
 const context={window:{location:{hash:'#study'},addEventListener(){},alert:m=>alerts.push(m),confirm:()=>true},
+  Date:class extends Date {constructor(...args){super(...(args.length?args:noteNow?[noteNow]:[]));}static now(){return noteNow?Date.parse(noteNow):Date.now();}},
   document:{getElementById:get,querySelectorAll:()=>[],createElement(tag){assert.equal(tag,'a');return {click(){downloadedName=this.download;}};}},
   Blob,URL:{createObjectURL(blob){downloadedBlob=blob;return 'blob:test';},revokeObjectURL(){}},
   localStorage:{getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)},
@@ -28,6 +31,7 @@ const client={rpc:async(name,args)=>{
  throw Error('unexpected RPC');
 }};
 context.window.CodeWikiAuth={getSessionToken:()=> 'test',getSupabaseClient:()=>client};
+context.window.CodeWikiFoundation={OWNER_ID};
 let editorCallbacks,editorBody='',destroyed=0;
 context.window.CodeWikiStudyEditor={create(options){editorCallbacks=options;return {
  setContent(body){editorBody=body;},text:()=>editorBody,active:()=>false,can:()=>false,
@@ -228,5 +232,51 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
  api.setUser({id:'student',role:'student',status:'approved',full_name:'Student'});await flush();
  assert.equal(editorBody,'student unsaved draft','owner draft remains isolated and restorable');
  api.setUser(null);
- console.log('PASS: study UI, stable note order, late list merges, coalesced reads, profile refresh, batch import and logout cancellation');
+ // Only the existing owner account receives date titles, regardless of display name or host timezone.
+ saved.clear();memory.clear();
+ api.setUser({id:OWNER_ID,role:'student',status:'approved',full_name:'Renamed Owner',tools:{foundation:false}});await flush();
+ const dateCases=[
+  ['2026-12-02T14:59:59Z','261202 수요일'],
+  ['2026-12-02T15:00:00Z','261203 목요일'],
+  ['2026-11-30T14:59:59Z','261130 월요일'],
+  ['2026-11-30T15:00:00Z','261201 화요일'],
+  ['2026-12-31T14:59:59Z','261231 목요일'],
+  ['2026-12-31T15:00:00Z','270101 금요일'],
+ ];
+ for(const [instant,title] of dateCases){
+  noteNow=instant;
+  const beforeNew=calls.length;
+  get('studyNew').events.click();await flush();
+  assert.equal(get('studyTitle').value,title,'new note uses the Korean creation date');
+  assert.equal(calls.length,beforeNew,'creating a note only prepares a local draft');
+  await get('studySave').events.click();await flush();
+  assert.equal([...saved.values()].at(-1).title,title,'the default title is saved with the note');
+ }
+ const titlesBeforeImport=[...saved.values()].map(note=>note.title);
+ await importFile({name:'내가 정한 필기 제목.md',size:10,text:async()=> 'imported body'});
+ assert.equal(get('studyTitle').value,'내가 정한 필기 제목','file imports retain their explicit filename');
+ assert.deepEqual([...saved.values()].slice(0,-1).map(note=>note.title),titlesBeforeImport,'existing titles never change when the date changes');
+ const beforePreview=calls.length;
+ context.window.CodeWikiAuth.isAdminPreviewMode=()=>true;
+ context.window.CodeWikiAuth.getAdminPreviewStudent=()=>({id:OWNER_ID,full_name:'이은호'});
+ api.setUser({id:'admin',role:'admin',status:'approved'});await flush();
+ assert.match(get('studyWorkspace').innerHTML,/학생 개인 노트 보호 안내/);
+ assert.ok(!get('studyWorkspace').innerHTML.includes('id="studyNew"'),'admin preview has no create action');
+ get('studyNew').events.click();await flush();
+ assert.equal(calls.length,beforePreview,'even an old new-note handler cannot create notes during admin preview');
+ api.setUser(null);saved.clear();memory.clear();
+ for(const student of [
+  {id:'regular-student',full_name:'다른 학생'},
+  {id:'same-name-student',full_name:'이은호'},
+  {id:'9ed5fcaf-8785-4e3b-8050-ad94482a7068',full_name:'김태규',tools:{mentoring:true}},
+  {id:'foundation-student',full_name:'이은호',tools:{foundation:true}},
+ ]){
+  api.setUser({...student,role:'student',status:'approved'});await flush();
+  const beforeNew=calls.length;
+  get('studyNew').events.click();await flush();
+  assert.equal(get('studyTitle').value,'','other accounts retain empty titles even with the same name or tool access');
+  assert.equal(calls.length,beforeNew,'an empty new draft does not write to the server');
+ }
+ api.setUser(null);noteNow=null;
+ console.log('PASS: study UI, owner-only Korean date titles, preserved imports, preview isolation, stable order, batch import and logout cancellation');
 })().catch(error=>{console.error(error);process.exitCode=1;});

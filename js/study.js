@@ -8,6 +8,12 @@
   let folders=null;
   const visible=()=>Boolean(session||previewStudent)&&window.location.hash==='#study';
   const savedDateFormat=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  const noteTitleFormat=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'2-digit',month:'2-digit',day:'2-digit',weekday:'long'});
+  function defaultNoteTitle() {
+    if(!session||session.id!==window.CodeWikiFoundation?.OWNER_ID)return '';
+    const parts=Object.fromEntries(noteTitleFormat.formatToParts(new Date()).map(({type,value})=>[type,value]));
+    return `${parts.year}${parts.month}${parts.day} ${parts.weekday}`;
+  }
   const date=value=>{if(!value)return '새 노트';const parsed=new Date(value);return Number.isNaN(parsed.getTime())?'—':savedDateFormat.format(parsed);};
   const byId=id=>host.querySelector('#'+id);
   const titleCollator=new Intl.Collator('ko',{numeric:true,sensitivity:'base'});
@@ -323,7 +329,12 @@
   }
   async function createNote(title='',body='') {
     if(transition||!store)return;lock(true);const s=store;let created=false;
-    try {if(s.dirty){window.alert('현재 글을 저장한 뒤 새 노트를 만들어 주세요.');return;}if(!s.select({id:crypto.randomUUID(),title:title.slice(0,120),body,revision:0}))return;created=true;s.edit(title.slice(0,120),body);fill();if(body)await s.save();}
+    try {
+      if(s.dirty){window.alert('현재 글을 저장한 뒤 새 노트를 만들어 주세요.');return;}
+      const nextTitle=(title||defaultNoteTitle()).slice(0,120);
+      if(!s.select({id:crypto.randomUUID(),title:nextTitle,body,revision:0}))return;
+      created=true;s.edit(nextTitle,body);fill();if(body)await s.save();
+    }
     finally {if(store===s){lock(false);if(created)byId('studyTitle').focus();}}
   }
   async function importFiles(files) {

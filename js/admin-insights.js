@@ -70,7 +70,7 @@
     'page:study': '내 공부방',
     'page:mentoring': '멘토링',
     'page:foundation': '파운데이션',
-    'page:map': '개념 지도',
+    'page:map': 'ABAP 사고 흐름',
     'page:data-game': 'DATA 미니게임',
     'page:board': '건의 게시판',
     'page:admin': '관리자 페이지',
