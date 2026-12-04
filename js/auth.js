@@ -713,7 +713,6 @@
             </button>
           </div>
 
-          <small class="auth-desc">학생 계정으로 열어 본 탭과 방문 시각은 관리자에게 최근 30일간 표시됩니다.</small>
           <button type="submit" class="toss-primary-btn cw-auth-submit">
             ${isSignup ? "계정 만들기" : "로그인"}
           </button>
