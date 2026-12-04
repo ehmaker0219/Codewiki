@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const flush = () => new Promise(resolve => setImmediate(resolve));
 const docs = { window: { addEventListener() {} } };
-for (const name of ['data', 'class-notes', 'exam-reviews', 'error-guide', 'textbook', 'schedule-data', 'schedule']) {
+for (const name of ['data', 'class-notes', 'exam-reviews', 'error-guide', 'textbook', 'schedule-data', 'schedule-courses', 'schedule']) {
   vm.runInNewContext(fs.readFileSync('js/' + name + '.js', 'utf8'), docs);
 }
 

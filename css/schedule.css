@@ -45,6 +45,7 @@
 .schedule-date-number { display:flex; align-items:center; gap:4px; font-size:12px; font-weight:600; padding:0 3px; }
 .schedule-date-number small { font-size:9px; font-weight:500; color:var(--toss-blue); }
 .schedule-event { display:block; font-size:10px; font-weight:600; line-height:1.5; padding:3px 5px; border-radius:3px; overflow-wrap:anywhere; }
+.schedule-course-area { display:block; font:inherit; font-weight:400; }
 .kind-ui { background:#dcf1ef; color:#126760; }
 .kind-abap { background:#e2edff; color:#214f92; }
 .kind-project { background:#ece6fa; color:#60428f; }
@@ -64,6 +65,13 @@
 .schedule-detail dt { color:var(--text-sub); }
 .schedule-detail dd { margin:0; text-align:right; }
 .schedule-detail p { font-size:12px; line-height:1.7; }
+.schedule-course-details,.schedule-course-description { margin-top:16px; border-top:1px solid var(--border-subtle); padding-top:12px; }
+.schedule-course-details p { margin:4px 0; }
+.schedule-course-field { font-weight:700; }
+.schedule-course { margin-top:12px; }
+.schedule-course h4 { margin:0; font-size:13px; line-height:1.5; overflow-wrap:anywhere; }
+.schedule-course-links { display:flex; flex-wrap:wrap; gap:4px 12px; }
+.schedule-course-links a { color:var(--toss-blue); font-size:12px; text-decoration:underline; text-underline-offset:2px; }
 .schedule-detail-milestones { border-left:2px solid var(--toss-blue); padding-left:10px; margin:16px 0; }
 .schedule-note-link { display:block; margin-top:14px; font-size:12px; color:var(--toss-blue); }
 .schedule-empty { padding:16px 4px; font-size:12px; color:var(--text-sub); line-height:1.7; }

@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const ctx={window:{WIKI_DOCS:{},addEventListener(){}}};
-for(const name of ['schedule-data','schedule'])vm.runInNewContext(fs.readFileSync(`js/${name}.js`,'utf8'),ctx);
+for(const name of ['schedule-data','schedule-courses','schedule'])vm.runInNewContext(fs.readFileSync(`js/${name}.js`,'utf8'),ctx);
 const data=ctx.window.WIKI_SCHEDULE, api=ctx.window.CodeWikiSchedule;
 assert.equal(data.entries.length,193);
 assert.equal(new Set(data.entries.map(e=>e.date)).size,193);
@@ -40,10 +40,25 @@ const nodes=new Map();const listeners={};
 const node=id=>nodes.get(id)|| (nodes.set(id,{addEventListener(type,fn){listeners[id+':'+type]=fn},focus(){}}),nodes.get(id));
 const container={innerHTML:'',querySelector:node,querySelectorAll(selector){
   if(selector==='[data-schedule-jump]')return [...this.innerHTML.matchAll(/data-schedule-jump="([\d-]+)"/g)].map(([,date])=>({dataset:{scheduleJump:date},addEventListener(type,fn){listeners['jump-'+date+':'+type]=fn;}}));
+  if(selector==='[data-calendar-day]')return [...this.innerHTML.matchAll(/data-calendar-day="([\d-]+)"/g)].map(([,date])=>({dataset:{calendarDay:date},addEventListener(type,fn){listeners['day-'+date+':'+type]=fn;}}));
   if(selector==='[data-schedule-view]')return ['calendar','list'].map(view=>({dataset:{scheduleView:view},addEventListener(type,fn){listeners['view-'+view+':'+type]=fn;}}));
   if(selector!=='[data-birthday-member]')return [];
   return [...this.innerHTML.matchAll(/data-birthday-member="(\d+)"/g)].map(([,index])=>({dataset:{birthdayMember:index},addEventListener(type,fn){listeners['member-'+index+':'+type]=fn;}}));
 },scrollIntoView(){}};
+function dayButton(date){
+ const match=container.innerHTML.match(new RegExp(`(<button\\b[^>]*data-calendar-day="${date}"[^>]*>)([\\s\\S]*?)</button>`));
+ assert.ok(match,`expected a visible date button for ${date}`);
+ const text=match[2].replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+ const label=match[1].match(/aria-label="([^"]*)"/)?.[1]??text;
+ return {text,label};
+}
+function selectDay(date){
+ listeners['day-'+date+':click']();
+ const detail=container.innerHTML.match(/<div id="scheduleDetailPanel">([\s\S]*?)<\/div>\s*<\/div>\s*<details/);
+ assert.ok(detail,'expected the selected date detail panel');
+ assert.ok(detail[1].includes(date.replaceAll('-','.')),`detail must show the selected date ${date}`);
+ return detail[1];
+}
 api.render(container);
 assert.ok(container.innerHTML.includes('교육 일정'));
 assert.match(container.innerHTML,/id="scheduleBirthdays" aria-pressed="false"/);
@@ -61,6 +76,54 @@ listeners['#scheduleFilter:change']({target:{value:'abap'}});
 listeners['jump-2027-05-24:click']();
 assert.ok(container.innerHTML.includes('144일째 수업 종료 시점'),'jump resets the filter to reveal the milestone');
 listeners['view-calendar:click']();
+const sapTraining='https://training.sap.com/course/';
+const classicCatalog='https://cdn.training.sap.com/uploads/Course_Schedule.pdf';
+const courseDays=[
+ {date:'2026-10-19',title:'UX399',field:'웹 기초',topic:/jQuery|HTML5/i,links:['https://cdn.training.sap.com/cdn/pdf/SAP-MENA.pdf']},
+ {date:'2026-10-21',title:'UX400',field:'SAPUI5',topic:/Data Binding/i,links:[sapTraining+'ux400']},
+ {date:'2026-11-04',title:'POU1',field:'아카데미 실습',topic:/실습/,links:[]},
+ {date:'2026-11-11',title:'BC400/BC430',field:'Classic ABAP',topic:/Data Element/i,
+  links:[classicCatalog,sapTraining+'bc430','#doc/bc400-textbook','#doc/bc430-textbook']},
+ {date:'2026-12-08',title:'BC405/BC410',field:'Classic ABAP',topic:/Dynpro/i,links:[classicCatalog,sapTraining+'bc410']},
+ {date:'2026-12-24',title:'BC414',field:'Classic ABAP',topic:/SAP LUW/i,links:[sapTraining+'bc414']},
+ {date:'2026-12-30',title:'BC401',field:'Classic ABAP',topic:/Interface/i,links:[classicCatalog]},
+ {date:'2027-01-21',title:'S4D400',field:'ABAP Cloud',topic:/ADT|ABAP Development Tools/i,links:[sapTraining+'s4d400']},
+ {date:'2027-01-27',title:'S4D401',field:'ABAP Cloud',topic:/Internal Table/i,links:[sapTraining+'s4d401']},
+ {date:'2027-02-01',title:'S4D430',field:'ABAP Cloud',topic:/CDS View Entity/i,links:[sapTraining+'s4d430']},
+ {date:'2027-02-04',title:'GW100',field:'SAP Gateway',topic:/OData/i,links:['https://learning.sap.com/courses/building-odata-services-with-sap-gateway']},
+ {date:'2027-02-15',title:'UX410',field:'SAP Fiori',topic:/Launchpad/i,links:[sapTraining+'ux410']},
+ {date:'2027-02-22',title:'HA400',field:'ABAP for SAP HANA',topic:/AMDP/i,links:['https://cdn.training.sap.com/cdn/course-pdf/HA400']},
+ {date:'2027-06-17',title:'S4D430(RAP)',field:'ABAP Cloud',topic:/Data Modelling in ABAP Dictionary and ABAP Core Data Services/i,links:[sapTraining+'s4d430']},
+ {date:'2027-06-21',title:'S4D437(RAP)',field:'ABAP Cloud',topic:/Draft/i,links:[sapTraining+'s4d437']},
+ {date:'2027-06-28',title:'RAP POU',field:'아카데미 실습',topic:/실습/,links:[]}
+];
+for(const {date,title,field,topic,links} of courseDays){
+ assert.equal(entries.get(date).title,title);
+ listeners['#scheduleMonth:change']({target:{value:date.slice(0,7)}});
+ for(const view of ['calendar','list']){
+  listeners['view-'+view+':click']();
+  const button=dayButton(date);
+  assert.ok(button.text.includes(title),`${view} should preserve the schedule label ${title}`);
+  assert.ok(button.text.includes(field),`${view} should identify ${title} as ${field}`);
+  assert.ok(button.label.includes(field),`${view} should announce ${field} on the date button`);
+ }
+ const detail=selectDay(date);
+ assert.ok(detail.includes(title),`detail should preserve the schedule label ${title}`);
+ assert.match(detail,topic,`expected a course topic for ${title}`);
+ const sources=[...detail.matchAll(/href="([^"]+)"/g)].map(match=>match[1]);
+ if(field==='아카데미 실습')assert.ok(sources.every(url=>!url.includes('training.sap.com/')),'academy practice days should not claim an SAP course');
+ for(const link of links)assert.ok(sources.some(url=>url.startsWith(link)),`expected a link to ${link} on ${date}`);
+}
+listeners['#scheduleMonth:change']({target:{value:'2027-01'}});
+for(const date of ['2027-01-01','2027-01-07']){
+ assert.doesNotMatch(dayButton(date).text,/ABAP Cloud/i);
+ assert.doesNotMatch(selectDay(date),/training\.sap\.com\/course\/|ABAP Cloud/i);
+}
+listeners['view-calendar:click']();
+listeners['#scheduleFilter:change']({target:{value:'assessment'}});
+assert.doesNotMatch(dayButton('2027-01-21').text,/S4D400|ABAP Cloud/);
+assert.doesNotMatch(selectDay('2027-01-21'),/training\.sap\.com\/course\/|ABAP Cloud/i);
+listeners['#scheduleFilter:change']({target:{value:'all'}});
 assert.equal(JSON.stringify(data),originalSchedule,'rendering must leave the imported schedule unchanged');
 listeners['#scheduleMonth:change']({target:{value:'2027-02'}});
 assert.ok(container.innerHTML.includes('2027년 2월'));
@@ -96,4 +159,4 @@ assert.ok(!container.innerHTML.includes('<strong>김테스트</strong>'));
 listeners['#scheduleBirthdays:click']();
 assert.match(container.innerHTML,/id="scheduleBirthdays" aria-pressed="false"/);
 assert.ok(!container.innerHTML.includes('id="birthdayDirectoryTitle"'));
-console.log('PASS: 193 source dates, 13 closures, 4 assessments, 8 source milestones + derived 80% date, calendar/list/jump, year boundaries, phase ranges and birthday filters');
+console.log('PASS: 193 source dates, course labels and selected-day sources, 13 closures, 4 assessments, 8 source milestones + derived 80% date, calendar/list/jump, year boundaries, phase ranges and birthday filters');
