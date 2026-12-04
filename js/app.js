@@ -1503,6 +1503,11 @@
     clearDocumentSelection,
     renderEditorCode,
     getCurrentDocId: () => currentDocId,
+    getCurrentDocView: () => ({
+      id: currentDocId,
+      tabId: activeDocTabs.get(currentDocId),
+      modeId: activeDocModes.get(currentDocId)
+    }),
     getTrack: () => currentTrack,
     selectTrack,
     syncAccess: () => {

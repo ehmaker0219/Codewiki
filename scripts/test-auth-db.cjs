@@ -132,7 +132,10 @@ const read = file => {
     await db.exec("update cw_auth_private.site_settings set value = jsonb_set(value, '{programReviewTabs,future-review}', 'false'::jsonb) where key='feature_flags'");
     await db.exec(read('migrations/20261202-program-review-tab-locks.sql'));
     assert.equal((await reviewFlags()).programReviewTabs['future-review'], false, 'migration rerun preserves newly configured tabs');
+    await db.exec(read('migrations/20261204-tab-visit-history.sql'));
+    await db.exec(read('migrations/20261204-tab-visit-history.sql'));
     for (const file of [
+      'tab-visit-history.sql',
       'admin-command-center.sql',
       'program-review-tab-locks.sql',
       'admin-update-username.sql',

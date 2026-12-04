@@ -1,11 +1,19 @@
-/* Student runtime control sync (live notices, spotlight, 1:1 messages, maintenance, feature flags)
- * and strictly anonymous telemetry (doc views, stay time, searches, code copies, quiz difficulty, errors). */
+/* Student runtime controls, anonymous learning metrics and the separate login-linked tab history. */
 (() => {
   // Dedicated Realtime topic isolated from presence.js ('cw:session-signal') to prevent Phoenix join/leave collisions.
   const SIGNAL_CHANNEL = 'cw:runtime-signal';
   const RUNTIME_EVENT = 'runtime_update';
   const DEVICE_ID_KEY = 'codewiki_device_id_v1';
   const DEFAULT_FLAGS = Object.freeze({});
+  // A feature counts as open when its view has taken over the document shell.
+  const featurePages = [
+    ['page:board', '건의 게시판', 'board-mode-shell'],
+    ['page:study', '내 공부방', 'study-hidden'],
+    ['page:mentoring', '멘토링', 'mentoring-hidden'],
+    ['page:foundation', '파운데이션', 'foundation-hidden'],
+    ['page:map', 'ABAP 사고 흐름', 'map-hidden'],
+    ['page:data-game', 'DATA 미니게임', 'object-game-hidden']
+  ];
 
   let session = null;
   let pollTimer = null;
@@ -132,6 +140,85 @@
     }
     if (currentDoc.id) return { id: currentDoc.id, label: currentDoc.label || currentDoc.id };
     return { id: 'welcome-abap', label: '홈' };
+  }
+
+  // Round-trip against the shipped catalog. Neither the hash nor free-form strings
+  // (search terms, titles, note or board contents) are sent to identified history.
+  function tabVisitLabel(key) {
+    if (typeof key !== 'string' || !key || key.length > 120) return '';
+    const page = featurePages.find(([id]) => id === key);
+    if (page) return page[1];
+    const [id, part, next] = key.split('/');
+    if (!Object.hasOwn(window.WIKI_DOCS || {}, id)) return '';
+    const doc = window.WIKI_DOCS[id];
+    const view = doc.syntaxModes?.length ? { modeId: part, tabId: next } : { tabId: part };
+    const context = resolveDocContext(id, doc.title, view);
+    return context.id === key ? context.label : '';
+  }
+
+  function visibleFeatureKey() {
+    const shell = document.getElementById('appShell');
+    return featurePages.find(([, , className]) => shell?.classList.contains(className))?.[0] || '';
+  }
+
+  function displayedTabKey() {
+    const feature = visibleFeatureKey();
+    if (feature) return feature;
+    const hash = window.location?.hash || '';
+    if (hash && !hash.startsWith('#doc/')) return '';
+    const view = window.CodeWikiApp?.getCurrentDocView?.();
+    if (!view || !Object.hasOwn(window.WIKI_DOCS || {}, view.id)) return '';
+    return resolveDocContext(view.id, window.WIKI_DOCS[view.id].title, view).id;
+  }
+
+  function queueVisit(key) {
+    const s = session;
+    if (!s?.workspaceReady || s.stopped || s.visitsDisabled || document.hidden ||
+        runtimeState.maintenance?.enabled || !tabVisitLabel(key)) return;
+    // Auth changes before the feature modules finish switching workspaces.
+    if (window.CodeWikiAuth?.getSessionToken?.() !== s.token) return;
+    if (s.lastVisit !== key && s.visits.length < 100) {
+      s.visits.push({ key, at: Date.now() });
+      s.lastVisit = key;
+    }
+    void writeVisits(s);
+  }
+
+  async function writeVisits(s) {
+    if (s.writingVisits || !s.visits.length || s.visitsDisabled || s.stopped) return;
+    const client = window.CodeWikiAuth?.getSupabaseClient?.();
+    if (!client?.rpc) return;
+    s.writingVisits = true;
+    try {
+      // Serialize navigation so A → B → A stays in order even on a slow connection.
+      while (session === s && !s.stopped && s.visits.length) {
+        const { key, at } = s.visits[0];
+        // The DB timestamps arrivals. Do not replay old navigation after a long outage.
+        if (Date.now() - at > 60000) {
+          s.visits.shift();
+          if (!s.visits.length) { s.lastVisit = ''; queueVisit(displayedTabKey()); }
+          continue;
+        }
+        const request = client.rpc('cw_record_tab_visit', { p_token: s.token, p_tab_key: key });
+        const controller = typeof AbortController === 'function' ? new AbortController() : null;
+        s.visitController = controller;
+        let timeout;
+        const deadline = new Promise((_, reject) => {
+          timeout = setTimeout(() => { controller?.abort(); reject(Error('tab-visit-timeout')); }, 12000);
+        });
+        let result;
+        try { result = await Promise.race([controller && request.abortSignal ? request.abortSignal(controller.signal) : request, deadline]); }
+        finally { clearTimeout(timeout); s.visitController = null; }
+        if (session !== s) return;
+        if (result?.error) {
+          s.visitsDisabled = ['PGRST202', '42501'].includes(result.error.code);
+          if (s.visitsDisabled) s.visits.length = 0;
+          return;
+        }
+        s.visits.shift();
+      }
+    } catch { /* A subsequent visible sync retries a transient failure. */ }
+    finally { s.writingVisits = false; }
   }
 
   function teardownSignal() {
@@ -501,6 +588,7 @@
       }
       s.lastSyncAt = Date.now();
       applyRuntimeState(result.data);
+      if (!document.hidden) void writeVisits(s);
     } catch {
       /* Transient network/timeout failures retry on next poll. */
     } finally {
@@ -553,6 +641,7 @@
       enteredAt: changed ? Date.now() : currentDoc.enteredAt
     };
     if (!session || session.role !== 'student') return;
+    if ((!window.location?.hash || window.location.hash.startsWith('#doc/')) && !visibleFeatureKey()) queueVisit(presence.id);
     if (changed) sendEvent('doc_view', id, {});
     if (!viewChanged) return;
     clearTimeout(navSyncTimer);
@@ -631,6 +720,8 @@
     flushDocStay();
     clearTimeout(pollTimer); clearTimeout(navSyncTimer); clearTimeout(searchTimer);
     session?.controller?.abort?.();
+    session?.visitController?.abort();
+    session?.featureObserver?.disconnect();
     teardownSignal();
     closeDmModal();
     dmQueue = [];
@@ -667,8 +758,22 @@
         needsSync: false,
         busy: false,
         stopped: false,
-        controller: null
+        controller: null,
+        workspaceReady: false,
+        visitsDisabled: false,
+        writingVisits: false,
+        visits: [],
+        lastVisit: '',
+        visitController: null
       };
+      const shell = document.getElementById('appShell');
+      if (shell && typeof MutationObserver === 'function') {
+        const s = session;
+        s.featureObserver = new MutationObserver(() => {
+          if (session === s) queueVisit(displayedTabKey());
+        });
+        s.featureObserver.observe(shell, { attributes: true, attributeFilter: ['class'] });
+      }
       setupSignal(session);
       void syncNow(true);
     }
@@ -685,6 +790,8 @@
       clearTimeout(pollTimer);
     } else if (session && !session.stopped) {
       if (currentDoc.id) currentDoc.enteredAt = Date.now();
+      session.lastVisit = ''; // Visibility may start a new server-side revisit.
+      queueVisit(displayedTabKey());
       void syncNow(true);
     }
   });
@@ -706,7 +813,16 @@
   });
 
   window.addEventListener('cw-notice-closed', flushDeferredModals);
-  window.addEventListener('cw-workspace-ready', flushDeferredModals);
+  window.addEventListener('online', () => {
+    if (session) { session.lastVisit = ''; queueVisit(displayedTabKey()); }
+  });
+  window.addEventListener('cw-workspace-ready', () => {
+    if (session) {
+      session.workspaceReady = true;
+      queueVisit(displayedTabKey());
+    }
+    flushDeferredModals();
+  });
 
   window.addEventListener('error', event => {
     const msg = event?.message || event?.error?.message || '';
@@ -724,6 +840,7 @@
     syncNow,
     notifyRuntimeUpdate,
     trackDocView,
+    tabVisitLabel,
     trackSearch,
     trackCodeCopy,
     trackQuizAnswer,

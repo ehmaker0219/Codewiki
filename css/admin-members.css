@@ -73,6 +73,13 @@
 .members-logins-table .col-login-browser {width:12%;min-width:116px;}
 .members-logins-table .col-login-ip {width:12%;min-width:124px;}
 .members-logins-table .col-login-status {width:8%;min-width:82px;}
+.members-visit-toggle {margin-inline-start:4px;}
+.members-visit-detail td {background:var(--bg-subtle);}
+.members-visit-detail section {max-width:72ch;}
+.members-visit-detail p {margin:4px 0;color:var(--text-sub);}
+.members-visit-detail ol {margin:10px 0 0;padding-inline-start:24px;}
+.members-visit-detail li {padding:4px 0;}
+.members-visit-detail time {margin-inline-end:12px;color:var(--text-sub);font-variant-numeric:tabular-nums;}
 .members-col-center {text-align:center!important;}
 .members-col-right {text-align:right!important;}
 .members-col-nowrap {white-space:nowrap;font-variant-numeric:tabular-nums;}

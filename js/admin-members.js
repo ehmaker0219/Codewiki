@@ -11,6 +11,8 @@
   let logins=[],loginsLoaded=false,loginsVersion=0,loginsLoading=false,loginsMessage='',loginsUserId='';
   const LOGIN_REFRESH_MS=30000;
   let loginsFetchedAt=0,loginRefreshTimer=null;
+  let visitDetail=null;
+  const visitTime=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
   let insightsMessage='',dialogVersion=0,insightDialogBusy=false;
   let query='',classFilter='',statusFilter='',selectedUserId='',dialog=null,resetBusy=false,usernameBusy=false,logoutAllBusy=false;
   let online=null,livePresence=null;
@@ -164,6 +166,7 @@
     version++;loginsVersion++;
     rows=[];rowsLoaded=false;loading=false;rowsMessage='';toolBusyUsers.clear();
     logins=[];loginsLoaded=false;loginsLoading=false;loginsMessage='';loginsUserId='';selectedUserId='';loginsFetchedAt=0;
+    visitDetail=null;
     insightsMessage='';
     livePresence=null;
     insightsCtrl?.reset?.();
@@ -225,6 +228,7 @@
   }
   function render(){
     const activeEl=document.activeElement;
+    const focusedVisit=activeEl?.dataset?.loginVisits;
     const keepSearch=activeEl?.id==='membersSearch'&&host.contains?.(activeEl);
     const selStart=keepSearch&&typeof activeEl.selectionStart==='number'?activeEl.selectionStart:null;
     const selEnd=keepSearch&&typeof activeEl.selectionEnd==='number'?activeEl.selectionEnd:null;
@@ -238,7 +242,7 @@
       students:['학생 정보','가입한 학생의 기본 프로필, 학습 진도, 최근 접속 현황을 확인합니다.'],
       accounts:['계정 관리','학생별 화면 미리보기, 아이디 변경, 비밀번호 재설정 및 세션 로그아웃을 관리합니다.'],
       approvals:['학생 승인 관리','가입 신청 학생의 승인·반려 처리와 거절된 요청 정리를 한눈에 관리합니다.'],
-      logins:['학생 로그인 내역','학생들의 로그인 및 자동 재방문 기록을 확인합니다. 이 화면을 보는 동안 30초마다 자동 갱신됩니다.'],
+      logins:['학생 로그인 내역','로그인 시각 옆의 방문 탭을 열면 해당 로그인 이후에 본 탭을 시간순으로 확인할 수 있습니다. 30초마다 갱신됩니다.'],
       notices:['공지 · 1:1 알림','전체 공지 팝업, 수업 스포트라이트 배너, 1:1 학생 알림 발송 및 통합 발송 내역을 관리합니다.'],
       dashboard:['출석부','일별 순방문자, 접속 히트맵, 출석부 가입률, 미가입자 명단 및 장기 미접속 학생을 확인합니다.'],
       controls:['원격 제어','원격 점검 모드(Maintenance)와 학생 메뉴 원격 잠금(Feature Flags)을 제어합니다.'],
@@ -257,6 +261,7 @@
     if(isTableTab)renderRows();
     else if(tab==='approvals')getApprovalCtrl()?.render();
     else getInsightsCtrl()?.renderTab(tab);
+    if(tab==='logins')restoreVisitFocus(focusedVisit);
     if(keepSearch){
       const search=host.querySelector('#membersSearch');
       search?.focus?.({preventScroll:true});
@@ -276,7 +281,9 @@
       return (!q||hay.includes(q))&&(!classFilter||(e.class_name||'기본반')===classFilter)&&(!statusFilter||e.status===statusFilter);
     };
     if(currentTab()==='logins'){
+      const focusedVisit=document.activeElement?.dataset?.loginVisits;
       const filtered=logins.filter(e=>(!selectedUserId||e.user_id===selectedUserId)&&matchesLogin(e));
+      if(visitDetail&&!filtered.some(entry=>String(entry.id)===visitDetail.loginId))visitDetail=null;
       if(countEl)countEl.textContent=`${filtered.length}건 / 전체 ${logins.length}건`;
       const renderLoginDevice=e=>{
         const devLabel=DEVICE_LABELS[e.device_type]||'';
@@ -306,9 +313,12 @@
             const ltype=e.login_type||'login';
             const typeText=LOGIN_TYPE_LABELS[ltype]||'직접 로그인';
             const typeCls=ltype==='revisit'?'is-revisit':(ltype==='signup'?'is-signup':'is-direct');
-            return `<tr><td class="members-time-cell"><div>${esc(formatDateTime(e.logged_in_at))}</div><span class="members-login-type ${typeCls}">${esc(typeText)}</span></td><td class="members-col-center members-col-nowrap">${esc(e.student_number??'—')}</td><td class="members-col-nowrap members-name-cell">${esc(e.full_name)}</td><td class="members-col-center members-col-nowrap">${esc(e.class_name||'기본반')}</td><td class="members-id-cell">${esc(e.username)}</td><td>${renderLoginDevice(e)}</td><td>${renderLoginBrowser(e)}</td><td class="members-col-nowrap">${renderLoginIp(e)}</td><td class="members-col-right members-col-nowrap">${esc(statuses[e.status]||e.status)}</td></tr>`;
+            const id=String(e.id),expanded=visitDetail?.loginId===id;
+            const toggle=/^[1-9]\d*$/.test(id)?`<button type="button" class="members-login-link members-visit-toggle" data-login-visits="${id}" aria-label="${esc(e.full_name)} ${esc(formatDateTime(e.logged_in_at))} 방문 탭" aria-expanded="${expanded}">방문 탭 <span aria-hidden="true">${expanded?'▴':'▾'}</span></button>`:'';
+            return `<tr><td class="members-time-cell"><div>${esc(formatDateTime(e.logged_in_at))}</div><span class="members-login-type ${typeCls}">${esc(typeText)}</span> ${toggle}</td><td class="members-col-center members-col-nowrap">${esc(e.student_number??'—')}</td><td class="members-col-nowrap members-name-cell">${esc(e.full_name)}</td><td class="members-col-center members-col-nowrap">${esc(e.class_name||'기본반')}</td><td class="members-id-cell">${esc(e.username)}</td><td>${renderLoginDevice(e)}</td><td>${renderLoginBrowser(e)}</td><td class="members-col-nowrap">${renderLoginIp(e)}</td><td class="members-col-right members-col-nowrap">${esc(statuses[e.status]||e.status)}</td></tr>${expanded?renderVisitDetail(visitDetail):''}`;
           }).join('')}</tbody></table>`
         : loginsLoading||loginsMessage?'':`<p class="members-reset-note">${logins.length?'조건에 맞는 로그인 내역이 없습니다.':'기록된 학생 로그인 내역이 없습니다. 로그인 기록 적용 이후의 로그인이 여기에 표시됩니다.'}</p>`;
+      restoreVisitFocus(focusedVisit);
       return;
     }
     const filtered=rows.filter(matches).sort(compareRows);
@@ -358,6 +368,42 @@
   }
   function formatDate(value){const d=new Date(value);return value&&!Number.isNaN(d.getTime())?d.toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}):'—';}
   function formatDateTime(value){const d=new Date(value);return value&&!Number.isNaN(d.getTime())?d.toLocaleString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';}
+  function renderVisitDetail(detail){
+    const list=detail.visits.map(({tab_key,visited_at})=>{
+      const date=new Date(visited_at);
+      const label=window.CodeWikiTelemetry?.tabVisitLabel?.(tab_key)||tab_key;
+      return `<li><time>${Number.isNaN(date.getTime())?'—':esc(visitTime.format(date))}</time><span>${esc(label)}</span></li>`;
+    }).join('');
+    let message=detail.error;
+    if(!message&&!list)message=detail.loading?'방문 기록을 불러오는 중…':'이 로그인에 기록된 탭 방문이 없습니다.';
+    return `<tr class="members-visit-detail"><td colspan="9"><section aria-label="방문 탭 기록"><strong>방문 탭</strong><p>기능 적용 이후 최근 30일 · 최신 100건을 방문 순서대로 표시합니다 (한국 시간).</p>${message?`<p role="status">${esc(message)} ${detail.error?'<button type="button" class="members-login-link" data-retry-visits>다시 시도</button>':''}</p>`:''}${list?`<ol>${list}</ol>`:''}</section></td></tr>`;
+  }
+  async function loadTabVisits(detail){
+    if(!detail||detail.loading||!loginHistoryVisible())return;
+    const s=session;
+    detail.loading=true;detail.error='';
+    renderRows();
+    try{
+      const result=await call('cw_admin_tab_visits',{p_login_id:detail.loginId},s);
+      if(!Array.isArray(result))throw Error();
+      detail.visits=result;
+    }catch(error){
+      if(error?.code==='42501')detail.visits=[];
+      detail.error=error?.code==='PGRST202'?'방문 기록 기능이 아직 서버에 적용되지 않았습니다.':error?.code==='42501'?'방문 기록을 확인할 관리자 로그인이 필요합니다.':'방문 기록을 불러오지 못했습니다.';
+    }finally{
+      detail.loading=false;
+      if(session===s&&visitDetail===detail&&active&&currentTab()==='logins')renderRows();
+    }
+  }
+  function toggleTabVisits(id){
+    if(!loginHistoryVisible()||!/^[1-9]\d*$/.test(id)||!logins.some(entry=>String(entry.id)===id))return;
+    if(visitDetail?.loginId===id){visitDetail=null;renderRows();}
+    else{visitDetail={loginId:id,visits:[],loading:false,error:''};void loadTabVisits(visitDetail);}
+    restoreVisitFocus(id);
+  }
+  function restoreVisitFocus(id){
+    if(id&&/^[1-9]\d*$/.test(id))host.querySelector(`[data-login-visits="${id}"]`)?.focus?.({preventScroll:true});
+  }
   async function load(force=false){
     if(!active||!session||(loading&&!force))return;
     const s=session,v=++version;loading=true;rows=[];rowsLoaded=false;rowsMessage='';closeReset();
@@ -370,6 +416,7 @@
     if(!active||!session||(loginsLoading&&!force&&loginsUserId===uid))return;
     stopLoginRefresh();
     const s=session,v=++loginsVersion;
+    const openVisits=visitDetail;
     // Keep the displayed list and filters while refreshing the same history.
     if(loginsUserId!==uid){logins=[];loginsLoaded=false;}
     loginsLoading=true;loginsUserId=uid;loginsMessage='';
@@ -378,7 +425,10 @@
       const args=uid?{p_limit:100,p_user_id:uid}:{p_limit:100};
       const result=await call('cw_admin_login_history',args,s);
       if(!currentLogins(s,v))return;if(!Array.isArray(result))throw Error();
-      logins=result;loginsLoaded=true;loginsLoading=false;loginsFetchedAt=Date.now();if(currentTab()==='logins')render();
+      logins=result;loginsLoaded=true;loginsLoading=false;loginsFetchedAt=Date.now();if(currentTab()==='logins'){
+        render();
+        if(openVisits&&visitDetail===openVisits)void loadTabVisits(openVisits);
+      }
     }catch(error){if(currentLogins(s,v)){loginsLoading=false;loginsMessage=error?.code==='PGRST202'?'로그인 내역 기능이 아직 서버에 적용되지 않았습니다.':'로그인 내역을 불러오지 못했습니다. 새로고침해 주세요.';if(currentTab()==='logins')render();}}
     finally{if(currentLogins(s,v))scheduleLoginRefresh();}
   }
@@ -444,6 +494,7 @@
     }
     syncSidebarActive();
     const tab=currentTab();
+    if(tab!=='logins')visitDetail=null;
     if(tab==='logins'){
       // Reuse complete global cache (<100 rows) without an extra RPC; fetch exact
       // per-user history whenever global history was truncated or uncached.
@@ -577,6 +628,8 @@
   }
   host.addEventListener('click',e=>{
     if(e.target.closest('[data-login-refresh]')){refreshLoginHistory();return;}
+    const visitButton=e.target.closest('[data-login-visits]');if(visitButton){toggleTabVisits(visitButton.dataset.loginVisits);return;}
+    if(e.target.closest('[data-retry-visits]')){void loadTabVisits(visitDetail);return;}
     const previewStu=e.target.closest('[data-preview-student]');if(previewStu){const stu=rows.find(u=>u.id===previewStu.dataset.previewStudent);if(stu)window.CodeWikiAuth?.setAdminPreviewMode?.(true,stu);return;}
     if(e.target.closest('[data-export-csv]')){exportCurrentCsv();return;}
     if(e.target.closest('[data-logout-all]')){openLogoutAllConfirm();return;}

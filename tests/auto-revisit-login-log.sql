@@ -2,7 +2,8 @@
 -- Isolated in-memory PostgreSQL only; never run against production.
 begin;
 reset role;
-truncate cw_auth_private.limits, cw_auth_private.used_envelopes, cw_auth_private.login_logs, public.cw_presence;
+truncate cw_auth_private.limits, cw_auth_private.used_envelopes, public.cw_presence;
+delete from cw_auth_private.login_logs;
 
 do $fixtures$
 declare
