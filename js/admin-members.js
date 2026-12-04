@@ -186,8 +186,9 @@
     session=user?.role==='admin'&&token?{id:user.id,token}:null;query='';classFilter='';statusFilter='';
     sortKey='full_name';sortDirection=1;
     approvalCtrl?.setUser?.(user);
-    const h=window.location.hash;
-    if(session&&(!h||h==='#admin/students'||h==='#doc/welcome-abap'||h==='#doc/welcome-ui5'||h==='#map'||h==='#study'||h==='#mentoring'||h==='#data-game'||h==='#foundation'))openHome();else route();
+    // A newly verified administrator can resume a console tab. Other URLs may
+    // belong to the previous student, including documents shared by both roles.
+    if(session&&!isAdminRoute())openHome();else route();
   }
   function openRoute(hash){
     if(!session)return false;

@@ -22,8 +22,14 @@ const submit=()=>node('form').events.submit({preventDefault(){}});
 const fixtures=[{id:'s1',username:'student-one',full_name:'<img onerror=alert(1)>',class_name:'1반',student_number:null,mbti:'INTJ',status:'approved',birth_date:'2000-01-02',created_at:'2026-11-19T00:00:00Z'},
  {id:'s2',username:'student-two',full_name:'학생 둘',class_name:'2반',student_number:2,status:'pending'}];
 (async()=>{
+ window.location.hash='#doc/unit-05';
  api.setUser({id:'s',role:'student',status:'approved'});assert.equal(requests.length,0);assert.equal(host.hidden,true);
- api.setUser({id:'a',role:'admin'});assert.equal(requests.length,1);click('[data-members-tab]','students');assert.equal(requests.length,1,'read coalescing');
+ api.setUser(null);
+ assert.equal(window.location.hash,'#doc/unit-05');
+ api.setUser({id:'a',role:'admin'});
+ assert.equal(window.location.hash,'#admin/students','administrator login replaces the previous student document');
+ assert.equal(host.hidden,false,'student management is visible immediately');
+ assert.equal(requests.length,1);click('[data-members-tab]','students');assert.equal(requests.length,1,'read coalescing');
  assert.equal(host.innerHTML.includes('data-members-refresh'),false,'students tab hides refresh button');
  requests.shift().resolve({data:fixtures});await flush();assert.equal(host.hidden,false);
  assert.equal(window.location.hash,'#admin/students');
@@ -48,8 +54,10 @@ const fixtures=[{id:'s1',username:'student-one',full_name:'<img onerror=alert(1)
  click('[data-reset-student]','s2');node('resetAdminPassword').value='correct admin';node('resetNewPassword').value=node('resetConfirmPassword').value='New-test-42!';const slow=submit();[...timers.values()][0]();await slow;
  assert.match(node('studentResetMessage').textContent,/변경 결과를 확인하지 못했습니다/);requests.shift().resolve({data:{ok:true,user_id:'s2'}});await flush();assert.equal(node('dialog').open,true,'late timeout success must not overwrite UI');
  api.setUser(null);assert.equal(host.innerHTML,'');assert.equal(node('dialog').innerHTML,'');
- window.location.hash='#admin/students';
- api.setUser({id:'a',role:'admin'});const late=requests.shift();api.setUser({id:'s',role:'student'});late.resolve({data:fixtures});await flush();assert.equal(host.innerHTML,'');assert.equal(host.hidden,true);
+ window.location.hash='#admin/unknown-tab';
+ api.setUser({id:'a',role:'admin'});
+ assert.equal(window.location.hash,'#admin/students','an unknown admin route also opens student management');
+ const late=requests.shift();api.setUser({id:'s',role:'student'});late.resolve({data:fixtures});await flush();assert.equal(host.innerHTML,'');assert.equal(host.hidden,true);
  token='other-admin';api.setUser({id:'a2',role:'admin'});requests.shift().resolve({error:{code:'PGRST202'}});await flush();assert.match(node('membersMessage').textContent,/아직 서버에 적용/);
  const sortable=[
   {id:'n1',full_name:'김가',username:'user10',class_name:'10반',student_number:10,birth_date:'2002-01-01',last_login_at:'2026-11-21T10:00:00Z',login_count:3,created_at:'2026-11-19T10:00:00Z',status:'approved'},
@@ -185,6 +193,8 @@ const fixtures=[{id:'s1',username:'student-one',full_name:'<img onerror=alert(1)
  // A later student login must appear without reloading the administrator page.
  api.setUser(null);context.document.activeElement=null;
  window.location.hash='#admin/logins';token='admin-live-history';api.setUser({id:'a-live',role:'admin'});
+ assert.equal(window.location.hash,'#admin/logins','restore a valid admin deep link');
+ assert.equal(requests[0].name,'cw_admin_login_history');
  requests.shift().resolve({data:loginFixtures});await flush();
  const fireRefresh=()=>{const id=[...timerDelays].find(([,delay])=>delay===30000)?.[0];assert.ok(id,'visible history schedules a refresh');const fn=timers.get(id);timers.delete(id);timerDelays.delete(id);now+=30000;fn();};
  const latest={...loginFixtures[0],id:3,logged_in_at:'2026-12-03T01:00:00Z',full_name:'김성재'};
@@ -214,5 +224,17 @@ const fixtures=[{id:'s1',username:'student-one',full_name:'<img onerror=alert(1)
  const lastRead=requests.shift();visitButton('3');const lastDetail=requests.shift();
  api.setUser(null);lastRead.resolve({data:[latest]});lastDetail.resolve({data:[sqlVisit]});await flush();
  assert.equal(host.innerHTML,'');assert.equal(timers.size,0,'logout stops polling and ignores late refresh');
+ // Profile refreshes on an established admin session must preserve intentional navigation.
+ const admin={id:'admin-refresh',role:'admin'};
+ window.location.hash='#admin/students';api.setUser(admin);
+ requests.shift().resolve({data:fixtures});await flush();
+ window.location.hash='#doc/education-schedule';window.events.hashchange();api.setUser(admin);
+ assert.equal(window.location.hash,'#doc/education-schedule','a refresh leaves the shared schedule open');
+ assert.equal(host.hidden,true);
+ window.CodeWikiAuth.isAdminPreviewMode=()=>true;
+ window.location.hash='#study';window.events.hashchange();api.setUser(admin);
+ assert.equal(window.location.hash,'#study','a refresh preserves explicit student preview');
+ assert.equal(host.hidden,true);
+ assert.equal(requests.length,0,'refresh outside the console does not reload student management');
  console.log('PASS: admin-only directory, username change, login history, escaped fields, local filters, bounded/coalesced reads, reauthentication reset, duplicate guard, credential clearing, timeout and session isolation');
 })().catch(e=>{console.error(e);process.exitCode=1;});
