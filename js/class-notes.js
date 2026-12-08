@@ -3239,29 +3239,41 @@ END-OF-SELECTION.
       )
     ]
   };
+  const progSec = (tab, title, ...blocks) => ({ tab, title, blocks });
   docs['sap-gui-programs'] = {
     id: 'sap-gui-programs',
     track: 'abap',
     studentOnly: true,
     stepNum: '',
     categoryId: '학습 가이드',
+    sidebarTabs: true,
+    defaultTab: 'zbc400',
+    hideAllTab: true,
+    filterTocByTab: true,
     hideSectionNumbers: true,
     title: 'SAP GUI 프로그램 정리표',
-    subtitle: 'SE80 · Package ZBC400_F## 실습 Program 파트별 가이드',
-    aliases: ['SAP GUI 프로그램 정리표', '프로그램 정리표', '실습 프로그램 정리표', 'ZBC400_F##'],
+    subtitle: 'SE80 · Package ZBC400_F## · ZBC410_F## 실습 Program 파트별 가이드',
+    aliases: ['SAP GUI 프로그램 정리표', '프로그램 정리표', '실습 프로그램 정리표', 'ZBC400_F##', 'ZBC410_F##'],
     tcodes: [],
-    specs: {},
-    summary: 'SE80 Repository Browser의 Package ZBC400_F## 아래에 있는 실습 Program을 공부 파트별로 정리했습니다. F## 자리에 본인 번호를 넣어 SE80 또는 SE38에서 열어 복습하세요.',
+    specs: {
+      'ZBC400_F##': 'BC400 · BC430 Report & Dictionary 실습',
+      'ZBC410_F##': 'BC410 Screen Program (Dynpro) 실습'
+    },
+    sectionTabs: [
+      { id: 'zbc400', label: 'ZBC400_F##', desc: 'SE80 Package ZBC400_F## 아래에 정리된 기존 BC400(ABAP 기초) · BC430(ABAP Dictionary) 실습 Program 목록입니다.' },
+      { id: 'zbc410', label: 'ZBC410_F##', desc: 'SE80 Package ZBC410_F## 아래에 새로 생성하는 BC410 Screen Program(Dynpro) 실습 Program 목록입니다.' }
+    ],
+    summary: '좌측 사이드바의 **ZBC400_F##**(기존 BC400 · BC430 실습 Program)과 **ZBC410_F##**(BC410 Screen Program 신규 Package) 하위 메뉴에서 과정별 실습 Program을 확인할 수 있습니다. F## 자리에 본인 번호를 넣어 SE80 또는 SE38에서 열어 복습하세요.',
     sections: [
-      section('SE80에서 찾는 법',
+      progSec('zbc400', 'SE80에서 ZBC400_F## 열기',
         {
           type: 'callout',
           style: 'tip',
-          title: 'Package ZBC400_F## 열기',
-          body: 'SAP GUI에서 **SE80**을 열고 왼쪽 Repository Browser에서 **Package** → **`ZBC400_F##`**(본인 번호)을 입력하면 아래 `Programs` 목록 전체를 펼쳐서 볼 수 있습니다. 새로 만든 Program이 목록에 바로 안 보이면 Package 우클릭 → **Additional Functions → Rebuild Object List**를 실행하세요.'
+          title: 'Package ZBC400_F## 열기 (BC400 · BC430)',
+          body: 'SAP GUI에서 **SE80**을 열고 왼쪽 Repository Browser에서 **Package** → **`ZBC400_F##`**(본인 번호)을 입력하면 기존 Report · ABAP Dictionary 실습 `Programs` 목록 전체를 펼쳐서 볼 수 있습니다. 새로 만든 Program이 목록에 바로 안 보이면 Package 우클릭 → **Additional Functions → Rebuild Object List**를 실행하세요.'
         }
       ),
-      section('파트별 한눈에 보기',
+      progSec('zbc400', '파트별 한눈에 보기',
         table(['교재 Unit · 파트', '관련 위키 문서', '열어 볼 실습 Program (`ZBC400_F##`)'], [
           ['Unit 2 · Workbench · 기초 문법', '[[unit-02|Unit 2 · ABAP Workbench]]', '`ZABAP_F##_01`, `02`<br>`ZBC400_F##_HELLO`'],
           ['Unit 3 · 자료형 · 연산 · 반복문 · 시스템 필드', '[[unit-03|Unit 3 · ABAP 기본 언어 요소]]', '`ZABAP_F##_03`, `04`, `05`, `06`, `07`<br>`ZBC400_F##_COMPUTE`, `ZBC400_F##_LOOP`'],
@@ -3275,7 +3287,7 @@ END-OF-SELECTION.
           ['Unit 9 · SAP List Viewer (ALV)', '[[unit-09|Unit 9 · SAP List Viewer (ALV)]]', '`ZABAP_F##_23`']
         ])
       ),
-      section('ZABAP_F##_01 ~ 23 · 수업 진도별 Program',
+      progSec('zbc400', 'ZABAP_F##_01 ~ 23 · 수업 진도별 Program',
         text('강사님과 수업 순서대로 작성한 핵심 개념별 Program 목록입니다.'),
         table(['Program', '설명 (Description)', '교재 Unit', '확인 포인트'], [
           ['`ZABAP_F##_01`', 'ABAP Write statement', '[[unit-02|Unit 2]]', '기본 `WRITE` 출력과 줄바꿈(`/`)'],
@@ -3303,7 +3315,7 @@ END-OF-SELECTION.
           ['`ZABAP_F##_23`', 'ABAP ALV', '[[unit-09|Unit 9]]', '`SELECT-OPTIONS` · `SFLIGHT` 조회 · `LOOP AT` / `MODIFY`로 점유율(`percentage`) 계산 후 `CL_SALV_TABLE`로 ALV 출력']
         ])
       ),
-      section('ZBC400_F##_* · BC400 교재 실습 Program',
+      progSec('zbc400', 'ZBC400_F##_* · BC400 교재 실습 Program',
         text('BC400 교재 Exercise를 따라 작성·복사한 실습 Program입니다.'),
         table(['Program', '교재 Unit', '확인 포인트'], [
           ['`ZBC400_F##_HELLO`', '[[unit-02|Unit 2]]', '첫 실행 가능 Program 생성·활성화·실행 (Exercise 2)'],
@@ -3319,7 +3331,7 @@ END-OF-SELECTION.
           ['`ZBC400_F##_REP_B`', '[[unit-07|Unit 7]]', 'Select-Options·Classic List·Report 이벤트 실습 템플릿 B (Exercise 21)']
         ])
       ),
-      section('ZBC430S_* · BC430(Dictionary · Table) 실습 Program',
+      progSec('zbc400', 'ZBC430S_* · BC430(Dictionary · Table) 실습 Program',
         text('BC430 ABAP Dictionary 파트에서 표준 예제(`SAPBC430S_*`)를 기반으로 다루는 Program입니다.'),
         table(['Program', '원본 / 설명', '교재 Unit', '확인 포인트'], [
           ['`ZBC430S_DATA_ELEMENTS`', 'Program `SAPBC430S_DATA_ELEMENTS`', '[[bc430-02|BC430 Unit 2]]', '`Data Element`·`Domain` 참조와 `Field Label`·`F4 Help` 동작 확인 (Ex 1)'],
@@ -3327,6 +3339,261 @@ END-OF-SELECTION.
           ['`ZBC430S_F##_STRUCT_DEEP`', 'Deep Structure 실습', '[[bc430-02|BC430 Unit 2]]', 'Internal Table(`Table Type`)을 포함하는 `Deep structure` 확인 (Ex 4)'],
           ['`ZBC430S_ITAB_SORTED`', 'Program `SAPBC430S_ITAB_SORTED`', '[[unit-05|BC400 Unit 5]]', '`Sorted Table` 선언·정렬 유지·키 접근 확인']
         ])
+      ),
+      progSec('zbc410', 'SE80에서 ZBC410_F## 열기',
+        {
+          type: 'callout',
+          style: 'tip',
+          title: 'Package ZBC410_F## 열기 (BC410 Screen Program)',
+          body: 'SAP GUI에서 **SE80**을 열고 왼쪽 Repository Browser에서 **Package** → **`ZBC410_F##`**(본인 번호)을 입력하면 Screen Program(Dynpro) 수업에서 새로 만든 Program · Screen · GUI Status · Transaction Code 객체를 한 번에 볼 수 있습니다. 새로 만든 객체가 바로 안 보이면 Package 우클릭 → **Additional Functions → Rebuild Object List**를 실행하세요.'
+        },
+        {
+          type: 'callout',
+          style: 'point',
+          title: '기존 Package와 분리 기준',
+          body: '기존 BC400 · BC430 실습 Program은 사이드바 **`ZBC400_F##`** 하위 메뉴에 유지되며, BC410 Screen Program(Dynpro) 수업부터 새로 생성하는 객체와 Program은 이 **`ZBC410_F##`** 하위 메뉴에 정리됩니다.'
+        }
+      ),
+      progSec('zbc410', 'ZBC410_F## · Screen Program (Dynpro) 실습 목록',
+        text('BC410 Screen Program 수업 진도에 따라 생성하는 Module Pool Program, Screen(`SE51`), PBO/PAI, GUI Status/Titlebar, Subscreen, Tabstrip, Table Control 실습 Program이 아래에 순서대로 추가됩니다. 전체 구조와 `Include` · `PBO` · `PAI` 동작 원리는 [[screen-program-structure|Screen Program 구조]]에서 시각화 다이어그램과 함께 볼 수 있습니다.'),
+        table(['Package', '대상 과정 · 범위', '주요 객체 유형'], [
+          ['`ZBC410_F##`', 'BC410 · Programming User Dialogs with Classical Screens (Dynpros)', 'Module Pool Program, Screen(`SE51`), GUI Status / Titlebar(`SE41`), Transaction Code(`SE93`)']
+        ])
+      )
+    ]
+  };
+  docs['screen-program-structure'] = {
+    id: 'screen-program-structure',
+    track: 'abap',
+    studentOnly: true,
+    stepNum: '',
+    categoryId: '학습 가이드',
+    hideSectionNumbers: true,
+    title: 'Screen Program 구조',
+    subtitle: 'Module Pool Program · Include (TOP · O01 · I01 · F01) · Flow Logic · PBO · PAI · OK_CODE',
+    aliases: ['Screen Program 구조', 'Screen Program', 'Module Pool Program', 'PBO', 'PAI', 'Process Before Output', 'Process After Input', 'Flow Logic', 'TOP Include', 'O01 Include', 'I01 Include', 'F01 Include', 'OK_CODE', 'GUI Status', 'BC410'],
+    tcodes: ['SE80', 'SE51', 'SE41', 'SE93'],
+    specs: {
+      'Program 유형': 'Type M (Module Pool Program)',
+      '실습 Package': 'SE80 · ZBC410_F##',
+      '핵심 Include': 'TOP · O01 (PBO) · I01 (PAI) · F01 (FORM)',
+      '실행 사이클': 'T-Code → PBO → Screen 출력 → 입력 → PAI → PBO'
+    },
+    summary: 'BC410 **Screen Program (Module Pool Program · Dynpro)**이 `Main Program`, 4가지 `Include` (`TOP` · `O01` · `I01` · `F01`), `Screen (SE51)`의 `Flow Logic` (`PBO` · `PAI`), `GUI Status (SE41)`, `Transaction Code (SE93)`로 어떻게 조립되고 순환 실행되는지 `Internal Table 구조`처럼 한눈에 시각화했습니다.',
+    sections: [
+      section('Screen Program 전체 구조 한눈에 보기',
+        {
+          type: 'nested',
+          caption: 'Module Pool Program 하나 안에 Main Program(Include 4종), Screen(Dynpro · Flow Logic), GUI Status/Titlebar, Transaction Code가 유기적으로 연결돼요.',
+          root: {
+            badge: 'TYPE M · ZBC410_F##',
+            title: 'MODULE POOL PROGRAM',
+            code: 'SAPMZBC410_F##',
+            desc: 'Report Program(`Type 1`)과 달리 `SE93` Dialog Transaction으로 시작해 사용자 화면(`Screen`)과 **PBO ↔ PAI**를 반복하며 대화하는 Program이에요. `SE80`에서 **Package `ZBC410_F##`** 아래에 생성해요.',
+            children: [
+              {
+                badge: '조립 파일',
+                title: 'MAIN PROGRAM (INCLUDE 목차)',
+                code: 'SAPMZBC410_F##',
+                desc: '실제 코드를 한 파일에 길게 쓰지 않고, 역할별 **4개의 `Include`**를 순서대로 불러와 조립하는 뼈대예요. 컴파일 시 `INCLUDE` 자리에 각 파일 내용이 그대로 합쳐져요.',
+                snippet: `PROGRAM sapmzbc410_f##.
+
+INCLUDE mzbc410_f##top.  " 1. 전역 데이터 선언 (Global Data · OK_CODE)
+INCLUDE mzbc410_f##o01.  " 2. PBO Modules (화면 출력 전 준비)
+INCLUDE mzbc410_f##i01.  " 3. PAI Modules (사용자 입력 후 처리)
+INCLUDE mzbc410_f##f01.  " 4. Form Routines (재사용 Subroutine)`,
+                layout: 'wide',
+                items: [
+                  {
+                    name: 'TOP Include · 전역 데이터 선언',
+                    example: 'MZBC410_F##TOP',
+                    sub: '`Screen`과 `ABAP Program`이 값을 주고받을 **공용 변수**를 선언하는 곳이에요. Screen Field 이름과 변수 이름이 똑같아야 자동으로 값이 복사돼요.',
+                    snippet: `PROGRAM sapmzbc410_f##.
+
+TABLES: sflight.
+DATA: gs_sflight TYPE sflight,
+      gv_ok_code TYPE sy-ucomm,
+      gv_save_ok TYPE sy-ucomm.`
+                  },
+                  {
+                    name: 'O01 Include · PBO Modules (Output)',
+                    example: 'MZBC410_F##O01',
+                    sub: '**O = Output (PBO)**. 화면이 사용자 눈에 보이기 **직전**에 실행되는 `MODULE ... OUTPUT` 모음이에요. `GUI Status` · `Titlebar` · 초기값 세팅을 담당해요.',
+                    snippet: `MODULE status_0100 OUTPUT.
+  SET PF-STATUS 'STATUS_100'.
+  SET TITLEBAR  'TITLE_100'.
+ENDMODULE.`
+                  },
+                  {
+                    name: 'I01 Include · PAI Modules (Input)',
+                    example: 'MZBC410_F##I01',
+                    sub: '**I = Input (PAI)**. 사용자가 값을 입력하고 버튼·Enter를 누른 **직후**에 실행되는 `MODULE ... INPUT` 모음이에요. `gv_ok_code`를 백업·초기화한 뒤 분기해요.',
+                    snippet: `MODULE user_command_0100 INPUT.
+  gv_save_ok = gv_ok_code.
+  CLEAR gv_ok_code.
+  CASE gv_save_ok.
+    WHEN 'BACK' OR 'EXIT' OR 'CANC'.
+      LEAVE TO SCREEN 0.
+    WHEN 'READ'.
+      PERFORM get_flight_data.
+  ENDCASE.
+ENDMODULE.`
+                  },
+                  {
+                    name: 'F01 Include · Subroutines (FORM)',
+                    example: 'MZBC410_F##F01',
+                    sub: '**F = Form**. `O01`/`I01`의 `MODULE`이 `PERFORM`으로 호출하는 실제 DB `SELECT`·계산·검증 로직을 깔끔하게 분리해 모아두는 곳이에요.',
+                    snippet: `FORM get_flight_data.
+  SELECT SINGLE *
+    FROM sflight
+    INTO gs_sflight
+    WHERE carrid = gs_sflight-carrid
+      AND connid = gs_sflight-connid
+      AND fldate = gs_sflight-fldate.
+ENDFORM.`
+                  }
+                ]
+              },
+              {
+                badge: 'SE51 · DYNPRO',
+                title: 'SCREEN 0100 (화면 객체)',
+                code: 'Screen Painter',
+                desc: '사용자가 실제로 보고 입력하는 화면이에요. 하나의 Screen 안에 **Attributes · Layout · Element List · Flow Logic** 4요소가 한 세트로 들어 있어요.',
+                items: [
+                  { name: 'Attributes', example: 'Normal / Subscreen', sub: 'Screen 유형과 다음 화면 번호(`Next Screen`) 설정' },
+                  { name: 'Layout', example: 'Screen Painter', sub: '입력칸(`GS_SFLIGHT-CARRID`), 텍스트, 버튼 배치' },
+                  { name: 'Element List', example: 'Type OK → GV_OK_CODE', sub: '화면 필드 목록 · 맨 아래 `OK` 행에 `GV_OK_CODE` 연결' }
+                ],
+                children: [
+                  {
+                    badge: '화면 실행 순서표',
+                    title: 'FLOW LOGIC',
+                    code: 'PBO · PAI 제어',
+                    desc: '일반 ABAP 코드가 아니라 **Screen 전용 흐름 제어문**이에요. 직접 `SELECT`나 `IF`를 쓰지 않고, 아래 두 블록에서 `O01`·`I01`의 `MODULE`을 순서대로 호출해요.',
+                    children: [
+                      {
+                        badge: '화면 뜨기 직전',
+                        title: 'PBO · PROCESS BEFORE OUTPUT',
+                        code: 'O01 Include 호출',
+                        desc: '화면이 그려지기 **전**에 실행돼요. `MODULE status_0100.`이 끝나면 **ABAP 전역 변수 → Screen Field**로 값이 자동 복사된 뒤 사용자에게 화면이 표시돼요.',
+                        snippet: `PROCESS BEFORE OUTPUT.
+  MODULE status_0100.`
+                      },
+                      {
+                        badge: '버튼 · Enter 직후',
+                        title: 'PAI · PROCESS AFTER INPUT',
+                        code: 'I01 Include 호출',
+                        desc: '사용자가 입력 후 버튼·Enter를 누르면 먼저 **Screen Field → ABAP 전역 변수**(`OK_CODE` 포함)로 값이 복사되고, 이어서 `MODULE user_command_0100.`이 실행돼요.',
+                        snippet: `PROCESS AFTER INPUT.
+  MODULE user_command_0100.`
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                badge: 'SE41 · SE93',
+                title: 'GUI STATUS · TITLEBAR · TRANSACTION CODE',
+                code: '메뉴 · 버튼 · 실행 진입점',
+                desc: 'Screen 0100에 붙일 버튼/제목과 사용자가 프로그램을 시작할 진입점이에요.',
+                items: [
+                  { name: 'GUI Status', example: 'SE41 · SET PF-STATUS', sub: 'Menu Bar · Standard Toolbar(`BACK`/`EXIT`/`CANC`) · Application Toolbar 버튼과 Function Code 정의' },
+                  { name: 'GUI Title', example: 'SE41 · SET TITLEBAR', sub: '화면 상단 제목 표시줄 텍스트 정의' },
+                  { name: 'Dialog Transaction', example: 'SE93 · ZBC410_F##_T01', sub: '`Program and screen (dialog transaction)`으로 `SAPMZBC410_F##` + `Screen 0100` 연결' }
+                ]
+              }
+            ]
+          }
+        },
+        text('핵심은 **역할 분리**예요. `Screen`의 `Flow Logic`은 **언제 어떤 `MODULE`을 부를지 순서만 지시**하고, 실제 ABAP 코드는 `TOP`(데이터) · `O01`(출력 전 PBO) · `I01`(입력 후 PAI) · `F01`(세부 로직 FORM) 4개 `Include`에 나누어 담아요.')
+      ),
+      section('PBO ↔ PAI 실행 사이클 직접 따라가 보기',
+        text('아래 **1~6단계 버튼**을 순서대로 눌러 보세요. 어느 시점에 어떤 `Include`가 실행되고, `ABAP 전역 메모리(TOP)`와 `Screen 0100` 사이에 값이 어느 방향으로 자동 복사되는지 바로 확인할 수 있어요.'),
+        { type: 'widget', widgetId: 'screen-program-flow' },
+        {
+          type: 'flow',
+          caption: '한 번의 화면 상호작용(Dialog Step) 요약 — LEAVE TO SCREEN 0을 만나기 전까지 계속 순환해요',
+          steps: [
+            { badge: '1. PBO', title: '출력 전 준비 (O01)', desc: '`Flow Logic`의 `PROCESS BEFORE OUTPUT`이 `O01 Include`의 `MODULE ... OUTPUT`을 실행해 버튼(`GUI Status`)과 초기값을 준비해요.' },
+            { badge: '2. 출력', title: 'ABAP → Screen 자동 복사', desc: '`PBO`가 끝나면 이름이 같은 `TOP` 전역 변수의 값이 `Screen Field`로 복사되고 화면이 사용자에게 표시돼요.' },
+            { badge: '3. 입력', title: '사용자 액션 → Screen → ABAP', desc: '사용자가 값을 입력하고 버튼/Enter를 누르면 화면 값과 클릭한 버튼의 `OK_CODE`가 `TOP` 전역 변수로 복사돼요.' },
+            { badge: '4. PAI', title: '입력 후 처리 (I01 · F01)', desc: '`PROCESS AFTER INPUT`이 `I01 Include`의 `MODULE ... INPUT`을 실행해 `gv_ok_code`를 분기하고 `F01`에서 DB 작업을 수행한 뒤 다시 1번 `PBO`로 돌아가요.' }
+          ]
+        }
+      ),
+      section('Include는 왜 나눌까? · 4가지 Include 규칙과 핵심 함정',
+        text('`Include`는 하나의 큰 `Main Program`을 기능별 파일로 쪼개 관리하기 위한 **소스 분할 조각**이에요. 혼자서는 실행할 수 없고, `Main Program`이 `INCLUDE ...` 문장으로 묶어야 하나의 프로그램으로 컴파일돼요.'),
+        table(['Include 접미사', '예시 이름 (`ZBC410_F##`)', '역할', '주로 들어가는 문법', '기억할 포인트'], [
+          ['`TOP`', '`MZBC410_F##TOP`', '전역 데이터 선언부', '`TABLES`, `TYPES`, `DATA`, `gv_ok_code`', 'Screen Field와 **이름이 완전히 같아야** 자동 전송'],
+          ['`O01`', '`MZBC410_F##O01`', 'PBO Modules (**O**utput)', '`MODULE ... OUTPUT`, `SET PF-STATUS`, `SET TITLEBAR`', '화면이 뜨기 **직전** 매번 실행'],
+          ['`I01`', '`MZBC410_F##I01`', 'PAI Modules (**I**nput)', '`MODULE ... INPUT`, `CLEAR gv_ok_code`, `CASE`, `LEAVE TO SCREEN 0`', '사용자 액션 **직후** 실행 · `OK_CODE` 백업 후 즉시 `CLEAR`'],
+          ['`F01`', '`MZBC410_F##F01`', 'Subroutines (**F**orm)', '`FORM ... ENDFORM`, `SELECT`, 계산·검증 로직', 'PAI/PBO에서 `PERFORM`으로 호출해 코드 가독성 유지']
+        ]),
+        {
+          type: 'callout',
+          style: 'point',
+          title: '핵심 함정 1 — OK_CODE는 PAI 시작 직후 반드시 백업 후 CLEAR!',
+          body: '사용자가 버튼을 누르면 `gv_ok_code`에 Function Code(예: `READ`, `SAVE`)가 들어옵니다. PAI에서 `gv_save_ok = gv_ok_code. CLEAR gv_ok_code.`로 비워 두지 않으면, 다음 화면에서 사용자가 **Enter만 눌러도 이전 버튼 코드가 그대로 남아 재실행**되는 버그가 생겨요.'
+        },
+        {
+          type: 'callout',
+          style: 'tip',
+          title: '핵심 함정 2 — Include나 Screen 수정 후에는 상위 Program까지 함께 Activate',
+          body: '`Include` 하나만 수정하고 저장해도 `Main Program`, `Screen 0100`, `GUI Status` 중 하나라도 `Inactive` 상태면 실행 시 반영되지 않거나 구문 오류가 나요. `SE80` 왼쪽 트리에서 **Program 이름(`SAPMZBC410_F##`) 우클릭 → Activate**로 관련 객체를 한꺼번에 활성화하세요.'
+        },
+        {
+          type: 'callout',
+          style: 'tip',
+          title: '핵심 포인트 3 — 자동 데이터 전송의 유일한 기준은 “같은 이름”',
+          body: '`ABAP`과 `Screen` 사이에 따로 `MOVE` 문을 쓰지 않아도 값이 오가는 이유는 **필드 이름이 같기 때문**이에요. `Screen Painter (SE51)`에서 `Dictionary/Program Fields (F6)`로 `GS_SFLIGHT`나 `SFLIGHT` 필드를 끌어다 놓으면 이름이 자동으로 일치해 실수를 줄일 수 있어요.'
+        }
+      ),
+      section('PBO vs PAI · Report Program vs Screen Program 비교',
+        {
+          type: 'compare',
+          left: {
+            title: 'PBO (Process Before Output)',
+            badge: '출력 직전 · O01 Include',
+            items: [
+              '실행 시점: Screen이 사용자 화면에 **표시되기 직전**',
+              '데이터 전송 방향: **ABAP 전역 변수 → Screen Field** (PBO 종료 시)',
+              '작성 위치: `O01 Include` (`MODULE ... OUTPUT. ... ENDMODULE.`)',
+              '대표 작업: `SET PF-STATUS`, `SET TITLEBAR`, 초기값 세팅, `LOOP AT SCREEN` 속성 제어'
+            ]
+          },
+          right: {
+            title: 'PAI (Process After Input)',
+            badge: '입력 직후 · I01 Include',
+            items: [
+              '실행 시점: 사용자가 값 입력 후 **버튼 · Enter를 누른 직후**',
+              '데이터 전송 방향: **Screen Field → ABAP 전역 변수** (PAI 시작 시)',
+              '작성 위치: `I01 Include` (`MODULE ... INPUT. ... ENDMODULE.`)',
+              '대표 작업: `gv_save_ok = gv_ok_code. CLEAR gv_ok_code.`, `CASE` 분기, `PERFORM` DB 조회/저장, `LEAVE TO SCREEN 0`'
+            ]
+          }
+        },
+        table(['비교 항목', 'Report Program (`Type 1`)', 'Screen Program / Module Pool (`Type M`)'], [
+          ['실습 Package', '`ZBC400_F##`', '`ZBC410_F##`'],
+          ['선언 키워드', '`REPORT zabap_f##_##.`', '`PROGRAM sapmzbc410_f##.` (Main + `TOP`/`O01`/`I01`/`F01` Include)'],
+          ['실행 방법', '`SE38`/`SE80`에서 `F8` 직접 실행 (또는 Report Transaction)', '`F8` 직접 실행 불가 → **`SE93` Dialog Transaction** 연결 필수'],
+          ['화면 구성', '`PARAMETERS` · `SELECT-OPTIONS` (자동 생성 Selection Screen)', '`SE51 Screen Painter`로 직접 Layout · Element List · Flow Logic 설계'],
+          ['실행 흐름', '`INITIALIZATION` → `START-OF-SELECTION` → 출력 후 종료', '`PBO` → 화면 표시 → 사용자 입력 → `PAI` → 다시 `PBO` (종료까지 반복)']
+        ])
+      ),
+      section('SE80에서 Screen Program 생성 순서 (ZBC410_F##)',
+        {
+          type: 'practice',
+          title: 'SE80에서 첫 Module Pool Program (SAPMZBC410_F##) 만들기',
+          steps: [
+            { step: '1', action: 'SE80 → Package ZBC410_F## 열기', detail: 'Repository Browser에서 Package → ZBC410_F##을 선택해 Screen Program 전용 Package로 이동합니다.' },
+            { step: '2', action: 'Program 생성 (With TOP Include 체크)', detail: 'Package 우클릭 → Create → Program → SAPMZBC410_F## 입력 시 반드시 With TOP Include에 체크하고, Attributes의 Type을 Module Pool (M)로 선택합니다.' },
+            { step: '3', action: 'TOP Include에 공용 데이터와 OK_CODE 선언', detail: 'MZBC410_F##TOP에 TABLES / DATA(예: gs_sflight, gv_ok_code TYPE sy-ucomm, gv_save_ok TYPE sy-ucomm)를 선언합니다.' },
+            { step: '4', action: 'Screen 0100 생성 및 Element List · Layout 구성', detail: 'Program 우클릭 → Create → Screen (0100) → Element List의 Type OK 행에 GV_OK_CODE를 입력하고, Layout(SE51)에서 입출력 필드와 버튼을 배치합니다.' },
+            { step: '5', action: 'Flow Logic에서 PBO · PAI Module 주석 해제 후 더블클릭 생성', detail: 'Flow Logic의 PROCESS BEFORE OUTPUT(MODULE status_0100.)과 PROCESS AFTER INPUT(MODULE user_command_0100.)을 더블클릭해 각각 O01 Include · I01 Include를 자동 생성합니다.' },
+            { step: '6', action: 'GUI Status · GUI Title 생성 및 F01 Include 연결', detail: 'O01의 SET PF-STATUS / SET TITLEBAR 이름을 더블클릭해 SE41에서 BACK/EXIT/CANC Function Code를 등록하고, 세부 로직은 F01 Include의 FORM으로 분리합니다.' },
+            { step: '7', action: 'Program 전체 Activate → SE93 Dialog Transaction 생성 후 실행', detail: 'SE80에서 최상위 Program 우클릭 → Activate로 모든 Include·Screen·Status를 활성화한 뒤, SE93에서 Dialog Transaction(Program + Screen 0100)을 만들어 실행합니다.' }
+          ]
+        }
       )
     ]
   };
@@ -5136,8 +5403,16 @@ DELETE gt_output WHERE book_cnt < pa_cnt.
   const alvRelated = docs['unit-09'].sections.find(sec => sec.title === '관련 문서');
   alvRelated.blocks[0].paragraphs.push('[[abap-thinking-flow|ABAP 사고 흐름]]에서 완성된 출력 Internal Table을 CL_SALV_TABLE의 FACTORY에 연결하고 DISPLAY로 표시하는 전체 Report 예제를 볼 수 있습니다.');
   docs['sap-gui-programs'].sections.push(
-    related(['unit-02', 'unit-04', 'unit-05', 'unit-07', 'unit-09', 'bc430-02', 'bc430-03', 'bc430-09', 'basic-session-review', 'abap-thinking-flow', 'abap-sql-guide', 'sap-tcode-reference'])
+    { tab: 'zbc400', ...related(['unit-02', 'unit-04', 'unit-05', 'unit-07', 'unit-09', 'bc430-02', 'bc430-03', 'bc430-09', 'basic-session-review', 'abap-thinking-flow', 'abap-sql-guide', 'sap-tcode-reference']) },
+    { tab: 'zbc410', ...related(['screen-program-structure', 'unit-08', 'unit-02', 'unit-07', 'abap-thinking-flow', 'sap-tcode-reference', 'sap-gui-shortcuts']) }
   );
+  docs['screen-program-structure'].sections.push(
+    related(['unit-08', 'unit-02', 'sap-gui-programs', 'abap-thinking-flow', 'sap-tcode-reference', 'sap-gui-shortcuts'])
+  );
+  const unit08Rel = docs['unit-08']?.sections?.find(s => s.title === '관련 문서');
+  if (unit08Rel?.blocks?.[0]?.paragraphs?.[0]) {
+    unit08Rel.blocks[0].paragraphs[0] += ' · [[screen-program-structure|Screen Program 구조]]';
+  }
   docs['basic-session-review'].sections.push(
     related(['unit-02', 'unit-03', 'unit-04', 'unit-05', 'unit-06', 'unit-07', 'bc430-02', 'abap-sql-guide', 'abap-thinking-flow', 'sap-tcode-reference'])
   );

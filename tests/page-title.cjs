@@ -31,7 +31,9 @@ const docs = ctx.window.WIKI_DOCS;
 // 1. Document tab title resolution
 assert.equal(resolveDocumentPageTitle(docs['welcome-abap']), '홈');
 assert.equal(resolveDocumentPageTitle(docs['education-schedule']), '교육 일정');
-assert.equal(resolveDocumentPageTitle(docs['sap-gui-programs']), 'SAP GUI 프로그램 정리표');
+assert.equal(resolveDocumentPageTitle(docs['sap-gui-programs']), 'ZBC400_F##');
+assert.equal(resolveDocumentPageTitle(docs['sap-gui-programs'], 'zbc410'), 'ZBC410_F##');
+assert.equal(resolveDocumentPageTitle(docs['screen-program-structure']), 'Screen Program 구조');
 assert.equal(resolveDocumentPageTitle(docs['lesson-2026-11-26']), '2026-11-26 (목)');
 assert.equal(resolveDocumentPageTitle(docs['bc430-08'], 'all'), 'View와 Maintenance View');
 assert.equal(resolveDocumentPageTitle(docs['bc430-08'], 'l2'), 'View와 Maintenance View · Maintenance View (SM30)');

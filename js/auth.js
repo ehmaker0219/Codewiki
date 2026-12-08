@@ -371,6 +371,8 @@
     window.CodeWikiProgramReview?.syncSidebar({ canView: canViewStudentUi, enforceLocks: isApprovedStudent });
     const sqlGuide = document.getElementById('sbSqlGuideItem');
     if (sqlGuide) sqlGuide.hidden = !canViewStudentUi;
+    const screenProgram = document.getElementById('sbScreenProgramItem');
+    if (screenProgram) screenProgram.hidden = !canViewStudentUi;
     const learningContents = document.getElementById('learningContentsGroup');
     if (learningContents) learningContents.hidden = !canViewStudentUi;
     const learningTools = document.getElementById('learningToolsGroup');

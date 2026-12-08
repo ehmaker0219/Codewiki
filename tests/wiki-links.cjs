@@ -125,6 +125,8 @@ for (const [sourceTab, label, targetTab] of [['overview', 'Internal Table 만들
 assert.ok(computeBacklinks('unit-05').some(d => d.id === 'test-title-links'), 'explicit code links participate in backlinks');
 assert.equal(parseInline('Program ZBC400_F##_HELLO'), 'Program ZBC400_F##_HELLO', '#-suffixed alias must not split longer identifiers');
 assert.match(parseInline('Package ZBC400_F## 열기'), /data-doc="sap-gui-programs"/, 'standalone ZBC400_F## still links');
+assert.equal(parseInline('Program ZBC410_F##_SCREEN'), 'Program ZBC410_F##_SCREEN', '#-suffixed ZBC410 alias must not split longer identifiers');
+assert.match(parseInline('Package ZBC410_F## 생성'), /data-doc="sap-gui-programs"/, 'standalone ZBC410_F## links to program catalog');
 assert.equal(parseInline('Field Symbol <fs_row> & <script>x</script>'), 'Field Symbol &lt;fs_row&gt; &amp; &lt;script&gt;x&lt;/script&gt;', 'unknown angle-bracket syntax and raw script tags are escaped');
 assert.equal(parseInline('<strong>굵게</strong><br><mark class="declaration-modifier">TABLE OF</mark>'), '<strong>굵게</strong><br><mark class="declaration-modifier">TABLE OF</mark>', 'whitelisted inline HTML stays intact');
 for (const target of Object.values(compoundTargets)) {

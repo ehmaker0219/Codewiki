@@ -51,6 +51,7 @@ function boot(storage, rpc) {
   assert.equal(app.getReadyEvents(),1,'workspace-ready event fires for deferred runtime modals');
   assert.equal(app.get('learningContentsGroup').hidden,false);
   assert.equal(app.get('sbThinkingFlowItem').hidden,false);
+  assert.equal(app.get('sbScreenProgramItem').hidden,false);
   assert.equal(app.get('sbProgramCatalogItem').hidden,false);
   assert.equal(app.get('sbErrorGuideItem').hidden,false);
   assert.equal(app.get('sbBasicSessionItem').hidden,false);
@@ -61,6 +62,7 @@ function boot(storage, rpc) {
   profile.role='admin';await app.window.refresh();
   assert.equal(app.get('learningContentsGroup').hidden,true);
   assert.equal(app.get('sbThinkingFlowItem').hidden,true,'thinking flow stays student-only');
+  assert.equal(app.get('sbScreenProgramItem').hidden,true,'Screen Program structure stays student-only');
   assert.equal(app.get('sbProgramCatalogItem').hidden,true,'program catalog stays student-only');
   assert.equal(app.get('sbErrorGuideItem').hidden,true,'error guide stays student-only outside the learning tools group');
   assert.equal(app.get('sbBasicSessionItem').hidden,true,'Basic Session Review stays student-only');
