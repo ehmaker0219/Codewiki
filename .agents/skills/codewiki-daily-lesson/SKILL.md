@@ -42,8 +42,8 @@ description: >-
 일일 수업 필기를 반영할 때는 주제별 문서·일자별 페이지만 고치고 끝내지 말고, **아래 CodeWiki 사이트 전체 영역을 하나씩 빠짐없이 대조해 해당 내용이 있는 모든 곳에 함께 반영**한다. (관련 내용이 실제로 없는 영역만 명시적으로 건너뛴다.)
 
 ### A. 커리큘럼 · 문서 · 참고표 · 오류 가이드
-1. **`js/class-notes.js` (교재 Unit별 커리큘럼 문서 — BC400 · BC430 · 홈 요약 · 프로그램 정리표)**
-   - 수업 내용의 교재 소속에 따라 **BC400 (`unit-01`~`unit-13`, `putUnit`)** 또는 **BC430 ABAP Dictionary (`bc430-01`~`bc430-09`, `putBc430`)**의 해당 Unit과 Lesson/Exercise 탭(`sectionTabs`, `tab` · `badge` · `page`)에 맞춰 배치한다. (11/23 이후 ABAP Dictionary 수업 내용은 BC430 단원에 분배한다.)
+1. **`js/class-notes.js` (교재 Unit별 커리큘럼 문서 — BC400 · BC430 · BC410 · 홈 요약 · 프로그램 정리표)**
+   - 수업 내용의 교재 소속에 따라 **BC400 (`unit-01`~`unit-13`, `putUnit`)**, **BC430 ABAP Dictionary (`bc430-01`~`bc430-09`, `putBc430`)**, **BC410 Screen Programming (`bc410-01`~`bc410-09`, `putBc410`)**의 해당 Unit과 Lesson/Exercise 탭(`sectionTabs`, `tab` · `badge` · `page`)에 맞춰 배치한다. (11/23 이후 ABAP Dictionary 수업 내용은 BC430, 12/08 이후 Screen Programming 수업 내용은 BC410 단원에 분배한다.)
    - 하루치 필기에 여러 단원·주제가 섞여 있으면 각 Unit의 대응 Lesson 섹션으로 나누어 배치하고, `준비 중` 상태였던 Lesson/Exercise가 채워지면 `pending: true`와 안내 문구를 실제 본문으로 교체한다.
    - **기존 일자 페이지 호환성 유지**: 이미 `js/lesson-days.js`의 이전 날짜들이 `from(docId, sectionTitle)`로 참조하고 있는 섹션의 제목을 바꾸거나 삭제하지 않는다. 기존 문서에 새 날짜 내용을 더할 때는 새 `section(...)`을 추가하고 `source(...)`의 날짜 표기(예: `'11/18 · 11/20 · 11/23'`)를 갱신한다.
    - 파일 상단 날짜 주석과 `welcome-abap`(홈) 단계별 요약 표 상태를 최신 날짜에 맞게 갱신한다.
@@ -61,7 +61,7 @@ description: >-
    - `scheduleSummary`는 `교육 일정`(`js/schedule.js`)의 달력 셀·목록 보기·선택 날짜 상세 패널(`수업 내용 정리`)에 자동 반영되므로, **원서(SAP/ABAP 원어) 표기를 유지해 해당 날짜의 핵심 키워드·T-Code를 `·`로 간결하게 요약**한다(개인 번호는 `F##`으로 일반화).
    - 해당 날짜 필기에서 실제로 다룬 섹션만 필기 흐름 순서대로 `from(topicId, sectionTitle)` 또는 날짜 전용 요약 `section(topicId, title, ...blocks)`으로 연결한다.
    - 수업 일정·시험·과정 계획 변동이 필기에 언급됐으면 `js/schedule-data.js` · `js/schedule-courses.js`도 함께 동기화한다.
-5. **`js/textbook.js` (교재 목차 — BC400 · BC430)**
+5. **`js/textbook.js` (교재 목차 — BC400 · BC430 · BC410)**
    - 새로 채운 Lesson/Exercise 항목의 상태를 `준비 중` → `완료` 또는 `실습 정리`로 갱신하고, `abap-textbook` 반영 범위와 보조 참고 문서(`abap-sql-guide`, `sap-tcode-reference` 등) 대상 문서 ID 배열을 빠짐없이 최신화한다.
 6. **`js/example-notes.js` (코드 블록 실행 안내 — 필수)**
    - 새로 추가한 모든 ABAP `code(label, code)` 블록의 `label`을 키로 `{ input, expected, requirements }` 메타데이터를 추가한다. 하나라도 빠지면 `tests/learning-tools.cjs`가 실패한다.

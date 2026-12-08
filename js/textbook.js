@@ -1,4 +1,4 @@
-/* Textbook contents transcribed from the supplied BC400 (3 pages) and BC430 (2 pages) contents pages. */
+/* Textbook contents transcribed from the supplied BC400 (3 pages), BC430 (2 pages), and BC410 (2 pages) contents pages. */
 (() => {
   const docs = window.WIKI_DOCS;
 
@@ -65,12 +65,12 @@
       [395, 'Exercise 21: Implement Events of ABAP Reports', ['unit-07', 'abap-thinking-flow'], '실습 정리']
     ]],
     [8, 405, 'unit-08', 'Screens (Dynpro)', 'Screens', [
-      [406, 'Lesson: Creating Screens', ['unit-08'], '준비 중'],
-      [425, 'Exercise 22: Create Screens', ['unit-08'], '준비 중'],
-      [432, 'Lesson: Creating Input and Output Fields', ['unit-08'], '준비 중'],
-      [435, 'Exercise 23: Create Input and Output Fields on a Screen', ['unit-08'], '준비 중'],
-      [441, 'Lesson: Implementing Data Transport', ['unit-08'], '준비 중'],
-      [449, 'Exercise 24: Implement Data Transport', ['unit-08'], '준비 중']
+      [406, 'Lesson: Creating Screens', ['unit-08', 'bc410-01', 'screen-program-structure'], 'BC410 연계'],
+      [425, 'Exercise 22: Create Screens', ['unit-08', 'bc410-01'], 'BC410 연계'],
+      [432, 'Lesson: Creating Input and Output Fields', ['unit-08', 'bc410-01', 'screen-program-structure'], 'BC410 연계'],
+      [435, 'Exercise 23: Create Input and Output Fields on a Screen', ['unit-08', 'bc410-01'], 'BC410 연계'],
+      [441, 'Lesson: Implementing Data Transport', ['unit-08', 'bc410-01', 'screen-program-structure'], 'BC410 연계'],
+      [449, 'Exercise 24: Implement Data Transport', ['unit-08', 'bc410-01'], 'BC410 연계']
     ]],
     [9, 459, 'unit-09', 'SAP List Viewer (ALV)', 'SAP List Viewer', [
       [460, 'Lesson: Using the SAP List Viewer', ['unit-09', 'exam-2026-12-01', 'exam-2026-11-30-2'], '준비 중'],
@@ -158,6 +158,61 @@
     ]]
   ];
 
+  const bc410Units = [
+    [1, 1, 'bc410-01', 'Screen Programming 입문', 'Introduction to Screen Programming', [
+      [2, 'Lesson: Explaining the User Dialog Programming Model', ['bc410-01', 'screen-program-structure'], '완료'],
+      [11, 'Exercise 1: Create a Dialog Program', ['bc410-01'], '실습 정리'],
+      [15, 'Lesson: Introducing Screen Programming', ['bc410-01', 'screen-program-structure'], '완료'],
+      [21, 'Lesson: Creating Screens and Screen Elements', ['bc410-01', 'screen-program-structure'], '완료'],
+      [29, 'Exercise 2: Create a Screen', ['bc410-01'], '실습 정리'],
+      [39, 'Lesson: Modifying Screens at Runtime', ['bc410-01', 'screen-program-structure'], '완료'],
+      [45, 'Lesson: Designing Screen Sequence', ['bc410-01', 'screen-program-structure'], '완료'],
+      [50, 'Lesson: Calling a Dialog Box Dynamically', ['bc410-01'], '준비 중'],
+      [53, 'Exercise 3: Call a Dialog Box', ['bc410-01'], '준비 중']
+    ]],
+    [2, 65, 'bc410-02', 'Program Interface', 'The Program Interface', [
+      [67, 'Lesson: Explaining User Interfaces', ['bc410-02'], '준비 중'],
+      [73, 'Lesson: Setting a GUI Title and a GUI Status', ['bc410-02'], '준비 중'],
+      [83, 'Exercise 4: Create a GUI Status', ['bc410-02'], '준비 중']
+    ]],
+    [3, 97, 'bc410-03', 'Simple Screen Elements', 'Simple Screen Elements', [
+      [99, 'Lesson: Creating Screen Elements for Output', ['bc410-03'], '준비 중'],
+      [107, 'Lesson: Creating Input/Output Fields', ['bc410-03'], '준비 중'],
+      [111, 'Lesson: Defining Checkboxes and Radio Button Groups', ['bc410-03'], '준비 중'],
+      [117, 'Exercise 5: Create a Radio Button Group', ['bc410-03'], '준비 중'],
+      [123, 'Lesson: Creating Pushbuttons', ['bc410-03', 'bc410-01'], '준비 중']
+    ]],
+    [4, 133, 'bc410-04', 'Screen Error Handling', 'Screen Error Handling', [
+      [135, 'Lesson: Handling Errors Using Dialog Messages and Field Input Checks', ['bc410-04'], '준비 중'],
+      [146, 'Lesson: Handling Errors Using Navigation and Input Help', ['bc410-04'], '준비 중'],
+      [151, 'Exercise 6: Check Input Values', ['bc410-04'], '준비 중']
+    ]],
+    [5, 165, 'bc410-05', 'Subscreens', 'Subscreens', [
+      [166, 'Lesson: Creating Subscreens', ['bc410-05'], '준비 중'],
+      [177, 'Exercise 7: Embed Subscreens', ['bc410-05'], '준비 중']
+    ]],
+    [6, 191, 'bc410-06', 'Tabstrip Controls', 'Tabstrip Controls', [
+      [193, 'Lesson: Creating Tabstrip Controls', ['bc410-06'], '준비 중'],
+      [199, 'Lesson: Programming Tabstrip Controls', ['bc410-06'], '준비 중'],
+      [205, 'Exercise 8: Create Tabstrip Controls', ['bc410-06'], '준비 중']
+    ]],
+    [7, 219, 'bc410-07', 'Table Controls', 'Table Controls', [
+      [221, 'Lesson: Creating Table Controls', ['bc410-07'], '준비 중'],
+      [230, 'Lesson: Modifying Table Controls at Runtime', ['bc410-07'], '준비 중'],
+      [241, 'Exercise 9: Create and Fill a Table Control', ['bc410-07'], '준비 중'],
+      [253, 'Lesson: Changing Table Controls at Runtime', ['bc410-07'], '준비 중'],
+      [261, 'Exercise 10: Change the Attributes of a Table Control', ['bc410-07'], '준비 중']
+    ]],
+    [8, 283, 'bc410-08', 'Context Menus', 'Context Menus', [
+      [284, 'Lesson: Implementing Context Menus', ['bc410-08'], '준비 중'],
+      [291, 'Exercise 11: Create a Context Menu', ['bc410-08'], '준비 중']
+    ]],
+    [9, 307, 'bc410-09', 'Splitter Control', 'Splitter Control', [
+      [308, 'Lesson: Implementing Splitter Control', ['bc410-09'], '준비 중'],
+      [315, 'Exercise 12: Create a Splitter Control', ['bc410-09'], '준비 중']
+    ]]
+  ];
+
   // Attach textbook references onto each target document.
   const attachParts = (course, list) => {
     for (const [number, , , , enTitle, entries] of list) {
@@ -174,13 +229,14 @@
   };
   attachParts('BC400', bc400Units);
   attachParts('BC430', bc430Units);
+  attachParts('BC410', bc410Units);
 
-  // Refresh reference documents' related links now that BC400 & BC430 Units exist.
+  // Refresh reference documents' related links now that BC400, BC430 & BC410 Units exist.
   for (const refId of ['abap-useful-syntax', 'sap-gui-shortcuts', 'sap-tcode-reference']) {
     const rel = docs[refId]?.sections?.find(s => s.title === '관련 문서');
     if (!rel) continue;
     rel.blocks[0].paragraphs = rel.blocks[0].paragraphs.map(p =>
-      p.replace(/\[\[((?:unit|bc430)-\d+)\|([^\]]+)\]\]/g, (_, id, label) => `[[${id}|${docs[id]?.title || label}]]`)
+      p.replace(/\[\[((?:unit|bc430|bc410)-\d+)\|([^\]]+)\]\]/g, (_, id, label) => `[[${id}|${docs[id]?.title || label}]]`)
     );
   }
 
@@ -204,11 +260,17 @@
     ];
   });
 
+  const courseOverviewRange = {
+    BC400: 'Unit 1–13 · Ex 1–28',
+    BC430: 'Unit 1–9 · Ex 1–20',
+    BC410: 'Unit 1–9 · Ex 1–12'
+  };
+
   const buildUnitSections = (tabId, course, list) => [
     {
       tab: tabId,
       badge: course,
-      title: `${course} 한눈에 보기 (${course === 'BC400' ? 'Unit 1–13 · Ex 1–28' : 'Unit 1–9 · Ex 1–20'})`,
+      title: `${course} 한눈에 보기 (${courseOverviewRange[course] || ''})`,
       blocks: [
         { type: 'table', headers: ['Unit', '교재 p.', '단원명 (한글 · 영문 원제)', 'Lesson · Exercise', '상태'], rows: buildSummaryRows(list) }
       ]
@@ -236,9 +298,9 @@
 
   docs['abap-textbook'] = {
     id: 'abap-textbook', track: 'abap', categoryId: '', stepNum: '',
-    title: '교재 목차', subtitle: 'BC400 · ABAP 기초 (Unit 1–13 · Ex 1–28) / BC430 · ABAP Dictionary (Unit 1–9 · Ex 1–20)',
-    aliases: ['교재 목차', 'BC400 교재 목차', 'BC430 교재 목차', '학습 로드맵', '전체 학습 목차'], tcodes: [],
-    specs: { 'BC400': 'Course Overview p. ix · Unit 1–13', 'BC430': 'Course Overview p. vii · Unit 1–9', '반영 범위': '2026-11-11 ~ 26' },
+    title: '교재 목차', subtitle: 'BC400 (Unit 1–13 · Ex 1–28) / BC430 (Unit 1–9 · Ex 1–20) / BC410 (Unit 1–9 · Ex 1–12)',
+    aliases: ['교재 목차', 'BC400 교재 목차', 'BC430 교재 목차', 'BC410 교재 목차', '학습 로드맵', '전체 학습 목차'], tcodes: [],
+    specs: { 'BC400': 'Course Overview p. ix · Unit 1–13', 'BC430': 'Course Overview p. vii · Unit 1–9', 'BC410': 'Course Overview p. vii · Unit 1–9', '반영 범위': '2026-11-11 ~ 12-08' },
     defaultTab: 'bc400',
     hideAllTab: true,
     tabsAboveToc: true,
@@ -246,20 +308,22 @@
     hideSectionNumbers: true,
     sectionTabs: [
       { id: 'bc400', kind: 'lesson', badge: 'BC400', hideCount: true, label: 'ABAP 기초 (Unit 1–13)', desc: 'BC400 ABAP Workbench Foundations (Course Overview p. ix · Unit 1–13 · Exercise 1–28) 전체 목차입니다.' },
-      { id: 'bc430', kind: 'exercise', badge: 'BC430', hideCount: true, label: 'ABAP Dictionary (Unit 1–9)', desc: 'BC430 ABAP Dictionary (Course Overview p. vii · Unit 1–9 · Exercise 1–20) 전체 목차입니다.' }
+      { id: 'bc430', kind: 'exercise', badge: 'BC430', hideCount: true, label: 'ABAP Dictionary (Unit 1–9)', desc: 'BC430 ABAP Dictionary (Course Overview p. vii · Unit 1–9 · Exercise 1–20) 전체 목차입니다.' },
+      { id: 'bc410', kind: 'lesson', badge: 'BC410', hideCount: true, label: 'Screen Programming (Unit 1–9)', desc: 'BC410 Programming User Dialogs with Classical Screens (Course Overview p. vii · Unit 1–9 · Exercise 1–12) 전체 목차입니다.' }
     ],
-    summary: '아래 탭에서 **BC400 (ABAP 기초 · Unit 1–13)**과 **BC430 (ABAP Dictionary · Unit 1–9)** 교재를 전환해 단원별 Lesson · Exercise와 페이지 번호를 확인할 수 있습니다.',
+    summary: '아래 탭에서 **BC400 (ABAP 기초 · Unit 1–13)**, **BC430 (ABAP Dictionary · Unit 1–9)**, **BC410 (Screen Programming · Unit 1–9)** 교재를 전환해 단원별 Lesson · Exercise와 페이지 번호를 확인할 수 있습니다.',
     sections: [
       ...buildUnitSections('bc400', 'BC400', bc400Units),
-      ...buildUnitSections('bc430', 'BC430', bc430Units)
+      ...buildUnitSections('bc430', 'BC430', bc430Units),
+      ...buildUnitSections('bc410', 'BC410', bc410Units)
     ]
   };
 
-  // Populate the home page (welcome-abap) with both BC400 and BC430 overview tables.
+  // Populate the home page (welcome-abap) with BC400, BC430, and BC410 overview tables.
   if (docs['welcome-abap']?.sections?.[0]) {
     docs['welcome-abap'].sections[0].blocks = [
       { type: 'text', paragraphs: [
-        '[[abap-textbook|교재 목차 (BC400 · BC430)]]에서 BC400·BC430 탭을 전환해 전체 Lesson · Exercise와 페이지 번호를 한눈에 볼 수 있습니다. 각 Unit 페이지 안에서 Lesson과 Exercise를 탭으로 전환해 학습하세요.'
+        '[[abap-textbook|교재 목차 (BC400 · BC430 · BC410)]]에서 BC400·BC430·BC410 탭을 전환해 전체 Lesson · Exercise와 페이지 번호를 한눈에 볼 수 있습니다. 각 Unit 페이지 안에서 Lesson과 Exercise를 탭으로 전환해 학습하세요.'
       ] },
       { type: 'text', paragraphs: ['**BC400 · ABAP 기초 (Unit 1–13 · Exercise 1–28)**'] },
       {
@@ -269,7 +333,7 @@
           ['기초 · 환경', '[[unit-01|Unit 1]] · [[unit-02|Unit 2]] · [[unit-03|Unit 3]]', 'SAP 요청 흐름 · Workbench/Package · 기본 문법 · 자료형 · 반복문 · 디버깅 (Ex 1–5)', '필기 정리 · 예제'],
           ['모듈화 · 객체', '[[unit-04|Unit 4]] · [[unit-05|Unit 5]]', 'FORM · Function Module · BAPI · Class · Structure · Internal Table (Ex 6–14)', '필기 정리 · 예제'],
           ['SQL · Report', '[[unit-06|Unit 6]] · [[unit-07|Unit 7]]', '데이터 모델 · Open SQL · Selection Screen · Classic Report (Ex 15–21)', '진행 중 (권한 체크 예정)'],
-          ['화면 · 도구', '[[unit-08|Unit 8]] · [[unit-09|Unit 9]] · [[unit-10|Unit 10]] · [[unit-11|Unit 11]] · [[unit-12|Unit 12]]', 'Screens(Dynpro) · ALV · Web Dynpro · Code Inspector · ADT (Ex 22–28)', '준비 중'],
+          ['화면 · 도구', '[[unit-08|Unit 8]] · [[unit-09|Unit 9]] · [[unit-10|Unit 10]] · [[unit-11|Unit 11]] · [[unit-12|Unit 12]]', 'Screens(BC410 연계) · ALV · Web Dynpro · Code Inspector · ADT (Ex 22–28)', '진행 중 (Unit 8 연계 · ALV~ADT 예정)'],
           ['표준 조정', '[[unit-13|Unit 13]]', 'SAP Standard 소프트웨어 조정 (BC430 Unit 7 Append Structure 연계)', '필기 정리 · 연계']
         ]
       },
@@ -283,6 +347,17 @@
           ['검사 · 종속성', '[[bc430-05|Unit 5]] · [[bc430-06|Unit 6]]', 'Fixed Values · Foreign Keys · Text Table(SPRAS) · Active/Inactive · Where-Used List (Ex 8–12)', '진행 중 (Ex 11 예정)'],
           ['변경 · View', '[[bc430-07|Unit 7]] · [[bc430-08|Unit 8]]', 'Table Conversion(SE14) · Append Structure(ZZ/YY) · Views · SM30 · Dynamic Attachment (Ex 13–17)', '진행 중 (View Cluster 예정)'],
           ['Search Help', '[[bc430-09|Unit 9]]', 'Elementary · Collective · Append Search Help · HANA Full-Text/Fuzzy · MATCHCODE/LISTBOX (Ex 18–20)', '진행 중 (Collective · Append 예정)']
+        ]
+      },
+      { type: 'text', paragraphs: ['**BC410 · Screen Programming (Unit 1–9 · Exercise 1–12)**'] },
+      {
+        type: 'table',
+        headers: ['단계', 'BC410 Unit', '핵심 학습 내용', '상태'],
+        rows: [
+          ['입문 · 인터페이스', '[[bc410-01|Unit 1]] · [[bc410-02|Unit 2]]', 'Dialog Model · SE51/SE41 · Attributes · OK_CODE/CHG · Dynamic Screen · Screen Sequence · GUI Status/Title (Ex 1–4)', '진행 중 (Unit 1 정리 · Dialog Box/Unit 2 예정)'],
+          ['요소 · 오류 처리', '[[bc410-03|Unit 3]] · [[bc410-04|Unit 4]]', 'Output/IO Field · Checkbox/Radio · Pushbutton · Dialog Messages · Field Input Checks · Input Help (Ex 5–6)', '준비 중'],
+          ['화면 확장 · 제어', '[[bc410-05|Unit 5]] · [[bc410-06|Unit 6]] · [[bc410-07|Unit 7]]', 'Subscreens · Tabstrip Controls · Table Controls (Ex 7–10)', '준비 중'],
+          ['메뉴 · 분할 제어', '[[bc410-08|Unit 8]] · [[bc410-09|Unit 9]]', 'Context Menus · Splitter Control (Ex 11–12)', '준비 중']
         ]
       }
     ];

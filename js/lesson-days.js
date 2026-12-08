@@ -156,6 +156,15 @@
       from('bc430-09', 'Search Help 생성 절차와 Dialog Behavior · Parameter(LPos · SPos)'),
       from('bc430-09', 'Search Help 연결 방법 — Table · Structure · Data Element · ABAP 코드'),
       from('bc430-09', 'SAP HANA Enhanced Options — Full-Text · Linguistic · Fuzzy Search')
+    ]},
+    {date: '2026-12-08', source: '261208 화요일.md',
+     scheduleSummary: 'BC410 Unit 1 시작 · Screen Program(SAPMZSCREEN_F##) · SE51 · Attributes · SAP Memory · SCREEN 동적 제어(ADM/SEL/TRA) · OK_CODE/CHG 토글 · SET/LEAVE TO SCREEN',
+     sections: [
+      from('bc410-01', 'User Dialog Programming Model · Program Types · Include · SE93'),
+      from('bc410-01', 'Screen Programming 입문 · SE51 / SE41 · Screen Attributes'),
+      from('bc410-01', 'Layout Editor(F6) · Identical Name · SAP Memory · Push Button · OK_CODE'),
+      from('bc410-01', 'SCREEN System Table 동적 제어 · 3글자 Group · gv_gubun 토글'),
+      from('bc410-01', 'Screen Sequence · Next Screen · SET SCREEN vs LEAVE TO SCREEN')
     ]}
   ];
   // Dates are rebuilt from explicit source associations, including split topics.

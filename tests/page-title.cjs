@@ -39,6 +39,7 @@ assert.equal(resolveDocumentPageTitle(docs['bc430-08'], 'all'), 'View와 Mainten
 assert.equal(resolveDocumentPageTitle(docs['bc430-08'], 'l2'), 'View와 Maintenance View · Maintenance View (SM30)');
 assert.equal(resolveDocumentPageTitle(docs['abap-textbook'], 'bc400'), '교재 목차 · BC400');
 assert.equal(resolveDocumentPageTitle(docs['abap-textbook'], 'bc430'), '교재 목차 · BC430');
+assert.equal(resolveDocumentPageTitle(docs['abap-textbook'], 'bc410'), '교재 목차 · BC410');
 assert.equal(resolveDocumentPageTitle(docs['abap-sql-guide'], null, 'classic'), 'ABAP SQL · 구문법');
 assert.equal(resolveDocumentPageTitle(docs['abap-sql-guide'], null, 'new'), 'ABAP SQL · 신문법');
 assert.equal(resolveDocumentPageTitle(docs['abap-sql-guide'], null, 'practice'), 'ABAP SQL · 연습문제');

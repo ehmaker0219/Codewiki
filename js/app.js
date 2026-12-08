@@ -10,7 +10,7 @@
   let currentDocId = "welcome-abap";
   let navigationView = 'topic';
   try { navigationView = localStorage.getItem('codewiki_nav_view') === 'date' ? 'date' : 'topic'; } catch {}
-  const expandedCategories = new Set(["abap-curriculum", "abap-bc430"]);
+  const expandedCategories = new Set(["abap-curriculum", "abap-bc430", "abap-bc410"]);
   // 문서 데이터는 data.js 등에서 앱 시작 전에 로드됩니다. UI5 트랙(ui5-data.js)은
   // 준비 중이라 시작 시 로드하지 않습니다.
   const documents = Object.values(window.WIKI_DOCS || {});
@@ -379,9 +379,9 @@
     const m = doc.unitMeta;
     const pending = isDocumentPending(doc);
     const coursePrefix = m.course ? `${m.course} · ` : '';
-    const unitPillClass = m.course === 'BC430' ? 'is-bc430' : 'is-unit';
-    const textbookTab = m.course === 'BC430' ? 'bc430' : 'bc400';
-    const textbookLinkLabel = m.course === 'BC430' ? 'BC430 교재 목차 →' : 'BC400 교재 목차 →';
+    const unitPillClass = m.course === 'BC430' ? 'is-bc430' : m.course === 'BC410' ? 'is-bc410' : 'is-unit';
+    const textbookTab = m.course === 'BC430' ? 'bc430' : m.course === 'BC410' ? 'bc410' : 'bc400';
+    const textbookLinkLabel = `${m.course || 'BC400'} 교재 목차 →`;
     return `<div class="unit-meta-banner">
       <div class="unit-meta-pills">
         <span class="unit-meta-pill ${unitPillClass}">${esc(coursePrefix)}Unit ${esc(m.number)} · p. ${esc(m.page)}</span>
@@ -398,7 +398,7 @@
     const esc = window.CodeWikiLearning.escape;
     const courses = [...new Set(doc.textbookParts.map(part => part.course || 'BC400'))];
     const textbookLinks = courses.map(course => {
-      const tab = course === 'BC430' ? 'bc430' : 'bc400';
+      const tab = course === 'BC430' ? 'bc430' : course === 'BC410' ? 'bc410' : 'bc400';
       return `<a href="#doc/abap-textbook" class="wiki-link" data-doc="abap-textbook" data-doc-tab="${tab}">${esc(course)} 교재 목차 보기</a>`;
     }).join(' · ');
     return `<details class="textbook-references">
@@ -501,13 +501,13 @@
       };
     });
     categoryNav.innerHTML = (navigationView === 'date' ? renderDateNavigation(allDocs, readSet) : '') + trackCategories
-      .filter(cat => navigationView !== 'date' || (cat.id !== `${currentTrack}-curriculum` && cat.id !== 'abap-bc430'))
+      .filter(cat => navigationView !== 'date' || (cat.id !== `${currentTrack}-curriculum` && cat.id !== 'abap-bc430' && cat.id !== 'abap-bc410'))
       .map(cat => {
         const docsInCat = allDocs.filter(d => d.categoryId === cat.id);
         const renderNavRow = d => {
           const pending = isDocumentPending(d);
           const labelTitle = d.unitMeta ? d.unitMeta.koTitle : d.title;
-          const badgeClass = d.unitMeta?.course === "BC430" ? " is-bc430" : "";
+          const badgeClass = d.unitMeta?.course === "BC430" ? " is-bc430" : d.unitMeta?.course === "BC410" ? " is-bc410" : "";
           const tooltip = d.unitMeta ? `${d.title} (${d.unitMeta.enTitle})` : d.title;
           const unitDetail = d.unitMeta
             ? `p. ${d.unitMeta.page}${d.unitMeta.exerciseRange ? ` · ${d.unitMeta.exerciseRange}` : (d.unitMeta.lessonCount ? ` · Lesson ${d.unitMeta.lessonCount}개` : "")}`

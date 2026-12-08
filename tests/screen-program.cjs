@@ -69,33 +69,36 @@ assert.match(slot.innerHTML, /is-to-abap/);
 clickIdx(5);
 assert.match(slot.innerHTML, /data-step="pai"/);
 assert.match(slot.innerHTML, /is-call-pai/);
-assert.match(slot.innerHTML, /get_data_connection/);
-assert.match(slot.innerHTML, /sdyn_conn-carrid/);
+assert.match(slot.innerHTML, /user_command_0100/);
+assert.match(slot.innerHTML, /gv_gubun/);
+assert.match(slot.innerHTML, /CLEAR ok_code/);
 
 clickMove(1);
 assert.match(slot.innerHTML, /data-step="pbo"/, 'next from step 6 (PAI) loops back to step 2 (PBO)');
 
-// 2b. Core BC410 fundamentals and Report Program analogy are present without unlearned OK_CODE / GUI Status clutter.
+// 2b. Core BC410 concepts from 261208 lesson and Report Program analogy are present.
 const serializedDoc = JSON.stringify(doc);
 assert.ok(serializedDoc.includes('TOP 먼저 Activate'), 'TOP pre-activation rule is documented');
 assert.ok(serializedDoc.includes('Next Screen = 0100'), 'Screen 0100 attributes are documented');
 assert.ok(serializedDoc.includes('Inactive Objects'), 'simultaneous activation via Inactive Objects popup is documented');
 assert.ok(serializedDoc.includes('SPFLI') && serializedDoc.includes('FLDATE'), 'SPFLI vs SFLIGHT key difference is documented');
+assert.ok(serializedDoc.includes('gv_gubun') && serializedDoc.includes('CLEAR ok_code'), 'OK_CODE / CHG / gv_gubun toggle pattern is documented');
+assert.ok(serializedDoc.includes('SET SCREEN 200') && serializedDoc.includes('LEAVE TO SCREEN 200'), 'SET SCREEN vs LEAVE TO SCREEN is documented');
+assert.ok(serializedDoc.includes('assets/guides/se51-attributes-param-id.webp'), 'SE51 Dict Attributes & Parameter ID guide image is embedded');
 assert.ok(doc.sections.some(s => s.title.includes('Report Program') && JSON.stringify(s).includes('START-OF-SELECTION')), 'Report Program analogy section maps familiar BC400 events to PBO/PAI');
+assert.ok(doc.sections.some(s => s.title.includes('Screen Attributes') && JSON.stringify(s).includes('ADM') && JSON.stringify(s).includes('SEL') && JSON.stringify(s).includes('TRA') && JSON.stringify(s).includes('LOOP AT SCREEN')), 'Screen Attributes & 3-letter Modification Group section exists');
 const compareBlocks = doc.sections.flatMap(s => s.blocks).filter(b => b.type === 'compare');
-assert.ok(compareBlocks.length >= 2, 'PBO/PAI and Report/Screen compare blocks exist');
+assert.ok(compareBlocks.length >= 3, 'PBO/PAI, Static/Dynamic Attributes, and Report/Screen compare blocks exist');
 for (const block of compareBlocks) {
   assert.ok(Array.isArray(block.items) && block.items.length === 2, 'every compare block uses valid renderer schema (items[])');
   for (const item of block.items) {
     assert.ok(item.title && Array.isArray(item.points) && item.points.length >= 3, 'every compare card has title and points');
   }
 }
-assert.ok(!/ok_code|PF-STATUS|TITLEBAR|GUI Status/i.test(serializedDoc), 'unlearned OK_CODE and GUI Status are omitted for now');
-assert.ok(!/ok_code|PF-STATUS|TITLEBAR|GUI Status/i.test(slot.innerHTML), 'visualizer omits unlearned OK_CODE and GUI Status for now');
 
 // 3. Search, aliases, and reciprocal links across home, ZBC410 catalog, T-Code reference, and Unit 8.
 const index = learning.indexDocuments(Object.values(docs));
-for (const query of ['Screen Program 구조', 'SAPMZSCREEN_F##', 'SDYN_CONN', 'PBO', 'PAI', 'Flow Logic', 'TOP Include', 'O01 Include', 'I01 Include', 'F01 Include']) {
+for (const query of ['Screen Program 구조', 'SAPMZSCREEN_F##', 'SDYN_CONN', 'PBO', 'PAI', 'Flow Logic', 'TOP Include', 'O01 Include', 'I01 Include', 'F01 Include', 'OK_CODE', 'LOOP AT SCREEN', 'Dynamic Attribute', 'ADM', 'SEL', 'TRA']) {
   const hits = learning.search(index, query);
   assert.ok(hits.some(r => r.doc.id === 'screen-program-structure'), `search finds screen-program-structure for ${query}`);
 }
@@ -103,6 +106,7 @@ assert.ok(JSON.stringify(docs['welcome-abap']).includes('[[screen-program-struct
 assert.ok(JSON.stringify(docs['sap-gui-programs']).includes('[[screen-program-structure|Screen Program 구조]]'), 'ZBC410 catalog links to Screen Program 구조');
 assert.ok(JSON.stringify(docs['sap-gui-programs']).includes('SAPMZSCREEN_F##'), 'ZBC410 catalog lists SAPMZSCREEN_F##');
 assert.ok(JSON.stringify(docs['sap-tcode-reference']).includes('[[screen-program-structure|Screen Program 구조]]'), 'T-Code reference links SE51 to Screen Program 구조');
+assert.ok(JSON.stringify(docs['bc410-01']).includes('[[screen-program-structure|Screen Program 구조]]'), 'BC410 Unit 1 links to Screen Program 구조');
 assert.ok(JSON.stringify(docs['unit-08']).includes('[[screen-program-structure|Screen Program 구조]]'), 'Unit 8 links to Screen Program 구조');
 
 // 4. Sidebar placement right between ABAP 사고 흐름 and ABAP SQL.
@@ -112,5 +116,9 @@ const screenAt = html.indexOf('id="sbScreenProgramItem"');
 const sqlAt = html.indexOf('id="sbSqlGuideItem"');
 assert.ok(flowEnd !== -1 && screenAt > flowEnd && screenAt < sqlAt, 'Screen Program 구조 sits as a sidebar tab between ABAP 사고 흐름 and ABAP SQL');
 assert.ok(html.includes('href="#doc/screen-program-structure"'), 'sidebar tab points to #doc/screen-program-structure');
+
+// 5. Wiki links inside nested badges (e.g. ZBC410_F## in TYPE M · ZBC410_F##) inherit badge contrast color.
+const css = fs.readFileSync('css/style.css', 'utf8');
+assert.match(css, /\.nested-badge\s+\.wiki-link\s*\{[^}]*color:\s*inherit;/, 'nested-badge wiki links inherit badge text color instead of blue-on-blue');
 
 console.log('PASS: Screen Program 구조 nested diagram, interactive PBO/PAI visualizer, sidebar tab, search and reciprocal links');

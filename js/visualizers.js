@@ -21,16 +21,16 @@
       phase: '시작',
       tone: 'blue',
       label: 'T-Code 실행',
-      title: '1. SE93 Dialog Transaction으로 Program + Screen 0100 시작',
-      summary: 'Module Pool Program(Type M)은 Report처럼 F8로 바로 실행하지 않고, SE93에서 만든 Dialog Transaction Code로 실행합니다. Main Program이 TOP/O01/I01(필요 시 F01) Include를 묶고, TOP Include의 전역 변수(sdyn_conn, wa_spfli)를 메모리에 올린 뒤 Screen 0100을 호출합니다.',
+      title: '1. SE93 Dialog Transaction(Start object 1번)으로 Program + Screen 0100 시작',
+      summary: 'Module Pool Program(Type M)은 F8로 바로 실행하지 않고, SE93에서 Start object 1번(Screen/Dialog Transaction)으로 만든 T-Code로 실행합니다. Main Program이 TOP/O01/I01(필요 시 F01) Include를 묶고, TOP의 전역 변수(sdyn_conn, ok_code, gv_gubun)를 메모리에 올린 뒤 Screen 0100을 호출합니다.',
       activeAbap: ['main', 'top'],
       activeScreen: ['flow-pbo'],
       transport: 'none',
       transportText: 'T-Code → Screen 0100 진입',
-      abapMem: { carrid: "''", connid: "''", city: "''" },
-      screenMem: { carrid: "''", connid: "''", city: "''" },
+      abapMem: { carrid: "''", gubun: "'0'", ok: "''" },
+      screenMem: { carrid: "''", ok: "''" },
       codeTitle: 'Main Program (SAPMZSCREEN_F##) + SE93 Dialog Transaction',
-      code: `*& Module Pool       SAPMZSCREEN_F##\nINCLUDE mzscreen_f##top.    " Global Data (PROGRAM 선언 포함)\nINCLUDE mzscreen_f##o01.    " PBO-Modules\nINCLUDE mzscreen_f##i01.    " PAI-Modules\n* INCLUDE mzscreen_f##f01.  " FORM-Routines (필요 시 주석 해제)\n\n" SE93: Program = SAPMZSCREEN_F##, Screen Number = 0100`
+      code: `*& Module Pool       SAPMZSCREEN_F##\nINCLUDE mzscreen_f##top.    " Global Data (PROGRAM · sdyn_conn · ok_code · gv_gubun)\nINCLUDE mzscreen_f##o01.    " PBO-Modules\nINCLUDE mzscreen_f##i01.    " PAI-Modules\n* INCLUDE mzscreen_f##f01.  " FORM-Routines (필요 시 주석 해제)\n\n" SE93: Start object = 1번 (Program and screen), Program = SAPMZSCREEN_F##, Screen = 0100`
     },
     {
       id: 'pbo',
@@ -38,16 +38,16 @@
       phase: 'PBO(O01)',
       tone: 'green',
       label: 'PBO 실행 (O01)',
-      title: '2. PBO (Process Before Output) — 화면 띄우기 직전 준비',
-      summary: '화면이 사용자 눈에 보이기 직전에 Screen 0100의 Flow Logic이 PROCESS BEFORE OUTPUT 블록을 실행합니다. O01 Include의 MODULE ... OUTPUT으로 이동해 화면 표시용 값 세팅·초기화 로직을 실행합니다. (변수 선언은 TOP, PBO는 실행 로직!)',
+      title: '2. PBO (Process Before Output) — gv_gubun 기준으로 화면 속성 제어',
+      summary: '화면이 뜨기 직전에 Screen 0100의 Flow Logic이 PROCESS BEFORE OUTPUT 블록을 실행합니다. O01 Include의 MODULE modify_screen OUTPUT.이 ok_code가 아니라 gv_gubun 상태 변수를 기준으로 LOOP AT SCREEN. / MODIFY SCREEN.을 수행합니다.',
       activeAbap: ['o01', 'top'],
       activeScreen: ['flow-pbo'],
       transport: 'call-pbo',
-      transportText: 'Flow Logic → O01 MODULE OUTPUT',
-      abapMem: { carrid: "'LH'", connid: "'0400'", city: "''" },
-      screenMem: { carrid: "''", connid: "''", city: "''" },
+      transportText: 'Flow Logic → O01 MODULE modify_screen',
+      abapMem: { carrid: "'LH'", gubun: "'1'", ok: "''" },
+      screenMem: { carrid: "''", ok: "''" },
       codeTitle: 'Screen 0100 Flow Logic → MZSCREEN_F##O01',
-      code: `" [Screen 0100 Flow Logic]\nPROCESS BEFORE OUTPUT.\n  MODULE init_0100.\n\n" [O01 Include: MZSCREEN_F##O01]\nMODULE init_0100 OUTPUT.\n  " 화면 그리기 직전 표시용 값 세팅 / 초기화\nENDMODULE.`
+      code: `" [Screen 0100 Flow Logic]\nPROCESS BEFORE OUTPUT.\n  MODULE modify_screen.\n\n" [O01 Include: MZSCREEN_F##O01]\nMODULE modify_screen OUTPUT.\n  IF gv_gubun = '1'.\n    LOOP AT SCREEN.\n      IF screen-group1 = 'ADM'.\n        screen-input = gv_gubun.\n        MODIFY SCREEN.\n      ENDIF.\n    ENDLOOP.\n  ENDIF.\nENDMODULE.`
     },
     {
       id: 'to-screen',
@@ -55,33 +55,33 @@
       phase: 'Screen 전송',
       tone: 'green',
       label: '변수 → Screen',
-      title: '3. 변수 값 Screen으로 전송 → 화면 대기',
-      summary: 'PBO가 끝나면 SAP Runtime이 TOP Include 전역 변수(sdyn_conn, wa_spfli)의 값을 이름이 완전히 같은 Screen Field로 자동 전송합니다. 그 다음 사용자 화면에 Screen 0100 Layout이 표시되고 입력 대기 상태에 들어갑니다.',
+      title: '3. Identical Name으로 변수 값 Screen 전송 → 화면 대기',
+      summary: 'PBO가 끝나면 SAP Runtime이 TOP Include 전역 변수(sdyn_conn 등)의 값을 이름이 완전히 같은(Identical Name) Screen Field로 자동 전송합니다. 이어서 Screen 0100 Layout이 표시되고 사용자 입력·버튼 클릭 대기 상태에 들어갑니다.',
       activeAbap: ['top'],
       activeScreen: ['layout'],
       transport: 'to-screen',
       transportText: 'ABAP 변수 값 ──▶ Screen Field 전송',
-      abapMem: { carrid: "'LH'", connid: "'0400'", city: "''" },
-      screenMem: { carrid: "'LH'", connid: "'0400'", city: "''" },
-      codeTitle: '자동 전송 조건: MZSCREEN_F##TOP 먼저 Activate + 같은 이름 연결',
-      code: `" [TOP Include: MZSCREEN_F##TOP — 먼저 Activate 필수!]\nTABLES: sdyn_conn.\nDATA: wa_spfli TYPE spfli.\n\n" [Screen 0100 Layout (Dictionary/Program Fields)]\n" SDYN_CONN-CARRID  <-- sdyn_conn-carrid 값 자동 전송\n" SDYN_CONN-CONNID  <-- sdyn_conn-connid 값 자동 전송`
+      abapMem: { carrid: "'LH'", gubun: "'1'", ok: "''" },
+      screenMem: { carrid: "'LH'", ok: "''" },
+      codeTitle: 'Identical Name + TOP 선행 Activate (SE51 F6 가져오기)',
+      code: `" [TOP Include: MZSCREEN_F##TOP — 먼저 Activate 필수!]\nTABLES: sdyn_conn.\nDATA: ok_code  TYPE sy-ucomm,  " 타입만 참조 (값 자동 할당 X)\n      gv_gubun TYPE c.\n\n" [Screen 0100 Layout (F6 · Dictionary/Program Fields)]\n" SDYN_CONN-CARRID  <-- sdyn_conn-carrid 값 자동 전송`
     },
     {
       id: 'user',
       num: 4,
       phase: '화면 대기 · 입력',
       tone: 'blue',
-      label: '사용자 입력',
-      title: '4. 화면 대기 → 사용자가 값 입력 후 Enter',
-      summary: '이 시점에 ABAP 프로그램은 화면 대기 상태이며, 사용자가 Screen 0100의 입력칸에 항공사 코드(CARRID)와 항공편 번호(CONNID)를 입력하고 Enter를 누릅니다.',
+      label: '버튼 클릭 (CHG)',
+      title: '4. 화면 대기 → 사용자가 값 입력 후 Push Button(CHG) 클릭',
+      summary: '사용자가 Screen 0100에 값을 입력하고 대문자 Function Code(\'CHG\')가 지정된 Push Button을 클릭합니다. 버튼을 누르는 순간 Screen Element List 맨 아래 OK 칸에 부여한 OK_CODE 필드에 \'CHG\'가 저장됩니다.',
       activeAbap: [],
-      activeScreen: ['layout'],
+      activeScreen: ['layout', 'ok'],
       transport: 'none',
-      transportText: '화면 대기 → 사용자 입력 (AA / 0017)',
-      abapMem: { carrid: "'LH'", connid: "'0400'", city: "''" },
-      screenMem: { carrid: "'AA'", connid: "'0017'", city: "''" },
-      codeTitle: 'Screen 0100 Attributes · Layout 기본 구성',
-      code: `" Screen 0100 Attributes:\n"   Screen Type = Normal\n"   Next Screen = 0100\n"\n" 사용자가 화면 입력칸에 AA / 0017 을 입력하고 Enter를 누르면\n" 입력값을 ABAP으로 넘기고 PAI 단계가 시작됩니다.`
+      transportText: '화면 대기 → CHG 버튼 클릭 (OK_CODE = \'CHG\')',
+      abapMem: { carrid: "'LH'", gubun: "'0'", ok: "''" },
+      screenMem: { carrid: "'AA'", ok: "'CHG'" },
+      codeTitle: 'Screen 0100 — Push Button(CHG) + Element List OK 칸(OK_CODE)',
+      code: `" Screen 0100 Attributes: Normal, Next Screen = 0100 (0 = 뒤로/종료)\n" Push Button Function Code: 'CHG' (대문자 필수)\n" Element List 맨 아래 OK 칸 이름: OK_CODE\n"\n" 사용자가 CHG 버튼을 누르면 Screen 쪽 OK_CODE 에 'CHG' 가 기록됩니다.`
     },
     {
       id: 'to-abap',
@@ -89,16 +89,16 @@
       phase: '변수 전송',
       tone: 'amber',
       label: 'Screen → 변수',
-      title: '5. Screen 값 변수로 자동 전송 (PAI 실행 직전)',
-      summary: 'PAI 모듈이 실행되기 직전에 SAP Runtime이 Screen 0100의 입력값을 이름이 같은 TOP Include 전역 변수(sdyn_conn)로 자동 전송합니다. 이제 I01 Include의 ABAP 코드에서 사용자가 입력한 값을 바로 읽을 수 있습니다.',
+      title: '5. Screen 값과 OK_CODE가 TOP 변수로 자동 전송 (PAI 직전)',
+      summary: 'PAI 모듈이 실행되기 직전에 SAP Runtime이 Screen 0100의 입력값과 OK_CODE(\'CHG\')를 이름이 같은(Identical Name) TOP Include 변수(sdyn_conn, ok_code)로 자동 전송합니다.',
       activeAbap: ['top'],
-      activeScreen: ['layout'],
+      activeScreen: ['layout', 'ok'],
       transport: 'to-abap',
-      transportText: 'Screen 값 ──▶ ABAP 변수 전송',
-      abapMem: { carrid: "'AA'", connid: "'0017'", city: "''" },
-      screenMem: { carrid: "'AA'", connid: "'0017'", city: "''" },
-      codeTitle: 'Screen → ABAP 자동 전송 결과 (PAI 진입 직전 메모리)',
-      code: `" 사용자가 화면에 입력한 값이 TOP Include 전역 변수로 전송됩니다:\n" sdyn_conn-carrid = 'AA'\n" sdyn_conn-connid = '0017'`
+      transportText: 'Screen 값 + OK_CODE ──▶ TOP 변수 전송',
+      abapMem: { carrid: "'AA'", gubun: "'0'", ok: "'CHG'" },
+      screenMem: { carrid: "'AA'", ok: "'CHG'" },
+      codeTitle: 'Identical Name 자동 전송 결과 (PAI 진입 직전 메모리)',
+      code: `" Screen 쪽 OK_CODE 와 TOP 쪽 ok_code 이름이 같아 자동 전송됩니다:\n" sdyn_conn-carrid = 'AA'\n" ok_code          = 'CHG'\n" (주의: TYPE sy-ucomm은 타입만 가져올 뿐 값을 자동 할당하지 않음!)`
     },
     {
       id: 'pai',
@@ -106,30 +106,31 @@
       phase: 'PAI(I01)',
       tone: 'amber',
       label: 'PAI 실행 (I01)',
-      title: '6. PAI(I01) — SELECT 처리 후 다음 Screen의 PBO로 순환',
-      summary: 'Flow Logic의 PROCESS AFTER INPUT 블록이 I01 Include의 MODULE get_data_connection INPUT을 실행해 SPFLI를 조회합니다(SPFLI는 CARRID+CONNID, SFLIGHT는 +FLDATE). 처리 결과를 TOP 변수에 담은 뒤 다시 다음 Screen(0100)의 PBO로 돌아가 화면에 표시합니다.',
+      title: '6. PAI(I01) — gv_gubun 토글 + CLEAR ok_code → 다음 Screen의 PBO로!',
+      summary: 'PROCESS AFTER INPUT이 I01 Include의 user_command_0100을 실행해 \'CHG\'일 때 gv_gubun을 0↔1 토글하고 CLEAR ok_code.로 버튼 값을 비웁니다. 남은 PAI가 끝나면 Next Screen(또는 SET SCREEN 200 / 즉시 이동은 LEAVE TO SCREEN 200)의 PBO로 순환합니다.',
       activeAbap: ['i01', 'top'],
       activeScreen: ['flow-pai'],
       transport: 'call-pai',
-      transportText: 'Flow Logic → I01 MODULE INPUT (→ 다음 PBO)',
-      abapMem: { carrid: "'AA'", connid: "'0017'", city: "'NEW YORK'" },
-      screenMem: { carrid: "'AA'", connid: "'0017'", city: "''" },
+      transportText: 'Flow Logic → I01 user_command_0100 (→ 다음 PBO)',
+      abapMem: { carrid: "'AA'", gubun: "'1'", ok: "'' (CLEAR 완료)" },
+      screenMem: { carrid: "'AA'", ok: "'CHG'" },
       codeTitle: 'Screen 0100 Flow Logic → MZSCREEN_F##I01',
-      code: `" [Screen 0100 Flow Logic]\nPROCESS AFTER INPUT.\n  MODULE get_data_connection.\n\n" [I01 Include: MZSCREEN_F##I01]\nMODULE get_data_connection INPUT.\n  SELECT SINGLE * FROM spfli INTO wa_spfli\n    WHERE carrid = sdyn_conn-carrid\n      AND connid = sdyn_conn-connid.  " SFLIGHT는 +FLDATE\nENDMODULE.`
+      code: `" [I01 Include: MZSCREEN_F##I01]\nMODULE user_command_0100 INPUT.\n  CASE ok_code.\n    WHEN 'CHG'.\n      IF gv_gubun = '0' OR gv_gubun IS INITIAL.\n        gv_gubun = '1'.\n      ELSE.\n        CLEAR gv_gubun.\n      ENDIF.\n  ENDCASE.\n  CLEAR ok_code.  " PBO는 ok_code가 아니라 gv_gubun만 기준으로 유지!\nENDMODULE.`
     }
   ];
 
   const ABAP_TILES = [
     { id: 'main', name: 'Main Program', code: 'SAPMZSCREEN_F##', role: '4개 Include 조립' },
     { id: 'top', name: 'TOP Include', code: 'MZSCREEN_F##TOP', role: '선언부 (먼저 Activate)' },
-    { id: 'o01', name: 'O01 Include (PBO)', code: 'MZSCREEN_F##O01', role: 'MODULE ... OUTPUT' },
-    { id: 'i01', name: 'I01 Include (PAI)', code: 'MZSCREEN_F##I01', role: 'MODULE ... INPUT' },
+    { id: 'o01', name: 'O01 Include (PBO)', code: 'MZSCREEN_F##O01', role: 'MODULE modify_screen' },
+    { id: 'i01', name: 'I01 Include (PAI)', code: 'MZSCREEN_F##I01', role: 'user_command_0100' },
     { id: 'f01', name: 'F01 Include (FORM)', code: 'MZSCREEN_F##F01', role: '필요 시 주석 해제' }
   ];
 
   const SCREEN_TILES = [
     { id: 'flow-pbo', name: 'Flow Logic · PBO', code: 'PROCESS BEFORE OUTPUT', role: 'O01 MODULE 호출' },
-    { id: 'layout', name: 'Screen Layout', code: 'SE51 · Screen 0100', role: 'Dictionary/Program Fields' },
+    { id: 'layout', name: 'Screen Layout', code: 'SE51 · F6 · Push Button', role: '필드 · CHG 버튼' },
+    { id: 'ok', name: 'Element List (OK)', code: 'OK 칸 → OK_CODE', role: 'Function Code 전달' },
     { id: 'flow-pai', name: 'Flow Logic · PAI', code: 'PROCESS AFTER INPUT', role: 'I01 MODULE 호출' }
   ];
 
@@ -195,7 +196,7 @@
               </div>
               <div class="spflow-mem">
                 <span class="spflow-mem-label">ABAP 전역 메모리 (TOP)</span>
-                <code>sdyn_conn-carrid = ${esc(step.abapMem.carrid)} · connid = ${esc(step.abapMem.connid)} · wa_spfli-cityfrom = ${esc(step.abapMem.city)}</code>
+                <code>sdyn_conn-carrid = ${esc(step.abapMem.carrid)} · gv_gubun = ${esc(step.abapMem.gubun)} · ok_code = ${esc(step.abapMem.ok)}</code>
               </div>
             </div>
 
@@ -224,7 +225,7 @@
               </div>
               <div class="spflow-mem">
                 <span class="spflow-mem-label">Screen 0100 화면 필드</span>
-                <code>SDYN_CONN-CARRID = ${esc(step.screenMem.carrid)} · CONNID = ${esc(step.screenMem.connid)} · WA_SPFLI-CITYFROM = ${esc(step.screenMem.city)}</code>
+                <code>SDYN_CONN-CARRID = ${esc(step.screenMem.carrid)} · OK_CODE = ${esc(step.screenMem.ok)}</code>
               </div>
             </div>
           </div>

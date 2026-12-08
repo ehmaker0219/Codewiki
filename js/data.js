@@ -7,6 +7,7 @@
 window.WIKI_CATEGORIES = [
   { id: "abap-curriculum", track: "abap", name: "BC400 · ABAP 기초" },
   { id: "abap-bc430", track: "abap", name: "BC430 · ABAP Dictionary" },
+  { id: "abap-bc410", track: "abap", name: "BC410 · Screen Programming" },
   { id: "abap-concept", track: "abap", name: "Syntax" },
   { id: "abap-tcode", track: "abap", name: "T-Code" },
   { id: "abap-shortcuts", track: "abap", name: "단축키" },
@@ -143,7 +144,8 @@ window.WIKI_DOCS = {
             ["Ctrl + ,", "주석 처리", "선택한 코드 줄을 주석으로 전환"],
             ["Ctrl + .", "주석 해제", "선택한 코드 줄의 주석 해제"],
             ["Ctrl + Shift + F9", "Technical Settings", "SE11 Transparent Table 화면에서 Data Class · Size Category · Buffering 설정 열기"],
-      ["F5", "Text Elements", "Text Element 화면으로 이동 · 해당 편집기 화면 기준"]
+      ["F5", "Text Elements", "Text Element 화면으로 이동 · 해당 편집기 화면 기준"],
+      ["F6", "Dictionary/Program Fields", "SE51 Screen Painter Layout Editor에서 Table · View · Program 필드를 화면에 가져오기"]
           ] },
           { type: "text", paragraphs: ["중복된 항목은 한 번씩 정리했습니다. 위 표는 수업에서 사용하는 SAP GUI 기반 ABAP Editor 기준입니다. 편집기 종류·키보드 설정·현재 화면에 따라 키 배정이 다를 수 있으므로 메뉴에 표시된 단축키를 우선 확인하세요. 예를 들어 디버거에서는 F5가 다른 기능으로 동작합니다."] }
         ]
@@ -158,17 +160,17 @@ window.WIKI_DOCS = {
   },
   "welcome-abap": {
     id: "welcome-abap", track: "abap", isHome: true, stepNum: "",
-    title: "코드위키: 대문", subtitle: "BC400 (Unit 1–13) · BC430 ABAP Dictionary (Unit 1–9) 교재 중심 학습 위키",
+    title: "코드위키: 대문", subtitle: "BC400 (Unit 1–13) · BC430 (Unit 1–9) · BC410 (Unit 1–9) 교재 중심 학습 위키",
     categoryId: "", aliases: [], tcodes: [], specs: {},
-    summary: "SAP ABAP 두 교재(**BC400 Unit 1–13** · **BC430 ABAP Dictionary Unit 1–9**)의 Unit · Lesson · Exercise 순서로 수업 필기와 실습 예제를 정리한 학습 위키입니다.",
+    summary: "SAP ABAP 세 교재(**BC400 Unit 1–13** · **BC430 ABAP Dictionary Unit 1–9** · **BC410 Screen Programming Unit 1–9**)의 Unit · Lesson · Exercise 순서로 수업 필기와 실습 예제를 정리한 학습 위키입니다.",
     sections: [
       { title: "교재 Unit별 학습 목차", blocks: [] },
       { title: "자주 찾는 문서", blocks: [
         { type: "table", headers: ["문서", "내용"], rows: [
-          ["[[abap-textbook|교재 목차 (BC400 · BC430)]]", "BC400 (Unit 1–13) · BC430 ABAP Dictionary (Unit 1–9) 교재별 탭 목차 및 페이지 색인"],
+          ["[[abap-textbook|교재 목차 (BC400 · BC430 · BC410)]]", "BC400 (Unit 1–13) · BC430 (Unit 1–9) · BC410 (Unit 1–9) 교재별 탭 목차 및 페이지 색인"],
           ["[[abap-sql-guide|ABAP SQL 가이드]]", "Open SQL 구문법(Classic) · 신문법(7.40+) 분리 레퍼런스"],
           ["[[abap-thinking-flow|ABAP 사고 흐름]]", "Internal Table 구조 · Internal Table 만들기 · Report Program · 데이터 삽입 · 검색조건 · 데이터 계산"],
-          ["[[screen-program-structure|Screen Program 구조]]", "Module Pool Program · Include (TOP · O01 · I01 · F01) · Flow Logic · PBO · PAI 시각화 가이드"],
+          ["[[screen-program-structure|Screen Program 구조]]", "Module Pool Program · Include (TOP · O01 · I01 · F01) · PBO · PAI · OK_CODE · Dynamic Screen 시각화 가이드"],
           ["[[sap-gui-programs|SAP GUI 프로그램 정리표]]", "SE80 · Package ZBC400_F## · ZBC410_F## 실습 Program 파트별 가이드"],
           ["[[basic-session-review|11/26 Basic Session]]", "ABAP 시험 대비 Basic Session 핵심 강조점 · 실전 코드 리뷰 · 모범 개선안"],
           ["[[sap-tcode-reference|T-Code 모음]]", "개발 도구 · ABAP Dictionary · 시스템 조회 · 전송 관리"],
@@ -214,6 +216,7 @@ window.WIKI_DOC_REDIRECTS = {
   "abap-dictionary": "bc430-01",
   "bc400-textbook": "abap-textbook",
   "bc430-textbook": "abap-textbook",
+  "bc410-textbook": "abap-textbook",
   "learning-roadmap": "abap-textbook",
   "erp-fi": "abap-textbook",
   "erp-co": "abap-textbook",
@@ -225,7 +228,8 @@ window.WIKI_DOC_REDIRECTS = {
 
 window.WIKI_DOC_REDIRECT_TABS = {
   "bc400-textbook": "bc400",
-  "bc430-textbook": "bc430"
+  "bc430-textbook": "bc430",
+  "bc410-textbook": "bc410"
 };
 
 
@@ -251,13 +255,13 @@ window.WIKI_DOC_REDIRECT_TABS = {
       ["BAPI", "BAPI Explorer", "BOR(Business Object Repository) 기준 표준 BAPI 목록·인터페이스·문서 탐색"],
       ["SE24", "Class Builder", "Global Class와 Interface 등 객체지향 개발 객체 관리"],
       ["SE91", "Message Maintenance", "Message Class 생성·메시지 번호(000~999)·문구 관리"],
-      ["SE41", "Menu Painter", "메뉴·툴바·기능 키를 구성하는 GUI Status와 GUI Title 관리"],
-      ["SE51", "Screen Painter", "Dynpro Screen의 Attributes · Layout · Element List · Flow Logic 편집 ([[screen-program-structure|Screen Program 구조]])"]
+      ["SE41", "Menu Painter", "메뉴·툴바·기능 키를 구성하는 GUI Status와 GUI Title 관리 ([[bc410-01|BC410 Unit 1]] · [[bc410-02|BC410 Unit 2]])"],
+      ["SE51", "Screen Painter", "Dynpro Screen의 Attributes · Layout(F6) · Element List(OK_CODE) · Flow Logic 편집 ([[bc410-01|BC410 Unit 1]] · [[screen-program-structure|Screen Program 구조]])"]
     ]],
     ["Change Request와 실행 코드 관리", [
       ["SE09", "Transport Organizer", "Change Request와 Task 생성·조회·관리·Release"],
       ["STMS", "Transport Management System", "DEV → QAS → PRD 시스템 간 Release된 Change Request 전송(Import) 관리"],
-      ["SE93", "Transaction Maintenance", "Report · Dialog · OO · Parameter Transaction Code(T-Code) 생성·변경"]
+      ["SE93", "Transaction Maintenance", "Report · Dialog · OO · Parameter Transaction Code(T-Code) 생성·변경 (Start object: 1번 = Screen/Dialog · 2번 = Report · [[bc410-01|BC410 Unit 1]])"]
     ]]
   ];
   const entries = groups.flatMap(([, rows]) => rows);

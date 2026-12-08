@@ -84,7 +84,7 @@ const courseDays=[
  {date:'2026-11-04',title:'POU1',field:'아카데미 실습',topic:/실습/,links:[]},
  {date:'2026-11-11',title:'BC400/BC430',field:'Classic ABAP',topic:/Data Element/i,
   links:[classicCatalog,sapTraining+'bc430','#doc/bc400-textbook','#doc/bc430-textbook']},
- {date:'2026-12-08',title:'BC405/BC410',field:'Classic ABAP',topic:/Dynpro/i,links:[classicCatalog,sapTraining+'bc410']},
+ {date:'2026-12-08',title:'BC405/BC410',field:'Classic ABAP',topic:/Dynpro/i,links:[classicCatalog,sapTraining+'bc410','#doc/bc410-textbook']},
  {date:'2026-12-24',title:'BC414',field:'Classic ABAP',topic:/SAP LUW/i,links:[sapTraining+'bc414']},
  {date:'2026-12-30',title:'BC401',field:'Classic ABAP',topic:/Interface/i,links:[classicCatalog]},
  {date:'2027-01-21',title:'S4D400',field:'ABAP Cloud',topic:/ADT|ABAP Development Tools/i,links:[sapTraining+'s4d400']},

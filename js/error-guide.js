@@ -243,6 +243,15 @@ START-OF-SELECTION.
         },
         text('위 예제의 DATA·TYPES·WRITE에 쓰인 콜론과 쉼표는 정상 문법이에요. **SELECT 칼럼 목록만 공백으로 구분**하고, WHERE에서 비교할 `pa_carr`와 결과를 받는 `gt_output`은 미리 선언했어요. [[unit-06|SELECT 기본 구조와 호스트 변수]] · [[unit-05|Internal Table 타입과 변수 선언]]', refs.sqlInto)), aliases: ['INTO 위치', 'INTO 위치 오류', 'Inline DATA 오류'] },
 
+      { ...section('editor', 'Screen Program · TOP 미활성화 · OK_CODE 미초기화 · Inactive Objects 오류',
+        note('보이는 상황', 'SE51 Layout Editor에서 F6으로 Program 변수가 안 보이거나, 버튼을 한 번 눌렀는데 다음 동작에서도 이전 Function Code가 계속 실행되거나, SE80에서 F8로 실행되지 않고 활성화 오류가 남아요.'),
+        steps(
+          ['TOP Include를 먼저 Activate했는지 확인해요', 'SE51 Layout Editor에서 F6(Dictionary/Program Fields)으로 TOP 변수를 끌어오려면 MZSCREEN_F##TOP을 먼저 Activate해야 해요. 저장만 된 상태에서는 목록에 보이지 않아요.'],
+          ['OK_CODE 이름 일치(Identical Name)와 CLEAR ok_code.를 확인해요', 'Screen Element List 맨 아래 OK 칸(OK_CODE)과 TOP Include의 DATA ok_code TYPE sy-ucomm. 이름이 같아야 값이 전달돼요. PAI 처리 후 CLEAR ok_code.로 비우고, PBO(modify_screen)는 ok_code 대신 gv_gubun 같은 상태 변수만 기준으로 화면 상태를 유지해요.'],
+          ['Inactive Objects 팝업에서 전체 동시 Activate 후 SE93으로 실행해요', 'Main Program + TOP + O01 + I01 + Screen 0100은 서로 참조하므로 최상위 Program 우클릭 → Activate로 한꺼번에 활성화하세요. Module Pool(Type M)은 F8 실행이 안 되므로 SE93에서 Start object 1번(Screen/Dialog Transaction)으로 T-Code를 만들어 실행해요.']
+        ),
+        text('[[bc410-01|BC410 Unit 1]] · [[screen-program-structure|Screen Program 구조]]에서 작업 순서 7단계와 `SET SCREEN` / `LEAVE TO SCREEN` 차이를 이어서 볼 수 있어요.')), aliases: ['Screen Program 오류', 'OK_CODE 오류'] },
+
       { ...section('editor', 'Editor · 관련 문서와 공식 참고',
         text('[[unit-02|ABAP Workbench]] · [[unit-03|ABAP 기본 언어 요소]] · [[unit-05|복합 데이터 객체]] · [[bc430-02|ABAP Dictionary Data Types]] · [[abap-sql-guide|ABAP SQL 가이드]] · [[sap-gui-programs|SAP GUI 프로그램 정리표]] · [[sap-gui-shortcuts|단축키 모음]]', refs.syntax + ' · ' + refs.activation,
           refs.sqlList + ' · ' + refs.sqlClassic + ' · ' + refs.sqlChanges)), hideToc: true },
@@ -496,7 +505,9 @@ ENDIF.`),
     ['abap-sql-guide', null, 'Host Variable @ 오류'],
     ['sap-gui-programs', null, 'Editor에서 빨간 오류가 보일 때'],
     ['sap-tcode-reference', '시스템 상태와 오류 확인', 'ST22에서 Short Dump 읽는 순서'],
-    ['sap-gui-shortcuts', null, 'Incorrect nesting']
+    ['sap-gui-shortcuts', null, 'Incorrect nesting'],
+    ['bc410-01', null, 'Screen Program 오류'],
+    ['screen-program-structure', null, 'Screen Program 오류']
   ];
   for (const [id, title, label] of connections) {
     const target = title ? docs[id]?.sections.find(item => item.title === title) : docs[id]?.sections[0];

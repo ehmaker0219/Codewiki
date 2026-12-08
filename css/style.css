@@ -1468,9 +1468,36 @@ body.quiz-mode .quiz-token.revealed {
   color: var(--on-accent, #fff);
 }
 
+.nested-badge .wiki-link {
+  color: inherit;
+  border-bottom-color: currentColor;
+  padding: 0 1px;
+}
+
+.nested-badge .wiki-link:hover {
+  color: inherit;
+  background: rgba(255, 255, 255, 0.22);
+  border-bottom-color: currentColor;
+}
+
+.nested-badge .wiki-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
 .nested-box.depth-1 > .nested-header .nested-badge {
   background: var(--toss-green-soft);
   color: var(--toss-green);
+}
+
+.nested-box.depth-1 > .nested-header .nested-badge .wiki-link:hover,
+.nested-box.depth-2 > .nested-header .nested-badge .wiki-link:hover {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+:root[data-theme="dark"] .nested-box.depth-1 > .nested-header .nested-badge .wiki-link:hover,
+:root[data-theme="dark"] .nested-box.depth-2 > .nested-header .nested-badge .wiki-link:hover {
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .nested-box.depth-2 > .nested-header .nested-badge {
@@ -2524,6 +2551,11 @@ body:not(.authenticated) .app-layout {
   background: var(--toss-green-soft);
 }
 
+.step-num-badge.is-bc410 {
+  color: var(--toss-amber);
+  background: var(--toss-amber-soft);
+}
+
 .unit-meta-pill.is-unit {
   background: var(--toss-blue-soft);
   border-color: transparent;
@@ -2534,6 +2566,12 @@ body:not(.authenticated) .app-layout {
   background: var(--toss-green-soft);
   border-color: transparent;
   color: var(--toss-green);
+}
+
+.unit-meta-pill.is-bc410 {
+  background: var(--toss-amber-soft);
+  border-color: transparent;
+  color: var(--toss-amber);
 }
 
 .unit-meta-pill.is-exercise {

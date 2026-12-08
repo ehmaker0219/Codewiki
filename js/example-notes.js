@@ -165,7 +165,21 @@
       requirements: '이 페이지의 ts_spfli·gt_spfli·gs_spfli 선언처럼 carrid·connid·fltime 필드가 있어야 합니다. 위 입력은 동작 설명용 예시이며 실제 조회 결과에 따라 출력이 달라집니다.'
     },
     'COLLECT로 항공사별 점유 좌석 합계 집계': {input:'LH 120, AA 95, LH 80 순으로 COLLECT 수행', expected:'LH 200 / AA 95 두 행이 출력됩니다. 같은 키(LH)의 숫자 필드 seatsocc가 자동 합산됩니다.'},
-    'SBOOK 흡연자·비흡연자 예약 건수 집계 3가지 방식 (Classic ABAP)': classicSqlExample('초기값(전월 1일~전월 말일) 그대로 실행 또는 SBOOK 예약일 범위 지정', '취소되지 않은 SBOOK 예약을 항공사·흡연 여부(SMOKER)별로 집계한 건수가 cl_demo_output 표로 출력됩니다. gt_cnt1(LOOP+READ+MODIFY)·gt_cnt2(COLLECT)·gt_cnt3(GROUP BY+COUNT(*)) 모두 동일한 집계 결과를 만듭니다.')
+    'SBOOK 흡연자·비흡연자 예약 건수 집계 3가지 방식 (Classic ABAP)': classicSqlExample('초기값(전월 1일~전월 말일) 그대로 실행 또는 SBOOK 예약일 범위 지정', '취소되지 않은 SBOOK 예약을 항공사·흡연 여부(SMOKER)별로 집계한 건수가 cl_demo_output 표로 출력됩니다. gt_cnt1(LOOP+READ+MODIFY)·gt_cnt2(COLLECT)·gt_cnt3(GROUP BY+COUNT(*)) 모두 동일한 집계 결과를 만듭니다.'),
+    'PBO · MODULE modify_screen으로 3글자 Group 동적 제어': {
+      kind: 'Module Pool PBO (O01) 코드',
+      input: 'SE51 Screen 0100의 각 필드 Attributes → Groups(Group1)에 SEL, ADM, TRA를 지정한 상태입니다.',
+      expected: '화면이 뜨기 직전(PBO)에 SEL 그룹 필드는 입력 가능(1), ADM 그룹 필드는 비활성화+숨김(active=0), TRA 그룹 필드는 읽기 전용(input=0)으로 바뀐 상태로 Screen 0100이 표시됩니다.',
+      placement: 'Screen 0100 Flow Logic의 PROCESS BEFORE OUTPUT 블록에 MODULE modify_screen.을 적고, O01 Include(MZSCREEN_F##O01)에 MODULE modify_screen OUTPUT.을 작성하세요.',
+      requirements: 'SAPMZSCREEN_F##(Package ZBC410_F##) 등 Module Pool Program의 Screen 0100과 O01 Include가 필요하며, SE51에서 대상 필드의 Group1 값과 CASE의 3글자(SEL/ADM/TRA)를 대소문자까지 일치시켜야 합니다.'
+    },
+    'Push Button(CHG) · OK_CODE · gv_gubun 토글과 PBO/PAI 연동': {
+      kind: 'Module Pool TOP · PBO(O01) · PAI(I01) 연동 코드',
+      input: 'SE51 Screen 0100에서 대상 필드 Group1 = ADM, Push Button Function Code = CHG(대문자), Element List 맨 아래 OK 칸 = OK_CODE로 설정한 뒤 CHG 버튼을 클릭합니다.',
+      expected: 'PAI(user_command_0100)에서 ok_code = CHG를 받아 gv_gubun이 0 ↔ 1로 토글되고 CLEAR ok_code.로 비워집니다. 이어지는 PBO(modify_screen)는 ok_code가 아니라 gv_gubun = 1만 기준으로 ADM 그룹 필드의 screen-input을 1로 바꿔 화면 상태를 유지합니다.',
+      placement: '선언은 MZSCREEN_F##TOP, MODULE modify_screen OUTPUT은 MZSCREEN_F##O01, MODULE user_command_0100 INPUT은 MZSCREEN_F##I01에 나눠 작성하고 Screen 0100 Flow Logic에서 각각 호출하세요.',
+      requirements: 'Package ZBC410_F##의 SAPMZSCREEN_F##과 Screen 0100·SE93 Dialog Transaction(Start object 1번)이 필요합니다. Main Program + TOP + O01 + I01 + Screen 0100을 동시에 Activate한 뒤 T-Code로 실행하세요.'
+    }
   };
   for (const doc of Object.values(window.WIKI_DOCS)) {
     if (doc.track !== 'abap') continue;
