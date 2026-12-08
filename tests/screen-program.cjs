@@ -84,6 +84,8 @@ assert.ok(serializedDoc.includes('Inactive Objects'), 'simultaneous activation v
 assert.ok(serializedDoc.includes('SPFLI') && serializedDoc.includes('FLDATE'), 'SPFLI vs SFLIGHT key difference is documented');
 assert.ok(serializedDoc.includes('gv_gubun') && serializedDoc.includes('CLEAR ok_code'), 'OK_CODE / CHG / gv_gubun toggle pattern is documented');
 assert.ok(serializedDoc.includes('SET SCREEN 200') && serializedDoc.includes('LEAVE TO SCREEN 200'), 'SET SCREEN vs LEAVE TO SCREEN is documented');
+assert.ok(serializedDoc.includes('O01 (PBO)`이 끝난 직후') && serializedDoc.includes('다음 `PAI` 직전 상태'), 'Screen intervention timing and PAI->PBO->next PAI state are documented');
+assert.ok(serializedDoc.includes('TOP`의 주인') && serializedDoc.includes('PERFORM`을 직접 쓸 수 없고'), 'Include caller hierarchy (SAPMZ->TOP, Screen->O01/I01, MODULE->F01 PERFORM) is documented');
 assert.ok(serializedDoc.includes('assets/guides/se51-attributes-param-id.webp'), 'SE51 Dict Attributes & Parameter ID guide image is embedded');
 assert.ok(doc.sections.some(s => s.title.includes('Report Program') && JSON.stringify(s).includes('START-OF-SELECTION')), 'Report Program analogy section maps familiar BC400 events to PBO/PAI');
 assert.ok(doc.sections.some(s => s.title.includes('Screen Attributes') && JSON.stringify(s).includes('ADM') && JSON.stringify(s).includes('SEL') && JSON.stringify(s).includes('TRA') && JSON.stringify(s).includes('LOOP AT SCREEN')), 'Screen Attributes & 3-letter Modification Group section exists');

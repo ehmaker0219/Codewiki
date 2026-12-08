@@ -3855,7 +3855,14 @@ ENDFORM.`
             { badge: '3. Screen → ABAP', title: '입력 · CHG 버튼 → OK_CODE 전송', desc: '사용자가 조건 입력 후 `CHG` 버튼을 누르면 화면 입력값과 `Element List OK` 칸의 `OK_CODE = \'CHG\'`가 `TOP` 변수로 전송돼요.' },
             { badge: '4. PAI(I01) → 다음 PBO', title: '토글 · CLEAR ok_code → 다음 PBO', desc: '`user_command_0100`이 `gv_gubun`을 `0 ↔ 1` 토글하고 `CLEAR ok_code.`로 비운 뒤, `Next Screen`의 `PBO`로 돌아가 바뀐 화면 상태를 유지·적용해요.' }
           ]
-        }
+        },
+        {
+          type: 'callout',
+          style: 'tip',
+          title: 'Screen이 개입하는 시점과 지금 눈에 보이는 화면 상태',
+          body: '`Main Program`의 `INCLUDE` 4줄(`TOP` → `O01` → `I01` → `F01`)이 혼자 순서대로 도는 게 아니라, **`Screen (Flow Logic)`이 운전석**에서 시점마다 `O01`·`I01`을 불러 써요. 사용자 눈앞에 **`Screen`이 실제로 개입하는 시점은 `O01 (PBO)`이 끝난 직후(`ABAP → Screen` 전송 완료) ~ `I01 (PAI)` 시작 직전**이에요. 따라서 처음 켰을 때는 `PBO` 1회 후 멈추고, 그다음부터 사용자가 보고 있는 모든 화면은 **직전 행동의 `PAI`가 다 돌고 → `Next Screen`의 `PBO`까지 한 바퀴 돈 다음 → 다음 `PAI` 직전 상태**입니다.'
+        },
+        text('이 원리 때문에 ① `PAI`에서 `SELECT`하거나 `gv_gubun`을 바꾼 결과가 다음 `PBO`를 한 번 거치면서 화면에 표시되고, ② `PAI`에서 화면 속성을 바꿔도 사용자 눈에 보이기 직전에 항상 `PBO`가 마지막으로 한 번 더 돌기 때문에 동적 제어(`MODIFY SCREEN`)는 `PBO`에 작성해야 유지돼요.')
       ),
       section('Include 4종 요약 & 꼭 기억할 기본 포인트',
         text('`Include`는 하나의 `Main Program (SAPMZSCREEN_F##)`을 역할별 파일(`SAP` 제외 `MZ`/`MY` 시작)로 나눈 **소스 분할 조각**이에요. 혼자서는 실행할 수 없고 `Main Program`이 `INCLUDE ...`로 묶어야 컴파일돼요.'),
@@ -3864,6 +3871,17 @@ ENDFORM.`
           ['`O01`', '`MZSCREEN_F##O01`', 'PBO Modules (**O**utput)', '`MODULE modify_screen OUTPUT`, `LOOP AT SCREEN`', '변수 선언은 `TOP` · `PBO`는 **`gv_gubun` 기준** 화면 그리기 직전 실행 로직'],
           ['`I01`', '`MZSCREEN_F##I01`', 'PAI Modules (**I**nput)', '`MODULE user_command_0100 INPUT`, `CASE ok_code`, `CLEAR ok_code`', '`SPFLI`=`CARRID`+`CONNID`, `SFLIGHT`=`+FLDATE` · 처리 후 반드시 **`CLEAR ok_code.`**'],
           ['`F01`', '`MZSCREEN_F##F01`', 'Subroutines (**F**orm)', '`FORM ... ENDFORM`', '필요 시 `* INCLUDE mzscreen_f##f01.` 주석 해제 후 생성 *(추가 Event 분리 시 `E01` 사용)*']
+        ]),
+        {
+          type: 'callout',
+          style: 'point',
+          title: '누가 부르나요? — TOP은 SAPMZ가, O01·I01은 Screen이, F01은 O01·I01이 호출해요',
+          body: '• **`TOP`의 주인 → `SAPMZ` (`Main Program` 전체):** `TOP`에는 실행할 `MODULE`이 없고 선언(`TABLES`·`TYPES`·`DATA`)만 있으므로 `Flow Logic`에서 부르지 않아요. `SAPMZSCREEN_F##` 맨 첫 줄에 놓여 프로그램 시작 시(`PBO` 전) 공용 메모리와 `VALUE` 초기값을 먼저 1번 올려 두고 모두가 공유해요.<br>• **`O01` / `I01`의 주인공 → `Screen` (`Flow Logic`):** `Screen`의 `Flow Logic`이 화면 출력 전(`PBO`)에는 `O01`을, 입력 후(`PAI`)에는 `I01`의 `MODULE`을 직접 불러 써요.<br>• **`F01`의 주인공 → `O01` / `I01` 코드 (`MODULE` 내부):** `Flow Logic` 안에서는 `PERFORM`을 직접 쓸 수 없고 `MODULE`만 호출할 수 있어요. 그래서 `F01`의 `FORM`은 `O01`·`I01` 내부 ABAP 코드에서 `PERFORM`으로 불러 쓰는 도구함이에요.'
+        },
+        table(['대상 (Include · Screen)', '누가 부르나요? (호출 주체)', '연결 · 실행 방식'], [
+          ['`MZSCREEN_F##TOP`', '**`SAPMZ` (`Main Program`)**', '호출 대상이 아니라 프로그램 시작 시 맨 위에서 공용 메모리 먼저 준비 (`Flow Logic`에서 호출 안 함)'],
+          ['`MZSCREEN_F##O01` · `I01`', '**`Screen 0100` (`Flow Logic`)**', '`PROCESS BEFORE OUTPUT` → `O01 MODULE` / `PROCESS AFTER INPUT` → `I01 MODULE` 직접 호출'],
+          ['`MZSCREEN_F##F01`', '**`O01` · `I01` 코드 (`MODULE` 내부)**', '`Flow Logic`에서는 `PERFORM` 직접 호출 불가 → `MODULE` 안에서 `PERFORM`으로 `FORM` 호출']
         ]),
         {
           type: 'callout',

@@ -39,6 +39,13 @@
 - **사이트 전역 빠짐없는 반영 (전수 점검 필수)**: 주제별 문서(`js/class-notes.js`)와 일자별 페이지(`js/lesson-days.js`)만 수정하고 끝내지 말고, 해당 필기 내용과 연관된 **사이트 전체 영역**—홈 요약(`welcome-abap`), `교육 일정`(`js/schedule.js` · `scheduleSummary` · `schedule-data.js`), `교재 목차`(`js/textbook.js`), `코드 실행 안내`(`js/example-notes.js`), `T-Code · 단축키 · ABAP SQL 가이드 · SAP GUI 프로그램 정리표`(`js/data.js` · `js/class-notes.js`), `오류 & 디버깅 가이드`(`js/error-guide.js`), `ABAP 사고 흐름`(`js/report-map-data.js` · `js/knowledge-map.js`), `결정 트리 · Selection/Table 가이드 · 시각화`(`js/decision-tree-data.js` · `js/selection-tree-data.js` · `js/table-build-tree.js` · `js/visualizers.js`), `ABAP SQL 실습`(`js/sql-practice-bank.js`), `데이터 객체 미니게임`(`js/object-game-bank.js`), `시험/프로그램 리뷰 · 스니펫`(`js/exam-reviews.js` · `js/program-review.js` · `js/foundation.js`), `코드 하이라이팅`(`js/app.js`), 양방향 `[[...]]` 링크·검색 `aliases`·가이드 이미지—을 하나도 누락 없이 전수 점검해 반영하고, 회귀 테스트 갱신 및 `node scripts/update-assets.cjs` · `node scripts/check.cjs` 실행까지 완료한다.
 - 사용자가 별도 파일을 첨부하지 않고 필기 반영을 요청하면, `supabase_mcp`를 통해 `public.cw_study_notes`(필요 시 본문 참조 `public.cw_study_images` 포함)에서 **`js/foundation.js`의 `OWNER_ID` 본인 계정 노트만 읽기 전용으로 직접 조회**해 반영한다. 다른 학생의 개인 공부방 데이터는 절대 조회하지 않는다.
 
+## 멘토링 제출 PDF 작성 규칙
+
+- 사용자가 `[CL6 이은호 멘토링 N회차]` 형식의 메타데이터(일시·참여 인원·장소·내용)와 첨부파일을 전달하며 멘토링 제출용 PDF 작성을 요청하면 `.agents/skills/codewiki-mentoring-pdf/SKILL.md`(`codewiki-mentoring-pdf` 스킬)를 먼저 읽고 절차에 따라 생성한다.
+- **파일명 네이밍 룰**: `CL6-3_{주차}weeks_Overview.pdf` (워크스페이스 루트에 저장하며, 명시적 요청 없이 커밋·푸시하지 않는다).
+- **멘토링 주차 기준**: CODE 아카데미 전체 교육 주차와 별개로 **`주차 = 회차 + 1`** 규칙을 적용한다(예: `3회차` → `4주차`/`4weeks`, `4회차` → `5주차`/`5weeks`, 약 `6주차` 종료 예정 · 사용자가 주차를 별도로 명시하면 사용자 입력 우선).
+- 사용자가 전달한 회차·일시·참여 인원·장소·내용을 최우선으로 반영하고, 첨부파일 내용과 원서(SAP/ABAP 원어) 표기를 누락 없이 A4 PDF로 정리한 뒤 전 페이지를 시각 검수한다.
+
 ## 의사결정 · 도구 사용 기본 원칙
 
 - 설계·구현 중 선택지가 필요한 항목에 명확한 추천안(Recommended)이 있으면 사용자에게 되묻고 멈추지 말고 **추천안을 기본값으로 바로 적용한 뒤 선택한 내용과 이유를 결과에 간단히 고지**한다.
