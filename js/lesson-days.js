@@ -10,7 +10,9 @@
     return {...source, sourceDocId: id};
   };
   const days = [
-    {date: '2026-11-11', source: '261111WED.md', sections: [
+    {date: '2026-11-11', source: '261111WED.md',
+     scheduleSummary: 'SAP 시스템 구조 · SAP GUI · T-Code · Package · Change Request · ABAP 기초 문법',
+     sections: [
       from('unit-01', '요청 처리 흐름'),
       from('unit-01', 'Work Process와 잠금'),
       from('unit-01', '통신 구성 요소'),
@@ -35,7 +37,9 @@
         ['MOVE 원본 TO 대상 / 대상 = 원본', '값 대입'], ['WRITE', '클래식 리스트 출력']
       ]), text('SE80에서 Program을 생성하고 활성화한 뒤 실행합니다. 문법을 확인할 때는 F1 도움말을 사용하고 obsolete로 표시된 구문의 대안을 확인합니다.'))
     ]},
-    {date: '2026-11-12', source: '261112THU.txt', sections: [
+    {date: '2026-11-12', source: '261112THU.txt',
+     scheduleSummary: 'SE93 T-Code · SE09 릴리스 · ST22 덤프 · 기본 Data Type · 초기값 · Text Symbol',
+     sections: [
       from('unit-02', 'Transaction Code 생성'),
       section('unit-02', '릴리스와 Package 변경', text('문법 검사와 활성화·실행 확인을 거친 뒤 SE09에서 Task와 Change Request를 릴리스합니다. 대상 시스템 반영에는 임포트 절차가 이어집니다.', 'Package 이동은 객체의 Additional Functions → Change Package에서 확인합니다. 새 Package와 Change Request의 전송 설정도 확인하세요.')),
       section('unit-03', '런타임 오류 조회', text('ST22에서 ABAP 런타임 오류의 덤프 내역을 확인합니다. 발생 시각, Program과 오류 위치를 살펴봅니다.')),
@@ -44,7 +48,9 @@
       from('unit-03', '초기값 확인'),
       from('unit-03', 'Text Symbol과 번역')
     ]},
-    {date: '2026-11-13', source: '261113FRI.txt', sections: [
+    {date: '2026-11-13', source: '261113FRI.txt',
+     scheduleSummary: '반복문(DO/WHILE/LOOP) · 시스템 필드(SY-*) · Debugger · Message Class(SE91)',
+     sections: [
       from('unit-03', '반복문 비교'),
       section('unit-03', '반복 종료와 횟수', text('DO ... ENDDO는 내부에 종료 조건을 두고 EXIT로 종료할 수 있습니다. DO n TIMES는 지정한 횟수만 반복하고, WHILE은 조건이 참인 동안 반복합니다.', 'SELECT ... ENDSELECT는 조회 결과를, LOOP AT ... ENDLOOP는 Internal Table의 행을 처리합니다. sy-dbcnt와 sy-tabix를 일반 반복 회차인 sy-index와 구분하세요.')),
       from('unit-03', '자주 보는 시스템 필드'),
@@ -52,14 +58,18 @@
       from('unit-03', '메시지 유형'),
       from('unit-03', '직접 문구와 Message Class (SE91 · REPORT 선언)')
     ]},
-    {date: '2026-11-16', source: '261116MON.txt', sections: [
+    {date: '2026-11-16', source: '261116MON.txt',
+     scheduleSummary: 'Debugging 실행 · Subroutine(FORM/PERFORM) · Function Module 호출',
+     sections: [
       section('unit-03', '디버깅으로 실행', text('Program의 Execute → Debugging 메뉴 또는 중단점을 이용해 실행 흐름을 확인합니다.')),
       section('unit-04', 'Subroutine 생성과 호출', text('FORM ... ENDFORM으로 처리 단위를 정의하고 PERFORM으로 호출합니다. 편집기의 Subroutine 생성 기능이나 드래그 앤 드롭으로 호출 틀을 만들 수 있습니다.')),
       from('unit-04', 'Subroutine 매개변수'),
       section('unit-04', 'Function Module 호출', text('SE37에서 Function Module과 인터페이스를 확인하고 CALL FUNCTION으로 호출합니다.')),
       from('unit-04', '호출자와 함수의 방향')
     ]},
-    {date: '2026-11-17', source: '261117TUE.txt', sections: [
+    {date: '2026-11-17', source: '261117TUE.txt',
+     scheduleSummary: 'Function Group/Module · BAPI · RFC · Global Class(SE24) · 예외 · Include',
+     sections: [
       from('unit-04', 'Function Group과 Function Module'),
       section('unit-04', 'Function Module 테스트 입력', text('Function Group의 글로벌 데이터와 상수는 TOP Include에서 관리합니다. Function Module과 관련 Include의 활성화 상태를 확인하세요.', 'SE37 테스트에서 문자 입력의 대소문자를 보존해야 한다면 해당 테스트 화면의 대소문자 구분 설정을 확인합니다.')),
       from('unit-04', 'BAPI와 RFC의 관계'), from('unit-04', '입출력과 오류 처리'),
@@ -69,7 +79,9 @@
       from('unit-03', '예외와 반환 코드'),
       from('unit-01', 'Program과 저장소 객체'), from('unit-01', 'Include와 모듈화')
     ]},
-    {date: '2026-11-18', source: '261118 수요일 (2).md', sections: [
+    {date: '2026-11-18', source: '261118 수요일 (2).md',
+     scheduleSummary: 'Local Class · Structure · MOVE-CORRESPONDING · Internal Table · Header Line',
+     sections: [
       from('unit-04', 'Local Class의 정의와 구현'),
       from('unit-05', 'Structure 선언과 컴포넌트'),
       from('unit-05', 'Structure 간 MOVE-CORRESPONDING'),
@@ -80,7 +92,9 @@
       from('unit-05', 'CLEAR·REFRESH·FREE'),
       from('unit-05', 'Header Line과 OCCURS — 기존 코드 읽기')
     ]},
-    {date: '2026-11-19', source: '261119 목요일.md', sections: [
+    {date: '2026-11-19', source: '261119 목요일.md',
+     scheduleSummary: 'Open SQL(SELECT · INTO · WHERE · GROUP BY · JOIN · FOR ALL ENTRIES · CUD)',
+     sections: [
       from('unit-06', 'Open SQL과 Transparent Table'),
       from('unit-06', 'SELECT 기본 구조와 호스트 변수'),
       from('unit-06', '한 행 조회와 정렬된 첫 행'),
@@ -96,13 +110,17 @@
       from('unit-06', '보완: 성능과 다음 문법'),
       from('unit-06', '필기와 참고 자료')
     ]},
-    {date: '2026-11-20', source: '261120 금요일 (1).md', sections: [
+    {date: '2026-11-20', source: '261120 금요일 (1).md',
+     scheduleSummary: 'Classic ABAP Report · Selection Screen · Report 이벤트 · Classic Open SQL 순서',
+     sections: [
       from('unit-07', 'Classic ABAP Report와 Selection Screen'),
       from('unit-07', 'Report 처리 순서'),
       from('unit-02', 'SE80에서 Program이 안 보일 때'),
       from('unit-06', '구문법(Classic Open SQL) 작성 순서와 문법 오류 주의')
     ]},
-    {date: '2026-11-23', source: '261123 월요일.md', sections: [
+    {date: '2026-11-23', source: '261123 월요일.md',
+     scheduleSummary: 'ABAP List · ABAP Dictionary 3기능 · Domain · Data Element · Structure · Table Type',
+     sections: [
       from('unit-07', '리스트 아이콘과 컬럼 서식 참고'),
       from('bc430-01', 'ABAP Dictionary의 역할과 3가지 기능'),
       from('bc430-01', 'View 4가지'),
@@ -113,14 +131,18 @@
       from('bc430-02', 'Table Type — SE11 전역 Internal Table 타입'),
       from('bc430-02', '필기와 참고 자료')
     ]},
-    {date: '2026-11-24', source: '261124 화요일.md', sections: [
+    {date: '2026-11-24', source: '261124 화요일.md',
+     scheduleSummary: 'Transparent Table · Technical Settings · Index · Table Buffer · Fixed Values · Foreign Key',
+     sections: [
       from('bc430-03', 'Transparent Table 생성과 Technical Settings'),
       from('bc430-04', 'Database Access Using Index — Primary · Secondary Index'),
       from('bc430-04', 'Database Access Using the Buffer — Table Buffer와 동기화'),
       from('bc430-05', 'Creating Fixed Values — Domain Value Range 입력 제한'),
       from('bc430-05', 'Defining Foreign Keys — Check Table과 Cardinality')
     ]},
-    {date: '2026-11-25', source: '261125 수요일.md', sections: [
+    {date: '2026-11-25', source: '261125 수요일.md',
+     scheduleSummary: 'Text Table(SPRAS) · Where-Used List · SE14 Conversion · Append Structure · View · SM30',
+     sections: [
       from('bc430-05', 'Creating Text Tables — 언어전환용 테이블과 LANGU(SPRAS)'),
       from('bc430-06', 'Where-Used List로 Dictionary 객체 종속성 확인'),
       from('bc430-07', 'Table Changes — Table Conversion과 Database Utility(SE14)'),
@@ -128,7 +150,9 @@
       from('bc430-08', 'Creating Database Views — View 생성 · Join 규칙 · Dynamic Attachment'),
       from('bc430-08', 'Creating Maintenance Views — SM30과 Table Maintenance Generator')
     ]},
-    {date: '2026-11-26', source: '261126 목요일.md', sections: [
+    {date: '2026-11-26', source: '261126 목요일.md',
+     scheduleSummary: 'Search Help(Dialog Behavior · LPos/SPos · 연결 · MATCHCODE/LISTBOX · HANA Fuzzy)',
+     sections: [
       from('bc430-09', 'Search Help 생성 절차와 Dialog Behavior · Parameter(LPos · SPos)'),
       from('bc430-09', 'Search Help 연결 방법 — Table · Structure · Data Element · ABAP 코드'),
       from('bc430-09', 'SAP HANA Enhanced Options — Full-Text · Linguistic · Fuzzy Search')
@@ -137,6 +161,7 @@
   // Dates are rebuilt from explicit source associations, including split topics.
   for (const doc of Object.values(docs)) if (doc.track === 'abap') doc.lessonDates = [];
   const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
+  const ignoredTopicTitles = new Set(['필기와 참고 자료', '관련 문서', '참고', '참고 자료']);
   const weekOriginMs = Date.UTC(2026, 10, 9);
   const weekOf = date => {
     const [y, m, d] = date.split('-').map(Number);
@@ -147,10 +172,13 @@
     const id = 'lesson-' + day.date;
     const title = `${day.date} (${weekdays[new Date(day.date + 'T12:00:00').getDay()]})`;
     const week = day.week ?? weekOf(day.date);
+    const topics = day.sections.map(s => s.title).filter(t => t && !ignoredTopicTitles.has(t));
+    const scheduleSummary = String(day.scheduleSummary || topics.slice(0, 4).join(' · ')).trim();
     for (const topic of new Set(day.sections.map(s => s.sourceDocId))) docs[topic].lessonDates.push(day.date);
     docs[id] = {id, title, track:'abap', isDailyLesson:true, week, aliases:[], tcodes:[], specs:{},
       sourceFile:day.source, sourceTopics:[...new Set(day.sections.map(s => s.sourceDocId))],
+      scheduleSummary,
       summary:'해당 날짜의 원본 필기 범위로 정리했습니다. 설명과 학습용 예제는 이해를 돕기 위해 보완했습니다.', sections:day.sections};
-    return {date:day.date, title, docId:id, track:'abap', week};
+    return {date:day.date, title, docId:id, track:'abap', week, scheduleSummary, topics};
   });
 })();

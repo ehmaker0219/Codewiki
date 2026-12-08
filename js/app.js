@@ -45,6 +45,58 @@
   const sbHomeItem = document.getElementById("sbHomeItem");
   const brandTrackToggle = document.getElementById("brandTrackToggle");
 
+  const DEFAULT_PAGE_TITLE = "코드위키";
+  let lastWorkspaceTitle = DEFAULT_PAGE_TITLE;
+
+  function setPageTitle(label, { remember = true } = {}) {
+    const clean = String(label || "").replace(/\s+/g, " ").trim();
+    const next = clean || DEFAULT_PAGE_TITLE;
+    if (remember) {
+      lastWorkspaceTitle = next;
+      if (typeof document !== "undefined" && typeof document.getElementById === "function") {
+        const gate = document.getElementById("authGateOverlay");
+        const maint = document.getElementById("maintenanceOverlay");
+        const overlayOpen = Boolean((gate && !gate.classList?.contains?.("hidden")) || (maint && !maint.classList?.contains?.("hidden")));
+        if (overlayOpen) return next;
+      }
+    }
+    if (typeof document !== "undefined") document.title = next;
+    return next;
+  }
+
+  function restorePageTitle() {
+    return setPageTitle(lastWorkspaceTitle, { remember: false });
+  }
+
+  function resolveDocumentPageTitle(doc, tabId = null, modeId = null) {
+    if (!doc) return DEFAULT_PAGE_TITLE;
+    if (doc.isHome || doc.id === "welcome-abap" || doc.id === "welcome-ui5") return "홈";
+    const hasSectionTabs = Array.isArray(doc.sectionTabs) && doc.sectionTabs.length > 0;
+    const hasSyntaxModes = Array.isArray(doc.syntaxModes) && doc.syntaxModes.length > 0;
+    if (doc.sidebarTabs && hasSectionTabs) {
+      const resolvedTab = tabId || activeDocTabs.get(doc.id) || doc.defaultTab;
+      const tabMeta = doc.sectionTabs.find(t => t.id === resolvedTab) || doc.sectionTabs[0];
+      if (tabMeta?.label) return tabMeta.label;
+    }
+    const base = doc.id === "abap-sql-guide"
+      ? "ABAP SQL"
+      : (doc.unitMeta?.koTitle || doc.title || DEFAULT_PAGE_TITLE);
+    if (hasSyntaxModes) {
+      const resolvedMode = modeId || activeDocModes.get(doc.id) || doc.defaultSyntaxMode || doc.syntaxModes[0].id;
+      const modeMeta = doc.syntaxModes.find(m => m.id === resolvedMode);
+      if (modeMeta?.label) return `${base} · ${modeMeta.label}`;
+    }
+    if (hasSectionTabs) {
+      const resolvedTab = tabId || activeDocTabs.get(doc.id) || doc.defaultTab;
+      if (resolvedTab && resolvedTab !== "all") {
+        const tabMeta = doc.sectionTabs.find(t => t.id === resolvedTab);
+        const tabLabel = doc.id === "abap-textbook" ? (tabMeta?.badge || tabMeta?.label) : tabMeta?.label;
+        if (tabLabel) return `${base} · ${tabLabel}`;
+      }
+    }
+    return base;
+  }
+
   function isDocumentPending(doc) {
     if (doc.isCalendar) return false;
     return !(doc.sections || []).some(section =>
@@ -802,6 +854,7 @@
 
     articleContainer.classList.toggle('calendar-article', Boolean(doc.isCalendar));
     if (doc.isCalendar) {
+      if (typeof setPageTitle === "function") setPageTitle(resolveDocumentPageTitle(doc));
       window.CodeWikiTelemetry?.trackDocView?.(doc.id, doc.title);
       // Keep the shared TOC alive when moving from an article to the calendar.
       if (tocCardWrap) sidebarRight?.prepend(tocCardWrap);
@@ -1105,6 +1158,7 @@
         appShell?.classList.toggle("sql-practice-wide", isPracticeWide);
         if (isWidgetMode) {
           syncTocVisibility();
+          if (typeof setPageTitle === "function") setPageTitle(resolveDocumentPageTitle(doc, currentTab, currentMode));
           window.CodeWikiTelemetry?.trackDocView?.(doc.id, doc.title, { modeId: currentMode });
           return;
         }
@@ -1156,6 +1210,7 @@
           sec.hidden = !(modeOk && tabOk);
         });
         syncTocVisibility();
+        if (typeof setPageTitle === "function") setPageTitle(resolveDocumentPageTitle(doc, currentTab, currentMode));
         window.CodeWikiTelemetry?.trackDocView?.(doc.id, doc.title, { tabId: currentTab, modeId: currentMode });
       };
       articleContainer._applyDocView = (tabId, modeId) => applyDocView(tabId ?? currentTab, modeId ?? currentMode);
@@ -1193,6 +1248,7 @@
 
       applyDocView(currentTab, currentMode);
     } else {
+      if (typeof setPageTitle === "function") setPageTitle(resolveDocumentPageTitle(doc));
       window.CodeWikiTelemetry?.trackDocView?.(doc.id, doc.title);
     }
 
@@ -1423,6 +1479,7 @@
   }
 
   function showDocument(docId, modeId = null) {
+    const wasHidden = isDocumentViewHidden();
     if (window.CodeWikiBoard) window.CodeWikiBoard.closeIfActive();
     const targetDoc = window.WIKI_DOCS[docId];
     const validMode = modeId && targetDoc?.syntaxModes?.some(m => m.id === modeId) ? modeId : null;
@@ -1438,7 +1495,7 @@
       return;
     }
     const articleEl = typeof articleContainer !== "undefined" ? articleContainer : null;
-    if (typeof currentDocId !== "undefined" && docId === currentDocId && !isDocumentViewHidden()) {
+    if (typeof currentDocId !== "undefined" && docId === currentDocId && !wasHidden && !isDocumentViewHidden()) {
       if ((validMode || sidebarTab) && typeof articleEl?._applyDocView === "function") {
         if (window.location.hash !== hash) history.replaceState(null, "", hash);
         articleEl._applyDocView(sidebarTab, validMode);
@@ -1448,6 +1505,7 @@
       if (pendingSectionTarget?.docId === docId) {
         if (window.location.hash !== hash) history.replaceState(null, "", hash);
         if (!consumePendingSection(docId)) window.scrollTo({ top: 0, behavior: "smooth" });
+        if (typeof setPageTitle === "function") setPageTitle(resolveDocumentPageTitle(targetDoc));
         return;
       }
     }
@@ -1502,6 +1560,9 @@
     openDoc: navigateTo,
     clearDocumentSelection,
     renderEditorCode,
+    setPageTitle,
+    restorePageTitle,
+    resolveDocumentPageTitle,
     getCurrentDocId: () => currentDocId,
     getCurrentDocView: () => ({
       id: currentDocId,
@@ -1682,7 +1743,7 @@
     const searchDropdown = document.getElementById("searchDropdown");
 
     window.addEventListener("keydown", e => {
-      const modalOpen = Boolean(document.querySelector?.("dialog[open], .admin-modal-backdrop:not(.hidden), #guideLightboxModal:not([hidden])"));
+      const modalOpen = Boolean(document.querySelector?.("dialog[open], .admin-modal-backdrop:not(.hidden), #guideLightboxModal:not([hidden]), #studyImageLightbox:not([hidden])"));
       if (e.key === "/" && !modalOpen && document.activeElement !== searchInput && !document.activeElement?.isContentEditable && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) {
         e.preventDefault();
         searchInput.focus();

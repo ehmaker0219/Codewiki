@@ -159,4 +159,55 @@ assert.ok(!container.innerHTML.includes('<strong>김테스트</strong>'));
 listeners['#scheduleBirthdays:click']();
 assert.match(container.innerHTML,/id="scheduleBirthdays" aria-pressed="false"/);
 assert.ok(!container.innerHTML.includes('id="birthdayDirectoryTitle"'));
-console.log('PASS: 193 source dates, course labels and selected-day sources, 13 closures, 4 assessments, 8 source milestones + derived 80% date, calendar/list/jump, year boundaries, phase ranges and birthday filters');
+
+// Daily lesson summaries from js/lesson-days.js automatically appear in calendar, list, and detail views.
+const lessonCtx={window:{WIKI_DOCS:{},WIKI_CATEGORIES:[],WIKI_DOC_REDIRECTS:{},WIKI_DOC_REDIRECT_TABS:{},addEventListener(){}}};
+for(const name of ['data','class-notes','lesson-days','schedule-data','schedule-courses','schedule'])vm.runInNewContext(fs.readFileSync(`js/${name}.js`,'utf8'),lessonCtx);
+const lessonNodes=new Map(),lessonListeners={};
+const lessonNode=id=>lessonNodes.get(id)||(lessonNodes.set(id,{addEventListener(type,fn){lessonListeners[id+':'+type]=fn;},focus(){}}),lessonNodes.get(id));
+const lessonContainer={innerHTML:'',querySelector:lessonNode,querySelectorAll(selector){
+  if(selector==='[data-calendar-day]')return [...this.innerHTML.matchAll(/data-calendar-day="([\d-]+)"/g)].map(([,date])=>({dataset:{calendarDay:date},addEventListener(type,fn){lessonListeners['day-'+date+':'+type]=fn;}}));
+  if(selector==='[data-schedule-view]')return ['calendar','list'].map(view=>({dataset:{scheduleView:view},addEventListener(type,fn){lessonListeners['view-'+view+':'+type]=fn;}}));
+  return [];
+},scrollIntoView(){}};
+lessonCtx.window.CodeWikiSchedule.render(lessonContainer);
+const lessonsByMonth=new Map();
+for(const day of lessonCtx.window.WIKI_LESSON_DAYS){
+  const ym=day.date.slice(0,7);
+  if(!lessonsByMonth.has(ym))lessonsByMonth.set(ym,[]);
+  lessonsByMonth.get(ym).push(day);
+}
+for(const [ym,monthDays] of lessonsByMonth){
+  lessonListeners['#scheduleMonth:change']({target:{value:ym}});
+  lessonListeners['view-calendar:click']();
+  assert.ok(lessonContainer.innerHTML.includes(`수업 정리 ${monthDays.length}일`),`${ym} summary should report ${monthDays.length} recorded lesson days`);
+  for(const day of monthDays){
+    assert.ok(day.scheduleSummary && day.scheduleSummary.length>10,`lesson ${day.date} must expose a concise scheduleSummary`);
+    assert.ok(Array.isArray(day.topics)&&day.topics.length>0,`lesson ${day.date} must expose non-empty topics`);
+    const cellMatch=lessonContainer.innerHTML.match(new RegExp(`<button\\b[^>]*data-calendar-day="${day.date}"[^>]*>[\\s\\S]*?</button>`));
+    assert.ok(cellMatch && cellMatch[0].includes('schedule-lesson-summary') && cellMatch[0].includes(day.scheduleSummary),`calendar cell ${day.date} must show its daily lesson summary`);
+    lessonListeners['day-'+day.date+':click']();
+    const detailMatch=lessonContainer.innerHTML.match(/<div id="scheduleDetailPanel">([\s\S]*?)<\/div>\s*<\/div>\s*<details/);
+    assert.ok(detailMatch && detailMatch[1].includes('수업 내용 정리'),`detail panel for ${day.date} must show 수업 내용 정리`);
+    assert.ok(detailMatch[1].includes(day.scheduleSummary),`detail panel for ${day.date} must show scheduleSummary`);
+    assert.ok(detailMatch[1].includes(`data-schedule-doc="lesson-${day.date}"`),`detail panel for ${day.date} must link to lesson-${day.date}`);
+    assert.ok(detailMatch[1].includes(day.topics[0]),`detail panel for ${day.date} must list daily lesson topics`);
+  }
+  lessonListeners['view-list:click']();
+  for(const day of monthDays){
+    assert.ok(lessonContainer.innerHTML.includes(day.scheduleSummary),`list view must show daily lesson summary for ${day.date}`);
+  }
+}
+lessonListeners['#scheduleMonth:change']({target:{value:'2026-11'}});
+lessonListeners['view-calendar:click']();
+lessonListeners['day-2026-11-27:click']();
+const offDetail=lessonContainer.innerHTML.match(/<div id="scheduleDetailPanel">([\s\S]*?)<\/div>\s*<\/div>\s*<details/);
+assert.ok(offDetail && !offDetail[1].includes('schedule-lesson-card'),'days without lessons must not render a lesson summary card');
+// Future lesson entries without explicit scheduleSummary fall back to section titles and escape HTML.
+lessonCtx.window.WIKI_DOCS['lesson-2027-03-02']={id:'lesson-2027-03-02',title:'2027-03-02 (화)',sections:[{title:'<Dynpro> 기본 흐름'},{title:'필기와 참고 자료'}]};
+lessonListeners['#scheduleMonth:change']({target:{value:'2027-03'}});
+lessonListeners['view-calendar:click']();
+lessonListeners['day-2027-03-02:click']();
+assert.ok(lessonContainer.innerHTML.includes('&lt;Dynpro&gt; 기본 흐름'),'fallback lesson summary must escape HTML and ignore reference sections');
+assert.ok(!lessonContainer.innerHTML.includes('<Dynpro>'),'raw HTML must never be injected in schedule lesson summaries');
+console.log('PASS: 193 source dates, course labels, daily lesson summaries in calendar/list/detail, 13 closures, 4 assessments, 8 source milestones + derived 80% date, calendar/list/jump, year boundaries, phase ranges and birthday filters');

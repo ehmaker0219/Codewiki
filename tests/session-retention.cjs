@@ -35,7 +35,9 @@ function boot(storage, rpc) {
   const profile = {id:'student',role:'student',status:'approved',full_name:'Test'};
   let mode = 'valid';
   const rpc = async (name,args) => {
-    assert.equal(name,'cw_me'); assert.equal(args.p_token,'saved-session');
+    assert.equal(args.p_token,'saved-session');
+    if (name==='cw_session_end_reason') return {data:null};
+    assert.equal(name,'cw_me');
     if (mode==='throw') throw new Error('offline');
     if (mode==='error') return {error:{message:'network error'}};
     return {data:mode==='expired'?null:profile};

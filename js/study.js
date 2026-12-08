@@ -6,6 +6,11 @@
   let editorLoad=null,mounted=false;
   let listChanges=null,listMarkup=null;
   let folders=null;
+  const imageCache=new Map(),pendingImages=new Map(),queuedImageIds=new Set();
+  let imageQueueScheduled=false,uploadingImages=0,imageUploadMessage='';
+  const ALLOWED_IMAGE_TYPES=new Set(['image/png','image/jpeg','image/webp','image/gif']);
+  const ALLOWED_FETCH_MIMES=new Set(['image/webp','image/jpeg','image/png']);
+  const MAX_RAW_IMAGE_BYTES=15*1024*1024,MAX_IMAGE_EDGE=1400,MAX_BASE64_LENGTH=680000,MAX_IMAGE_BATCH=10,FETCH_CHUNK_SIZE=8;
   const visible=()=>Boolean(session||previewStudent)&&window.location.hash==='#study';
   const savedDateFormat=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
   const noteTitleFormat=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'2-digit',month:'2-digit',day:'2-digit',weekday:'long'});
@@ -30,8 +35,239 @@
   const compareTitles=(a,b)=>titleDate(b.title)-titleDate(a.title)||titleCollator.compare(a.title,b.title)||a.id.localeCompare(b.id);
   function lock(value){
     if(value)closeToolMenus();
-    transition=value;const editor=byId('studyEditor');if(editor)editor.inert=value;
-    ['studyNew','studyImport'].forEach(id=>{const button=byId(id);if(button)button.disabled=value;});
+    transition=value;const editorEl=byId('studyEditor');if(editorEl)editorEl.inert=value;
+    ['studyNew','studyImport','studyInsertImage'].forEach(id=>{const button=byId(id);if(button)button.disabled=value||(id==='studyInsertImage'&&uploadingImages>0);});
+  }
+  function closeImageLightbox(){
+    const lb=byId('studyImageLightbox');
+    if(!lb||lb.hidden)return;
+    lb.hidden=true;
+    const img=byId('studyLightboxImg');
+    if(img){img.removeAttribute?.('src');img.alt='';}
+    const cap=byId('studyLightboxCaption');
+    if(cap)cap.textContent='';
+  }
+  function openImageLightbox({src,alt='노트 이미지'}={}){
+    if(!src||typeof src!=='string'||!/^blob:|^data:image\/(?:webp|jpeg|png);base64,/i.test(src))return;
+    const lb=byId('studyImageLightbox'),img=byId('studyLightboxImg'),cap=byId('studyLightboxCaption');
+    if(!lb||!img)return;
+    img.src=src;img.alt=alt;
+    if(cap)cap.textContent=alt&&alt!=='노트 이미지'?alt:'';
+    lb.hidden=false;
+    byId('studyLightboxClose')?.focus?.();
+  }
+  function clearImageCache(){
+    imageCache.forEach(url=>{try{URL.revokeObjectURL(url);}catch{}});
+    imageCache.clear();
+    pendingImages.forEach(entry=>entry.resolve(null));
+    pendingImages.clear();
+    queuedImageIds.clear();
+    imageQueueScheduled=false;
+    uploadingImages=0;
+    imageUploadMessage='';
+    closeImageLightbox();
+  }
+  function base64ToBlob(base64,mimeType){
+    const raw=atob(base64);
+    const bytes=new Uint8Array(raw.length);
+    for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+    return new Blob([bytes],{type:mimeType});
+  }
+  async function flushImageQueue(s){
+    imageQueueScheduled=false;
+    if(!queuedImageIds.size)return;
+    const ids=[...queuedImageIds];
+    queuedImageIds.clear();
+    if(store!==s){
+      ids.forEach(id=>{const entry=pendingImages.get(id);if(entry?.store===s){pendingImages.delete(id);entry.resolve(null);}});
+      return;
+    }
+    for(let offset=0;offset<ids.length;offset+=FETCH_CHUNK_SIZE){
+      if(store!==s)return;
+      const chunk=ids.slice(offset,offset+FETCH_CHUNK_SIZE);
+      try {
+        const rows=await s.call('cw_get_study_images',{p_ids:chunk});
+        if(store!==s){
+          chunk.forEach(id=>{const entry=pendingImages.get(id);if(entry?.store===s){pendingImages.delete(id);entry.resolve(null);}});
+          return;
+        }
+        const byIdMap=new Map();
+        for(const row of (Array.isArray(rows)?rows:[])){
+          if(row&&typeof row.id==='string'&&ALLOWED_FETCH_MIMES.has(row.mime_type)&&typeof row.data_base64==='string'){
+            byIdMap.set(row.id.toLowerCase(),row);
+          }
+        }
+        chunk.forEach(id=>{
+          const entry=pendingImages.get(id);
+          if(entry?.store===s)pendingImages.delete(id);
+          const row=byIdMap.get(id);
+          if(!row){if(entry?.store===s)entry.resolve(null);return;}
+          try {
+            let url=imageCache.get(id);
+            if(!url){
+              const blob=base64ToBlob(row.data_base64,row.mime_type);
+              url=URL.createObjectURL(blob);
+              imageCache.set(id,url);
+            }
+            if(entry?.store===s)entry.resolve(url);
+          } catch {if(entry?.store===s)entry.resolve(null);}
+        });
+      } catch {
+        if(store!==s){
+          chunk.forEach(id=>{const entry=pendingImages.get(id);if(entry?.store===s){pendingImages.delete(id);entry.resolve(null);}});
+          return;
+        }
+        chunk.forEach(id=>{const entry=pendingImages.get(id);if(entry?.store===s){pendingImages.delete(id);entry.reject(new Error('image-fetch-failed'));}});
+      }
+    }
+  }
+  function resolveImage(imageId){
+    const id=typeof imageId==='string'?imageId.toLowerCase():'';
+    if(!id||!store)return Promise.resolve(null);
+    if(imageCache.has(id))return Promise.resolve(imageCache.get(id));
+    if(pendingImages.has(id))return pendingImages.get(id).promise;
+    const currentStore=store;
+    let resolve,reject;
+    const promise=new Promise((res,rej)=>{resolve=res;reject=rej;});
+    pendingImages.set(id,{store:currentStore,promise,resolve,reject});
+    queuedImageIds.add(id);
+    if(!imageQueueScheduled){
+      imageQueueScheduled=true;
+      queueMicrotask(()=>void flushImageQueue(currentStore));
+    }
+    return promise;
+  }
+  async function decodeImageSource(file){
+    if(typeof createImageBitmap==='function'){
+      const bitmap=await createImageBitmap(file);
+      return {source:bitmap,width:bitmap.width,height:bitmap.height,cleanup:()=>bitmap.close?.()};
+    }
+    const objectUrl=URL.createObjectURL(file);
+    return new Promise((resolve,reject)=>{
+      const img=new Image();
+      img.onload=()=>resolve({source:img,width:img.naturalWidth||img.width,height:img.naturalHeight||img.height,cleanup:()=>{try{URL.revokeObjectURL(objectUrl);}catch{}}});
+      img.onerror=()=>{try{URL.revokeObjectURL(objectUrl);}catch{}reject(new Error('decode-failed'));};
+      img.src=objectUrl;
+    });
+  }
+  async function prepareImageFile(file){
+    if(!file)throw Object.assign(new Error('invalid-image'),{reason:'unsupported'});
+    const mime=(file.type||'').toLowerCase();
+    const validType=ALLOWED_IMAGE_TYPES.has(mime)||(!mime&&/\.(png|jpe?g|webp|gif)$/i.test(file.name||''));
+    if(!validType)throw Object.assign(new Error('unsupported-image'),{reason:'unsupported'});
+    if(!file.size||file.size>MAX_RAW_IMAGE_BYTES)throw Object.assign(new Error('too-large'),{reason:'too-large'});
+    const decoded=await decodeImageSource(file);
+    try {
+      const natW=decoded.width,natH=decoded.height;
+      if(!natW||!natH)throw Object.assign(new Error('empty-dimensions'),{reason:'corrupt'});
+      const maxSide=Math.max(natW,natH);
+      let scale=maxSide>MAX_IMAGE_EDGE?MAX_IMAGE_EDGE/maxSide:1;
+      let w=Math.max(1,Math.round(natW*scale)),h=Math.max(1,Math.round(natH*scale));
+      const canvas=document.createElement('canvas');
+      const ctx=canvas.getContext('2d');
+      if(!ctx)throw Object.assign(new Error('canvas-unavailable'),{reason:'corrupt'});
+      const encode=(targetMime,quality,fillWhite)=>{
+        canvas.width=w;canvas.height=h;
+        if(fillWhite){ctx.fillStyle='#ffffff';ctx.fillRect(0,0,w,h);}
+        else ctx.clearRect(0,0,w,h);
+        ctx.drawImage(decoded.source,0,0,w,h);
+        const dataUrl=canvas.toDataURL(targetMime,quality);
+        const prefix='data:'+targetMime+';base64,';
+        if(!dataUrl||!dataUrl.startsWith(prefix))return null;
+        return dataUrl.slice(prefix.length);
+      };
+      const qualities=[0.86,0.74,0.62,0.48];
+      let chosenMime='image/webp',chosenBase64=null;
+      for(let pass=0;pass<3;pass++){
+        let supportsWebp=true;
+        for(const q of qualities){
+          const b64=encode('image/webp',q,false);
+          if(b64===null){supportsWebp=false;break;}
+          if(b64.length<=MAX_BASE64_LENGTH){chosenMime='image/webp';chosenBase64=b64;break;}
+        }
+        if(chosenBase64)break;
+        if(!supportsWebp){
+          for(const q of qualities){
+            const b64=encode('image/jpeg',q,true);
+            if(b64&&b64.length<=MAX_BASE64_LENGTH){chosenMime='image/jpeg';chosenBase64=b64;break;}
+          }
+          if(chosenBase64)break;
+        }
+        w=Math.max(1,Math.round(w*0.72));
+        h=Math.max(1,Math.round(h*0.72));
+      }
+      if(!chosenBase64)throw Object.assign(new Error('still-too-large'),{reason:'too-large'});
+      return {mimeType:chosenMime,base64:chosenBase64,width:w,height:h,blob:base64ToBlob(chosenBase64,chosenMime)};
+    } finally {
+      decoded.cleanup();
+    }
+  }
+  async function insertImageFiles(rawFiles,insertPos=null){
+    const s=store,currentNote=s?.current;
+    if(!s||!currentNote||transition||!editor)return;
+    const allFiles=Array.from(rawFiles||[]).filter(Boolean);
+    if(!allFiles.length)return;
+    const files=allFiles.slice(0,MAX_IMAGE_BATCH);
+    const overflow=allFiles.length>MAX_IMAGE_BATCH;
+    const noteId=currentNote.id;
+    const errors=[];
+    let inserted=0;
+    uploadingImages++;
+    updateToolbar();
+    try {
+      for(let i=0;i<files.length;i++){
+        if(store!==s||s.current?.id!==noteId||transition)return;
+        const file=files[i];
+        imageUploadMessage=files.length>1?`이미지 올리는 중 (${i+1}/${files.length})…`:'이미지 올리는 중…';
+        update();
+        let prepared;
+        try {prepared=await prepareImageFile(file);}
+        catch(err){
+          if(store!==s)return;
+          const label=file.name||'클립보드 이미지';
+          if(err?.reason==='unsupported')errors.push(`${label}: PNG·JPG·WebP·GIF 이미지만 넣을 수 있습니다.`);
+          else if(err?.reason==='too-large')errors.push(`${label}: 이미지 용량이 너무 큽니다.`);
+          else errors.push(`${label}: 이미지를 읽지 못했습니다.`);
+          continue;
+        }
+        if(store!==s||s.current?.id!==noteId||transition)return;
+        const imageId=crypto.randomUUID();
+        try {
+          await s.call('cw_upload_study_image',{
+            p_id:imageId,
+            p_mime_type:prepared.mimeType,
+            p_data_base64:prepared.base64,
+            p_width:prepared.width,
+            p_height:prepared.height,
+          });
+        } catch(err){
+          if(store!==s)return;
+          const detail=err?.details||err?.detail||'';
+          const label=file.name||'클립보드 이미지';
+          if(detail==='CW_IMAGE_QUOTA')errors.push('개인 공부방 이미지 저장 한도(200장 · 40MB)를 초과했습니다.');
+          else if(detail==='CW_RATE_LIMIT')errors.push('이미지 업로드가 너무 빠릅니다. 잠시 후 다시 시도해 주세요.');
+          else if(err?.code==='42501')errors.push('로그인이 만료되어 이미지를 올리지 못했습니다.');
+          else errors.push(`${label}: 이미지를 서버에 저장하지 못했습니다.`);
+          if(detail==='CW_IMAGE_QUOTA'||detail==='CW_RATE_LIMIT'||err?.code==='42501')break;
+          continue;
+        }
+        if(store!==s||s.current?.id!==noteId||transition)return;
+        const url=URL.createObjectURL(prepared.blob);
+        imageCache.set(imageId,url);
+        const alt=(file.name||'').replace(/\.[^.]+$/,'').trim().slice(0,120)||'노트 이미지';
+        const ok=editor.insertImage?.({imageId,alt,pos:inserted===0?insertPos:null});
+        if(ok)inserted++;
+      }
+    } finally {
+      if(store===s){
+        uploadingImages=Math.max(0,uploadingImages-1);
+        if(uploadingImages===0)imageUploadMessage='';
+        updateToolbar();update();
+      }
+    }
+    if(store!==s)return;
+    if(overflow)errors.push(`한 번에 최대 ${MAX_IMAGE_BATCH}장까지 넣을 수 있어 앞의 ${MAX_IMAGE_BATCH}장만 처리했습니다.`);
+    if(errors.length)window.alert([...new Set(errors)].join('\n'));
   }
   function setUser(user) {
     const token=window.CodeWikiAuth?.getSessionToken()||'';
@@ -47,6 +283,7 @@
       route();
       return;
     }
+    clearImageCache();
     folders?.dispose();folders=null;
     store?.dispose();store=null;session=null;previewStudent=nextPreview;notes=[];loadVersion++;transition=false;
     loading=false;listChanges=null;listMarkup=null;
@@ -68,9 +305,10 @@
     const open=visible();
     host.hidden=!open;shell.classList.toggle('study-hidden',open);
     document.getElementById('openStudyBtn')?.classList.toggle('active',open);
-    if(!open)return;
+    if(!open){closeImageLightbox();return;}
     window.CodeWikiBoard?.closeIfActive();window.CodeWikiFoundation?.leave?.();
     window.CodeWikiApp?.clearDocumentSelection?.();
+    window.CodeWikiApp?.setPageTitle?.('내 공부방');
     document.getElementById('quizModeBtn')?.classList.add('hidden');
     if(previewStudent&&!session){renderPreviewNotice();return;}
     if(!window.CodeWikiStudyEditor){loadEditor();return;}
@@ -138,12 +376,13 @@
         <div class="study-tool-group">${palette('textColor','글자색',window.CodeWikiStudyEditor.textColors||[])}${palette('highlight','형광펜',window.CodeWikiStudyEditor.highlightColors||[])}</div>
         <div class="study-tool-group">${formatButtons([['alignLeft','왼쪽 정렬'],['alignCenter','가운데 정렬'],['alignRight','오른쪽 정렬'],['alignJustify','양쪽 정렬']])}</div>
         <div class="study-tool-group">${formatButtons([['list','글머리 기호'],['orderedList','번호 목록'],['outdent','목록 내어쓰기'],['indent','목록 들여쓰기']])}</div>
-        <div class="study-tool-group">${formatButtons([['quote','인용'],['code','코드 블록']])}<button type="button" data-table="table" title="표 삽입" aria-label="표 삽입">${icon('<rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>')}</button>${formatButtons([['clear','서식 지우기']])}</div>
+        <div class="study-tool-group">${formatButtons([['quote','인용'],['code','코드 블록']])}<button type="button" data-table="table" title="표 삽입" aria-label="표 삽입">${icon('<rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>')}</button><button type="button" id="studyInsertImage" title="이미지 삽입 (붙여넣기 · 드래그 지원)" aria-label="이미지 삽입">${icon('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m21 16-5-5-4 4-2-2-7 7"/>')}</button><input type="file" id="studyImageFile" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>${formatButtons([['clear','서식 지우기']])}</div>
       </div>
       <div id="studyTableTools" class="study-table-tools" role="group" aria-label="표 편집" hidden><span>표 편집</span>${tableMenus.map(([label,items])=>`<details class="study-table-menu"><summary>${label}<span aria-hidden="true"> ▾</span></summary><div class="study-table-options" role="group" aria-label="${label} 방향">${items.map(([key,text,label])=>`<button type="button" data-table="${key}" aria-label="${label}" title="${label}">${text}</button>`).join('')}</div></details>`).join('')}<button type="button" data-table="deleteTable">표 삭제</button></div>
       </div>
       <div id="studyBody" class="study-rich-editor"></div>
-      <footer class="study-note-footer"><span id="studyCount"></span><div><button type="button" id="studyReload">서버 글 불러오기</button></div></footer></div></section></div>`;
+      <footer class="study-note-footer"><span id="studyCount"></span><div><button type="button" id="studyReload">서버 글 불러오기</button></div></footer></div></section></div>
+      <div id="studyImageLightbox" class="study-image-lightbox" role="dialog" aria-modal="true" aria-label="이미지 크게 보기" hidden><button type="button" id="studyLightboxClose" class="study-lightbox-close" aria-label="닫기" title="닫기 (Esc)">✕</button><img id="studyLightboxImg" class="study-lightbox-img" alt=""><p id="studyLightboxCaption" class="study-lightbox-caption"></p></div>`;
     setLibraryCollapsed(false);
     byId('studyLibraryToggle').addEventListener('click',()=>setLibraryCollapsed(!byId('studyLibraryContent').hidden));
     byId('studyNew').addEventListener('click',()=>void createNote());
@@ -154,7 +393,32 @@
       const files=Array.from(e.target.files||[]);e.target.value='';
       await importFiles(files);
     });
-    editor=window.CodeWikiStudyEditor.create({element:byId('studyBody'),onChange:body=>changed(body),onState:updateToolbar,
+    byId('studyInsertImage').addEventListener('mousedown',e=>e.preventDefault());
+    byId('studyInsertImage').addEventListener('click',()=>{closeToolMenus();byId('studyImageFile').click();});
+    byId('studyImageFile').addEventListener('change',async e=>{
+      const files=Array.from(e.target.files||[]);e.target.value='';
+      await insertImageFiles(files);
+    });
+    byId('studyLightboxClose').addEventListener('click',closeImageLightbox);
+    byId('studyImageLightbox').addEventListener('click',e=>{if(e.target===byId('studyImageLightbox'))closeImageLightbox();});
+    const bodyEl=byId('studyBody');
+    let dragDepth=0;
+    const hasFileDrag=e=>Array.from(e.dataTransfer?.types||[]).includes('Files');
+    const extractDroppedImages=dt=>Array.from(dt?.files||[]).filter(file=>Boolean(file&&(/^image\//i.test(file.type||'')||(!file.type&&/\.(png|jpe?g|webp|gif)$/i.test(file.name||'')))));
+    bodyEl.addEventListener('dragenter',e=>{if(!hasFileDrag(e))return;dragDepth++;bodyEl.classList.add('study-drop-active');});
+    bodyEl.addEventListener('dragover',e=>{if(!hasFileDrag(e))return;e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='copy';});
+    bodyEl.addEventListener('dragleave',e=>{if(!hasFileDrag(e))return;if(dragDepth>0&&--dragDepth===0)bodyEl.classList.remove('study-drop-active');});
+    bodyEl.addEventListener('drop',e=>{
+      dragDepth=0;bodyEl.classList.remove('study-drop-active');
+      const alreadyHandled=Boolean(e.defaultPrevented);
+      if(hasFileDrag(e))e.preventDefault();
+      if(alreadyHandled)return;
+      const dropped=extractDroppedImages(e.dataTransfer);
+      if(!dropped.length)return;
+      void insertImageFiles(dropped,null);
+    });
+    editor=window.CodeWikiStudyEditor.create({element:bodyEl,onChange:body=>changed(body),onState:updateToolbar,
+      resolveImage,onInsertImageFiles:(files,pos)=>void insertImageFiles(files,pos),onZoomImage:openImageLightbox,
       onLimit:()=>window.alert('본문은 20만 자까지 저장할 수 있습니다. 새 노트로 나눠 작성해 주세요.')});
     byId('studyTitle').addEventListener('input',()=>changed());
     byId('studyFontSize').addEventListener('change',e=>{editor.setFontSize(e.target.value);updateToolbar();});
@@ -202,6 +466,8 @@
   }
   function shortcuts(e) {
     if(e.key==='Escape'){
+      const lb=byId('studyImageLightbox');
+      if(lb&&!lb.hidden){e.preventDefault();closeImageLightbox();return;}
       const menu=host.querySelector('.study-table-menu[open],.study-color-menu[open]');
       if(menu){e.preventDefault();closeToolMenus();menu.querySelector('summary').focus();}
       return;
@@ -239,6 +505,8 @@
     host.querySelectorAll('[data-color-kind]').forEach(button=>button.setAttribute('aria-pressed',String((editor.color?.(button.dataset.colorKind)||'')===button.dataset.color)));
     host.querySelectorAll('[data-history]').forEach(button=>button.disabled=!editor.can(button.dataset.history));
     host.querySelectorAll('[data-table]').forEach(button=>button.disabled=!editor.can(button.dataset.table));
+    const imgBtn=byId('studyInsertImage');
+    if(imgBtn)imgBtn.disabled=inCode||uploadingImages>0||transition;
     byId('studyTableTools').hidden=!editor.active('table');
     if(byId('studyTableTools').hidden)host.querySelectorAll('.study-table-menu[open]').forEach(menu=>menu.open=false);
     byId('studyCount').textContent=editor.text().length.toLocaleString('ko-KR')+'자';
@@ -246,7 +514,7 @@
   function update() {
     if(!store||!byId('studyStatus'))return;
     const savedAt=store.current?.updated_at;
-    byId('studyStatus').textContent=[store.status,savedAt?'마지막 저장 '+date(savedAt):''].filter(Boolean).join(' · ');
+    byId('studyStatus').textContent=[imageUploadMessage,store.status,savedAt?'마지막 저장 '+date(savedAt):''].filter(Boolean).join(' · ');
     const saveButton=byId('studySave');
     const saveLabel=store.busy?'저장 중…':store.conflicted?'현재 글로 저장':store.dirty?'저장':'저장됨';
     saveButton.disabled=store.busy;
@@ -271,6 +539,7 @@
   }
   function fill() {
     closeToolMenus();
+    closeImageLightbox();
     const n=store?.current;
     byId('studyEditor').hidden=!n;byId('studyEmpty').hidden=Boolean(n);
     if(n){byId('studyTitle').value=n.title;editor.setContent(n.body);updateToolbar();}
@@ -392,6 +661,11 @@
   }
   window.CodeWikiStudy={setUser,leave(){if(visible()){history.replaceState(null,'','#doc/'+(window.CodeWikiApp?.getCurrentDocId()||'welcome-abap'));route();}}};
   host.addEventListener('keydown',shortcuts);
+  window.addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||host.hidden)return;
+    const lb=byId('studyImageLightbox');
+    if(lb&&!lb.hidden){e.preventDefault();closeImageLightbox();}
+  });
   window.addEventListener('hashchange',route);
   window.addEventListener('pointerdown',e=>{
     if(host.hidden)return;

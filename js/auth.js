@@ -87,6 +87,7 @@
         return;
       }
       setSupaToken("");
+      notifyReplacedAfterLogin = false;
       activeUserCache = null;
       syncUserFeatures(null);
       document.getElementById("boardWriteModal")?.classList.add("hidden");
@@ -110,10 +111,13 @@
   const adminSidebarSlot = document.getElementById("adminSidebarSlot");
   const sidebarProfileSlot = document.getElementById("sidebarProfileSlot");
 
+  const ADMIN_LOGOUT_MESSAGE = "관리자에 의해 로그아웃되었습니다.";
+  const SESSION_REPLACED_MESSAGE = "다른 곳에서 로그인되어 자동 로그아웃되었습니다.";
   let authFormMode = "login"; // 'login' | 'signup'
   let authMessage = "";
   let activeUserCache = null;
   let authStateVersion = 0;
+  let notifyReplacedAfterLogin = false;
   let forcedLogoutKeydown = null;
   let adminPreviewMode = false;
   let adminPreviewStudent = null;
@@ -287,9 +291,13 @@
     }
   }
 
-  function showForcedLogoutPopup(message = "관리자에 의해 로그아웃되었습니다.") {
+  function showForcedLogoutPopup(message = ADMIN_LOGOUT_MESSAGE, options = {}) {
     if (!forcedLogoutModal) return;
     closeForcedLogoutPopup();
+    const isReplaced = options?.reason === "another_login";
+    const descriptionHtml = isReplaced
+      ? "다른 기기 또는 브라우저에서 같은 계정으로 로그인하여 현재 접속이 종료되었습니다.<br>계속 이용하려면 다시 로그인해 주세요."
+      : "사이트 업데이트 또는 세션 정리를 위해 접속이 종료되었습니다.<br>다시 로그인해 이용해 주세요.";
     forcedLogoutModal.innerHTML = `
       <div class="toss-card forced-logout-card" role="alertdialog" aria-modal="true" aria-labelledby="forcedLogoutTitle">
         <div class="forced-logout-icon" aria-hidden="true">
@@ -300,7 +308,7 @@
           </svg>
         </div>
         <h2 id="forcedLogoutTitle" class="forced-logout-title">${escapeHtml(message)}</h2>
-        <p class="forced-logout-desc">사이트 업데이트 또는 세션 정리를 위해 접속이 종료되었습니다.<br>다시 로그인해 이용해 주세요.</p>
+        <p class="forced-logout-desc">${descriptionHtml}</p>
         <button type="button" id="forcedLogoutConfirmBtn" class="toss-primary-btn forced-logout-confirm-btn">로그인 화면으로</button>
       </div>
     `;
@@ -320,9 +328,10 @@
     confirmBtn?.focus?.();
   }
 
-  function handleForcedLogout(message = "관리자에 의해 로그아웃되었습니다.") {
+  function handleForcedLogout(message = ADMIN_LOGOUT_MESSAGE, options = {}) {
     if (!getSupaToken() && !activeUserCache) return;
     authStateVersion++;
+    notifyReplacedAfterLogin = false;
     authFormMode = "login";
     authMessage = "";
     setSupaToken("");
@@ -332,7 +341,7 @@
     document.body.classList.remove("authenticated");
     authGateOverlay?.classList.remove("hidden");
     renderPreLoginLanding(message);
-    showForcedLogoutPopup(message);
+    showForcedLogoutPopup(message, options);
   }
 
   // Authentication owns session propagation; feature modules don't control each other.
@@ -430,9 +439,11 @@
   };
 
   function showApprovedWorkspace(user, pendingCount) {
+    const wasGated = !document.body.classList.contains("authenticated") || !authGateOverlay.classList.contains("hidden");
     document.body.classList.add("authenticated");
     authGateOverlay.classList.add("hidden");
     renderTopbarAuthControls(user, pendingCount);
+    if (wasGated) window.CodeWikiApp?.restorePageTitle?.();
     if (window.CodeWikiBoard) window.CodeWikiBoard.refreshBadge();
     if (typeof Event === "function") window.dispatchEvent?.(new Event("cw-workspace-ready"));
     window.scrollTo({ top: 0 });
@@ -445,6 +456,7 @@
       syncUserFeatures(null);
       document.body.classList.remove('authenticated');
       authGateOverlay.classList.remove('hidden');
+      window.CodeWikiApp?.setPageTitle?.("로그인", { remember: false });
       authGateOverlay.innerHTML = '<div class="auth-container"><div class="auth-card"><h2>로그인 서버에 연결할 수 없습니다.</h2><p>연결을 확인한 뒤 새로고침해 주세요.</p></div></div>';
       return;
     }
@@ -483,6 +495,7 @@
       syncUserFeatures(null);
       document.body.classList.remove("authenticated");
       authGateOverlay.classList.remove("hidden");
+      window.CodeWikiApp?.setPageTitle?.("로그인", { remember: false });
       authGateOverlay.innerHTML = `<div class="auth-container"><div class="auth-card">
         <h2 class="auth-status-title">로그인 상태를 확인하지 못했습니다</h2>
         <p class="auth-desc">연결을 확인한 뒤 다시 시도해 주세요.</p>
@@ -501,12 +514,30 @@
     }
 
     if (profile?.forced_logout) {
-      handleForcedLogout("관리자에 의해 로그아웃되었습니다.");
+      const reason = profile.reason || "admin_logout_all";
+      handleForcedLogout(
+        reason === "another_login" ? SESSION_REPLACED_MESSAGE : ADMIN_LOGOUT_MESSAGE,
+        { reason }
+      );
       return;
     }
 
     if (!profile) {
+      let replacedNotice = false;
+      try {
+        const { data: reasonData, error: reasonError } = await authRpc("cw_session_end_reason", { p_token: token });
+        if (version !== authStateVersion || getSupaToken() !== token) return;
+        if (!reasonError && reasonData?.reason === "another_login") replacedNotice = true;
+      } catch {
+        /* Keep normal login screen fallback if reason lookup is unavailable. */
+      }
+      if (version !== authStateVersion || getSupaToken() !== token) return;
+      if (replacedNotice) {
+        handleForcedLogout(SESSION_REPLACED_MESSAGE, { reason: "another_login" });
+        return;
+      }
       setSupaToken("");
+      notifyReplacedAfterLogin = false;
       activeUserCache = null;
       syncUserFeatures(null);
       document.body.classList.remove("authenticated");
@@ -518,6 +549,10 @@
     closeForcedLogoutPopup();
     activeUserCache = profile;
     syncUserFeatures(profile);
+    if (notifyReplacedAfterLogin) {
+      notifyReplacedAfterLogin = false;
+      void window.CodeWikiPresence?.notifyAccountSessionCheck?.(profile.id);
+    }
 
     if (profile.status !== "approved" && profile.role !== "admin") {
       document.body.classList.remove("authenticated");
@@ -581,6 +616,7 @@
   // [로그인 전 랜딩페이지]: 블루 톤 유지 + 미니멀 폼/컨트롤 배치 (상단 단독 심볼, 플레이스홀더 입력창, 눈 아이콘, 하단 좌우 밑줄 링크)
   function renderPreLoginLanding(infoNotice = "") {
     const isSignup = authFormMode === "signup";
+    window.CodeWikiApp?.setPageTitle?.(isSignup ? "계정 만들기" : "로그인", { remember: false });
 
     const eyeOpenSvg = `
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -927,6 +963,7 @@
         showSubmitError(error?.message || data?.message || (isSignup ? "가입 신청 중 오류가 발생했습니다." : "아이디 또는 비밀번호를 확인해 주세요."));
       } else {
         authMessage = "";
+        notifyReplacedAfterLogin = !isSignup;
         setSupaToken(data.session_token);
         renderAuthState();
       }
@@ -936,6 +973,7 @@
   // [승인 대기 / 반려 화면]
   function renderPendingGate(user) {
     const isRejected = user.status === "rejected";
+    window.CodeWikiApp?.setPageTitle?.(isRejected ? "승인 반려" : "승인 대기", { remember: false });
     authGateOverlay.innerHTML = `
       <div class="prelogin-landing">
         <div class="prelogin-symbol-area">
@@ -991,6 +1029,7 @@
 
   window.addEventListener?.('storage', event => {
     if (event.key !== null && event.key !== SUPA_TOKEN_KEY) return;
+    notifyReplacedAfterLogin = false;
     closeForcedLogoutPopup();
     activeUserCache = null;
     syncUserFeatures(null);

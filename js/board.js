@@ -114,9 +114,11 @@
     const version = ++viewVersion, token = window.CodeWikiAuth?.getSessionToken();
     const isCurrent = () => version === viewVersion && isBoardViewActive && token === window.CodeWikiAuth?.getSessionToken();
     articleContainer.classList.remove('calendar-article', 'sql-practice-mode');
+    articleContainer._applyDocView = null;
     document.querySelector(".app-shell")?.classList.remove("sql-practice-wide");
     window.CodeWikiApp?.clearDocumentSelection?.();
     isBoardViewActive = true;
+    window.CodeWikiApp?.setPageTitle?.("건의 게시판");
     if (openBoardBtn) openBoardBtn.classList.add("active");
     if (sidebarRight) sidebarRight.classList.add("hidden");
     document.querySelector(".app-shell")?.classList.add("board-mode-shell");

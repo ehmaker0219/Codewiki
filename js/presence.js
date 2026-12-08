@@ -2,46 +2,80 @@
 (() => {
   const SIGNAL_CHANNEL = 'cw:session-signal';
   const SIGNAL_EVENT = 'session_check';
-  let session=null,timer=null,wakeTimer=null,signalChannel=null,signalClient=null,liveSeq=0;
+  let session=null,timer=null,wakeTimer=null,signalChannel=null,accountChannel=null,accountChannelTopic=null,accountSignalSetupPromise=null,signalClient=null,accountSignalSeq=0,liveSeq=0;
   const ADMIN_HASHES = new Set(['#admin/students','#admin/accounts','#admin/approvals','#admin/logins','#admin/notices','#admin/dashboard','#admin/controls','#admin/insights','#admin/security']);
   const listing=s=>s?.role==='admin'&&ADMIN_HASHES.has(window.location.hash);
   const publish=value=>window.CodeWikiAdminMembers?.setPresence(value);
   const publishLive=value=>window.CodeWikiAdminMembers?.setLivePresence?.(value);
+  async function accountSignalTopic(userId){
+    const webCrypto=typeof crypto!=='undefined'?crypto:null;
+    if(!userId||typeof webCrypto?.subtle?.digest!=='function'||typeof TextEncoder!=='function')return null;
+    try{
+      const bytes=new TextEncoder().encode('cw-acct-wake-v1:'+String(userId));
+      const digest=await webCrypto.subtle.digest('SHA-256',bytes);
+      const hex=Array.from(new Uint8Array(digest).slice(0,8),b=>b.toString(16).padStart(2,'0')).join('');
+      return 'cw:acct:'+hex;
+    }catch{return null;}
+  }
+  function onWakeSignal(s){
+    if(session!==s||s.stopped)return;
+    const now=Date.now();
+    if(now-s.wakeAt<10000)return;
+    s.wakeAt=now;
+    if(document.hidden){s.needsVerify=true;return;}
+    s.needsVerify=true;
+    clearTimeout(wakeTimer);
+    const jitter=150+Math.floor(Math.random()*550);
+    wakeTimer=setTimeout(()=>{wakeTimer=null;if(session===s&&!s.stopped)void tick(true);},jitter);
+  }
   function teardownSignal(){
+    accountSignalSeq++;
+    accountSignalSetupPromise=null;
     clearTimeout(wakeTimer);wakeTimer=null;
-    const ch=signalChannel,client=signalClient;
-    signalChannel=null;signalClient=null;
+    const ch=signalChannel,acctCh=accountChannel,client=signalClient;
+    signalChannel=null;accountChannel=null;accountChannelTopic=null;signalClient=null;
     if(ch){
       try{client?.removeChannel?.(ch);}catch{}
+    }
+    if(acctCh){
+      try{client?.removeChannel?.(acctCh);}catch{}
     }
   }
   function setupSignal(s){
     teardownSignal();
-    if(!s||s.role!=='student')return;
+    if(!s)return;
     const client=window.CodeWikiAuth?.getSupabaseClient?.();
     if(typeof client?.channel!=='function')return;
-    try{
-      const ch=client.channel(SIGNAL_CHANNEL);
-      signalChannel=ch;signalClient=client;
-      ch.on('broadcast',{event:SIGNAL_EVENT},()=>{
-        if(session!==s||s.stopped)return;
-        const now=Date.now();
-        if(now-s.wakeAt<10000)return;
-        s.wakeAt=now;
-        if(document.hidden){s.needsVerify=true;return;}
-        s.needsVerify=true;
-        clearTimeout(wakeTimer);
-        const jitter=150+Math.floor(Math.random()*550);
-        wakeTimer=setTimeout(()=>{wakeTimer=null;if(session===s&&!s.stopped)void tick(true);},jitter);
-      }).subscribe();
-    }catch{teardownSignal();}
+    signalClient=client;
+    if(s.role==='student'){
+      try{
+        const ch=client.channel(SIGNAL_CHANNEL);
+        signalChannel=ch;
+        ch.on('broadcast',{event:SIGNAL_EVENT},()=>onWakeSignal(s)).subscribe();
+      }catch{teardownSignal();return;}
+    }
+    const webCrypto=typeof crypto!=='undefined'?crypto:null;
+    if(s.id&&typeof webCrypto?.subtle?.digest==='function'){
+      const seq=++accountSignalSeq;
+      const setup=accountSignalTopic(s.id).then(topic=>{
+        if(!topic||session!==s||s.stopped||seq!==accountSignalSeq||signalClient!==client)return;
+        try{
+          const ch=client.channel(topic);
+          accountChannel=ch;
+          accountChannelTopic=topic;
+          ch.on('broadcast',{event:SIGNAL_EVENT},()=>onWakeSignal(s)).subscribe();
+        }catch{accountChannel=null;accountChannelTopic=null;}
+      }).finally(()=>{if(accountSignalSetupPromise===setup)accountSignalSetupPromise=null;});
+      accountSignalSetupPromise=setup;
+    }
   }
-  async function notifySessionCheck(){
+  async function broadcastWake(topic,existingChannel=null){
+    if(!topic)return false;
     const client=window.CodeWikiAuth?.getSupabaseClient?.();
-    if(typeof client?.channel!=='function')return false;
-    let ch=null;
+    if(!existingChannel&&typeof client?.channel!=='function')return false;
+    let ch=existingChannel,owned=!existingChannel;
     try{
-      ch=client.channel(SIGNAL_CHANNEL);
+      if(!ch)ch=client.channel(topic);
       if(typeof ch.httpSend==='function'){
         const res=await ch.httpSend(SIGNAL_EVENT,{at:Date.now()});
         return res?.success===true||res==='ok';
@@ -49,7 +83,20 @@
       const status=await ch.send({type:'broadcast',event:SIGNAL_EVENT,payload:{at:Date.now()}});
       return status==='ok';
     }catch{return false;}
-    finally{if(ch){try{client.removeChannel?.(ch);}catch{}}}
+    finally{if(owned&&ch){try{client?.removeChannel?.(ch);}catch{}}}
+  }
+  function notifySessionCheck(){
+    return broadcastWake(SIGNAL_CHANNEL);
+  }
+  async function notifyAccountSessionCheck(userId){
+    if(session?.id===userId&&accountSignalSetupPromise){
+      try{await accountSignalSetupPromise;}catch{}
+    }
+    const topic=await accountSignalTopic(userId);
+    if(!topic)return false;
+    if(session?.id===userId)session.wakeAt=Date.now();
+    const existing=accountChannel&&accountChannelTopic===topic?accountChannel:null;
+    return broadcastWake(topic,existing);
   }
   function schedule(s,delay=60000){clearTimeout(timer);if(session===s&&!s.stopped&&!document.hidden)timer=setTimeout(()=>void tick(),Math.max(1000,delay));}
   async function tick(force=false){
@@ -93,9 +140,11 @@
         if(list&&listing(s))publish(false);
         if(error?.code==='42501'){
           s.stopped=true;clearTimeout(timer);teardownSignal();
-          const adminLogout=error?.details==='CW_ADMIN_LOGOUT'||error?.detail==='CW_ADMIN_LOGOUT';
-          if(adminLogout&&typeof window.CodeWikiAuth?.handleForcedLogout==='function'){
-            window.CodeWikiAuth.handleForcedLogout('관리자에 의해 로그아웃되었습니다.');
+          const detail=error?.details||error?.detail;
+          if(detail==='CW_ADMIN_LOGOUT'&&typeof window.CodeWikiAuth?.handleForcedLogout==='function'){
+            window.CodeWikiAuth.handleForcedLogout('관리자에 의해 로그아웃되었습니다.',{reason:'admin_logout'});
+          }else if(detail==='CW_SESSION_REPLACED'&&typeof window.CodeWikiAuth?.handleForcedLogout==='function'){
+            window.CodeWikiAuth.handleForcedLogout('다른 곳에서 로그인되어 자동 로그아웃되었습니다.',{reason:'another_login'});
           }else{
             void window.CodeWikiAuth?.refresh?.();
           }
@@ -126,5 +175,5 @@
   }
   document.addEventListener('visibilitychange',()=>{clearTimeout(timer);if(!document.hidden)void tick();});
   window.addEventListener('hashchange',()=>{if(listing(session))void tick();});
-  window.CodeWikiPresence={setUser,refresh:(force=false)=>void tick(Boolean(force)),notifySessionCheck};
+  window.CodeWikiPresence={setUser,refresh:(force=false)=>void tick(Boolean(force)),notifySessionCheck,notifyAccountSessionCheck};
 })();

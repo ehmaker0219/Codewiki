@@ -134,7 +134,13 @@ const read = file => {
     assert.equal((await reviewFlags()).programReviewTabs['future-review'], false, 'migration rerun preserves newly configured tabs');
     await db.exec(read('migrations/20261204-tab-visit-history.sql'));
     await db.exec(read('migrations/20261204-tab-visit-history.sql'));
+    await db.exec(read('migrations/20261208-session-replaced-notice.sql'));
+    await db.exec(read('migrations/20261208-session-replaced-notice.sql'));
+    await db.exec(read('migrations/20261208-study-images.sql'));
+    await db.exec(read('migrations/20261208-study-images.sql'));
     for (const file of [
+      'study-images.sql',
+      'session-replaced.sql',
       'tab-visit-history.sql',
       'admin-command-center.sql',
       'program-review-tab-locks.sql',

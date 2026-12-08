@@ -2975,10 +2975,10 @@ START-OF-SELECTION.
         {
           type: 'flow',
           steps: [
-            { badge: '1', title: '[[unit-07|파라미터 받기]]', desc: '검색 조건 입력 ([[unit-07|`PARAMETERS`]], [[unit-07|`SELECT-OPTIONS`]])' },
-            { badge: '2', title: '[[unit-05|변수 · Type 선언]]', desc: '`ts_`로 구조를 정하고 `gt_` 테이블 → `gs_` Work Area 순서로 선언 ([[unit-07|`FOR`]] [[unit-07|참조 변수]] 먼저 선언)' },
-            { badge: '3', title: '[[unit-06|Data 삽입]]', desc: '조건에 맞는 DB 데이터 [[unit-06|`SELECT`]]' },
-            { badge: '4', title: '[[unit-05|Manipulate]]', desc: '[[unit-05|`LOOP`]], [[unit-05|`READ TABLE`]], [[unit-05|`INSERT`]], [[unit-05|`MODIFY`]], [[unit-05|`MOVE-CORRESPONDING`]]' }
+            { badge: '1', title: '[[unit-07|검색조건 정하기]]', desc: '사용자에게 어떤 조건을 입력받을지 정하고 [[unit-07|`PARAMETERS`]]나 [[unit-07|`SELECT-OPTIONS`]]로 Selection Screen 입력칸을 준비해야 해요.' },
+            { badge: '2', title: '[[unit-05|Type과 변수 선언하기]]', desc: '출력·계산에 필요한 한 줄 모양(`ts_`)을 정한 뒤 `gt_` Internal Table과 `gs_` Work Area를 순서대로 선언해야 해요. [[unit-07|`FOR`]] 뒤에 쓸 [[unit-07|참조 변수]]도 먼저 선언해 둬야 해요.' },
+            { badge: '3', title: '[[unit-06|원본 데이터 가져오기]]', desc: '입력받은 검색조건에 맞는 원본 데이터를 DB에서 [[unit-06|`SELECT`]]해 Internal Table에 채워야 해요.' },
+            { badge: '4', title: '[[unit-05|데이터 가공하고 마무리하기]]', desc: '[[unit-05|`LOOP`]]로 한 행씩 꺼내 [[unit-05|`READ TABLE`]]로 짝을 맞추고, [[unit-05|`MOVE-CORRESPONDING`]]·[[unit-05|`INSERT`]]·[[unit-05|`MODIFY`]]로 결과를 계산해 출력용 Table을 완성해야 해요.' }
           ]
         },
         {

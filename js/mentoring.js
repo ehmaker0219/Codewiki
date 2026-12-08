@@ -551,6 +551,7 @@
     }
     window.CodeWikiBoard?.closeIfActive();window.CodeWikiFoundation?.leave?.();
     window.CodeWikiApp?.clearDocumentSelection?.();
+    if(!preview)window.CodeWikiApp?.setPageTitle?.('멘토링');
     document.getElementById('quizModeBtn')?.classList.add('hidden');
     if(entering)window.scrollTo({top:0,behavior:'instant'});
     if(previewActor&&!session){renderPreviewNotice();return;}

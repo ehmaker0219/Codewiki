@@ -287,6 +287,7 @@
         document.body?.classList?.remove('maintenance-locked');
         if (layout) layout.inert = false;
         lastMaintenanceKey = 'off';
+        window.CodeWikiApp?.restorePageTitle?.();
       }
       return;
     }
@@ -312,6 +313,7 @@
         </div>
       </div>`;
     overlay.classList.remove('hidden');
+    window.CodeWikiApp?.setPageTitle?.('점검 중', { remember: false });
     const retryBtn = document.getElementById('maintenanceRetryBtn');
     retryBtn?.addEventListener('click', () => void syncNow(true));
     document.getElementById('maintenanceLogoutBtn')?.addEventListener('click', () => void window.CodeWikiAuth?.logout?.());
@@ -576,9 +578,11 @@
           s.stopped = true;
           clearTimeout(pollTimer);
           teardownSignal();
-          const adminLogout = result.error.details === 'CW_ADMIN_LOGOUT' || result.error.detail === 'CW_ADMIN_LOGOUT';
-          if (adminLogout && typeof window.CodeWikiAuth?.handleForcedLogout === 'function') {
-            window.CodeWikiAuth.handleForcedLogout('관리자에 의해 로그아웃되었습니다.');
+          const detail = result.error.details || result.error.detail;
+          if (detail === 'CW_ADMIN_LOGOUT' && typeof window.CodeWikiAuth?.handleForcedLogout === 'function') {
+            window.CodeWikiAuth.handleForcedLogout('관리자에 의해 로그아웃되었습니다.', { reason: 'admin_logout' });
+          } else if (detail === 'CW_SESSION_REPLACED' && typeof window.CodeWikiAuth?.handleForcedLogout === 'function') {
+            window.CodeWikiAuth.handleForcedLogout('다른 곳에서 로그인되어 자동 로그아웃되었습니다.', { reason: 'another_login' });
           } else {
             void window.CodeWikiAuth?.refresh?.();
           }

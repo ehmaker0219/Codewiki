@@ -122,5 +122,30 @@ for(const invalid of [
  {type:'paragraph',attrs:{textAlign:'center;position:fixed'},content:[{type:'text',text:'bad'}]},
  {type:'paragraph',content:[{type:'text',text:'bad',marks:[{type:'textColor',attrs:{color:'url(javascript:alert(1))'}}]}]},
  {type:'paragraph',content:[{type:'text',text:'bad',marks:[{type:'highlight',attrs:{color:'red;position:fixed'}}]}]},
+ {type:'studyImage',attrs:{imageId:'javascript:alert(1)',alt:'xss',width:360}},
+ {type:'studyImage',attrs:{imageId:'../secret',alt:'path',width:360}},
+ {type:'studyImage',attrs:{imageId:'',alt:'empty',width:null}},
+ {type:'studyImage',attrs:{imageId:'11111111-1111-4111-8111-111111111111',alt:'small',width:80}},
+ {type:'studyImage',attrs:{imageId:'11111111-1111-4111-8111-111111111111',alt:'huge',width:4000}},
+ {type:'studyImage',attrs:{imageId:'11111111-1111-4111-8111-111111111111',alt:'bad-width',width:'360px;position:fixed'}},
+ {type:'studyImage',attrs:{imageId:'11111111-1111-4111-8111-111111111111',alt:'a'.repeat(201),width:360}},
 ])assert.equal(editor.parse('```codewiki-rich-v1\n'+JSON.stringify(invalid)+'\n```').content[0].type,'codeBlock');
-console.log('PASS: rich-editor Markdown/table/font-size/color/alignment roundtrips, legacy defaults and inert invalid imports');
+const validImage={type:'studyImage',attrs:{imageId:'11111111-1111-4111-8111-111111111111',alt:'SAP GUI 캡처',width:640}};
+const defaultWidthImage={type:'studyImage',attrs:{imageId:'22222222-2222-4222-8222-222222222222',alt:'',width:null}};
+const imageDoc={type:'doc',content:[textParagraph('이미지 앞 문단'),validImage,defaultWidthImage,textParagraph('이미지 뒤 문단')]};
+const serializedImageDoc=editor.serialize(imageDoc);
+assert.match(serializedImageDoc,/^이미지 앞 문단\n/,'ordinary paragraphs around images remain plain Markdown');
+assert.match(serializedImageDoc,/codewiki-rich-v1/);
+assert.deepEqual(plain(editor.parse(serializedImageDoc)),plain(imageDoc),'studyImage blocks survive save/reopen');
+for(const nested of [
+ {type:'blockquote',content:[validImage]},
+ {type:'bulletList',content:[{type:'listItem',content:[textParagraph('항목'),validImage]}]},
+]){
+ const doc={type:'doc',content:[nested]};
+ assert.deepEqual(plain(editor.parse(editor.serialize(doc))),plain(doc),'studyImage survives nested blocks');
+}
+const imageTable=plain(table);
+imageTable.content[1].content[0].content=[textParagraph('셀 설명'),validImage];
+assert.deepEqual(plain(editor.parse(editor.serialize({type:'doc',content:[imageTable]}))),plain({type:'doc',content:[imageTable]}),'studyImage survives inside table cells');
+assert.equal(editor.parse('```codewiki-table-v1\n'+JSON.stringify(validImage)+'\n```').content[0].type,'codeBlock','codewiki-table-v1 rejects non-table studyImage');
+console.log('PASS: rich-editor Markdown/table/font-size/color/alignment/studyImage roundtrips, legacy defaults and inert invalid imports');

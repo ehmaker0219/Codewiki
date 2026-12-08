@@ -103,6 +103,7 @@
     window.CodeWikiBoard?.closeIfActive();
     window.CodeWikiFoundation?.leave?.();
     window.CodeWikiApp?.clearDocumentSelection?.();
+    window.CodeWikiApp?.setPageTitle?.('DATA 미니게임');
     document.getElementById('quizModeBtn')?.classList.add('hidden');
     if(entering)window.scrollTo({top:0,behavior:'instant'});
     return prepare();

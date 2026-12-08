@@ -358,6 +358,7 @@ ENDTRY.`
     window.CodeWikiObjectGame?.leave?.();
     window.CodeWikiKnowledgeMap?.leave?.();
     window.CodeWikiApp?.clearDocumentSelection?.();
+    window.CodeWikiApp?.setPageTitle?.('파운데이션');
     document.getElementById('quizModeBtn')?.classList.add('hidden');
     if (!mounted) render();
     if (entering) window.scrollTo?.({ top: 0, behavior: 'instant' });

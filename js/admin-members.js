@@ -13,6 +13,7 @@
   let loginsFetchedAt=0,loginRefreshTimer=null;
   let visitDetail=null;
   const visitTime=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+  const fetchedTime=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
   let insightsMessage='',dialogVersion=0,insightDialogBusy=false;
   let query='',classFilter='',statusFilter='',selectedUserId='',dialog=null,resetBusy=false,usernameBusy=false,logoutAllBusy=false;
   let online=null,livePresence=null;
@@ -23,6 +24,11 @@
     ['controls','openAdminControlsBtn'], ['insights','openAdminInsightsBtn'],
     ['security','openAdminSecurityBtn']
   ];
+  const ADMIN_TAB_TITLES={
+    students:'학생 정보', accounts:'계정 관리', approvals:'학생 승인 관리',
+    logins:'로그인 내역', notices:'공지 · 1:1 알림', dashboard:'출석부',
+    controls:'원격 제어', insights:'학습 분석', security:'보안 검사'
+  };
   const ADMIN_TAB_HASHES=Object.fromEntries(ADMIN_TABS.map(([tab])=>[tab,'#admin/'+tab]));
   const TABS_BY_HASH=new Map(ADMIN_TABS.map(([tab])=>[ADMIN_TAB_HASHES[tab],tab]));
   const isAdminRoute=()=>TABS_BY_HASH.has(window.location.hash);
@@ -253,7 +259,8 @@
     const [title,desc]=meta;
     const statusText=tab==='logins'?(loginsLoading?'로그인 내역을 불러오는 중…':loginsMessage):(isDirectoryTab?(loading?'학생 정보를 불러오는 중…':rowsMessage):(tab==='approvals'?'':insightsMessage));
     const hasInsights=Boolean(window.CodeWikiAdminInsights);
-    const headingActions=`${tab==='logins'?`<button type="button" class="toss-chip-btn" data-login-refresh ${loginsLoading?'disabled':''}>새로고침</button>`:''}${(tab==='students'||tab==='logins')&&hasInsights?'<button type="button" class="toss-chip-btn" data-export-csv>CSV 내보내기</button>':''}${tab==='accounts'?`<button type="button" class="toss-chip-btn members-danger-btn" data-logout-all ${logoutAllBusy?'disabled':''}>전원 로그아웃</button>`:''}`;
+    const loginStamp=tab==='logins'&&loginsFetchedAt?`<span class="members-sync-stamp" id="loginFetchedAt"><time datetime="${esc(new Date(loginsFetchedAt).toISOString())}">${esc(formatTimestamp(loginsFetchedAt))}</time> 기준 (KST)</span>`:'';
+    const headingActions=`${loginStamp}${tab==='logins'?`<button type="button" class="toss-chip-btn" data-login-refresh ${loginsLoading?'disabled':''}>새로고침</button>`:''}${(tab==='students'||tab==='logins')&&hasInsights?'<button type="button" class="toss-chip-btn" data-export-csv>CSV 내보내기</button>':''}${tab==='accounts'?`<button type="button" class="toss-chip-btn members-danger-btn" data-logout-all ${logoutAllBusy?'disabled':''}>전원 로그아웃</button>`:''}`;
     host.innerHTML=`<header class="members-heading"><div><h1>${title}</h1><p>${desc}</p></div>${headingActions?`<div class="members-heading-actions">${headingActions}</div>`:''}</header><section id="membersPresence" class="members-presence" aria-label="현재 접속자"></section>
       ${isTableTab?`<div class="members-filters"><label>검색<input id="membersSearch" type="search" placeholder="${tab==='logins'?'이름, 아이디, IP, 기기, 브라우저':'이름 또는 아이디'}" value="${esc(query)}"></label><label>반<select id="membersClass"><option value="">전체 반</option>${classes.map(c=>`<option value="${esc(c)}" ${classFilter===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label><label>상태<select id="membersStatus"><option value="">전체 상태</option>${Object.entries(statuses).map(([id,name])=>`<option value="${id}" ${statusFilter===id?'selected':''}>${name}</option>`).join('')}</select></label><span class="members-count" id="membersCount"></span></div>`:''}
       <p id="membersMessage" role="status"></p><div class="members-table-wrap" id="membersTable"></div>`;
@@ -309,8 +316,9 @@
         const countryHtml=e.country_code?` <span class="members-country-pill">${esc(e.country_code)}</span>`:'';
         return `<div class="members-ip-cell">${ipHtml}${countryHtml}</div>`;
       };
+      const fetchedPrefix=loginsFetchedAt?`${esc(formatTimestamp(loginsFetchedAt))} (KST) 기준 · `:'';
       tableEl.innerHTML=filtered.length
-        ? `<table class="members-table members-logins-table"><caption>${selectedUserId?'선택한 학생 로그인 내역 · 최대 100건 (한국 시간 기준 · 기기/브라우저에 마우스를 올리면 상세 User-Agent 확인)':'최근 학생 로그인 내역 · 최대 100건 (한국 시간 기준 · 기기/브라우저에 마우스를 올리면 상세 User-Agent 확인)'}</caption><colgroup><col class="col-login-time"><col class="col-login-num"><col class="col-login-name"><col class="col-login-class"><col class="col-login-id"><col class="col-login-device"><col class="col-login-browser"><col class="col-login-ip"><col class="col-login-status"></colgroup><thead><tr><th scope="col">로그인 시각</th><th scope="col" class="members-col-center">번호</th><th scope="col">이름</th><th scope="col" class="members-col-center">반</th><th scope="col">아이디</th><th scope="col">기기 · OS</th><th scope="col">브라우저</th><th scope="col">접속 IP</th><th scope="col" class="members-col-right">가입 상태</th></tr></thead><tbody>${filtered.map(e=>{
+        ? `<table class="members-table members-logins-table"><caption>${fetchedPrefix}${selectedUserId?'선택한 학생 로그인 내역 · 최대 100건 (한국 시간 기준 · 기기/브라우저에 마우스를 올리면 상세 User-Agent 확인)':'최근 학생 로그인 내역 · 최대 100건 (한국 시간 기준 · 기기/브라우저에 마우스를 올리면 상세 User-Agent 확인)'}</caption><colgroup><col class="col-login-time"><col class="col-login-num"><col class="col-login-name"><col class="col-login-class"><col class="col-login-id"><col class="col-login-device"><col class="col-login-browser"><col class="col-login-ip"><col class="col-login-status"></colgroup><thead><tr><th scope="col">로그인 시각</th><th scope="col" class="members-col-center">번호</th><th scope="col">이름</th><th scope="col" class="members-col-center">반</th><th scope="col">아이디</th><th scope="col">기기 · OS</th><th scope="col">브라우저</th><th scope="col">접속 IP</th><th scope="col" class="members-col-right">가입 상태</th></tr></thead><tbody>${filtered.map(e=>{
             const ltype=e.login_type||'login';
             const typeText=LOGIN_TYPE_LABELS[ltype]||'직접 로그인';
             const typeCls=ltype==='revisit'?'is-revisit':(ltype==='signup'?'is-signup':'is-direct');
@@ -369,6 +377,7 @@
   }
   function formatDate(value){const d=new Date(value);return value&&!Number.isNaN(d.getTime())?d.toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}):'—';}
   function formatDateTime(value){const d=new Date(value);return value&&!Number.isNaN(d.getTime())?d.toLocaleString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';}
+  function formatTimestamp(value){const d=new Date(value);return value&&!Number.isNaN(d.getTime())?fetchedTime.format(d):'—';}
   function renderVisitDetail(detail){
     const list=detail.visits.map(({tab_key,visited_at})=>{
       const date=new Date(visited_at);
@@ -419,7 +428,7 @@
     const s=session,v=++loginsVersion;
     const openVisits=visitDetail;
     // Keep the displayed list and filters while refreshing the same history.
-    if(loginsUserId!==uid){logins=[];loginsLoaded=false;}
+    if(loginsUserId!==uid){logins=[];loginsLoaded=false;loginsFetchedAt=0;}
     loginsLoading=true;loginsUserId=uid;loginsMessage='';
     if(currentTab()==='logins')render();
     try{
@@ -495,6 +504,7 @@
     }
     syncSidebarActive();
     const tab=currentTab();
+    window.CodeWikiApp?.setPageTitle?.(ADMIN_TAB_TITLES[tab]||'학생 정보');
     if(tab!=='logins')visitDetail=null;
     if(tab==='logins'){
       // Reuse complete global cache (<100 rows) without an extra RPC; fetch exact

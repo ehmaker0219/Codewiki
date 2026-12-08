@@ -388,6 +388,38 @@ assert.equal(level(), 'stage');
 assert.ok(visibleTopics().every(node => node.dataset.stageId === 'calculate'));
 h.click('[data-kmap-action="overview"]');
 assert.equal(level(), 'overview');
+assert.equal(h.all('[data-kmap-prompt-stage]').length, 8, 'task finder renders all 8 user-intent prompt buttons');
+
+// Interactive "지금 무엇을 해야 하나요?" finder: clicking a prompt zooms to its stage; typing finds & jumps straight to matching branch.
+h.click('[data-kmap-prompt-stage="calculate"]');
+assert.equal(level(), 'stage');
+assert.ok(visibleTopics().every(node => node.dataset.stageId === 'calculate'));
+assert.equal(h.query('[data-kmap-prompt-stage="calculate"]').getAttribute('aria-pressed'), 'true');
+h.click('[data-kmap-prompt-stage="calculate"]');
+assert.equal(level(), 'overview', 'clicking the active prompt again returns to overview');
+
+const intentInput = h.query('#kmapIntentInput');
+assert.ok(intentInput, 'task intent search input exists');
+intentInput.value = '기간';
+h.interact('input', intentInput);
+const periodMatch = h.query('[data-kmap-find-topic="inputs/select-options"]');
+assert.ok(periodMatch, 'typing 기간 recommends the SELECT-OPTIONS branch');
+h.interact('keydown', intentInput, { key: 'Enter' });
+assert.equal(level(), 'topic');
+assert.equal(visibleTopics()[0].dataset.kmapTopic, 'inputs/select-options', 'Enter zooms directly to top recommended branch');
+assert.equal(h.interact('keydown', intentInput, { key: 'Escape' }), true);
+assert.equal(intentInput.value, '', 'Escape inside non-empty input clears query without exiting focused branch');
+assert.equal(level(), 'topic');
+
+intentInput.value = 'JOIN';
+h.interact('input', intentInput);
+h.click('[data-kmap-find-topic="select/join"]');
+assert.equal(visibleTopics()[0].dataset.kmapTopic, 'select/join', 'clicking a recommendation zooms straight to that branch');
+h.click('[data-kmap-intent-clear]');
+assert.equal(intentInput.value, '');
+assert.equal(h.query('#kmapIntentResults').hidden, true);
+h.click('[data-kmap-action="overview"]');
+assert.equal(level(), 'overview');
 
 // Escape is local to the map and respects input fields, modifiers and already handled events.
 h.api.open(firstTopic); h.flushFrames();

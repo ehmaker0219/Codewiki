@@ -4,6 +4,27 @@
 .kmap-header { margin-bottom: 18px; }
 .kmap-header h1 { margin: 0; color: var(--text-strong); font-size: clamp(23px, 2.3vw, 30px); font-weight: 750; line-height: 1.35; letter-spacing: -.04em; word-break: keep-all; }
 .kmap-header p { margin: 8px 0 0; color: var(--text-sub); font-size: 14px; line-height: 1.7; word-break: keep-all; }
+.kmap-finder { margin-bottom: 16px; padding: 16px 18px; border: 1px solid var(--border-subtle); border-radius: 18px; background: var(--bg-card); display: flex; flex-direction: column; gap: 12px; }
+.kmap-finder-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; }
+.kmap-finder-title { font-size: 15px; font-weight: 750; color: var(--text-strong); letter-spacing: -.02em; }
+.kmap-finder-input-wrap { display: flex; align-items: center; gap: 6px; flex: 1 1 320px; max-width: 520px; }
+.kmap-finder-input { width: 100%; min-height: 38px; padding: 8px 12px; border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--bg-subtle); color: var(--text-strong); font: 500 13px/1.45 var(--font-sans); box-sizing: border-box; }
+.kmap-finder-input:focus { outline: 2px solid var(--toss-blue); outline-offset: 1px; background: var(--bg-card); }
+.kmap-finder-clear { flex-shrink: 0; min-height: 36px; padding: 6px 10px; border: 1px solid var(--border-subtle); border-radius: 9px; background: var(--bg-card); color: var(--text-sub); font: 600 12px/1 var(--font-sans); cursor: pointer; }
+.kmap-finder-clear:hover { border-color: var(--toss-blue); color: var(--toss-blue); }
+.kmap-intent-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.kmap-intent-chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border: 1px solid var(--border-subtle); border-radius: 11px; background: var(--bg-subtle); color: var(--text-body); font: 600 12.5px/1.4 var(--font-sans); text-align: left; word-break: keep-all; cursor: pointer; transition: border-color .14s ease, background-color .14s ease, color .14s ease; }
+.kmap-intent-chip:hover { border-color: var(--toss-blue); background: var(--toss-blue-soft); color: var(--toss-blue); }
+.kmap-intent-chip[aria-pressed="true"] { border-color: var(--toss-blue); background: var(--toss-blue-soft); color: var(--toss-blue); box-shadow: inset 0 0 0 1px var(--toss-blue); }
+.kmap-intent-results { display: grid; gap: 8px; padding-top: 2px; }
+.kmap-intent-result { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--bg-subtle); color: var(--text-strong); font-family: var(--font-sans); text-align: left; cursor: pointer; transition: border-color .14s ease, background-color .14s ease; }
+.kmap-intent-result:hover { border-color: var(--toss-blue); background: var(--toss-blue-soft); }
+.kmap-intent-result-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.kmap-intent-result-copy strong { font-size: 13px; font-weight: 650; line-height: 1.45; color: var(--text-strong); word-break: keep-all; }
+.kmap-intent-result-copy small { font-size: 11.5px; color: var(--text-sub); line-height: 1.4; }
+.kmap-intent-result-go { flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--toss-blue); white-space: nowrap; }
+.kmap-intent-empty { margin: 0; font-size: 12.5px; color: var(--text-sub); line-height: 1.5; }
+.kmap-focus-step { font-size: 12px; font-weight: 650; color: var(--text-sub); }
 .kmap-page [hidden] { display: none !important; }
 .kmap-stage {
   position: relative; isolation: isolate; height: clamp(480px, calc(100dvh - 235px), 760px); min-height: 480px;
@@ -50,14 +71,15 @@
   box-shadow: 0 8px 18px -14px rgba(15, 35, 65, .3);
   transition: left .55s ease, top .55s ease, width .55s ease, height .55s ease, opacity .25s ease, background-color .16s ease, border-color .16s ease, box-shadow .16s ease;
 }
-.kmap-cluster { width: 180px; height: 130px; border-radius: 999px; font-size: 16px; font-weight: 700; line-height: 1.45; }
-.kmap-topic { width: 190px; height: 86px; border-radius: 16px; font-size: 14px; font-weight: 600; line-height: 1.5; }
+.kmap-cluster { width: 220px; height: 136px; padding: 14px 16px; border-radius: 20px; font-size: 13.5px; font-weight: 650; line-height: 1.5; }
+.kmap-topic { width: 220px; height: 108px; padding: 12px 14px; border-radius: 16px; font-size: 13px; font-weight: 600; line-height: 1.5; }
 .kmap-cluster:hover, .kmap-topic:hover { border-color: var(--toss-blue); background: var(--toss-blue-soft); box-shadow: 0 8px 24px -16px var(--toss-blue); }
 .kmap-cluster[aria-pressed="true"], .kmap-topic[aria-pressed="true"] { border-color: var(--toss-blue); background: var(--toss-blue-soft); box-shadow: inset 0 0 0 1px var(--toss-blue); }
 .kmap-node-number { display: inline-grid; min-width: 25px; min-height: 22px; place-items: center; padding: 2px 6px; border-radius: 7px; background: var(--toss-blue-soft); color: var(--toss-blue); font-size: 11px; font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.25; }
 .kmap-node-label { display: block; font: inherit; }
 .kmap-cluster[aria-pressed="true"] .kmap-node-number { display: none; }
-.kmap-stage.is-compact .kmap-cluster { gap: 3px; padding: 6px; font-size: 13px; }
+.kmap-stage.is-compact .kmap-cluster { gap: 4px; padding: 8px 10px; border-radius: 14px; font-size: 11.5px; line-height: 1.4; }
+.kmap-stage.is-compact .kmap-topic { padding: 10px 12px; font-size: 12.5px; line-height: 1.45; }
 #kmapFocusSlot { position: absolute; z-index: 5; right: 20px; bottom: 50px; left: 20px; pointer-events: none; }
 .kmap-focus-card { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; max-width: 500px; margin: 0 auto; padding: 15px 18px; border: 1px solid var(--border-subtle); border-radius: 14px; background: var(--bg-card); box-shadow: 0 9px 28px -20px rgba(15, 35, 65, .4); pointer-events: auto; }
 .kmap-focus-card .wiki-link { padding: 5px 2px; border: 0; color: var(--toss-blue); font-size: 13px; line-height: 1.6; text-decoration: underline; text-underline-offset: 4px; }
@@ -82,6 +104,11 @@
 
 @media (max-width: 600px) {
   .kmap-page { padding: 18px 12px 26px; }
+  .kmap-finder { padding: 13px 14px; border-radius: 14px; }
+  .kmap-finder-input-wrap { max-width: none; }
+  .kmap-intent-chip { font-size: 12px; padding: 6px 9px; }
+  .kmap-intent-result { flex-wrap: wrap; }
+  .kmap-intent-result-go { margin-left: auto; }
   .kmap-stage { min-height: 600px; border-radius: 18px; }
   .kmap-toolbar { top: 10px; right: 10px; left: 10px; gap: 7px; }
   .kmap-crumb, .kmap-controls button { padding-right: 8px; padding-left: 8px; }

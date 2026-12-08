@@ -6,10 +6,11 @@ import {isInTable,selectedRect,removeRow,removeColumn} from '@tiptap/pm/tables';
 import {MarkdownParser, MarkdownSerializer, defaultMarkdownSerializer} from 'prosemirror-markdown';
 import MarkdownIt from 'markdown-it';
 import markdownMark from 'markdown-it-mark';
-import {FontSize,TextColor,StudyHighlight,ParagraphFormat,fontSizes,textColors,highlightColors,setAlignment,needsRichData,validateFormatting} from './study-formatting.js';
+import {FontSize,TextColor,StudyHighlight,ParagraphFormat,StudyImage,fontSizes,textColors,highlightColors,setAlignment,needsRichData,validateFormatting} from './study-formatting.js';
 
 // Notes stay portable Markdown in storage; only the editing surface is rich text.
-// No HTML, links, images or embeds enter the document schema.
+// No raw HTML, external links, external images or embeds enter the document schema;
+// studyImage nodes reference only private owner-scoped UUIDs.
 const deleteNeighbor=(axis,before=false)=>({state,tr,dispatch})=>{
   if(!isInTable(state))return false;
   const rect=selectedRect(state);
@@ -89,7 +90,7 @@ const studyShortcuts=Extension.create({
     },
   };},
 });
-const extensions = [StarterKit.configure({link:false,trailingNode:false}), StudyHighlight, FontSize, TextColor, ParagraphFormat, TableKit, studyShortcuts];
+const extensions = [StarterKit.configure({link:false,trailingNode:false}), StudyHighlight, FontSize, TextColor, ParagraphFormat, StudyImage, TableKit, studyShortcuts];
 const schema = getSchema(extensions);
 const tokenizer = new MarkdownIt('commonmark', {html:false, breaks:true})
   .disable(['image','link','autolink']).enable('table').use(markdownMark);
@@ -162,6 +163,12 @@ const serializer = new MarkdownSerializer({
     state.write(fence+(node.attrs.language||'')+'\n');state.text(node.textContent,false);
     state.text('\n'+fence,false);state.closeBlock(node);
   },
+  studyImage(state,node){
+    state.write('```codewiki-rich-v1\n');
+    state.text(JSON.stringify(node.toJSON()),false);
+    state.ensureNewLine();state.write('```');
+    state.closeBlock(node);
+  },
 }, {
   bold:defaults.marks.strong, italic:defaults.marks.em, code:defaults.marks.code,
   highlight:{open:'==',close:'==',mixable:true,expelEnclosingWhitespace:true},
@@ -175,7 +182,7 @@ function parse(body){
     if(node.type==='codeBlock'&&['codewiki-table-v1','codewiki-rich-v1'].includes(node.attrs?.language)){
       try {
         const table=schema.nodeFromJSON(JSON.parse((node.content||[]).map(n=>n.text||'').join('')));
-        const allowed=node.attrs.language==='codewiki-table-v1'?['table']:['paragraph','heading','bulletList','orderedList','blockquote','table'];
+        const allowed=node.attrs.language==='codewiki-table-v1'?['table']:['paragraph','heading','bulletList','orderedList','blockquote','table','studyImage'];
         if(!allowed.includes(table.type.name))throw new Error('invalid-block');
         table.check();
         validateFormatting(table);
@@ -222,8 +229,12 @@ function serialize(doc){
 }
 const activeTypes={bold:'bold',italic:'italic',highlight:'highlight',heading:'heading',list:'bulletList',quote:'blockquote',code:'codeBlock'};
 
-function create({element,onChange,onState,onLimit}) {
+function create({element,onChange,onState,onLimit,resolveImage,onInsertImageFiles,onZoomImage}) {
   let editor=null,textDoc=null,textValue='';
+  const imageRuntime=Extension.create({
+    name:'studyImageRuntime',
+    addStorage(){return {resolveImage,onZoom:onZoomImage};},
+  });
   const sizeLimit=Extension.create({
     name:'studySizeLimit',
     addProseMirrorPlugins(){return [new Plugin({filterTransaction(transaction,state){
@@ -237,14 +248,51 @@ function create({element,onChange,onState,onLimit}) {
     // Recreate the view on note switches: undo must never bring back another note.
     editor?.destroy();element.replaceChildren();
     editor=new Editor({
-      element,extensions:[...extensions,sizeLimit],content:parse(body).toJSON(),
+      element,extensions:[...extensions,imageRuntime,sizeLimit],content:parse(body).toJSON(),
       injectCSS:false,enableInputRules:false,enablePasteRules:false,
       editorProps:{
         // Leave room for the sticky search bar and the two editing toolbars.
         scrollThreshold:{top:160,bottom:40,left:0,right:0},scrollMargin:{top:180,bottom:60,left:0,right:0},
         attributes:{class:'study-markdown study-rich-input',role:'textbox',
         'aria-label':'노트 본문','aria-multiline':'true',spellcheck:'false',
-        'data-placeholder':'배운 내용을 적어 보세요.'}},
+        'data-placeholder':'배운 내용을 적어 보세요.'},
+        handlePaste(_view,event){
+          if(typeof onInsertImageFiles!=='function')return false;
+          const dt=event.clipboardData;
+          if(!dt)return false;
+          const plain=dt.getData?.('text/plain')||'';
+          if(plain.trim())return false;
+          const isImageFile=file=>Boolean(file&&(/^image\//i.test(file.type||'')||(!file.type&&/\.(png|jpe?g|webp|gif)$/i.test(file.name||''))));
+          const files=[];
+          if(dt.items&&dt.items.length){
+            for(const item of dt.items){
+              if(item.kind==='file'){
+                const file=item.getAsFile?.();
+                if(isImageFile(file))files.push(file);
+              }
+            }
+          }else if(dt.files&&dt.files.length){
+            for(const file of dt.files){
+              if(isImageFile(file))files.push(file);
+            }
+          }
+          if(!files.length)return false;
+          event.preventDefault();
+          onInsertImageFiles(files,null);
+          return true;
+        },
+        handleDrop(view,event,_slice,moved){
+          if(moved||typeof onInsertImageFiles!=='function')return false;
+          const dt=event.dataTransfer;
+          if(!dt||!dt.files||!dt.files.length)return false;
+          const files=[...dt.files].filter(file=>Boolean(file&&(/^image\//i.test(file.type||'')||(!file.type&&/\.(png|jpe?g|webp|gif)$/i.test(file.name||'')))));
+          if(!files.length)return false;
+          event.preventDefault();
+          const coords=view.posAtCoords?.({left:event.clientX,top:event.clientY});
+          onInsertImageFiles(files,typeof coords?.pos==='number'?coords.pos:null);
+          return true;
+        },
+      },
       onUpdate:({editor:current})=>onChange(serialize(current.state.doc)),
       onTransaction:()=>onState(),
     });
@@ -252,7 +300,22 @@ function create({element,onChange,onState,onLimit}) {
   function command(kind) {
     return runAction(editor,kind,true);
   }
-  return {setContent,command,
+  function insertImage({imageId,alt='',width=null,pos=null}={}) {
+    if(!editor||typeof imageId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(imageId))return false;
+    const attrs={
+      imageId:imageId.toLowerCase(),
+      alt:typeof alt==='string'?alt.slice(0,200):'',
+      width:Number.isInteger(width)&&width>=120&&width<=1400?width:null,
+    };
+    if(editor.isActive('codeBlock')){
+      return editor.chain().focus().exitCode().insertContent([{type:'studyImage',attrs},{type:'paragraph'}]).run();
+    }
+    if(typeof pos==='number'&&pos>=0&&pos<=editor.state.doc.content.size){
+      return editor.chain().focus().insertContentAt(pos,[{type:'studyImage',attrs},{type:'paragraph'}]).run();
+    }
+    return editor.chain().focus().insertContent([{type:'studyImage',attrs},{type:'paragraph'}]).run();
+  }
+  return {setContent,command,insertImage,
     paragraphStyle:()=>editor?.isActive('heading')?'h'+editor.getAttributes('heading').level:editor?.isActive('codeBlock')?'code':'paragraph',
     setParagraphStyle(value){
       if(!editor)return false;
