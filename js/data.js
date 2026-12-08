@@ -251,8 +251,8 @@ window.WIKI_DOC_REDIRECT_TABS = {
       ["BAPI", "BAPI Explorer", "BOR(Business Object Repository) 기준 표준 BAPI 목록·인터페이스·문서 탐색"],
       ["SE24", "Class Builder", "Global Class와 Interface 등 객체지향 개발 객체 관리"],
       ["SE91", "Message Maintenance", "Message Class 생성·메시지 번호(000~999)·문구 관리"],
-      ["SE41", "Menu Painter", "메뉴·툴바·기능 키를 구성하는 GUI 상태와 제목 관리"],
-      ["SE51", "Screen Painter", "Dynpro 화면의 레이아웃과 흐름 로직 편집"]
+      ["SE41", "Menu Painter", "메뉴·툴바·기능 키를 구성하는 GUI Status와 GUI Title 관리"],
+      ["SE51", "Screen Painter", "Dynpro Screen의 Attributes · Layout · Element List · Flow Logic 편집 ([[screen-program-structure|Screen Program 구조]])"]
     ]],
     ["Change Request와 실행 코드 관리", [
       ["SE09", "Transport Organizer", "Change Request와 Task 생성·조회·관리·Release"],

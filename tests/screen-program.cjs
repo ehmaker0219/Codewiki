@@ -15,16 +15,19 @@ assert.ok(doc, 'screen-program-structure document exists');
 assert.equal(doc.title, 'Screen Program 구조');
 assert.equal(doc.studentOnly, true, 'Screen Program 구조 is student-only');
 
-// 1. Nested diagram structure mirrors Internal Table 구조 depth hierarchy.
+// 1. Nested diagram comes first, followed directly by the 7-step workflow.
 const nestedBlock = doc.sections[0].blocks.find(b => b.type === 'nested');
 assert.ok(nestedBlock, 'first section includes a nested visual diagram');
+
+const secondPractice = doc.sections[1].blocks.find(b => b.type === 'practice');
+assert.ok(secondPractice && secondPractice.steps.length === 7, 'second section presents the 7-step Screen Program workflow right below the structure diagram');
 assert.equal(nestedBlock.root.title, 'MODULE POOL PROGRAM');
-assert.equal(nestedBlock.root.code, 'SAPMZBC410_F##');
+assert.equal(nestedBlock.root.code, 'SAPMZSCREEN_F##');
 const mainChild = nestedBlock.root.children.find(c => c.title.includes('MAIN PROGRAM'));
 assert.ok(mainChild, 'Main Program card exists');
 assert.equal(mainChild.items.length, 4, 'Main Program shows TOP/O01/I01/F01 Include cards');
-for (const suffix of ['TOP', 'O01', 'I01', 'F01']) {
-  assert.ok(mainChild.items.some(it => String(it.example || '').includes(suffix)), `Include card exists for ${suffix}`);
+for (const suffix of ['MZSCREEN_F##TOP', 'MZSCREEN_F##O01', 'MZSCREEN_F##I01', 'MZSCREEN_F##F01']) {
+  assert.ok(mainChild.items.some(it => String(it.example || '') === suffix), `Include card exists for ${suffix}`);
 }
 const screenChild = nestedBlock.root.children.find(c => c.title.includes('SCREEN 0100'));
 assert.ok(screenChild, 'Screen 0100 card exists');
@@ -41,11 +44,11 @@ assert.ok(doc.sections.some(s => s.blocks.some(b => b.type === 'widget' && b.wid
 const slot = { innerHTML: '', onclick: null };
 widgetFn(slot);
 assert.match(slot.innerHTML, /data-step="tcode"/);
-assert.match(slot.innerHTML, /SAPMZBC410_F##/);
-assert.match(slot.innerHTML, /MZBC410_F##TOP/);
-assert.match(slot.innerHTML, /MZBC410_F##O01/);
-assert.match(slot.innerHTML, /MZBC410_F##I01/);
-assert.match(slot.innerHTML, /MZBC410_F##F01/);
+assert.match(slot.innerHTML, /SAPMZSCREEN_F##/);
+assert.match(slot.innerHTML, /MZSCREEN_F##TOP/);
+assert.match(slot.innerHTML, /MZSCREEN_F##O01/);
+assert.match(slot.innerHTML, /MZSCREEN_F##I01/);
+assert.match(slot.innerHTML, /MZSCREEN_F##F01/);
 
 // Click step 2 (PBO) -> step 3 (ABAP -> Screen) -> step 6 (PAI) -> Next loops back to step 2 (PBO)!
 const clickIdx = idx => slot.onclick({ target: { closest: sel => sel === '[data-spflow-idx]' ? { dataset: { spflowIdx: String(idx) } } : null } });
@@ -66,19 +69,40 @@ assert.match(slot.innerHTML, /is-to-abap/);
 clickIdx(5);
 assert.match(slot.innerHTML, /data-step="pai"/);
 assert.match(slot.innerHTML, /is-call-pai/);
-assert.match(slot.innerHTML, /CLEAR gv_ok_code/);
+assert.match(slot.innerHTML, /get_data_connection/);
+assert.match(slot.innerHTML, /sdyn_conn-carrid/);
 
 clickMove(1);
 assert.match(slot.innerHTML, /data-step="pbo"/, 'next from step 6 (PAI) loops back to step 2 (PBO)');
 
-// 3. Search, aliases, and reciprocal links across home, ZBC410 catalog, and Unit 8.
+// 2b. Core BC410 fundamentals and Report Program analogy are present without unlearned OK_CODE / GUI Status clutter.
+const serializedDoc = JSON.stringify(doc);
+assert.ok(serializedDoc.includes('TOP 먼저 Activate'), 'TOP pre-activation rule is documented');
+assert.ok(serializedDoc.includes('Next Screen = 0100'), 'Screen 0100 attributes are documented');
+assert.ok(serializedDoc.includes('Inactive Objects'), 'simultaneous activation via Inactive Objects popup is documented');
+assert.ok(serializedDoc.includes('SPFLI') && serializedDoc.includes('FLDATE'), 'SPFLI vs SFLIGHT key difference is documented');
+assert.ok(doc.sections.some(s => s.title.includes('Report Program') && JSON.stringify(s).includes('START-OF-SELECTION')), 'Report Program analogy section maps familiar BC400 events to PBO/PAI');
+const compareBlocks = doc.sections.flatMap(s => s.blocks).filter(b => b.type === 'compare');
+assert.ok(compareBlocks.length >= 2, 'PBO/PAI and Report/Screen compare blocks exist');
+for (const block of compareBlocks) {
+  assert.ok(Array.isArray(block.items) && block.items.length === 2, 'every compare block uses valid renderer schema (items[])');
+  for (const item of block.items) {
+    assert.ok(item.title && Array.isArray(item.points) && item.points.length >= 3, 'every compare card has title and points');
+  }
+}
+assert.ok(!/ok_code|PF-STATUS|TITLEBAR|GUI Status/i.test(serializedDoc), 'unlearned OK_CODE and GUI Status are omitted for now');
+assert.ok(!/ok_code|PF-STATUS|TITLEBAR|GUI Status/i.test(slot.innerHTML), 'visualizer omits unlearned OK_CODE and GUI Status for now');
+
+// 3. Search, aliases, and reciprocal links across home, ZBC410 catalog, T-Code reference, and Unit 8.
 const index = learning.indexDocuments(Object.values(docs));
-for (const query of ['Screen Program 구조', 'PBO', 'PAI', 'Flow Logic', 'TOP Include', 'O01 Include', 'I01 Include', 'F01 Include', 'OK_CODE']) {
+for (const query of ['Screen Program 구조', 'SAPMZSCREEN_F##', 'SDYN_CONN', 'PBO', 'PAI', 'Flow Logic', 'TOP Include', 'O01 Include', 'I01 Include', 'F01 Include']) {
   const hits = learning.search(index, query);
   assert.ok(hits.some(r => r.doc.id === 'screen-program-structure'), `search finds screen-program-structure for ${query}`);
 }
 assert.ok(JSON.stringify(docs['welcome-abap']).includes('[[screen-program-structure|Screen Program 구조]]'), 'home links to Screen Program 구조');
 assert.ok(JSON.stringify(docs['sap-gui-programs']).includes('[[screen-program-structure|Screen Program 구조]]'), 'ZBC410 catalog links to Screen Program 구조');
+assert.ok(JSON.stringify(docs['sap-gui-programs']).includes('SAPMZSCREEN_F##'), 'ZBC410 catalog lists SAPMZSCREEN_F##');
+assert.ok(JSON.stringify(docs['sap-tcode-reference']).includes('[[screen-program-structure|Screen Program 구조]]'), 'T-Code reference links SE51 to Screen Program 구조');
 assert.ok(JSON.stringify(docs['unit-08']).includes('[[screen-program-structure|Screen Program 구조]]'), 'Unit 8 links to Screen Program 구조');
 
 // 4. Sidebar placement right between ABAP 사고 흐름 and ABAP SQL.

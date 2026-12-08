@@ -31,7 +31,7 @@
 - 사용자가 작성한 필기나 요청의 영문·한글 용어 표기를 임의로 번역하거나 바꾸지 말고, **작성한 그대로** 반영한다.
 - ABAP Table·Structure 예시는 학생/더미 데이터 대신 SAP 항공 실습 모델(`SCARR`, `SPFLI`, `SFLIGHT`, `SBOOK`, `SCUSTOM`, `SAPLANE` 등)을 기준으로 작성한다.
 - 실행 가능 ABAP Report 예제의 `REPORT` 선언 이름은 수업 규칙에 맞춰 `REPORT zabap_f##_##.` 형식을 사용한다(별도 과제 네이밍 규칙이 명시된 경우에는 개인 번호만 `##`으로 일반화한다).
-- `SE80` 실습 `Package`는 과정별로 구분해 표기한다: 기존 BC400·BC430 실습 Program은 `ZBC400_F##`, Screen Program(BC410 · Dynpro) 수업부터 새로 생성한 실습 Program·객체는 `ZBC410_F##`으로 기록하고 개인 번호는 항상 `F##`으로 일반화한다.
+- `SE80` 실습 `Package`는 과정별로 구분해 표기한다: 기존 BC400·BC430 실습 Program은 `ZBC400_F##`, Screen Program(BC410 · Dynpro) 수업부터 새로 생성한 실습 Program·객체는 `ZBC410_F##`(기본 Module Pool Program: `SAPMZSCREEN_F##`, Include: `MZSCREEN_F##TOP` · `MZSCREEN_F##O01` · `MZSCREEN_F##I01` · `MZSCREEN_F##F01`)으로 기록하고 개인 번호는 항상 `F##`으로 일반화한다.
 
 ## 일일 수업 필기 반영 규칙
 

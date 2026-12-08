@@ -3355,9 +3355,9 @@ END-OF-SELECTION.
         }
       ),
       progSec('zbc410', 'ZBC410_F## · Screen Program (Dynpro) 실습 목록',
-        text('BC410 Screen Program 수업 진도에 따라 생성하는 Module Pool Program, Screen(`SE51`), PBO/PAI, GUI Status/Titlebar, Subscreen, Tabstrip, Table Control 실습 Program이 아래에 순서대로 추가됩니다. 전체 구조와 `Include` · `PBO` · `PAI` 동작 원리는 [[screen-program-structure|Screen Program 구조]]에서 시각화 다이어그램과 함께 볼 수 있습니다.'),
-        table(['Package', '대상 과정 · 범위', '주요 객체 유형'], [
-          ['`ZBC410_F##`', 'BC410 · Programming User Dialogs with Classical Screens (Dynpros)', 'Module Pool Program, Screen(`SE51`), GUI Status / Titlebar(`SE41`), Transaction Code(`SE93`)']
+        text('BC410 Screen Program 수업에서 `Package ZBC410_F##` 아래에 생성한 Module Pool Program, Screen(`SE51`), PBO/PAI, GUI Status/Titlebar, Subscreen, Tabstrip, Table Control 실습 Program 목록입니다. 전체 구조와 `Include` · `PBO` · `PAI` 동작 원리는 [[screen-program-structure|Screen Program 구조]]에서 시각화 다이어그램과 함께 볼 수 있습니다.'),
+        table(['Program 이름', '유형 · Include 구성', '연결 문서', '핵심 개념'], [
+          ['`SAPMZSCREEN_F##`', 'Module Pool Program (`Type M`) · `MZSCREEN_F##TOP` · `O01` · `I01` · (`* F01`)', '[[screen-program-structure|Screen Program 구조]]', 'BC410 Screen Program 기본 실습 — `TOP`(전역 데이터 · `PROGRAM` 선언) · `O01`(PBO) · `I01`(PAI) · `F01`(FORM) 구조']
         ])
       )
     ]
@@ -3370,86 +3370,79 @@ END-OF-SELECTION.
     categoryId: '학습 가이드',
     hideSectionNumbers: true,
     title: 'Screen Program 구조',
-    subtitle: 'Module Pool Program · Include (TOP · O01 · I01 · F01) · Flow Logic · PBO · PAI · OK_CODE',
-    aliases: ['Screen Program 구조', 'Screen Program', 'Module Pool Program', 'PBO', 'PAI', 'Process Before Output', 'Process After Input', 'Flow Logic', 'TOP Include', 'O01 Include', 'I01 Include', 'F01 Include', 'OK_CODE', 'GUI Status', 'BC410'],
-    tcodes: ['SE80', 'SE51', 'SE41', 'SE93'],
+    subtitle: 'Module Pool Program (SAPMZSCREEN_F##) 작업 순서 · Include (TOP · O01 · I01 · F01) · Flow Logic · PBO · PAI',
+    aliases: ['Screen Program 구조', 'Screen Program', 'Module Pool Program', 'SAPMZSCREEN_F##', 'SDYN_CONN', 'PBO', 'PAI', 'Process Before Output', 'Process After Input', 'Flow Logic', 'TOP Include', 'O01 Include', 'I01 Include', 'F01 Include', 'BC410'],
+    tcodes: ['SE80', 'SE51', 'SE93'],
     specs: {
       'Program 유형': 'Type M (Module Pool Program)',
-      '실습 Package': 'SE80 · ZBC410_F##',
-      '핵심 Include': 'TOP · O01 (PBO) · I01 (PAI) · F01 (FORM)',
-      '실행 사이클': 'T-Code → PBO → Screen 출력 → 입력 → PAI → PBO'
+      '실습 Package / Program': 'ZBC410_F## · SAPMZSCREEN_F##',
+      '핵심 Include': 'MZSCREEN_F##TOP · O01 · I01 · F01',
+      '실행 순서': 'PBO(O01) → Screen 전송 → 화면 대기/입력 → 변수 전송 → PAI(I01) → 다음 PBO'
     },
-    summary: 'BC410 **Screen Program (Module Pool Program · Dynpro)**이 `Main Program`, 4가지 `Include` (`TOP` · `O01` · `I01` · `F01`), `Screen (SE51)`의 `Flow Logic` (`PBO` · `PAI`), `GUI Status (SE41)`, `Transaction Code (SE93)`로 어떻게 조립되고 순환 실행되는지 `Internal Table 구조`처럼 한눈에 시각화했습니다.',
+    summary: 'BC410 **Screen Program (`SAPMZSCREEN_F##` · Module Pool Program)**의 기본 구조(`Main Program` · `TOP`/`O01`/`I01`/`F01` `Include` · `Screen 0100` · `Flow Logic`의 `PBO`/`PAI` · `SE93` 실행)와 **작업 순서 7단계**를 한눈에 볼 수 있게 정리했습니다.',
     sections: [
       section('Screen Program 전체 구조 한눈에 보기',
         {
           type: 'nested',
-          caption: 'Module Pool Program 하나 안에 Main Program(Include 4종), Screen(Dynpro · Flow Logic), GUI Status/Titlebar, Transaction Code가 유기적으로 연결돼요.',
+          caption: 'Module Pool Program (SAPMZSCREEN_F##) 하나 안에 Main Program(Include 4종), Screen 0100(Attributes · Layout · Flow Logic), Dialog Transaction(SE93)이 연결돼요.',
           root: {
             badge: 'TYPE M · ZBC410_F##',
             title: 'MODULE POOL PROGRAM',
-            code: 'SAPMZBC410_F##',
+            code: 'SAPMZSCREEN_F##',
             desc: 'Report Program(`Type 1`)과 달리 `SE93` Dialog Transaction으로 시작해 사용자 화면(`Screen`)과 **PBO ↔ PAI**를 반복하며 대화하는 Program이에요. `SE80`에서 **Package `ZBC410_F##`** 아래에 생성해요.',
             children: [
               {
                 badge: '조립 파일',
                 title: 'MAIN PROGRAM (INCLUDE 목차)',
-                code: 'SAPMZBC410_F##',
-                desc: '실제 코드를 한 파일에 길게 쓰지 않고, 역할별 **4개의 `Include`**를 순서대로 불러와 조립하는 뼈대예요. 컴파일 시 `INCLUDE` 자리에 각 파일 내용이 그대로 합쳐져요.',
-                snippet: `PROGRAM sapmzbc410_f##.
-
-INCLUDE mzbc410_f##top.  " 1. 전역 데이터 선언 (Global Data · OK_CODE)
-INCLUDE mzbc410_f##o01.  " 2. PBO Modules (화면 출력 전 준비)
-INCLUDE mzbc410_f##i01.  " 3. PAI Modules (사용자 입력 후 처리)
-INCLUDE mzbc410_f##f01.  " 4. Form Routines (재사용 Subroutine)`,
+                code: 'SAPMZSCREEN_F##',
+                desc: '실제 코드를 한 파일에 길게 쓰지 않고, 역할별 **4개의 `Include`**를 순서대로 불러와 조립하는 뼈대예요. 먼저 `TOP` / `O01` / `I01`(필요 시 `F01`) 주석을 풀고 각 `Include` 파일을 생성해 사용해요.',
+                snippet: `*& Module Pool       SAPMZSCREEN_F##
+INCLUDE mzscreen_f##top.    " Global Data (PROGRAM 선언 포함)
+INCLUDE mzscreen_f##o01.    " PBO-Modules
+INCLUDE mzscreen_f##i01.    " PAI-Modules
+* INCLUDE mzscreen_f##f01.  " FORM-Routines (필요 시 주석 해제)`,
                 layout: 'wide',
                 items: [
                   {
-                    name: 'TOP Include · 전역 데이터 선언',
-                    example: 'MZBC410_F##TOP',
-                    sub: '`Screen`과 `ABAP Program`이 값을 주고받을 **공용 변수**를 선언하는 곳이에요. Screen Field 이름과 변수 이름이 똑같아야 자동으로 값이 복사돼요.',
-                    snippet: `PROGRAM sapmzbc410_f##.
+                    name: 'TOP Include · 선언부 (먼저 Activate!)',
+                    example: 'MZSCREEN_F##TOP',
+                    sub: '`PROGRAM` 선언과 함께 `TABLES: sdyn_conn.`, `DATA: wa_spfli TYPE spfli.` 등 공용 변수를 선언해요. **`Screen Layout`에서 변수를 끌어오려면 `TOP` 먼저 Activate**해야 하며, `Screen Field`와 변수 이름이 같아야 자동 전송돼요.',
+                    snippet: `PROGRAM sapmzscreen_f##.
 
-TABLES: sflight.
-DATA: gs_sflight TYPE sflight,
-      gv_ok_code TYPE sy-ucomm,
-      gv_save_ok TYPE sy-ucomm.`
+TABLES: sdyn_conn.
+DATA: wa_spfli TYPE spfli.`
                   },
                   {
                     name: 'O01 Include · PBO Modules (Output)',
-                    example: 'MZBC410_F##O01',
-                    sub: '**O = Output (PBO)**. 화면이 사용자 눈에 보이기 **직전**에 실행되는 `MODULE ... OUTPUT` 모음이에요. `GUI Status` · `Titlebar` · 초기값 세팅을 담당해요.',
-                    snippet: `MODULE status_0100 OUTPUT.
-  SET PF-STATUS 'STATUS_100'.
-  SET TITLEBAR  'TITLE_100'.
+                    example: 'MZSCREEN_F##O01',
+                    sub: '**O = Output (PBO)**. `Flow Logic`의 PBO `MODULE`을 더블클릭해 `O01`에 생성해요. 화면을 그리기 **직전**에 실행되는 표시용 값 세팅·초기화 로직을 작성해요. *(주의: 변수 선언은 `TOP`, `PBO`는 실행 로직)*',
+                    snippet: `MODULE init_0100 OUTPUT.
+  " 화면이 뜨기 직전에 실행할 표시용 값 세팅
 ENDMODULE.`
                   },
                   {
                     name: 'I01 Include · PAI Modules (Input)',
-                    example: 'MZBC410_F##I01',
-                    sub: '**I = Input (PAI)**. 사용자가 값을 입력하고 버튼·Enter를 누른 **직후**에 실행되는 `MODULE ... INPUT` 모음이에요. `gv_ok_code`를 백업·초기화한 뒤 분기해요.',
-                    snippet: `MODULE user_command_0100 INPUT.
-  gv_save_ok = gv_ok_code.
-  CLEAR gv_ok_code.
-  CASE gv_save_ok.
-    WHEN 'BACK' OR 'EXIT' OR 'CANC'.
-      LEAVE TO SCREEN 0.
-    WHEN 'READ'.
-      PERFORM get_flight_data.
-  ENDCASE.
+                    example: 'MZSCREEN_F##I01',
+                    sub: '**I = Input (PAI)**. `Flow Logic`의 PAI `MODULE`을 더블클릭해 `I01`에 생성해요. 사용자가 입력한 값을 받아 `SELECT` / 처리해요(`SPFLI`는 `CARRID`+`CONNID`, `SFLIGHT`는 `+FLDATE`).',
+                    snippet: `MODULE get_data_connection INPUT.
+  SELECT SINGLE *
+    FROM spfli
+    INTO wa_spfli
+    WHERE carrid = sdyn_conn-carrid
+      AND connid = sdyn_conn-connid.
 ENDMODULE.`
                   },
                   {
                     name: 'F01 Include · Subroutines (FORM)',
-                    example: 'MZBC410_F##F01',
-                    sub: '**F = Form**. `O01`/`I01`의 `MODULE`이 `PERFORM`으로 호출하는 실제 DB `SELECT`·계산·검증 로직을 깔끔하게 분리해 모아두는 곳이에요.',
+                    example: 'MZSCREEN_F##F01',
+                    sub: '**F = Form**. 로직이 길어질 때 `O01`/`I01`에서 `PERFORM`으로 호출할 `FORM`을 분리해 두는 선택 `Include`예요. 처음엔 `* INCLUDE mzscreen_f##f01.` 주석 상태이며 필요 시 주석을 풀어 생성해요.',
                     snippet: `FORM get_flight_data.
   SELECT SINGLE *
     FROM sflight
-    INTO gs_sflight
-    WHERE carrid = gs_sflight-carrid
-      AND connid = gs_sflight-connid
-      AND fldate = gs_sflight-fldate.
+    INTO wa_sflight
+    WHERE carrid = sdyn_conn-carrid
+      AND connid = sdyn_conn-connid
+      AND fldate = sdyn_conn-fldate.
 ENDFORM.`
                   }
                 ]
@@ -3458,141 +3451,193 @@ ENDFORM.`
                 badge: 'SE51 · DYNPRO',
                 title: 'SCREEN 0100 (화면 객체)',
                 code: 'Screen Painter',
-                desc: '사용자가 실제로 보고 입력하는 화면이에요. 하나의 Screen 안에 **Attributes · Layout · Element List · Flow Logic** 4요소가 한 세트로 들어 있어요.',
+                desc: '사용자가 실제로 보고 입력하는 화면이에요. 하나의 Screen 안에 **Attributes · Layout · Element List · Flow Logic**이 함께 들어 있어요.',
                 items: [
-                  { name: 'Attributes', example: 'Normal / Subscreen', sub: 'Screen 유형과 다음 화면 번호(`Next Screen`) 설정' },
-                  { name: 'Layout', example: 'Screen Painter', sub: '입력칸(`GS_SFLIGHT-CARRID`), 텍스트, 버튼 배치' },
-                  { name: 'Element List', example: 'Type OK → GV_OK_CODE', sub: '화면 필드 목록 · 맨 아래 `OK` 행에 `GV_OK_CODE` 연결' }
+                  { name: 'Attributes', example: 'Normal · Next Screen = 0100', sub: '`Screen Type = Normal`, `Next Screen = 0100` 설정' },
+                  { name: 'Layout', example: 'Dictionary/Program Fields', sub: '`TOP`에서 선언·Activate한 `SDYN_CONN` / `WA_SPFLI` 입출력 필드 배치' },
+                  { name: 'Element List', example: '화면 필드 목록 확인', sub: '`Layout`에 배치된 필드 이름과 속성 목록 확인' }
                 ],
                 children: [
                   {
                     badge: '화면 실행 순서표',
                     title: 'FLOW LOGIC',
                     code: 'PBO · PAI 제어',
-                    desc: '일반 ABAP 코드가 아니라 **Screen 전용 흐름 제어문**이에요. 직접 `SELECT`나 `IF`를 쓰지 않고, 아래 두 블록에서 `O01`·`I01`의 `MODULE`을 순서대로 호출해요.',
+                    desc: '일반 ABAP 코드가 아니라 **Screen 0100 내부 전용 흐름 제어문**이에요. 직접 `SELECT`를 쓰지 않고 아래 두 블록에서 `O01`·`I01`의 `MODULE`을 순서대로 호출해요.',
                     children: [
                       {
                         badge: '화면 뜨기 직전',
                         title: 'PBO · PROCESS BEFORE OUTPUT',
                         code: 'O01 Include 호출',
-                        desc: '화면이 그려지기 **전**에 실행돼요. `MODULE status_0100.`이 끝나면 **ABAP 전역 변수 → Screen Field**로 값이 자동 복사된 뒤 사용자에게 화면이 표시돼요.',
+                        desc: '화면 띄우기 **직전**에 실행할 `MODULE`을 작성해요. PBO가 끝나면 **ABAP 변수 → Screen Field**로 값이 전송된 뒤 화면이 대기 상태에 들어가요.',
                         snippet: `PROCESS BEFORE OUTPUT.
-  MODULE status_0100.`
+  MODULE init_0100.`
                       },
                       {
-                        badge: '버튼 · Enter 직후',
+                        badge: '사용자 입력 직후',
                         title: 'PAI · PROCESS AFTER INPUT',
                         code: 'I01 Include 호출',
-                        desc: '사용자가 입력 후 버튼·Enter를 누르면 먼저 **Screen Field → ABAP 전역 변수**(`OK_CODE` 포함)로 값이 복사되고, 이어서 `MODULE user_command_0100.`이 실행돼요.',
+                        desc: '사용자가 입력 후 Enter를 누르면 먼저 **Screen 값 → ABAP 변수**로 전송되고, 이어서 `PAI`의 `MODULE`이 실행돼요.',
                         snippet: `PROCESS AFTER INPUT.
-  MODULE user_command_0100.`
+  MODULE get_data_connection.`
                       }
                     ]
                   }
                 ]
               },
               {
-                badge: 'SE41 · SE93',
-                title: 'GUI STATUS · TITLEBAR · TRANSACTION CODE',
-                code: '메뉴 · 버튼 · 실행 진입점',
-                desc: 'Screen 0100에 붙일 버튼/제목과 사용자가 프로그램을 시작할 진입점이에요.',
+                badge: 'SE93 · 실행 진입점',
+                title: 'DIALOG TRANSACTION (T-CODE)',
+                code: 'SE93 실행 연결',
+                desc: 'Module Pool Program(`Type M`)은 Report처럼 `F8`로 바로 실행할 수 없어서 `SE93`에서 `Dialog Transaction`을 만들어 실행해요.',
                 items: [
-                  { name: 'GUI Status', example: 'SE41 · SET PF-STATUS', sub: 'Menu Bar · Standard Toolbar(`BACK`/`EXIT`/`CANC`) · Application Toolbar 버튼과 Function Code 정의' },
-                  { name: 'GUI Title', example: 'SE41 · SET TITLEBAR', sub: '화면 상단 제목 표시줄 텍스트 정의' },
-                  { name: 'Dialog Transaction', example: 'SE93 · ZBC410_F##_T01', sub: '`Program and screen (dialog transaction)`으로 `SAPMZBC410_F##` + `Screen 0100` 연결' }
+                  { name: 'Dialog Transaction', example: 'SE93 · Dialog T-Code', sub: '`Program and screen (dialog transaction)`으로 `SAPMZSCREEN_F##` + `Screen 0100` 연결 후 T-Code 실행' }
                 ]
               }
             ]
           }
         },
-        text('핵심은 **역할 분리**예요. `Screen`의 `Flow Logic`은 **언제 어떤 `MODULE`을 부를지 순서만 지시**하고, 실제 ABAP 코드는 `TOP`(데이터) · `O01`(출력 전 PBO) · `I01`(입력 후 PAI) · `F01`(세부 로직 FORM) 4개 `Include`에 나누어 담아요.')
+        text('핵심은 **역할 분리**예요. `Screen 0100`의 `Flow Logic`은 **언제 어떤 `MODULE`을 부를지 순서만 지시**하고, 변수 선언은 `TOP`, 화면 그리기 직전 실행 로직은 `O01 (PBO)`, 입력 후 `SELECT`/처리는 `I01 (PAI)`, 필요 시 세부 `FORM`은 `F01`에 나누어 담아요.')
       ),
-      section('PBO ↔ PAI 실행 사이클 직접 따라가 보기',
-        text('아래 **1~6단계 버튼**을 순서대로 눌러 보세요. 어느 시점에 어떤 `Include`가 실행되고, `ABAP 전역 메모리(TOP)`와 `Screen 0100` 사이에 값이 어느 방향으로 자동 복사되는지 바로 확인할 수 있어요.'),
-        { type: 'widget', widgetId: 'screen-program-flow' },
+      section('Screen Program (Module Pool) 작업 순서',
         {
-          type: 'flow',
-          caption: '한 번의 화면 상호작용(Dialog Step) 요약 — LEAVE TO SCREEN 0을 만나기 전까지 계속 순환해요',
+          type: 'practice',
+          title: 'Screen Program (Module Pool · SAPMZSCREEN_F##) 기본 작업 순서 7단계',
           steps: [
-            { badge: '1. PBO', title: '출력 전 준비 (O01)', desc: '`Flow Logic`의 `PROCESS BEFORE OUTPUT`이 `O01 Include`의 `MODULE ... OUTPUT`을 실행해 버튼(`GUI Status`)과 초기값을 준비해요.' },
-            { badge: '2. 출력', title: 'ABAP → Screen 자동 복사', desc: '`PBO`가 끝나면 이름이 같은 `TOP` 전역 변수의 값이 `Screen Field`로 복사되고 화면이 사용자에게 표시돼요.' },
-            { badge: '3. 입력', title: '사용자 액션 → Screen → ABAP', desc: '사용자가 값을 입력하고 버튼/Enter를 누르면 화면 값과 클릭한 버튼의 `OK_CODE`가 `TOP` 전역 변수로 복사돼요.' },
-            { badge: '4. PAI', title: '입력 후 처리 (I01 · F01)', desc: '`PROCESS AFTER INPUT`이 `I01 Include`의 `MODULE ... INPUT`을 실행해 `gv_ok_code`를 분기하고 `F01`에서 DB 작업을 수행한 뒤 다시 1번 `PBO`로 돌아가요.' }
+            { step: '1', action: 'Program & Include 준비 (SE80)', detail: 'SE80 Package ZBC410_F##의 Main Program(SAPMZSCREEN_F##)에서 TOP / O01 / I01 (필요 시 F01) Include 주석을 풀고, O01(PBO용) · I01(PAI용) Include 파일을 각각 생성합니다.' },
+            { step: '2', action: 'TOP Include 작성 (선언부) & 먼저 Activate', detail: 'MZSCREEN_F##TOP에 TABLES: sdyn_conn. (또는 DATA: wa_spfli TYPE spfli.)를 선언하고 먼저 Activate 합니다. (Screen Layout에서 Program 변수를 끌어오려면 TOP 선행 Activate 필수!)' },
+            { step: '3', action: 'Screen(0100) 만들기 (SE51)', detail: 'Attributes에서 Screen Type = Normal, Next Screen = 0100을 설정하고, Layout에서 Dictionary/Program Fields로 입출력 필드를 배치합니다.' },
+            { step: '4', action: 'Flow Logic 작성 (Screen 0100 내부)', detail: 'PROCESS BEFORE OUTPUT (PBO)에 화면 띄우기 직전 실행할 MODULE 작성 · PROCESS AFTER INPUT (PAI)에 입력 직후 실행할 MODULE 작성 (예: MODULE get_data_connection.).' },
+            { step: '5', action: 'PBO 로직 작성 → O01 Include에 생성', detail: 'Flow Logic의 PBO MODULE을 더블클릭 → O01(MZSCREEN_F##O01) 선택 → 화면 표시용 값 세팅·초기화 로직을 작성합니다. (주의: 변수 선언은 TOP, PBO는 화면 그리기 직전 실행 로직)' },
+            { step: '6', action: 'PAI 로직 작성 → I01 Include에 생성', detail: 'Flow Logic의 PAI MODULE을 더블클릭 → I01(MZSCREEN_F##I01) 선택 → 사용자 입력값을 받아 SELECT / 처리합니다. (SPFLI는 CARRID+CONNID, SFLIGHT는 +FLDATE)' },
+            { step: '7', action: '전체 동시 Activate & 실행', detail: 'Main Program + TOP + O01 + I01 + Screen 0100은 서로 참조하므로 Inactive Objects 팝업에서 한꺼번에 선택해 동시에 Activate 한 뒤, SE93에서 Dialog Transaction을 생성해 T-Code로 실행합니다.' }
           ]
         }
       ),
-      section('Include는 왜 나눌까? · 4가지 Include 규칙과 핵심 함정',
-        text('`Include`는 하나의 큰 `Main Program`을 기능별 파일로 쪼개 관리하기 위한 **소스 분할 조각**이에요. 혼자서는 실행할 수 없고, `Main Program`이 `INCLUDE ...` 문장으로 묶어야 하나의 프로그램으로 컴파일돼요.'),
-        table(['Include 접미사', '예시 이름 (`ZBC410_F##`)', '역할', '주로 들어가는 문법', '기억할 포인트'], [
-          ['`TOP`', '`MZBC410_F##TOP`', '전역 데이터 선언부', '`TABLES`, `TYPES`, `DATA`, `gv_ok_code`', 'Screen Field와 **이름이 완전히 같아야** 자동 전송'],
-          ['`O01`', '`MZBC410_F##O01`', 'PBO Modules (**O**utput)', '`MODULE ... OUTPUT`, `SET PF-STATUS`, `SET TITLEBAR`', '화면이 뜨기 **직전** 매번 실행'],
-          ['`I01`', '`MZBC410_F##I01`', 'PAI Modules (**I**nput)', '`MODULE ... INPUT`, `CLEAR gv_ok_code`, `CASE`, `LEAVE TO SCREEN 0`', '사용자 액션 **직후** 실행 · `OK_CODE` 백업 후 즉시 `CLEAR`'],
-          ['`F01`', '`MZBC410_F##F01`', 'Subroutines (**F**orm)', '`FORM ... ENDFORM`, `SELECT`, 계산·검증 로직', 'PAI/PBO에서 `PERFORM`으로 호출해 코드 가독성 유지']
+      section('실행 시 실제 동작 순서 · PBO ↔ PAI 흐름 보기',
+        {
+          type: 'callout',
+          style: 'point',
+          title: '실행 시 실제 동작 순서 요약',
+          body: '**`PBO(O01)` → 변수 값 `Screen`으로 전송 → 화면 대기 → 사용자 입력 → `Screen` 값 변수로 전송 → `PAI(I01)` → 다음 `Screen`의 `PBO`**'
+        },
+        text('아래 **1~6단계 버튼**을 순서대로 눌러 보세요. 어느 시점에 어떤 `Include`가 실행되고, `ABAP 전역 메모리(TOP)`와 `Screen 0100` 사이에 값이 어느 방향으로 자동 전송되는지 바로 확인할 수 있어요.'),
+        { type: 'widget', widgetId: 'screen-program-flow' },
+        {
+          type: 'flow',
+          caption: '한 번의 화면 상호작용(Dialog Step) 기본 흐름 — 처리 후 다음 Screen(0100)의 PBO로 순환해요',
+          steps: [
+            { badge: '1. PBO(O01)', title: '화면 띄우기 직전 실행', desc: '`Flow Logic`의 `PROCESS BEFORE OUTPUT`이 `O01 Include`의 `MODULE ... OUTPUT`을 실행해 화면 표시용 값을 준비해요.' },
+            { badge: '2. ABAP → Screen', title: '변수 값 Screen으로 전송 · 화면 대기', desc: '`PBO`가 끝나면 이름이 같은 `TOP` 변수(`sdyn_conn`, `wa_spfli`) 값이 `Screen 0100`으로 전송되고 화면이 사용자 입력을 기다려요.' },
+            { badge: '3. Screen → ABAP', title: '사용자 입력 → 변수로 전송', desc: '사용자가 조건(`CARRID`, `CONNID`)을 입력하고 Enter를 누르면 화면 입력값이 이름이 같은 `TOP` 변수로 전송돼요.' },
+            { badge: '4. PAI(I01) → 다음 PBO', title: 'SELECT 처리 후 다음 Screen의 PBO로', desc: '`PROCESS AFTER INPUT`이 `I01 Include`의 `MODULE get_data_connection INPUT`으로 `SPFLI`를 조회한 뒤, 결과를 들고 다시 다음 `Screen(0100)`의 `PBO`로 돌아가요.' }
+          ]
+        }
+      ),
+      section('Include 4종 요약 & 꼭 기억할 기본 포인트',
+        text('`Include`는 하나의 `Main Program`을 역할별 파일로 나눈 **소스 분할 조각**이에요. 혼자서는 실행할 수 없고, `Main Program (SAPMZSCREEN_F##)`이 `INCLUDE ...` 문장으로 묶어야 하나의 프로그램으로 컴파일돼요.'),
+        table(['Include 접미사', '실습 이름 (`SAPMZSCREEN_F##`)', '역할', '주로 들어가는 문법', '기억할 포인트'], [
+          ['`TOP`', '`MZSCREEN_F##TOP`', '선언부 (전역 데이터)', '`PROGRAM`, `TABLES: sdyn_conn`, `DATA: wa_spfli`', '**Screen Layout에서 변수 끌어오려면 TOP 먼저 Activate 필수**'],
+          ['`O01`', '`MZSCREEN_F##O01`', 'PBO Modules (**O**utput)', '`MODULE ... OUTPUT`', '변수 선언은 `TOP` · `PBO`는 화면 그리기 **직전** 실행 로직'],
+          ['`I01`', '`MZSCREEN_F##I01`', 'PAI Modules (**I**nput)', '`MODULE ... INPUT`, `SELECT SINGLE ...`', '사용자 입력 **직후** 실행 · `SPFLI`=`CARRID`+`CONNID`, `SFLIGHT`=`+FLDATE`'],
+          ['`F01`', '`MZSCREEN_F##F01`', 'Subroutines (**F**orm)', '`FORM ... ENDFORM`', '필요 시 `* INCLUDE mzscreen_f##f01.` 주석 해제 후 생성']
         ]),
         {
           type: 'callout',
           style: 'point',
-          title: '핵심 함정 1 — OK_CODE는 PAI 시작 직후 반드시 백업 후 CLEAR!',
-          body: '사용자가 버튼을 누르면 `gv_ok_code`에 Function Code(예: `READ`, `SAVE`)가 들어옵니다. PAI에서 `gv_save_ok = gv_ok_code. CLEAR gv_ok_code.`로 비워 두지 않으면, 다음 화면에서 사용자가 **Enter만 눌러도 이전 버튼 코드가 그대로 남아 재실행**되는 버그가 생겨요.'
+          title: '기본 포인트 1 — Screen Layout에서 변수를 끌어오려면 TOP 먼저 Activate!',
+          body: '`MZSCREEN_F##TOP`에 `TABLES: sdyn_conn.` · `DATA: wa_spfli TYPE spfli.`를 작성한 뒤 **먼저 Activate**해야 `SE51 Screen Painter`의 `Dictionary/Program Fields`에서 변수를 불러올 수 있어요.'
+        },
+        {
+          type: 'callout',
+          style: 'point',
+          title: '기본 포인트 2 — 변수 선언은 TOP, PBO(O01)는 화면 그리기 직전 실행 로직',
+          body: '전역 변수 선언(`TABLES` · `DATA`)은 반드시 `TOP Include`에 두고, `O01 Include (PBO)`에는 화면을 그리기 직전에 실행할 표시용 값 세팅·초기화 로직만 작성해요.'
         },
         {
           type: 'callout',
           style: 'tip',
-          title: '핵심 함정 2 — Include나 Screen 수정 후에는 상위 Program까지 함께 Activate',
-          body: '`Include` 하나만 수정하고 저장해도 `Main Program`, `Screen 0100`, `GUI Status` 중 하나라도 `Inactive` 상태면 실행 시 반영되지 않거나 구문 오류가 나요. `SE80` 왼쪽 트리에서 **Program 이름(`SAPMZBC410_F##`) 우클릭 → Activate**로 관련 객체를 한꺼번에 활성화하세요.'
+          title: '기본 포인트 3 — SELECT 키 조건 (SPFLI vs SFLIGHT) & 같은 이름 자동 전송',
+          body: 'PAI에서 단건 조회할 때 **`SPFLI`는 `CARRID` + `CONNID`**, **`SFLIGHT`는 `CARRID` + `CONNID` + `FLDATE`**를 조건으로 줘요. `ABAP` 변수와 `Screen Field`는 **이름이 완전히 같아야** 값이 자동으로 오가요.'
         },
         {
           type: 'callout',
           style: 'tip',
-          title: '핵심 포인트 3 — 자동 데이터 전송의 유일한 기준은 “같은 이름”',
-          body: '`ABAP`과 `Screen` 사이에 따로 `MOVE` 문을 쓰지 않아도 값이 오가는 이유는 **필드 이름이 같기 때문**이에요. `Screen Painter (SE51)`에서 `Dictionary/Program Fields (F6)`로 `GS_SFLIGHT`나 `SFLIGHT` 필드를 끌어다 놓으면 이름이 자동으로 일치해 실수를 줄일 수 있어요.'
-        }
-      ),
-      section('PBO vs PAI · Report Program vs Screen Program 비교',
+          title: '기본 포인트 4 — 서로 참조하므로 Inactive Objects 팝업에서 전체 동시 Activate!',
+          body: '`Main Program` + `TOP` + `O01` + `I01` + `Screen 0100`은 서로 참조하므로 하나씩 활성화하면 오류가 날 수 있어요. `SE80`에서 최상위 **Program(`SAPMZSCREEN_F##`) 우클릭 → Activate**를 눌러 `Inactive Objects` 팝업에서 한꺼번에 선택해 동시 Activate하세요.'
+        },
         {
           type: 'compare',
-          left: {
-            title: 'PBO (Process Before Output)',
-            badge: '출력 직전 · O01 Include',
-            items: [
-              '실행 시점: Screen이 사용자 화면에 **표시되기 직전**',
-              '데이터 전송 방향: **ABAP 전역 변수 → Screen Field** (PBO 종료 시)',
-              '작성 위치: `O01 Include` (`MODULE ... OUTPUT. ... ENDMODULE.`)',
-              '대표 작업: `SET PF-STATUS`, `SET TITLEBAR`, 초기값 세팅, `LOOP AT SCREEN` 속성 제어'
-            ]
-          },
-          right: {
-            title: 'PAI (Process After Input)',
-            badge: '입력 직후 · I01 Include',
-            items: [
-              '실행 시점: 사용자가 값 입력 후 **버튼 · Enter를 누른 직후**',
-              '데이터 전송 방향: **Screen Field → ABAP 전역 변수** (PAI 시작 시)',
-              '작성 위치: `I01 Include` (`MODULE ... INPUT. ... ENDMODULE.`)',
-              '대표 작업: `gv_save_ok = gv_ok_code. CLEAR gv_ok_code.`, `CASE` 분기, `PERFORM` DB 조회/저장, `LEAVE TO SCREEN 0`'
-            ]
-          }
-        },
-        table(['비교 항목', 'Report Program (`Type 1`)', 'Screen Program / Module Pool (`Type M`)'], [
-          ['실습 Package', '`ZBC400_F##`', '`ZBC410_F##`'],
-          ['선언 키워드', '`REPORT zabap_f##_##.`', '`PROGRAM sapmzbc410_f##.` (Main + `TOP`/`O01`/`I01`/`F01` Include)'],
-          ['실행 방법', '`SE38`/`SE80`에서 `F8` 직접 실행 (또는 Report Transaction)', '`F8` 직접 실행 불가 → **`SE93` Dialog Transaction** 연결 필수'],
-          ['화면 구성', '`PARAMETERS` · `SELECT-OPTIONS` (자동 생성 Selection Screen)', '`SE51 Screen Painter`로 직접 Layout · Element List · Flow Logic 설계'],
-          ['실행 흐름', '`INITIALIZATION` → `START-OF-SELECTION` → 출력 후 종료', '`PBO` → 화면 표시 → 사용자 입력 → `PAI` → 다시 `PBO` (종료까지 반복)']
-        ])
-      ),
-      section('SE80에서 Screen Program 생성 순서 (ZBC410_F##)',
-        {
-          type: 'practice',
-          title: 'SE80에서 첫 Module Pool Program (SAPMZBC410_F##) 만들기',
-          steps: [
-            { step: '1', action: 'SE80 → Package ZBC410_F## 열기', detail: 'Repository Browser에서 Package → ZBC410_F##을 선택해 Screen Program 전용 Package로 이동합니다.' },
-            { step: '2', action: 'Program 생성 (With TOP Include 체크)', detail: 'Package 우클릭 → Create → Program → SAPMZBC410_F## 입력 시 반드시 With TOP Include에 체크하고, Attributes의 Type을 Module Pool (M)로 선택합니다.' },
-            { step: '3', action: 'TOP Include에 공용 데이터와 OK_CODE 선언', detail: 'MZBC410_F##TOP에 TABLES / DATA(예: gs_sflight, gv_ok_code TYPE sy-ucomm, gv_save_ok TYPE sy-ucomm)를 선언합니다.' },
-            { step: '4', action: 'Screen 0100 생성 및 Element List · Layout 구성', detail: 'Program 우클릭 → Create → Screen (0100) → Element List의 Type OK 행에 GV_OK_CODE를 입력하고, Layout(SE51)에서 입출력 필드와 버튼을 배치합니다.' },
-            { step: '5', action: 'Flow Logic에서 PBO · PAI Module 주석 해제 후 더블클릭 생성', detail: 'Flow Logic의 PROCESS BEFORE OUTPUT(MODULE status_0100.)과 PROCESS AFTER INPUT(MODULE user_command_0100.)을 더블클릭해 각각 O01 Include · I01 Include를 자동 생성합니다.' },
-            { step: '6', action: 'GUI Status · GUI Title 생성 및 F01 Include 연결', detail: 'O01의 SET PF-STATUS / SET TITLEBAR 이름을 더블클릭해 SE41에서 BACK/EXIT/CANC Function Code를 등록하고, 세부 로직은 F01 Include의 FORM으로 분리합니다.' },
-            { step: '7', action: 'Program 전체 Activate → SE93 Dialog Transaction 생성 후 실행', detail: 'SE80에서 최상위 Program 우클릭 → Activate로 모든 Include·Screen·Status를 활성화한 뒤, SE93에서 Dialog Transaction(Program + Screen 0100)을 만들어 실행합니다.' }
+          items: [
+            {
+              tag: '화면 뜨기 직전 · O01 Include',
+              title: 'PBO (Process Before Output)',
+              points: [
+                '실행 시점: Screen이 사용자 화면에 **표시되기 직전**',
+                '데이터 전송 방향: **ABAP 변수 → Screen Field** (PBO 종료 시)',
+                '작성 위치: `O01 Include` (`Flow Logic` PBO `MODULE` 더블클릭 → `O01` 선택)',
+                '대표 작업: 화면 표시용 값 세팅·초기화 *(변수 선언은 `TOP`)*'
+              ]
+            },
+            {
+              tag: '사용자 입력 직후 · I01 Include',
+              title: 'PAI (Process After Input)',
+              points: [
+                '실행 시점: 사용자가 화면에 값을 **입력하고 Enter를 누른 직후**',
+                '데이터 전송 방향: **Screen Field → ABAP 변수** (PAI 시작 시)',
+                '작성 위치: `I01 Include` (`Flow Logic` PAI `MODULE` 더블클릭 → `I01` 선택)',
+                '대표 작업: 사용자 입력값으로 `SELECT` 처리 (`SPFLI`: `CARRID`+`CONNID`, `SFLIGHT`: `+FLDATE`)'
+              ]
+            }
           ]
+        }
+      ),
+      section('Report Program이랑 비유해서 이해하기',
+        {
+          type: 'callout',
+          style: 'point',
+          title: '한 줄 비유 — 1회성 자동 메뉴판 vs 직접 그린 대화형 화면',
+          body: '지금까지 배운 **`Report Program` (`ZBC400_F##`)**이 자동 생성된 입력창(`Selection Screen`)에서 조건을 받아 **`F8` 한 번에 처리·출력하고 끝나는 1회성 방식**이라면, **`Screen Program` (`ZBC410_F##` · `SAPMZSCREEN_F##`)**은 내가 직접 그린 화면(`Screen 0100`)을 띄워 두고 **화면 뜨기 전(`PBO`) ↔ 입력 후 처리(`PAI`)를 계속 주고받는 대화형 방식**이에요.'
+        },
+        text('기존 `Report Program`에서 쓰던 코드 블록들이 `Screen Program`에서는 어디로 이사 갔는지 1:1로 대응해 보면 구조가 훨씬 빠르게 잡혀요.'),
+        table(['Report Program (`ZBC400_F##`)', 'Screen Program (`ZBC410_F##` · `SAPMZSCREEN_F##`)', '왜 이렇게 비유할 수 있을까?'], [
+          ['맨 위 `REPORT` + `DATA` / `TABLES` 선언', '**`TOP Include` (`MZSCREEN_F##TOP`)**', '프로그램 전체가 공유하는 전역 변수·Work Area(`sdyn_conn`, `wa_spfli`) 선언부예요. *(단, Layout에서 끌어오려면 `TOP` 먼저 `Activate` 필수!)*'],
+          ['`PARAMETERS` · `SELECT-OPTIONS` (`Selection Screen`)', '**`Screen 0100 Layout` (`SE51 Screen Painter`)**', 'Report는 코드로 입력칸을 자동 생성하지만, Screen Program은 `SE51`에서 입출력 필드를 **직접 끌어다 배치**해요.'],
+          ['`INITIALIZATION` / `AT SELECTION-SCREEN OUTPUT`', '**`PBO` · `O01 Include` (`MZSCREEN_F##O01`)**', '**화면을 사용자에게 보여 주기 직전**에 표시값과 초기 상태를 준비하는 역할이 똑같아요.'],
+          ['`START-OF-SELECTION` (입력받고 `SELECT` 실행)', '**`PAI` · `I01 Include` (`MZSCREEN_F##I01`)**', '사용자가 값을 입력한 **직후** `SELECT` 등 실제 데이터 처리를 수행하는 역할이 같아요.'],
+          ['아래쪽 `FORM ... ENDFORM` (`Subroutine`)', '**`F01 Include` (`MZSCREEN_F##F01`)**', '로직이 길어질 때 `PERFORM`으로 빼 두는 재사용 `Subroutine`을 별도 파일로 분리해 둔 거예요.'],
+          ['`SE38` / `SE80`에서 **`F8` 바로 실행**', '**`SE93` `Dialog Transaction` (T-Code 실행)**', 'Module Pool은 어떤 초기 `Screen(0100)`부터 열지 함께 지정해야 하므로 `SE93` T-Code로 실행해요.'],
+          ['`입력 → 처리 → 출력 → 종료` (1회성)', '**`PBO → 화면 대기/입력 → PAI → 다시 PBO`** (순환)', 'Report는 출력 후 끝나지만, Screen Program은 `Next Screen = 0100`처럼 다음 화면의 `PBO`로 계속 이어져요.']
+        ]),
+        {
+          type: 'compare',
+          items: [
+            {
+              tag: '기존에 배운 방식 · Type 1',
+              title: 'Report Program (ZBC400_F##)',
+              points: [
+                '선언: `REPORT zabap_f##_##.` 한 파일에 위→아래 순서대로 작성',
+                '화면: `PARAMETERS` · `SELECT-OPTIONS`로 `Selection Screen` 자동 생성',
+                '실행: `SE38`/`SE80`에서 **`F8` 바로 실행**',
+                '흐름: `INITIALIZATION` → `START-OF-SELECTION` → 출력 후 종료'
+              ]
+            },
+            {
+              tag: '지금 배우는 방식 · Type M',
+              title: 'Screen Program / Module Pool (ZBC410_F##)',
+              points: [
+                '선언: `PROGRAM sapmzscreen_f##.` (`TOP` 내 선언) + `Main`이 `TOP`/`O01`/`I01`/`F01` 조립',
+                '화면: `SE51 Screen Painter`에서 `Attributes`(`Normal`, `Next Screen = 0100`) · `Layout` · `Flow Logic` 직접 설계',
+                '실행: `F8` 직접 실행 불가 → **`SE93` `Dialog Transaction`**으로 T-Code 실행',
+                '흐름: `PBO(O01)` → Screen 전송 → 대기/입력 → 변수 전송 → `PAI(I01)` → 다음 `PBO` 순환'
+              ]
+            }
+          ]
+        },
+        {
+          type: 'callout',
+          style: 'tip',
+          title: '자주 헷갈리는 질문 — Report는 한 파일인데 왜 Screen Program은 Include를 4개로 나누나요?',
+          body: '`Report Program`은 위에서 아래로 한 번 실행되고 끝나지만, `Screen Program`은 `Screen 0100`의 `Flow Logic`이 **화면 뜨기 직전(`PBO`)**과 **입력 직후(`PAI`)**에 필요한 `MODULE`만 골라 번갈아 호출해요. 그래서 선언(`TOP`), 출력 전(`O01`), 입력 후(`I01`), `Subroutine`(`F01`)을 파일별로 쪼개 두면 “이 코드가 언제 실행되는지” 한눈에 구분할 수 있어요.'
         }
       )
     ]

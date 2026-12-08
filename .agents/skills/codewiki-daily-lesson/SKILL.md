@@ -49,7 +49,7 @@ description: >-
    - 파일 상단 날짜 주석과 `welcome-abap`(홈) 단계별 요약 표 상태를 최신 날짜에 맞게 갱신한다.
    - **별칭(`aliases`) 충돌 금지**: 비-UI5 문서 전체에서 `title`과 `aliases`는 대소문자 무시 기준으로 유일해야 한다(`tests/wiki-links.cjs` 검증).
    - 절차 설명에는 `practice` 블록, 대비 개념에는 `compare`·`table` 블록, 핵심 요약에는 `callout`(`style: 'point' | 'tip'`) 블록, 실행 예제에는 `code(label, code)` 블록을 적절히 활용한다.
-   - **실습 Program 목록 (`programs` & `sap-gui-programs`)**: 별도 요청이 없는 한 외부 SAP/ABAP 사이트 링크는 넣지 않으며, `SE80` 실습 Program 목록이 있을 때 해당 Unit의 `programs` 인자와 `docs['sap-gui-programs']`(SAP GUI 프로그램 정리표)에 빠짐없이 반영한다. `Package`는 기존 BC400·BC430 실습은 `ZBC400_F##`, Screen Program(BC410 · Dynpro) 신규 실습은 `ZBC410_F##`으로 구분해 기록하며 개인 번호는 항상 `F##`으로 일반화한다.
+   - **실습 Program 목록 (`programs` & `sap-gui-programs`)**: 별도 요청이 없는 한 외부 SAP/ABAP 사이트 링크는 넣지 않으며, `SE80` 실습 Program 목록이 있을 때 해당 Unit의 `programs` 인자와 `docs['sap-gui-programs']`(SAP GUI 프로그램 정리표)에 빠짐없이 반영한다. `Package`는 기존 BC400·BC430 실습은 `ZBC400_F##`, Screen Program(BC410 · Dynpro) 신규 실습은 `ZBC410_F##`(기본 Module Pool Program: `SAPMZSCREEN_F##`, Include: `MZSCREEN_F##TOP` · `O01` · `I01` · `F01`)으로 구분해 기록하며 개인 번호는 항상 `F##`으로 일반화한다.
 2. **`js/data.js` (`자주 쓰는 T-Code 모음`, `단축키 모음`, `ABAP SQL 가이드`, 기본 문서)**
    - 새로운 T-Code(`SE09`, `SE11`, `SE14`, `SE24`, `SE37`, `SE38`, `SE80`, `SE91`, `SE93`, `SM30` 등), SAP GUI 단축키, `ABAP SQL` 문법·조인·성능 팁이 나오면 `sap-tcode-reference` · `sap-shortcuts` · `abap-sql-guide` 등 관련 참고 문서까지 모두 반영한다.
 3. **`js/error-guide.js` (자주 발생하는 오류 & 디버깅 가이드)**
