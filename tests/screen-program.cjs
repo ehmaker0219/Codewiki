@@ -15,12 +15,16 @@ assert.ok(doc, 'screen-program-structure document exists');
 assert.equal(doc.title, 'Screen Program 구조');
 assert.equal(doc.studentOnly, true, 'Screen Program 구조 is student-only');
 
-// 1. Nested diagram comes first, followed directly by the 7-step workflow.
-const nestedBlock = doc.sections[0].blocks.find(b => b.type === 'nested');
-assert.ok(nestedBlock, 'first section includes a nested visual diagram');
-
-const secondPractice = doc.sections[1].blocks.find(b => b.type === 'practice');
-assert.ok(secondPractice && secondPractice.steps.length === 7, 'second section presents the 7-step Screen Program workflow right below the structure diagram');
+// 1. Top-down conceptual reading flow:
+//    Report Program analogy -> Nested overview -> PBO/PAI flow -> Include roles -> 7-step workflow -> Screen Attributes details.
+assert.ok(doc.sections[0].title.includes('Report Program'), 'first section introduces Screen Program by analogy to Report Program');
+const nestedBlock = doc.sections[1].blocks.find(b => b.type === 'nested');
+assert.ok(nestedBlock, 'second section includes the nested visual diagram');
+assert.ok(doc.sections[2].blocks.some(b => b.type === 'widget' && b.widgetId === 'screen-program-flow'), 'third section explains runtime PBO <-> PAI flow');
+assert.ok(doc.sections[3].title.includes('Include 4종'), 'fourth section summarizes Include 4 roles and caller hierarchy');
+const fifthPractice = doc.sections[4].blocks.find(b => b.type === 'practice');
+assert.ok(fifthPractice && fifthPractice.steps.length === 7, 'fifth section presents the 7-step hands-on workflow after conceptual overview');
+assert.ok(doc.sections[5].title.includes('Screen Attributes'), 'sixth section covers detailed Screen Attributes and 3-letter Modification Groups');
 assert.equal(nestedBlock.root.title, 'MODULE POOL PROGRAM');
 assert.equal(nestedBlock.root.code, 'SAPMZSCREEN_F##');
 const mainChild = nestedBlock.root.children.find(c => c.title.includes('MAIN PROGRAM'));

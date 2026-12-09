@@ -2,7 +2,7 @@
  * ============================================================================
  * [코어 렌더링 엔진: js/app.js]
  * ----------------------------------------------------------------------------
- * 주제별·수업일별 목차, 계정별 학습 완료, 본문 검색과 상호 링크를 렌더링합니다.
+ * 주제별·수업일별 목차, 본문 검색과 상호 링크를 렌더링합니다.
  * ============================================================================
  */
 (function () {
@@ -124,34 +124,6 @@
     if (brandHomeLink) {
       brandHomeLink.setAttribute("href", `#doc/${homeId}`);
     }
-  }
-
-  function getReadDocs() {
-    return window.CodeWikiProgress?.getReadDocs() || [];
-  }
-
-  function toggleReadDoc(docId) {
-    window.CodeWikiProgress?.toggle(docId);
-  }
-
-  function refreshProgress() {
-    const readSet = new Set(getReadDocs());
-    const read = readSet.has(currentDocId);
-    const button = document.getElementById('toggleReadBtn');
-    if (button) { button.classList.toggle('active', read); button.textContent = read ? '✓ 완료됨' : '학습 완료'; }
-    const status = document.getElementById('readSyncStatus');
-    if (status) status.textContent = window.CodeWikiProgress?.getStatus() || '';
-    const retry = document.getElementById('retryReadSync');
-    if (retry) retry.hidden = !window.CodeWikiProgress?.needsRetry();
-    // Update only completion marks: preserve focus, open folders and scroll position.
-    categoryNav.querySelectorAll('[data-doc]').forEach(link => {
-      const mark = link.querySelector('.read-check-mark');
-      if (readSet.has(link.getAttribute('data-doc'))) {
-        if (!mark) link.insertAdjacentHTML('beforeend', '<span class="read-check-mark" title="완료">✓</span>');
-      } else {
-        mark?.remove();
-      }
-    });
   }
 
   function getCategoryName(categoryId) {
@@ -339,7 +311,7 @@
     return backlinks.get(targetId) || [];
   }
 
-  function renderDateNavigation(allDocs, readSet) {
+  function renderDateNavigation(allDocs) {
     const esc = window.CodeWikiLearning.escape;
     let lastWeek = null;
     return (window.WIKI_LESSON_DAYS || []).filter(day => day.track === currentTrack).map(day => {
@@ -349,8 +321,7 @@
         : '';
       if (validWeek) lastWeek = day.week;
       return divider +
-        '<a href="#doc/' + esc(day.docId) + '" class="nav-doc-link ' + (day.docId === currentDocId ? 'active' : '') + '" data-doc="' + esc(day.docId) + '" title="' + esc(day.title) + '"><span class="nav-doc-title-text">' + esc(day.title) + '</span>' +
-        (readSet.has(day.docId) ? '<span class="read-check-mark" title="완료">✓</span>' : '') + '</a>';
+        '<a href="#doc/' + esc(day.docId) + '" class="nav-doc-link ' + (day.docId === currentDocId ? 'active' : '') + '" data-doc="' + esc(day.docId) + '" title="' + esc(day.title) + '"><span class="nav-doc-title-text">' + esc(day.title) + '</span></a>';
     }).join('');
   }
 
@@ -480,7 +451,6 @@
     const allDocs = Object.values(window.WIKI_DOCS).filter(
       d => (d.track || "abap") === currentTrack
     );
-    const readSet = new Set(getReadDocs());
 
     const homeId = getHomeDocId(currentTrack);
     if (sbHomeItem) {
@@ -500,7 +470,7 @@
         renderNavigation();
       };
     });
-    categoryNav.innerHTML = (navigationView === 'date' ? renderDateNavigation(allDocs, readSet) : '') + trackCategories
+    categoryNav.innerHTML = (navigationView === 'date' ? renderDateNavigation(allDocs) : '') + trackCategories
       .filter(cat => navigationView !== 'date' || (cat.id !== `${currentTrack}-curriculum` && cat.id !== 'abap-bc430' && cat.id !== 'abap-bc410'))
       .map(cat => {
         const docsInCat = allDocs.filter(d => d.categoryId === cat.id);
@@ -520,7 +490,6 @@
             <a href="#doc/${esc(d.id)}" class="nav-doc-link ${d.id === currentDocId ? "active" : ""}" data-doc="${esc(d.id)}" title="${esc(tooltip)}">
               ${d.stepNum ? `<span class="step-num-badge${badgeClass}">${esc(d.stepNum)}</span>` : ""}
               <span class="nav-doc-title-text"><span class="nav-doc-title-main">${esc(labelTitle)}${titlePending}</span>${subMeta}</span>
-              ${readSet.has(d.id) ? `<span class="read-check-mark" title="완료">✓</span>` : ""}
             </a>`;
         };
         const isOpen = expandedCategories.has(cat.id);
@@ -872,7 +841,6 @@
       return;
     }
 
-    const isRead = getReadDocs().includes(doc.id);
     const esc = window.CodeWikiLearning.escape;
 
     let widgetCounter = 0;
@@ -1055,13 +1023,9 @@
         showFooter
           ? `
         <div class="wikidocs-pager-wrap">
-            <div class="read-complete-bar" style="justify-content:space-between; flex-wrap:wrap; gap:10px;">
+            <div class="read-complete-bar" style="justify-content:flex-start; flex-wrap:wrap; gap:10px;">
               <button id="suggestDocEditBtn" class="toss-chip-btn">
                 <span>수정 건의</span>
-              </button>
-<span id="readSyncStatus" role="status" class="read-sync-status"></span><button id="retryReadSync" class="toss-chip-btn" hidden>동기화 재시도</button>
-              <button id="toggleReadBtn" class="toss-chip-btn ${isRead ? "active" : ""}">
-                <span>${isRead ? "✓ 완료됨" : "학습 완료"}</span>
               </button>
             </div>
         </div>
@@ -1257,14 +1221,6 @@
       if (typeof setPageTitle === "function") setPageTitle(resolveDocumentPageTitle(doc));
       window.CodeWikiTelemetry?.trackDocView?.(doc.id, doc.title);
     }
-
-    const toggleReadBtn = document.getElementById("toggleReadBtn");
-    if (toggleReadBtn) {
-      toggleReadBtn.addEventListener("click", () => toggleReadDoc(doc.id));
-    }
-
-    document.getElementById('retryReadSync')?.addEventListener('click', () => window.CodeWikiProgress?.sync());
-    refreshProgress();
 
     const suggestDocEditBtn = document.getElementById("suggestDocEditBtn");
     if (suggestDocEditBtn) {
@@ -1967,7 +1923,6 @@
   }
 
   function init() {
-    window.addEventListener('cw-progress-change', refreshProgress);
     initWikiLinks();
     initSearch();
     initControls();

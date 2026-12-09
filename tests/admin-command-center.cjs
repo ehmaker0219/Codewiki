@@ -470,7 +470,31 @@ async function testReorganizedAdminViews() {
     study_stats: { active_authors: 4, total_notes: 12, notes_updated_7d: 3 }
   };
   const insPayload = {
-    top_docs: [{ doc_id: 'unit-05', views: 18, avg_stay_sec: 245 }],
+    view_summary: {
+      total_views: 42, unique_docs: 4, recent_24h_views: 11,
+      total_stay_sec: 5400, avg_stay_sec: 185, stay_sessions: 29,
+      total_tab_visits: 65, active_viewers: 7
+    },
+    top_docs: [
+      { doc_id: 'welcome-abap', views: 25, views_24h: 4, avg_stay_sec: 35, total_stay_sec: 875, unique_viewers: 7, copies: 0 },
+      { doc_id: 'screen-program-structure', views: 18, views_24h: 7, avg_stay_sec: 210, total_stay_sec: 3780, unique_viewers: 6, copies: 2 },
+      { doc_id: 'unit-05', views: 14, views_24h: 2, avg_stay_sec: 245, total_stay_sec: 2940, unique_viewers: 4, copies: 7 }
+    ],
+    top_tabs: [
+      { tab_key: 'page:study', visits: 30, unique_students: 4, visits_24h: 5 },
+      { tab_key: 'abap-thinking-flow/decision-tree', visits: 12, unique_students: 4, visits_24h: 3 }
+    ],
+    feature_usage: [
+      { page_key: 'page:study', visits: 30, unique_students: 4, visits_24h: 5 },
+      { page_key: 'page:map', visits: 11, unique_students: 3, visits_24h: 2 }
+    ],
+    daily_views: [
+      { day: '2026-12-08', views: 19, unique_docs: 4, stay_min: 48 },
+      { day: '2026-12-09', views: 11, unique_docs: 3, stay_min: 32 }
+    ],
+    recent_trending: [
+      { doc_id: 'screen-program-structure', views_48h: 12, views_24h: 7, unique_viewers: 6 }
+    ],
     top_searches: [{ query: 'internal table', count: 9 }],
     failed_searches: [{ query: 'alv grid', count: 3 }],
     top_copies: [{ doc_id: 'unit-05', count: 7 }],
@@ -506,11 +530,16 @@ async function testReorganizedAdminViews() {
 
   const windowObj = {
     WIKI_DOCS: {
+      'welcome-abap': { id: 'welcome-abap', title: 'CodeWiki 홈' },
+      'screen-program-structure': { id: 'screen-program-structure', title: 'Screen Program 구조' },
       'unit-05': { id: 'unit-05', title: 'BC400 Unit 5 · 복합 데이터 객체' },
       'bc430-03': { id: 'bc430-03', title: 'BC430 Unit 3 · 데이터베이스 테이블' }
     },
     CodeWikiLearning: { escape: s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) },
-    CodeWikiTelemetry: { notifyRuntimeUpdate: () => { notifyCount++; } }
+    CodeWikiTelemetry: {
+      notifyRuntimeUpdate: () => { notifyCount++; },
+      tabVisitLabel: key => ({ 'page:study': '내 공부방', 'page:map': 'ABAP 사고 흐름', 'abap-thinking-flow/decision-tree': 'ABAP 사고 흐름 › 결정 트리' }[key] || '')
+    }
   };
   const ctx = {
     window: windowObj,
@@ -576,7 +605,7 @@ async function testReorganizedAdminViews() {
   assert.equal(notifyCount, 1, 'triggers one realtime broadcast after batch DM send');
   assert.match(lastMessage, /2명에게 1:1 알림을 발송/);
 
-  // 2) Dashboard: DAU & heatmap appear BEFORE 출석부 대조, and 단원별 학습 완료율 is NOT in dashboard
+  // 2) Dashboard: DAU & heatmap appear BEFORE 출석부 대조, and all learning completion metrics are removed
   activeTab = 'dashboard';
   ctrl.ensureLoaded('dashboard');
   await flush();
@@ -584,18 +613,43 @@ async function testReorganizedAdminViews() {
   const heatIdx = tableEl.innerHTML.indexOf('접속 히트맵');
   const rosterIdx = tableEl.innerHTML.indexOf('출석부 대조 · 미가입자 현황');
   assert.ok(dauIdx > -1 && heatIdx > -1 && rosterIdx > -1 && dauIdx < rosterIdx && heatIdx < rosterIdx, 'DAU and heatmap appear above roster panel');
-  assert.equal(tableEl.innerHTML.includes('단원별 학습 완료율'), false, 'unit completion moved out of dashboard into learning analytics');
+  assert.equal(tableEl.innerHTML.includes('평균 완료 문서'), false, 'average completed docs KPI is removed from dashboard');
+  assert.equal(tableEl.innerHTML.includes('완료 문서'), false, 'completed docs column is removed from inactive students table');
+  assert.equal(tableEl.innerHTML.includes('단원별 학습 완료율'), false, 'unit completion is removed');
 
-  // 3) Learning analytics (#admin/insights): contains 단원별 학습 완료율 + bottleneck radar + search fulfillment, and NO security panels
+  // 3) Learning analytics (#admin/insights): rich viewing intelligence (ranking, area breakdown, sub-tabs, tools, 48h trending, daily views) and NO completion metrics or security panels
   activeTab = 'insights';
   ctrl.ensureLoaded('insights');
   await flush();
   assert.equal(reportedSecBadgeCount, 3, 'viewing insights reports unread 24h security alerts without auto-clearing them');
   assert.equal(secAckCalls, 0, 'insights tab must not auto-ack security alerts');
-  assert.ok(tableEl.innerHTML.includes('단원별 학습 완료율'), 'analytics includes unit completion rate');
-  assert.ok(tableEl.innerHTML.includes('학습 병목 · 집중 체류 레이더'), 'analytics includes bottleneck & dwell-time radar');
+  assert.equal(tableEl.innerHTML.includes('단원별 학습 완료율'), false, 'unit completion rate panel is removed from analytics');
+  assert.equal(tableEl.innerHTML.includes('평균 단원 완료율'), false, 'average unit completion KPI is removed from analytics');
+  assert.equal(tableEl.innerHTML.includes('고조회 · 저완료 병목 후보'), false, 'completion-based bottleneck radar is removed from analytics');
+  assert.ok(tableEl.innerHTML.includes('총 문서 열람') && tableEl.innerHTML.includes('42회'), 'analytics shows total doc views KPI');
+  assert.ok(tableEl.innerHTML.includes('누적 학습 체류') && tableEl.innerHTML.includes('1시간 30분'), 'analytics formats cumulative stay time in hours/minutes');
+  assert.ok(tableEl.innerHTML.includes('무엇을 가장 많이 보나 · 문서별 상세 열람 랭킹'), 'analytics shows detailed doc ranking panel');
+  assert.ok(tableEl.innerHTML.includes('영역별 열람 비중 &amp; 학습툴 활용 현황'), 'analytics shows area breakdown and feature tool usage');
+  assert.ok(tableEl.innerHTML.includes('세부 탭 · 하위 메뉴 방문 TOP 25') && tableEl.innerHTML.includes('ABAP 사고 흐름 › 결정 트리'), 'analytics resolves sub-tab labels');
+  assert.ok(tableEl.innerHTML.includes('최근 48시간 집중 열람') && tableEl.innerHTML.includes('일별 문서 열람 추이'), 'analytics shows 48h trending and daily viewing chart');
+  assert.ok(tableEl.innerHTML.includes('평균 체류시간 TOP (고난도 · 집중 정독 구간)'), 'analytics shows longest dwell-time docs');
   assert.ok(tableEl.innerHTML.includes('검색 충족률'), 'analytics includes search fulfillment rate KPI');
   assert.equal(tableEl.innerHTML.includes('다중 기기 / 세션 전환 감지'), false, 'security panels are separated out of analytics');
+  // Home is hidden from the ranking by default; toggling home & switching sort/category re-renders cleanly
+  const rankTableHtml = () => {
+    const start = tableEl.innerHTML.indexOf('admin-insights-rank-wrap');
+    const end = tableEl.innerHTML.indexOf('</table>', start);
+    return start >= 0 && end > start ? tableEl.innerHTML.slice(start, end) : '';
+  };
+  assert.equal(rankTableHtml().includes('CodeWiki 홈'), false, 'welcome-abap is excluded from ranking by default');
+  assert.ok(rankTableHtml().indexOf('Screen Program 구조') < rankTableHtml().indexOf('BC400 Unit 5'), 'default sort orders by views descending');
+  await ctrl.handleClick({ target: { closest: sel => sel === '[data-ins-doc-sort]' ? { dataset: { insDocSort: 'avg_stay' } } : null } });
+  assert.ok(rankTableHtml().indexOf('BC400 Unit 5') < rankTableHtml().indexOf('Screen Program 구조'), 'avg_stay sort reorders ranking by average stay duration');
+  await ctrl.handleClick({ target: { closest: sel => sel === '[data-ins-doc-cat]' ? { dataset: { insDocCat: 'bc410' } } : null } });
+  assert.ok(rankTableHtml().includes('Screen Program 구조') && !rankTableHtml().includes('BC400 Unit 5 · 복합 데이터 객체'), 'category chip filters doc ranking table');
+  await ctrl.handleClick({ target: { closest: sel => sel === '[data-ins-doc-cat]' ? { dataset: { insDocCat: 'all' } } : null } });
+  await ctrl.handleClick({ target: { closest: sel => sel === '[data-ins-toggle-home]' ? {} : null } });
+  assert.ok(rankTableHtml().includes('CodeWiki 홈'), 'toggling home filter reveals welcome-abap in ranking');
 
   // 4) Security inspection (#admin/security): viewing clears sidebar badge via cw_admin_ack_security_alerts;
   //    explicit confirm button immediately calms the threat banner.

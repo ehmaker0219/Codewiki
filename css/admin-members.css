@@ -134,6 +134,18 @@
 .admin-bar-track {height:7px;border-radius:999px;background:var(--bg-subtle);overflow:hidden;}
 .admin-bar-fill {height:100%;border-radius:999px;background:var(--toss-blue);transition:width 0.2s ease;}
 .admin-bar-fill.is-danger {background:var(--toss-red);}
+.admin-bar-fill.is-teal {background:var(--toss-green, #10b981);}
+.admin-bar-meta strong small {font-weight:500;color:var(--text-muted);}
+.admin-insights-filter-row {display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;}
+.admin-insights-rank-wrap {max-height:420px;margin-top:6px;}
+.admin-rank-num {width:30px;text-align:center;font-weight:700;color:var(--text-muted);font-variant-numeric:tabular-nums;}
+.admin-area-pill {display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap;background:var(--bg-subtle);border:1px solid var(--border-subtle);color:var(--text-sub);}
+.admin-24h-pill {display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;font-size:10.5px;font-weight:700;white-space:nowrap;background:var(--toss-green-soft, rgba(16,185,129,0.14));color:#047857;font-variant-numeric:tabular-nums;}
+.admin-inline-metric {display:flex;align-items:center;gap:8px;min-width:110px;}
+.admin-inline-metric strong {min-width:34px;font-variant-numeric:tabular-nums;color:var(--text-strong);}
+.admin-inline-track {flex:1;height:6px;min-width:52px;border-radius:999px;background:var(--bg-subtle);overflow:hidden;}
+.admin-inline-fill {height:100%;border-radius:999px;background:var(--toss-blue);}
+.admin-daily-bar.is-zero {background:var(--border-subtle);opacity:0.5;}
 
 .admin-subtable-wrap {margin-top:12px;max-height:300px;overflow:auto;border:1px solid var(--border-subtle);border-radius:8px;}
 .admin-compact-table td,.admin-compact-table th {padding:10px 12px;font-size:12px;}
@@ -292,6 +304,7 @@
 :root[data-theme="dark"] .admin-sev-pill.is-warn,
 :root[data-theme="dark"] .admin-sec-sub.is-unreg {color:var(--toss-amber);}
 :root[data-theme="dark"] .admin-dm-pill,
+:root[data-theme="dark"] .admin-24h-pill,
 :root[data-theme="dark"] .admin-status-pill.is-on,
 :root[data-theme="dark"] .admin-sev-pill.is-safe,
 :root[data-theme="dark"] .members-login-type.is-signup {color:var(--toss-green);}

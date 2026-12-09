@@ -6,7 +6,7 @@ const data = { window: {} };
 for (const name of ['data', 'class-notes', 'exam-reviews', 'error-guide', 'textbook']) vm.runInNewContext(read(`js/${name}.js`), data);
 const app = read('js/app.js');
 const start = app.indexOf('    if (hasSectionTabs || hasSyntaxModes) {');
-const end = app.indexOf('    const toggleReadBtn', start);
+const end = app.indexOf('    const suggestDocEditBtn', start);
 assert.ok(start >= 0 && end > start);
 
 // Execute the actual view-switching block: clicks, keyboard, sidebar/search routing,

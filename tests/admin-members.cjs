@@ -41,6 +41,8 @@ const fixtures=[{id:'s1',username:'student-one',full_name:'<img onerror=alert(1)
  input('membersSearch','');input('membersClass','');
  const order=()=>[...node('membersTable').innerHTML.matchAll(/data-student-id="(.*?)"/g)].map(m=>m[1]);
  assert.equal(node('membersTable').innerHTML.includes('data-reset-student='),false,'students info view omits heavy account action buttons');
+ assert.equal(node('membersTable').innerHTML.includes('학습 진도'),false,'students info view omits retired learning progress column');
+ assert.equal(node('membersTable').innerHTML.includes('completed_docs'),false,'students info view omits completed_docs sort key');
  click('[data-members-tab]','accounts');assert.equal(window.location.hash,'#admin/accounts');assert.equal(requests.length,0,'accounts tab reuses cached directory');
  assert.ok(node('membersTable').innerHTML.includes('data-reset-student="s1"'),'accounts tab renders password reset button');
  click('[data-reset-student]','s1');assert.equal(node('dialog').open,true);

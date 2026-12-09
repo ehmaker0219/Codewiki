@@ -384,7 +384,6 @@
     }
     window.CodeWikiBoard?.setUser?.(user);
     window.CodeWikiProfile?.setUser(user);
-    window.CodeWikiProgress?.setUser(user);
     window.CodeWikiBirthdays?.setUser(user);
     window.CodeWikiStudy?.setUser(user);
     window.CodeWikiMentoring?.setUser(user);

@@ -3,7 +3,7 @@
   const host=document.getElementById('adminMembersPage'),shell=document.getElementById('appShell');
   const esc=window.CodeWikiLearning.escape;
   const statuses={approved:'승인 완료',pending:'승인 대기',rejected:'반려'};
-  const columns=[['student_number','번호'],['full_name','이름'],['class_name','반'],['username','아이디'],['birth_date','생년월일'],['mbti','MBTI'],['status','가입 상태'],['completed_docs','학습 진도'],['last_login_at','최근 로그인'],['created_at','가입일']];
+  const columns=[['student_number','번호'],['full_name','이름'],['class_name','반'],['username','아이디'],['birth_date','생년월일'],['mbti','MBTI'],['status','가입 상태'],['last_login_at','최근 로그인'],['created_at','가입일']];
   const accountColumns=[['student_number','번호'],['full_name','이름'],['class_name','반'],['username','아이디'],['status','가입 상태']];
   const collator=new Intl.Collator('ko',{numeric:true,sensitivity:'base'});
   let sortKey='full_name',sortDirection=1;
@@ -246,14 +246,14 @@
     const classes=[...new Set(source.map(u=>u.class_name||'기본반'))].sort((a,b)=>a.localeCompare(b,'ko',{numeric:true}));
     if(classFilter&&!classes.includes(classFilter))classes.push(classFilter);
     const meta={
-      students:['학생 정보','가입한 학생의 기본 프로필, 학습 진도, 최근 접속 현황을 확인합니다.'],
+      students:['학생 정보','가입한 학생의 기본 프로필과 최근 접속 현황을 확인합니다.'],
       accounts:['계정 관리','학생별 화면 미리보기, 아이디 변경, 비밀번호 재설정 및 세션 로그아웃을 관리합니다.'],
       approvals:['학생 승인 관리','가입 신청 학생의 승인·반려 처리와 거절된 요청 정리를 한눈에 관리합니다.'],
       logins:['학생 로그인 내역','로그인 시각 옆의 방문 탭을 열면 해당 로그인 이후에 본 탭을 시간순으로 확인할 수 있습니다. 30초마다 갱신됩니다.'],
       notices:['공지 · 1:1 알림','전체 공지 팝업, 수업 스포트라이트 배너, 1:1 학생 알림 발송 및 통합 발송 내역을 관리합니다.'],
       dashboard:['출석부','일별 순방문자, 접속 히트맵, 출석부 가입률, 미가입자 명단 및 장기 미접속 학생을 확인합니다.'],
       controls:['원격 제어','원격 점검 모드(Maintenance)와 학생 메뉴 원격 잠금(Feature Flags)을 제어합니다.'],
-      insights:['학습 분석','단원별 학습 완료율, 이해 병목 레이더, 인기 문서, 검색 충족률, 코드 복사 및 퀴즈 오답률을 분석합니다.'],
+      insights:['학습 분석','문서별 열람·학생 수·세부 탭·학습툴 활용·체류시간·검색 및 퀴즈 오답률을 분석합니다.'],
       security:['보안 검사','로그인 실패(6회 이상 위험)·무차별 시도, 암호화 패킷 위변조, 비인가 API 접근, SQLi/XSS 의심 입력 및 감사 로그를 상세 관제합니다.']
     }[tab]||['학생 정보','가입한 학생의 기본 프로필과 학습 현황을 확인합니다.'];
     const [title,desc]=meta;
@@ -348,13 +348,13 @@
       tableEl.innerHTML=filtered.length?`<table class="members-table"><caption>학생 계정, 전용 학습툴 권한(ON/OFF) 및 화면 제어</caption><thead><tr>${renderSortHeaders(accountColumns)}<th scope="col">전용 학습툴</th><th scope="col" class="members-actions-col">계정 · 화면 관리</th></tr></thead><tbody>${filtered.map(u=>`<tr data-student-id="${esc(u.id)}"><td>${esc(u.student_number??'—')}</td><td>${esc(u.full_name)}</td><td>${esc(u.class_name||'기본반')}</td><td>${esc(u.username)}</td><td>${esc(statuses[u.status]||u.status)}</td><td>${renderToolToggles(u)}</td><td class="members-actions-cell"><div class="members-row-actions">${hasPreview&&u.status==='approved'?`<button type="button" class="toss-chip-btn" data-preview-student="${esc(u.id)}">화면 미리보기</button>`:''}<button type="button" class="toss-chip-btn" data-edit-username="${esc(u.id)}">아이디 변경</button><button type="button" class="toss-chip-btn" data-reset-student="${esc(u.id)}">비밀번호 재설정</button>${hasInsights?`<button type="button" class="toss-chip-btn members-danger-btn" data-logout-student="${esc(u.id)}">로그아웃</button>`:''}</div></td></tr>`).join('')}</tbody></table>`:loading||rowsMessage?'':'<p class="members-reset-note">표시할 학생이 없습니다.</p>';
       return;
     }
-    tableEl.innerHTML=filtered.length?`<table class="members-table"><caption>학생 기본 정보 · 생년월일은 관리자 전용</caption><thead><tr>${renderSortHeaders(columns)}</tr></thead><tbody>${filtered.map(u=>`<tr data-student-id="${esc(u.id)}"><td>${esc(u.student_number??'—')}</td><td>${esc(u.full_name)}</td><td>${esc(u.class_name||'기본반')}</td><td>${esc(u.username)}</td><td>${esc(u.birth_date||'미등록')}</td><td>${esc(u.mbti||'—')}</td><td>${esc(statuses[u.status]||u.status)}</td><td>${u.completed_docs!=null?`${Number(u.completed_docs)||0}개`:'—'}</td><td>${u.last_login_at?`<button type="button" class="members-login-link" data-view-logins="${esc(u.username)}" data-view-logins-id="${esc(u.id)}" title="로그인 내역 보기">${esc(formatDateTime(u.last_login_at))}${Number(u.login_count)>0?` <small>(${esc(u.login_count)}회)</small>`:''}</button>`:'—'}</td><td>${esc(formatDate(u.created_at))}</td></tr>`).join('')}</tbody></table>`:loading||rowsMessage?'':'<p class="members-reset-note">표시할 학생이 없습니다.</p>';
+    tableEl.innerHTML=filtered.length?`<table class="members-table"><caption>학생 기본 정보 · 생년월일은 관리자 전용</caption><thead><tr>${renderSortHeaders(columns)}</tr></thead><tbody>${filtered.map(u=>`<tr data-student-id="${esc(u.id)}"><td>${esc(u.student_number??'—')}</td><td>${esc(u.full_name)}</td><td>${esc(u.class_name||'기본반')}</td><td>${esc(u.username)}</td><td>${esc(u.birth_date||'미등록')}</td><td>${esc(u.mbti||'—')}</td><td>${esc(statuses[u.status]||u.status)}</td><td>${u.last_login_at?`<button type="button" class="members-login-link" data-view-logins="${esc(u.username)}" data-view-logins-id="${esc(u.id)}" title="로그인 내역 보기">${esc(formatDateTime(u.last_login_at))}${Number(u.login_count)>0?` <small>(${esc(u.login_count)}회)</small>`:''}</button>`:'—'}</td><td>${esc(formatDate(u.created_at))}</td></tr>`).join('')}</tbody></table>`:loading||rowsMessage?'':'<p class="members-reset-note">표시할 학생이 없습니다.</p>';
   }
   function sortValue(row){
     const value=sortKey==='status'?statuses[row.status]:row[sortKey];
     if(value==null||value==='')return null;
-    if(sortKey==='student_number'||sortKey==='completed_docs'||sortKey==='birth_date'||sortKey==='last_login_at'||sortKey==='created_at'){
-      const number=(sortKey==='student_number'||sortKey==='completed_docs')?Number(value):new Date(value).getTime();
+    if(sortKey==='student_number'||sortKey==='birth_date'||sortKey==='last_login_at'||sortKey==='created_at'){
+      const number=sortKey==='student_number'?Number(value):new Date(value).getTime();
       return Number.isFinite(number)?number:null;
     }
     return String(value);
@@ -480,7 +480,7 @@
       return;
     }
     const filtered=rows.filter(matches).sort(compareRows);
-    dl('codewiki-students.csv',['번호','이름','반','아이디','생년월일','MBTI','가입 상태','완료 문서','최근 로그인(KST)','누적 로그인','가입일'],filtered.map(u=>[u.student_number??'',u.full_name,u.class_name||'기본반',u.username,u.birth_date||'',u.mbti||'',statuses[u.status]||u.status,u.completed_docs??0,formatDateTime(u.last_login_at),u.login_count??0,formatDate(u.created_at)]));
+    dl('codewiki-students.csv',['번호','이름','반','아이디','생년월일','MBTI','가입 상태','최근 로그인(KST)','누적 로그인','가입일'],filtered.map(u=>[u.student_number??'',u.full_name,u.class_name||'기본반',u.username,u.birth_date||'',u.mbti||'',statuses[u.status]||u.status,formatDateTime(u.last_login_at),u.login_count??0,formatDate(u.created_at)]));
   }
   function route(){
     stopLoginRefresh();

@@ -2,15 +2,14 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const app = fs.readFileSync('js/app.js','utf8');
-let completed = ['a'], writes = 0, mark = null;
-const link = {getAttribute:()=> 'a',querySelector:()=>mark,insertAdjacentHTML(){writes++;mark={remove(){writes++;mark=null;}};}};
-const context = {window:{CodeWikiProgress:{getStatus:()=> 'syncing',needsRetry:()=>false}},
-  getReadDocs:()=>completed,currentDocId:'a',document:{getElementById:()=>null},
-  categoryNav:{querySelectorAll:()=>[link],set innerHTML(value){throw Error('Unexpected full navigation rerender');}}};
-vm.runInNewContext(app.slice(app.indexOf('  function refreshProgress()'),app.indexOf('  function getCategoryName')),context);
-context.refreshProgress();assert.equal(writes,1);
-context.refreshProgress();context.refreshProgress();assert.equal(writes,1,'sync status events must not rewrite completion marks');
-completed=[];context.refreshProgress();assert.equal(writes,2);
+const html = fs.readFileSync('index.html','utf8');
+const auth = fs.readFileSync('js/auth.js','utf8');
+assert.equal(fs.existsSync('js/progress.js'), false, 'learning completion module js/progress.js is removed');
+assert.equal(html.includes('js/progress.js'), false, 'index.html does not load js/progress.js');
+assert.equal(auth.includes('CodeWikiProgress'), false, 'auth.js does not sync CodeWikiProgress');
+for (const retired of ['CodeWikiProgress', 'toggleReadBtn', 'readSyncStatus', 'retryReadSync', 'read-check-mark', 'cw-progress-change']) {
+  assert.equal(app.includes(retired), false, `app.js omits retired completion symbol: ${retired}`);
+}
 
 const events = {}, visits = [];
 const target = {hasAttribute:()=>false,getAttribute:()=> 'newly-rendered'};
@@ -43,4 +42,4 @@ for (const name of ['study-hidden','mentoring-hidden','foundation-hidden','membe
   assert.equal(featureNav.isDocumentViewHidden(),true,`${name}: returning to a document must render it again`);
   hiddenClasses.delete(name);
 }
-console.log('PASS: incremental completion marks, delegated links, shared feature navigation and document visibility');
+console.log('PASS: retired completion removal, delegated links, shared feature navigation and document visibility');

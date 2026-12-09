@@ -77,6 +77,39 @@
     other: '탐색 중'
   };
 
+  const DOC_AREA_META = [
+    ['bc400', 'BC400'],
+    ['bc430', 'BC430'],
+    ['bc410', 'BC410 · Screen'],
+    ['guide', '사고 흐름 · SQL · 가이드'],
+    ['review', '시험 · 리뷰'],
+    ['daily', '일자별 수업'],
+    ['home', '홈']
+  ];
+  const DOC_AREA_LABELS = Object.fromEntries(DOC_AREA_META);
+
+  function classifyDocArea(docId) {
+    const id = String(docId || '');
+    if (id === 'welcome-abap') return 'home';
+    if (/^unit-\d+/.test(id)) return 'bc400';
+    if (/^bc430-\d+/.test(id)) return 'bc430';
+    if (/^bc410-\d+/.test(id) || id === 'screen-program-structure') return 'bc410';
+    if (id === 'basic-session-review' || /^exam-/.test(id)) return 'review';
+    if (/^lesson-\d{4}-\d{2}-\d{2}$/.test(id)) return 'daily';
+    return 'guide';
+  }
+
+  function resolveTabDisplayLabel(tabKey) {
+    const key = String(tabKey || '');
+    if (!key) return '탐색 중';
+    const fromTelemetry = window.CodeWikiTelemetry?.tabVisitLabel?.(key);
+    if (fromTelemetry) return fromTelemetry;
+    if (PAGE_LABELS[key]) return PAGE_LABELS[key];
+    const [base, ...rest] = key.split('/');
+    const baseLabel = docTitle(base);
+    return rest.length ? `${baseLabel} › ${rest.join(' / ')}` : baseLabel;
+  }
+
   function docTitle(docId) {
     if (!docId) return '탐색 중';
     if (PAGE_LABELS[docId]) return PAGE_LABELS[docId];
@@ -131,9 +164,14 @@
   }
 
   function formatDuration(sec) {
-    const s = Math.max(0, Number(sec) || 0);
+    const s = Math.max(0, Math.round(Number(sec) || 0));
     if (!s) return '—';
     if (s < 60) return `${s}초`;
+    if (s >= 3600) {
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      return m ? `${h}시간 ${m}분` : `${h}시간`;
+    }
     const m = Math.floor(s / 60);
     const rem = s % 60;
     return rem ? `${m}분 ${rem}초` : `${m}분`;
@@ -203,7 +241,6 @@
 
   function createController({ host, callRpc, getSession, getStudents, isActive, getCurrentTab, getDialog, getDialogVersion, setDialogBusy, closeDialog, onMessage, onPresenceRefresh, onSecurityAlertsChange }) {
     let dashData = null, dashLoading = false, dashError = '', dashVersion = 0;
-    let unitSortAsc = false;
     let inactiveThreshold = 7;
 
     let ctrlData = null, ctrlLoading = false, ctrlError = '', ctrlVersion = 0;
@@ -216,6 +253,9 @@
 
     let insData = null, insLoading = false, insError = '', insVersion = 0;
     let insDays = 14;
+    let insDocSort = 'views';
+    let insDocCategory = 'all';
+    let insHideHome = true;
     let auditFilter = '';
     let secSeverityFilter = '';
     let secTypeFilter = '';
@@ -408,6 +448,9 @@
       fallbackStudents = []; studentsLoading = false;
       dmSearchQuery = ''; dmClassFilter = 'ALL'; dmSelectedIds.clear();
       insData = null; insLoading = false; insError = '';
+      insDocSort = 'views';
+      insDocCategory = 'all';
+      insHideHome = true;
       auditFilter = '';
       secSeverityFilter = '';
       secTypeFilter = '';
@@ -729,8 +772,7 @@
       if (!s || (dashLoading && !force)) return;
       const v = ++dashVersion;
       const rerenderDash = () => {
-        const cur = getCurrentTab?.();
-        if (cur === 'dashboard' || cur === 'insights') renderTab(cur);
+        if (getCurrentTab?.() === 'dashboard') renderTab('dashboard');
       };
       dashLoading = true; dashError = '';
       rerenderDash();
@@ -849,7 +891,6 @@
           <div class="admin-kpi-card"><span class="admin-kpi-label">전체 학생</span><strong class="admin-kpi-value">${sum.total_students ?? 0}명</strong><span class="admin-kpi-sub">승인 ${sum.approved ?? 0} · 대기 ${sum.pending ?? 0} · 반려 ${sum.rejected ?? 0}</span></div>
           <div class="admin-kpi-card"><span class="admin-kpi-label">오늘 활성 (DAU)</span><strong class="admin-kpi-value">${sum.dau_today ?? 0}명</strong><span class="admin-kpi-sub">최근 7일 활성 ${sum.active_7d ?? 0}명</span></div>
           <div class="admin-kpi-card"><span class="admin-kpi-label">출석부 가입률</span><strong class="admin-kpi-value">${rosterTotals.total ? `${rosterPct}%` : '—'}</strong><span class="admin-kpi-sub">${rosterTotals.total ? `${rosterTotals.reg} / ${rosterTotals.total}명 (미가입 ${unreg.length}명)` : '등록된 출석부 없음'}</span></div>
-          <div class="admin-kpi-card"><span class="admin-kpi-label">평균 완료 문서</span><strong class="admin-kpi-value">${sum.avg_completed_docs ?? 0}개</strong><span class="admin-kpi-sub">승인 학생 1인 기준</span></div>
           <div class="admin-kpi-card"><span class="admin-kpi-label">공부방 활용 (메타 집계)</span><strong class="admin-kpi-value">${study.active_authors ?? 0}명</strong><span class="admin-kpi-sub">총 ${study.total_notes ?? 0}개 노트 · 7일 수정 ${study.notes_updated_7d ?? 0}개 · 내용 비공개</span></div>
         </div>
 
@@ -913,7 +954,7 @@
           ${inactiveFiltered.length ? `
             <div class="members-table-wrap">
               <table class="members-table admin-compact-table">
-                <thead><tr><th>반</th><th>번호</th><th>이름</th><th>아이디</th><th>마지막 로그인</th><th>미접속</th><th>완료 문서</th><th class="members-actions-col">조치</th></tr></thead>
+                <thead><tr><th>반</th><th>번호</th><th>이름</th><th>아이디</th><th>마지막 로그인</th><th>미접속</th><th class="members-actions-col">조치</th></tr></thead>
                 <tbody>${inactiveFiltered.map(u => `<tr>
                   <td>${esc(u.class_name || '기본반')}</td>
                   <td>${esc(u.student_number ?? '—')}</td>
@@ -921,7 +962,6 @@
                   <td>${esc(u.username)}</td>
                   <td class="members-time-cell">${esc(formatDateTime(u.last_login_at))}</td>
                   <td><span class="admin-warn-pill">${u.last_login_at ? `${u.days_inactive}일 전` : '기록 없음'}</span></td>
-                  <td>${u.completed_docs ?? 0}개</td>
                   <td class="members-actions-cell"><div class="members-row-actions"><button type="button" class="toss-chip-btn" data-dm-inactive="${esc(u.id)}">1:1 알림</button></div></td>
                 </tr>`).join('')}</tbody>
               </table>
@@ -1154,61 +1194,100 @@
     }
 
     function renderInsightsHtml() {
-      if ((insLoading && !insData) || (dashLoading && !dashData && !insData)) return '<p class="members-reset-note">학습 분석 데이터를 불러오는 중…</p>';
-      if (insError && dashError) return `<p class="members-reset-note" role="alert">${esc(insError)}</p>`;
-      if (!insData && !dashData) return '';
+      if (insLoading && !insData) return '<p class="members-reset-note">학습 분석 데이터를 불러오는 중…</p>';
+      if (insError && !insData) return `<p class="members-reset-note" role="alert">${esc(insError)}</p>`;
+      if (!insData) return '';
 
-      const sum = dashData?.summary || {};
-      const approvedBase = Math.max(1, Number(sum.approved) || 1);
-      const units = Array.isArray(dashData?.unit_progress) ? dashData.unit_progress.slice() : [];
-      const unitPctMap = new Map(units.map(u => [u.doc_id, {
-        count: Number(u.completed_count) || 0,
-        pct: Math.min(100, Math.round(((Number(u.completed_count) || 0) / approvedBase) * 100))
-      }]));
-
-      const sortedUnits = units.slice().sort((a, b) => unitSortAsc
-        ? (a.completed_count - b.completed_count) || a.doc_id.localeCompare(b.doc_id)
-        : (b.completed_count - a.completed_count) || a.doc_id.localeCompare(b.doc_id));
-
-      const topDocs = Array.isArray(insData?.top_docs) ? insData.top_docs : [];
+      const rawTopDocs = Array.isArray(insData?.top_docs) ? insData.top_docs : [];
+      const topTabs = Array.isArray(insData?.top_tabs) ? insData.top_tabs : [];
+      const featureUsage = Array.isArray(insData?.feature_usage) ? insData.feature_usage : [];
+      const dailyViews = Array.isArray(insData?.daily_views) ? insData.daily_views : [];
+      const recentTrending = Array.isArray(insData?.recent_trending) ? insData.recent_trending : [];
       const topSearches = Array.isArray(insData?.top_searches) ? insData.top_searches : [];
       const failedSearches = Array.isArray(insData?.failed_searches) ? insData.failed_searches : [];
       const topCopies = Array.isArray(insData?.top_copies) ? insData.top_copies : [];
       const quizzes = Array.isArray(insData?.hardest_quizzes) ? insData.hardest_quizzes : [];
       const devices = Array.isArray(insData?.device_breakdown) ? insData.device_breakdown : [];
 
-      const maxViews = Math.max(1, ...topDocs.map(d => Number(d.views) || 0));
-      const totalDeviceViews = devices.reduce((s, d) => s + (Number(d.count) || 0), 0);
-      const deviceLabels = { desktop: 'PC', mobile: '모바일', tablet: '태블릿' };
+      const copyMap = new Map(topCopies.map(c => [c.doc_id, Number(c.count) || 0]));
+      const docs = rawTopDocs.map(d => {
+        const views = Number(d.views) || 0;
+        const avgStay = Number(d.avg_stay_sec) || 0;
+        const totalStay = Number(d.total_stay_sec) || (views && avgStay ? views * avgStay : 0);
+        return {
+          doc_id: d.doc_id,
+          area: classifyDocArea(d.doc_id),
+          views,
+          views_24h: Number(d.views_24h) || 0,
+          avg_stay_sec: avgStay,
+          total_stay_sec: totalStay,
+          unique_viewers: Number(d.unique_viewers) || 0,
+          copies: Number(d.copies) || copyMap.get(d.doc_id) || 0
+        };
+      });
 
-      // Learning Insight #1: Track-level completion averages (BC400 / BC430 / 실전·가이드)
-      const trackBuckets = {
-        bc400: { label: 'BC400 (ABAP Workbench)', items: [] },
-        bc430: { label: 'BC430 (ABAP Dictionary)', items: [] },
-        guide: { label: '실전 · SQL · 참고 가이드', items: [] }
-      };
-      for (const u of units) {
-        const pct = Math.min(100, Math.round(((Number(u.completed_count) || 0) / approvedBase) * 100));
-        if (/^unit-\d+/.test(u.doc_id)) trackBuckets.bc400.items.push(pct);
-        else if (/^bc430-\d+/.test(u.doc_id)) trackBuckets.bc430.items.push(pct);
-        else trackBuckets.guide.items.push(pct);
+      const vs = insData?.view_summary && typeof insData.view_summary === 'object' ? insData.view_summary : null;
+      const totalViews = vs ? (Number(vs.total_views) || 0) : docs.reduce((s, d) => s + d.views, 0);
+      const uniqueDocsCount = vs ? (Number(vs.unique_docs) || 0) : docs.length;
+      const recent24hViews = vs ? (Number(vs.recent_24h_views) || 0) : docs.reduce((s, d) => s + d.views_24h, 0);
+      const totalStaySec = vs ? (Number(vs.total_stay_sec) || 0) : docs.reduce((s, d) => s + d.total_stay_sec, 0);
+      const avgStaySec = vs
+        ? (Number(vs.avg_stay_sec) || 0)
+        : (docs.some(d => d.avg_stay_sec > 0)
+          ? Math.round(docs.filter(d => d.avg_stay_sec > 0).reduce((s, d) => s + d.avg_stay_sec, 0) / docs.filter(d => d.avg_stay_sec > 0).length)
+          : 0);
+      const activeViewers = vs ? (Number(vs.active_viewers) || 0) : 0;
+
+      const studyDocs = docs.filter(d => d.area !== 'home');
+      const topStudyDoc = studyDocs[0] || docs[0] || null;
+
+      // Area breakdown (excluding home unless only home exists)
+      const areaTotals = new Map();
+      for (const [key, label] of DOC_AREA_META) {
+        if (key === 'home') continue;
+        areaTotals.set(key, { key, label, views: 0, docs: 0, totalStaySec: 0 });
       }
-      const trackSummary = Object.values(trackBuckets).map(b => ({
-        label: b.label,
-        docs: b.items.length,
-        avgPct: b.items.length ? Math.round(b.items.reduce((a, c) => a + c, 0) / b.items.length) : 0
-      })).filter(t => t.docs > 0);
-      const avgUnitPct = units.length
-        ? Math.round(units.reduce((acc, u) => acc + Math.min(100, ((Number(u.completed_count) || 0) / approvedBase) * 100), 0) / units.length)
-        : null;
+      for (const d of studyDocs) {
+        const bucket = areaTotals.get(d.area) || areaTotals.get('guide');
+        bucket.views += d.views;
+        bucket.docs += 1;
+        bucket.totalStaySec += d.total_stay_sec;
+      }
+      const areaBreakdown = [...areaTotals.values()]
+        .filter(a => a.views > 0)
+        .sort((a, b) => b.views - a.views || b.totalStaySec - a.totalStaySec);
+      const totalAreaViews = Math.max(1, areaBreakdown.reduce((s, a) => s + a.views, 0));
 
-      // Learning Insight #2: Search fulfillment rate
+      // Filtered & sorted docs for main detailed ranking table
+      const basePool = insHideHome ? studyDocs : docs;
+      const categoryCounts = new Map([['all', basePool.length]]);
+      for (const d of basePool) categoryCounts.set(d.area, (categoryCounts.get(d.area) || 0) + 1);
+      if (insDocCategory !== 'all' && !(categoryCounts.get(insDocCategory) > 0)) insDocCategory = 'all';
+
+      const filteredDocs = (insDocCategory === 'all' ? basePool : basePool.filter(d => d.area === insDocCategory))
+        .slice()
+        .sort((a, b) => {
+          if (insDocSort === 'viewers') return (b.unique_viewers - a.unique_viewers) || (b.views - a.views) || a.doc_id.localeCompare(b.doc_id);
+          if (insDocSort === 'total_stay') return (b.total_stay_sec - a.total_stay_sec) || (b.views - a.views) || a.doc_id.localeCompare(b.doc_id);
+          if (insDocSort === 'avg_stay') return (b.avg_stay_sec - a.avg_stay_sec) || (b.views - a.views) || a.doc_id.localeCompare(b.doc_id);
+          return (b.views - a.views) || (b.total_stay_sec - a.total_stay_sec) || a.doc_id.localeCompare(b.doc_id);
+        });
+      const maxFilteredViews = Math.max(1, ...filteredDocs.map(d => d.views));
+
+      // Longest study dwell time
+      const longestStayDocs = studyDocs
+        .filter(d => d.avg_stay_sec > 0)
+        .slice()
+        .sort((a, b) => (b.avg_stay_sec - a.avg_stay_sec) || (b.total_stay_sec - a.total_stay_sec))
+        .slice(0, 10);
+
+      // Search fulfillment rate
       const totalSearchCount = topSearches.reduce((s, x) => s + (Number(x.count) || 0), 0);
       const failedSearchCount = failedSearches.reduce((s, x) => s + (Number(x.count) || 0), 0);
       const allSearchAttempts = totalSearchCount + failedSearchCount;
       const searchSuccessPct = allSearchAttempts ? Math.round((totalSearchCount / allSearchAttempts) * 100) : null;
 
-      // Learning Insight #3: Quiz & SQL practice accuracy rollup
+      // Quiz & SQL practice accuracy rollup
       const quizTotals = quizzes.reduce((acc, q) => {
         const att = Number(q.attempts) || 0;
         const wr = Number(q.wrong_count) || 0;
@@ -1223,115 +1302,155 @@
         ? Math.round(((quizTotals.attempts - quizTotals.wrong) / quizTotals.attempts) * 100)
         : null;
 
-      // Learning Insight #4: Bottleneck radar (high views vs low completion rate) & longest study dwell time
-      const bottlenecks = topDocs
-        .filter(d => d.doc_id && !String(d.doc_id).startsWith('page:') && d.doc_id !== 'welcome-abap')
-        .map(d => {
-          const prog = unitPctMap.get(d.doc_id) || { count: 0, pct: 0 };
-          return {
-            doc_id: d.doc_id,
-            views: Number(d.views) || 0,
-            avg_stay_sec: Number(d.avg_stay_sec) || 0,
-            completed_count: prog.count,
-            completed_pct: prog.pct,
-            gapScore: (Number(d.views) || 0) * (100 - prog.pct)
-          };
-        })
-        .filter(d => d.views >= 2 && d.completed_pct < 70)
-        .sort((a, b) => b.gapScore - a.gapScore)
-        .slice(0, 8);
-
-      const longestStayDocs = topDocs
-        .filter(d => Number(d.avg_stay_sec) > 0)
-        .slice()
-        .sort((a, b) => (Number(b.avg_stay_sec) || 0) - (Number(a.avg_stay_sec) || 0))
-        .slice(0, 8);
-
-      const copyMap = new Map(topCopies.map(c => [c.doc_id, Number(c.count) || 0]));
       const totalCopies = topCopies.reduce((s, c) => s + (Number(c.count) || 0), 0);
-      const topBottleneck = bottlenecks[0] || null;
+      const totalDeviceViews = devices.reduce((s, d) => s + (Number(d.count) || 0), 0);
+      const deviceLabels = { desktop: 'PC', mobile: '모바일', tablet: '태블릿' };
+      const maxFeatureVisits = Math.max(1, ...featureUsage.map(f => Number(f.visits) || 0));
+      const maxTabVisits = Math.max(1, ...topTabs.map(t => Number(t.visits) || 0));
+      const maxDailyViews = Math.max(1, ...dailyViews.map(d => Number(d.views) || 0));
+      const recentList = recentTrending.length
+        ? recentTrending
+        : studyDocs.filter(d => d.views_24h > 0).sort((a, b) => b.views_24h - a.views_24h).slice(0, 8).map(d => ({
+          doc_id: d.doc_id, views_48h: d.views_24h, views_24h: d.views_24h, unique_viewers: d.unique_viewers
+        }));
 
-      const partialErrorBanner = (insError || dashError)
-        ? `<p class="members-reset-note" role="alert">${esc(insError || dashError)}</p>`
+      const partialErrorBanner = insError
+        ? `<p class="members-reset-note" role="alert">${esc(insError)}</p>`
         : '';
+
+      const sortOptions = [
+        ['views', '조회순'],
+        ['viewers', '열람 학생순'],
+        ['total_stay', '누적 체류순'],
+        ['avg_stay', '평균 체류순']
+      ];
+      const catOptions = [['all', '전체'], ...DOC_AREA_META.filter(([k]) => k !== 'home' && (categoryCounts.get(k) || 0) > 0)];
 
       return `
         ${partialErrorBanner}
         <div class="admin-toolbar-row">
-          <span class="members-reset-note">학습 행동·검색·퀴즈 통계는 개인 식별자 없이 익명 집계되며, 단원 완료율과 교차 분석합니다.</span>
+          <span class="members-reset-note">문서 열람·세부 탭·학습툴·체류시간·검색·퀴즈 통계를 기간별로 분석합니다.</span>
           <div class="admin-chip-group">
             ${[7, 14, 30].map(d => `<button type="button" class="toss-chip-btn ${insDays === d ? 'active' : ''}" data-insights-days="${d}">최근 ${d}일</button>`).join('')}
           </div>
         </div>
 
         <div class="admin-kpi-grid">
-          <div class="admin-kpi-card"><span class="admin-kpi-label">평균 단원 완료율</span><strong class="admin-kpi-value">${avgUnitPct !== null ? `${avgUnitPct}%` : '—'}</strong><span class="admin-kpi-sub">기록된 ${units.length}개 문서 · 승인 ${sum.approved ?? 0}명 기준</span></div>
+          <div class="admin-kpi-card"><span class="admin-kpi-label">총 문서 열람</span><strong class="admin-kpi-value">${totalViews}회</strong><span class="admin-kpi-sub">최근 24시간 ${recent24hViews}회 · 열람 문서 ${uniqueDocsCount}종</span></div>
+          <div class="admin-kpi-card"><span class="admin-kpi-label">누적 학습 체류</span><strong class="admin-kpi-value">${esc(formatDuration(totalStaySec))}</strong><span class="admin-kpi-sub">1회 평균 ${esc(formatDuration(avgStaySec))}${activeViewers ? ` · 열람 학생 ${activeViewers}명` : ''}</span></div>
+          <div class="admin-kpi-card"><span class="admin-kpi-label">가장 많이 본 학습 문서</span><strong class="admin-kpi-value admin-kpi-value-sm">${topStudyDoc ? esc(docTitle(topStudyDoc.doc_id)) : '—'}</strong><span class="admin-kpi-sub">${topStudyDoc ? `${topStudyDoc.views}회${topStudyDoc.unique_viewers ? ` · ${topStudyDoc.unique_viewers}명 열람` : ''} · 평균 ${esc(formatDuration(topStudyDoc.avg_stay_sec))}` : '수집된 열람 없음'}</span></div>
           <div class="admin-kpi-card"><span class="admin-kpi-label">검색 충족률</span><strong class="admin-kpi-value">${searchSuccessPct !== null ? `${searchSuccessPct}%` : '—'}</strong><span class="admin-kpi-sub">${allSearchAttempts ? `성공 ${totalSearchCount}회 · 실패 ${failedSearchCount}회` : '수집된 검색 없음'}</span></div>
-          <div class="admin-kpi-card"><span class="admin-kpi-label">퀴즈 · SQL 평균 정답률</span><strong class="admin-kpi-value">${overallQuizAccuracy !== null ? `${overallQuizAccuracy}%` : '—'}</strong><span class="admin-kpi-sub">${quizTotals.attempts ? `총 ${quizTotals.attempts}회 풀이 (오답 ${quizTotals.wrong}회)` : '수집된 풀이 없음'}</span></div>
-          <div class="admin-kpi-card${topBottleneck ? ' is-attention' : ''}"><span class="admin-kpi-label">핵심 복습 병목 문서</span><strong class="admin-kpi-value admin-kpi-value-sm">${topBottleneck ? esc(docTitle(topBottleneck.doc_id)) : '양호'}</strong><span class="admin-kpi-sub">${topBottleneck ? `조회 ${topBottleneck.views}회 · 완료율 ${topBottleneck.completed_pct}%` : '고조회·저완료 병목 없음'}</span></div>
-          <div class="admin-kpi-card"><span class="admin-kpi-label">예제 코드 복사</span><strong class="admin-kpi-value">${totalCopies}회</strong><span class="admin-kpi-sub">최근 ${insDays}일 실습 코드 활용</span></div>
+          <div class="admin-kpi-card"><span class="admin-kpi-label">퀴즈 · SQL 정답률 · 복사</span><strong class="admin-kpi-value">${overallQuizAccuracy !== null ? `${overallQuizAccuracy}%` : `${totalCopies}회`}</strong><span class="admin-kpi-sub">${quizTotals.attempts ? `풀이 ${quizTotals.attempts}회 · 예제 복사 ${totalCopies}회` : `최근 ${insDays}일 예제 복사 ${totalCopies}회`}</span></div>
+        </div>
+
+        <section class="admin-panel">
+          <div class="admin-panel-head">
+            <div>
+              <h3>무엇을 가장 많이 보나 · 문서별 상세 열람 랭킹</h3>
+              <p>최근 ${insDays}일 기준 문서별 조회수, 열람 학생 수(고유 인원), 평균·누적 체류시간, 코드 복사를 비교합니다.</p>
+            </div>
+            <div class="admin-chip-group">
+              ${sortOptions.map(([k, lbl]) => `<button type="button" class="toss-chip-btn ${insDocSort === k ? 'active' : ''}" data-ins-doc-sort="${k}">${lbl}</button>`).join('')}
+              <button type="button" class="toss-chip-btn ${insHideHome ? 'active' : ''}" data-ins-toggle-home>${insHideHome ? '홈 제외 중' : '홈 포함 중'}</button>
+            </div>
+          </div>
+          ${catOptions.length > 1 ? `<div class="admin-insights-filter-row" role="group" aria-label="문서 영역 필터">
+            ${catOptions.map(([k, lbl]) => `<button type="button" class="toss-chip-btn ${insDocCategory === k ? 'active' : ''}" data-ins-doc-cat="${k}">${esc(lbl)} (${categoryCounts.get(k) || 0})</button>`).join('')}
+          </div>` : ''}
+          ${filteredDocs.length ? `<div class="admin-subtable-wrap admin-insights-rank-wrap"><table class="members-table admin-compact-table">
+            <thead><tr><th>#</th><th>문서</th><th>영역</th><th>조회수</th><th>열람 학생</th><th>평균 체류</th><th>누적 체류</th><th>복사</th></tr></thead>
+            <tbody>${filteredDocs.map((d, idx) => {
+              const barPct = Math.max(6, Math.round((d.views / maxFilteredViews) * 100));
+              return `<tr>
+                <td class="admin-rank-num">${idx + 1}</td>
+                <td><strong title="${esc(d.doc_id)}">${esc(docTitle(d.doc_id))}</strong>${d.views_24h ? ` <span class="admin-24h-pill">+${d.views_24h} (24h)</span>` : ''}</td>
+                <td><span class="admin-area-pill">${esc(DOC_AREA_LABELS[d.area] || d.area)}</span></td>
+                <td><div class="admin-inline-metric"><strong>${d.views}회</strong><div class="admin-inline-track"><div class="admin-inline-fill" style="width:${barPct}%"></div></div></div></td>
+                <td>${d.unique_viewers ? `<span class="admin-meta-pill">${d.unique_viewers}명</span>` : '<span class="admin-feed-dash">—</span>'}</td>
+                <td class="members-time-cell">${esc(formatDuration(d.avg_stay_sec))}</td>
+                <td class="members-time-cell">${esc(formatDuration(d.total_stay_sec))}</td>
+                <td>${d.copies ? `${d.copies}회` : '<span class="admin-feed-dash">—</span>'}</td>
+              </tr>`;
+            }).join('')}</tbody>
+          </table></div>` : '<p class="members-reset-note">선택한 조건에 해당하는 문서 열람 통계가 아직 없습니다.</p>'}
+        </section>
+
+        <div class="admin-panel-grid">
+          <section class="admin-panel">
+            <div class="admin-panel-head"><div><h3>영역별 열람 비중 &amp; 학습툴 활용 현황</h3><p>교재·가이드 영역별 조회 비중과 공부방·사고 흐름 등 학습툴 사용량입니다.</p></div></div>
+            <h4 class="admin-subsection-title" style="margin-top:0">영역별 열람 비중 (홈 제외)</h4>
+            ${areaBreakdown.length ? `<div class="admin-bar-list">${areaBreakdown.map(a => {
+              const share = Math.round((a.views / totalAreaViews) * 100);
+              return `<div class="admin-bar-row"><div class="admin-bar-meta"><strong>${esc(a.label)} <small>(${a.docs}개 문서)</small></strong><span>${a.views}회 (${share}%)${a.totalStaySec ? ` · ${esc(formatDuration(a.totalStaySec))}` : ''}</span></div><div class="admin-bar-track"><div class="admin-bar-fill" style="width:${share}%"></div></div></div>`;
+            }).join('')}</div>` : '<p class="members-reset-note">아직 영역별 열람 통계가 없습니다.</p>'}
+
+            <h4 class="admin-subsection-title">학습툴 · 전용 메뉴 활용 현황</h4>
+            ${featureUsage.length ? `<div class="admin-bar-list">${featureUsage.map(f => {
+              const visits = Number(f.visits) || 0;
+              const students = Number(f.unique_students) || 0;
+              const v24 = Number(f.visits_24h) || 0;
+              const w = Math.max(6, Math.round((visits / maxFeatureVisits) * 100));
+              return `<div class="admin-bar-row"><div class="admin-bar-meta"><strong>${esc(resolveTabDisplayLabel(f.page_key))}${v24 ? ` <span class="admin-24h-pill">+${v24}</span>` : ''}</strong><span>${visits}회 · ${students}명 이용</span></div><div class="admin-bar-track"><div class="admin-bar-fill is-teal" style="width:${w}%"></div></div></div>`;
+            }).join('')}</div>` : '<p class="members-reset-note">아직 수집된 학습툴 방문 기록이 없습니다.</p>'}
+          </section>
+
+          <section class="admin-panel">
+            <div class="admin-panel-head"><div><h3>세부 탭 · 하위 메뉴 방문 TOP 25</h3><p>같은 문서 안에서도 어떤 하위 탭·모드(구문법/신문법, 결정 트리 등)를 자주 여는지 보여줍니다.</p></div></div>
+            ${topTabs.length ? `<div class="admin-bar-list admin-scroll-list">${topTabs.map(t => {
+              const visits = Number(t.visits) || 0;
+              const students = Number(t.unique_students) || 0;
+              const v24 = Number(t.visits_24h) || 0;
+              const w = Math.max(6, Math.round((visits / maxTabVisits) * 100));
+              return `<div class="admin-bar-row"><div class="admin-bar-meta"><strong title="${esc(t.tab_key)}">${esc(resolveTabDisplayLabel(t.tab_key))}${v24 ? ` <span class="admin-24h-pill">+${v24}</span>` : ''}</strong><span>${visits}회 · ${students}명</span></div><div class="admin-bar-track"><div class="admin-bar-fill" style="width:${w}%"></div></div></div>`;
+            }).join('')}</div>` : '<p class="members-reset-note">세부 탭 방문 기록이 아직 수집되지 않았습니다.</p>'}
+          </section>
         </div>
 
         <div class="admin-panel-grid">
           <section class="admin-panel">
-            <div class="admin-panel-head">
-              <div><h3>단원별 학습 완료율</h3><p>승인 학생(${sum.approved ?? 0}명) 중 완료 체크한 비율입니다.</p></div>
-              <button type="button" class="toss-chip-btn" data-toggle-unit-sort>${unitSortAsc ? '완료율 높은 순' : '완료율 낮은 순'}</button>
-            </div>
-            ${trackSummary.length ? `<div class="admin-device-strip">${trackSummary.map(t => `<div class="admin-device-pill"><strong>${esc(t.label)}</strong><span>평균 ${t.avgPct}% (${t.docs}개)</span></div>`).join('')}</div>` : ''}
-            ${sortedUnits.length ? `<div class="admin-bar-list admin-scroll-list">${sortedUnits.map(u => {
-              const pct = Math.min(100, Math.round(((Number(u.completed_count) || 0) / approvedBase) * 100));
-              const copies = copyMap.get(u.doc_id) || 0;
-              return `<div class="admin-bar-row"><div class="admin-bar-meta"><strong title="${esc(u.doc_id)}">${esc(docTitle(u.doc_id))}</strong><span>${u.completed_count}명 (${pct}%)${copies ? ` · 복사 ${copies}회` : ''}</span></div><div class="admin-bar-track"><div class="admin-bar-fill" style="width:${pct}%"></div></div></div>`;
-            }).join('')}</div>` : '<p class="members-reset-note">아직 기록된 학습 완료 데이터가 없습니다.</p>'}
-          </section>
-
-          <section class="admin-panel">
-            <div class="admin-panel-head">
-              <div><h3>학습 병목 · 집중 체류 레이더</h3><p>많이 보지만 완료율이 낮은 단원(이해 병목)과 평균 체류시간이 긴 문서를 뽑아냅니다.</p></div>
-            </div>
-            <h4 class="admin-subsection-title">고조회 · 저완료 병목 후보 (복습 보강 추천)</h4>
-            ${bottlenecks.length ? `<div class="admin-subtable-wrap"><table class="members-table admin-compact-table">
-              <thead><tr><th>문서</th><th>조회</th><th>완료율</th><th>평균 체류</th></tr></thead>
-              <tbody>${bottlenecks.map(b => `<tr>
-                <td><strong>${esc(docTitle(b.doc_id))}</strong></td>
-                <td>${b.views}회</td>
-                <td><span class="admin-warn-pill">${b.completed_pct}% (${b.completed_count}명)</span></td>
-                <td class="members-time-cell">${esc(formatDuration(b.avg_stay_sec))}</td>
+            <div class="admin-panel-head"><div><h3>최근 48시간 집중 열람 &amp; 일별 열람 추이</h3><p>지금 학생들이 집중해서 보고 있는 문서와 최근 ${insDays}일 일별 열람량입니다.</p></div></div>
+            <h4 class="admin-subsection-title" style="margin-top:0">최근 48시간 집중 열람 (요즘 뭘 보나?)</h4>
+            ${recentList.length ? `<div class="admin-subtable-wrap" style="margin-top:6px"><table class="members-table admin-compact-table">
+              <thead><tr><th>문서</th><th>48시간</th><th>24시간</th><th>열람 학생</th></tr></thead>
+              <tbody>${recentList.map(r => `<tr>
+                <td><strong>${esc(docTitle(r.doc_id))}</strong></td>
+                <td>${r.views_48h}회</td>
+                <td>${r.views_24h ? `<span class="admin-24h-pill">+${r.views_24h}회</span>` : '<span class="admin-feed-dash">—</span>'}</td>
+                <td>${r.unique_viewers ? `<span class="admin-meta-pill">${r.unique_viewers}명</span>` : '<span class="admin-feed-dash">—</span>'}</td>
               </tr>`).join('')}</tbody>
-            </table></div>` : '<p class="admin-ok-note">조회 대비 완료율이 크게 처지는 병목 문서가 아직 없습니다.</p>'}
+            </table></div>` : '<p class="members-reset-note">최근 48시간 내 열람 기록이 아직 없습니다.</p>'}
 
-            <h4 class="admin-subsection-title">평균 체류시간 TOP (고난도 · 집중 학습 구간)</h4>
-            ${longestStayDocs.length ? `<div class="admin-tag-cloud">${longestStayDocs.map(d => `<span class="admin-tag-pill">${esc(docTitle(d.doc_id))} <b>${esc(formatDuration(d.avg_stay_sec))}</b></span>`).join('')}</div>` : '<p class="members-reset-note">체류시간 통계가 아직 수집되지 않았습니다.</p>'}
-          </section>
-        </div>
-
-        <div class="admin-panel-grid">
-          <section class="admin-panel">
-            <div class="admin-panel-head"><div><h3>인기 문서 TOP 15 & 평균 체류시간</h3><p>최근 ${insDays}일 기준 문서 조회수와 평균 체류시간입니다.</p></div></div>
-            ${topDocs.length ? `<div class="admin-bar-list">${topDocs.map(d => {
-              const w = Math.round(((Number(d.views) || 0) / maxViews) * 100);
-              return `<div class="admin-bar-row"><div class="admin-bar-meta"><strong title="${esc(d.doc_id)}">${esc(docTitle(d.doc_id))}</strong><span>${d.views}회 · 평균 ${esc(formatDuration(d.avg_stay_sec))}</span></div><div class="admin-bar-track"><div class="admin-bar-fill" style="width:${w}%"></div></div></div>`;
-            }).join('')}</div>` : '<p class="members-reset-note">아직 수집된 문서 열람 통계가 없습니다.</p>'}
+            <h4 class="admin-subsection-title">일별 문서 열람 추이 (KST · 최근 ${insDays}일)</h4>
+            ${dailyViews.length ? `<div class="admin-daily-chart-wrap"><div class="admin-daily-chart" style="grid-template-columns:repeat(${dailyViews.length},minmax(22px,1fr));min-width:${Math.max(320, dailyViews.length * 26)}px" role="img" aria-label="일별 문서 열람 추이">
+              ${dailyViews.map(d => {
+                const v = Number(d.views) || 0;
+                const h = v > 0 ? Math.max(6, Math.round((v / maxDailyViews) * 100)) : 3;
+                return `<div class="admin-daily-col" title="${esc(d.day)}: 열람 ${v}회 · 문서 ${d.unique_docs || 0}종 · 누적 체류 ${d.stay_min || 0}분"><span class="admin-daily-val">${v}</span><div class="admin-daily-bar-wrap"><div class="admin-daily-bar${v === 0 ? ' is-zero' : ''}" style="height:${h}%"></div></div><span class="admin-daily-day">${esc(String(d.day || '').slice(5))}</span></div>`;
+              }).join('')}
+            </div></div>` : '<p class="members-reset-note">일별 열람 추이 데이터가 아직 없습니다.</p>'}
           </section>
 
           <section class="admin-panel">
-            <div class="admin-panel-head"><div><h3>검색 실패어 (결과 0건) & 인기 검색어</h3><p>검색 실패어는 학생들이 찾지만 사이트에 아직 없는 콘텐츠 보강 포인트입니다.</p></div></div>
-            <h4 class="admin-subsection-title">검색 실패어 TOP 20 (콘텐츠 보강 레이더)</h4>
-            ${failedSearches.length ? `<div class="admin-tag-cloud">${failedSearches.map(s => `<span class="admin-tag-pill is-danger">${esc(s.query)} <b>${s.count}</b></span>`).join('')}</div>` : '<p class="members-reset-note">검색 결과가 0건이었던 검색어가 없습니다.</p>'}
-            <h4 class="admin-subsection-title">많이 검색된 키워드 TOP 20</h4>
-            ${topSearches.length ? `<div class="admin-tag-cloud">${topSearches.map(s => `<span class="admin-tag-pill">${esc(s.query)} <b>${s.count}</b></span>`).join('')}</div>` : '<p class="members-reset-note">아직 수집된 검색어 통계가 없습니다.</p>'}
-          </section>
-        </div>
+            <div class="admin-panel-head"><div><h3>깊이 본 문서 (평균 체류 TOP) &amp; 예제 복사 · 기기</h3><p>한 번 열면 오래 정독하는 고난도 구간과 실습 코드 복사·접속 기기 비율입니다.</p></div></div>
+            <h4 class="admin-subsection-title" style="margin-top:0">평균 체류시간 TOP (고난도 · 집중 정독 구간)</h4>
+            ${longestStayDocs.length ? `<div class="admin-tag-cloud">${longestStayDocs.map(d => `<span class="admin-tag-pill" title="누적 ${esc(formatDuration(d.total_stay_sec))} · 조회 ${d.views}회">${esc(docTitle(d.doc_id))} <b>평균 ${esc(formatDuration(d.avg_stay_sec))}</b></span>`).join('')}</div>` : '<p class="members-reset-note">체류시간 통계가 아직 수집되지 않았습니다.</p>'}
 
-        <div class="admin-panel-grid">
-          <section class="admin-panel">
-            <div class="admin-panel-head"><div><h3>많이 복사된 예제 코드 & 접속 기기 비율</h3><p>어느 문서의 ABAP 예제 코드가 가장 자주 복사되는지 보여줍니다.</p></div></div>
+            <h4 class="admin-subsection-title">접속 기기 비율 &amp; 많이 복사된 예제 코드</h4>
             ${devices.length ? `<div class="admin-device-strip">${devices.map(d => {
               const p = totalDeviceViews ? Math.round((d.count / totalDeviceViews) * 100) : 0;
               return `<div class="admin-device-pill"><strong>${esc(deviceLabels[d.device_type] || d.device_type)}</strong><span>${p}% (${d.count}회)</span></div>`;
             }).join('')}</div>` : ''}
             ${topCopies.length ? `<div class="admin-bar-list">${topCopies.map(c => `<div class="admin-bar-row"><div class="admin-bar-meta"><strong>${esc(docTitle(c.doc_id))}</strong><span>${c.count}회 복사</span></div></div>`).join('')}</div>` : '<p class="members-reset-note">아직 수집된 코드 복사 통계가 없습니다.</p>'}
+          </section>
+        </div>
+
+        <div class="admin-panel-grid">
+          <section class="admin-panel">
+            <div class="admin-panel-head"><div><h3>검색 실패어 (결과 0건) &amp; 인기 검색어</h3><p>검색 실패어는 학생들이 찾지만 사이트에 아직 없는 콘텐츠 보강 포인트입니다.</p></div></div>
+            <h4 class="admin-subsection-title" style="margin-top:0">검색 실패어 TOP 20 (콘텐츠 보강 레이더)</h4>
+            ${failedSearches.length ? `<div class="admin-tag-cloud">${failedSearches.map(s => `<span class="admin-tag-pill is-danger">${esc(s.query)} <b>${s.count}</b></span>`).join('')}</div>` : '<p class="members-reset-note">검색 결과가 0건이었던 검색어가 없습니다.</p>'}
+            <h4 class="admin-subsection-title">많이 검색된 키워드 TOP 20</h4>
+            ${topSearches.length ? `<div class="admin-tag-cloud">${topSearches.map(s => `<span class="admin-tag-pill">${esc(s.query)} <b>${s.count}</b></span>`).join('')}</div>` : '<p class="members-reset-note">아직 수집된 검색어 통계가 없습니다.</p>'}
           </section>
 
           <section class="admin-panel">
@@ -1707,7 +1826,6 @@
         if (!ctrlData && !ctrlLoading) void loadControls();
         else renderTab('controls');
       } else if (tab === 'insights') {
-        if (!dashData && !dashLoading) void loadDashboard();
         if (!insData && !insLoading) void loadInsights(insDays);
         else renderTab('insights');
       } else if (tab === 'security') {
@@ -1729,9 +1847,24 @@
         if (!ctrlBusy) showNoticePreview(host.querySelector('#adminPublishNoticeForm'));
         return true;
       }
-      if (e.target.closest('[data-toggle-unit-sort]')) {
-        unitSortAsc = !unitSortAsc;
-        renderTab(getCurrentTab?.() === 'dashboard' ? 'dashboard' : 'insights');
+      const docSortBtn = e.target.closest('[data-ins-doc-sort]');
+      if (docSortBtn) {
+        const nextSort = docSortBtn.dataset.insDocSort || 'views';
+        if (['views', 'viewers', 'total_stay', 'avg_stay'].includes(nextSort)) {
+          insDocSort = nextSort;
+          renderTab('insights');
+        }
+        return true;
+      }
+      const docCatBtn = e.target.closest('[data-ins-doc-cat]');
+      if (docCatBtn) {
+        insDocCategory = docCatBtn.dataset.insDocCat || 'all';
+        renderTab('insights');
+        return true;
+      }
+      if (e.target.closest('[data-ins-toggle-home]')) {
+        insHideHome = !insHideHome;
+        renderTab('insights');
         return true;
       }
       const feedFilterBtn = e.target.closest('[data-notice-feed-filter]');
