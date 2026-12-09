@@ -62,12 +62,12 @@ for (const match of content.matchAll(/\[\[([a-zA-Z0-9_-]+)(?:\|[^\]]*)?\]\]/g)) 
   assert.ok(docs[target], `review link resolves: ${match[1]}`);
   manualTargets.add(target);
 }
-for (const target of ['exam-2026-12-01', 'basic-session-review', 'abap-thinking-flow', 'abap-sql-guide', 'unit-03', 'unit-04', 'unit-05', 'unit-06', 'unit-07', 'unit-09', 'sap-gui-programs', 'sap-tcode-reference', 'sap-gui-shortcuts', 'abap-textbook']) {
+for (const target of ['exam-2026-12-01', 'basic-session-review', 'abap-thinking-flow', 'abap-sql-guide', 'unit-03', 'unit-04', 'unit-05', 'unit-06', 'unit-07', 'sap-gui-programs', 'sap-tcode-reference', 'sap-gui-shortcuts', 'abap-textbook']) {
   assert.ok(manualTargets.has(target), `review links to ${target}`);
   assert.ok(JSON.stringify(docs[target]).includes(`[[${id}|`), `${target} links back to second review`);
 }
 const mappings = review.textbookParts.flatMap(part => part.entries.map(entry => `${part.course}:${part.unit}:${entry.page}`));
-assert.deepEqual(Array.from(mappings), ['BC400:4:155', 'BC400:5:240', 'BC400:5:253', 'BC400:6:315', 'BC400:7:370', 'BC400:7:386', 'BC400:9:460']);
+assert.deepEqual(Array.from(mappings), ['BC400:4:155', 'BC400:5:240', 'BC400:5:253', 'BC400:6:315', 'BC400:7:370', 'BC400:7:386']);
 const tools = context.window.CodeWikiLearning;
 const index = tools.indexDocuments(Object.values(docs));
 for (const query of ['11/30 Exam 1-2', 'YCUST_MILEAGE_F##', 'HR_99S_GET_QUARTER']) {

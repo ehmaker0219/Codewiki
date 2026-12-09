@@ -152,7 +152,7 @@ ENDLOOP.`
         id: "salv",
         title: "ALV 출력",
         note: "gt_output을 모두 채운 뒤 실행하세요.",
-        doc: "unit-09",
+        doc: "abap-thinking-flow",
         term: "CL_SALV_TABLE",
         declarations: `DATA:
   go_salv    TYPE REF TO cl_salv_table,

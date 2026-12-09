@@ -160,14 +160,14 @@ window.WIKI_DOCS = {
   },
   "welcome-abap": {
     id: "welcome-abap", track: "abap", isHome: true, stepNum: "",
-    title: "코드위키: 대문", subtitle: "BC400 (Unit 1–13) · BC430 (Unit 1–9) · BC410 (Unit 1–9) 교재 중심 학습 위키",
+    title: "코드위키: 대문", subtitle: "BC400 (Unit 1–7 · 13) · BC430 (Unit 1–9) · BC410 (Unit 1–9) 교재 중심 학습 위키",
     categoryId: "", aliases: [], tcodes: [], specs: {},
-    summary: "SAP ABAP 세 교재(**BC400 Unit 1–13** · **BC430 ABAP Dictionary Unit 1–9** · **BC410 Screen Programming Unit 1–9**)의 Unit · Lesson · Exercise 순서로 수업 필기와 실습 예제를 정리한 학습 위키입니다.",
+    summary: "SAP ABAP 세 교재(**BC400 Unit 1–7 · 13** · **BC430 ABAP Dictionary Unit 1–9** · **BC410 Screen Programming Unit 1–9**)의 Unit · Lesson · Exercise 순서로 수업 필기와 실습 예제를 정리한 학습 위키입니다.",
     sections: [
       { title: "교재 Unit별 학습 목차", blocks: [] },
       { title: "자주 찾는 문서", blocks: [
         { type: "table", headers: ["문서", "내용"], rows: [
-          ["[[abap-textbook|교재 목차 (BC400 · BC430 · BC410)]]", "BC400 (Unit 1–13) · BC430 (Unit 1–9) · BC410 (Unit 1–9) 교재별 탭 목차 및 페이지 색인"],
+          ["[[abap-textbook|교재 목차 (BC400 · BC430 · BC410)]]", "BC400 (Unit 1–7 · 13) · BC430 (Unit 1–9) · BC410 (Unit 1–9) 교재별 탭 목차 및 페이지 색인"],
           ["[[abap-sql-guide|ABAP SQL 가이드]]", "Open SQL 구문법(Classic) · 신문법(7.40+) 분리 레퍼런스"],
           ["[[abap-thinking-flow|ABAP 사고 흐름]]", "Internal Table 구조 · Internal Table 만들기 · Report Program · 데이터 삽입 · 검색조건 · 데이터 계산"],
           ["[[screen-program-structure|Screen Program 구조]]", "Module Pool Program · Include (TOP · O01 · I01 · F01) · PBO · PAI · OK_CODE · Dynamic Screen 시각화 가이드"],
@@ -198,8 +198,13 @@ window.WIKI_DOCS = {
 };
 
 
-/** 교재 Unit 1–13 기본 리다이렉트 맵(기존 주제별 링크 호환). */
+/** 교재 Unit 기본 리다이렉트 맵(기존 주제별·제외 단원 링크 호환). */
 window.WIKI_DOC_REDIRECTS = {
+  "unit-08": "bc410-01",
+  "unit-09": "abap-thinking-flow",
+  "unit-10": "abap-textbook",
+  "unit-11": "abap-textbook",
+  "unit-12": "abap-textbook",
   "erp-setup": "unit-01",
   "sap-architecture": "unit-01",
   "abap-program-types": "unit-01",
@@ -227,6 +232,9 @@ window.WIKI_DOC_REDIRECTS = {
 };
 
 window.WIKI_DOC_REDIRECT_TABS = {
+  "unit-10": "bc400",
+  "unit-11": "bc400",
+  "unit-12": "bc400",
   "bc400-textbook": "bc400",
   "bc430-textbook": "bc430",
   "bc410-textbook": "bc410"

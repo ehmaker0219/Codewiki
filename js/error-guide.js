@@ -322,7 +322,7 @@ ENDIF.`),
 ELSE.
   WRITE / 'SALV 객체가 준비되지 않았습니다'.
 ENDIF.`),
-        text('go_salv 선언과 FACTORY 호출은 [[unit-09|CL_SALV_TABLE]] · [[abap-thinking-flow|Report Program]]에서 확인해요. 객체가 없는 상태에서 IS BOUND만 추가하면 화면이 저절로 만들어지지는 않아요.')),
+        text('go_salv 선언과 FACTORY 호출은 [[abap-thinking-flow|Report Program]] · [[exam-2026-12-01|CL_SALV_TABLE]]에서 확인해요. 객체가 없는 상태에서 IS BOUND만 추가하면 화면이 저절로 만들어지지는 않아요.')),
 
       section('dump', 'CALL_FUNCTION_CONFLICT_TYPE · Parameter 타입이 맞지 않아요',
         note('대표 이름', '`CALL_FUNCTION_CONFLICT_TYPE`은 실제 전달한 변수 타입이 Interface 요구와 맞지 않는 경우예요. 길이 문제는 `CALL_FUNCTION_CONFLICT_LENG` 등 별도 이름으로 나타날 수도 있어요.'),
@@ -371,7 +371,7 @@ ENDIF.`),
           ['본인 Screen의 번호와 Active 상태를 비교해요', 'Y/Z Program이면 SE80의 Screen 목록에 그 번호가 있는지 확인해요. CALL SCREEN이나 다음 Screen 지정에서 사용한 번호가 맞는지, 만든 Screen이 Active인지 함께 봐요.'],
           ['다른 시스템이나 표준 Screen이면 임의로 만들지 않아요', '다른 시스템에 옮긴 뒤부터 발생했다면 해당 Screen이 포함된 Transport 적용 여부를 관리자에게 확인해요. 표준 Program의 Screen을 빈 화면으로 새로 만들어 오류만 넘기지 말고, Program·Screen 번호와 Dump를 전달해요.']
         ),
-        text('[[unit-08|Screens (Dynpro)]] · [[unit-02|ABAP Workbench]] · [[sap-tcode-reference|SE80]]에서 Screen이 속한 Program을 확인하세요.',
+        text('[[screen-program-structure|Screen Program 구조]] · [[bc410-01|BC410 Unit 1]] · [[unit-02|ABAP Workbench]] · [[sap-tcode-reference|SE80]]에서 Screen이 속한 Program을 확인하세요.',
           source('SAP KBA 2066833 · Program과 Dynpro 번호 확인 사례', 'https://userapps.support.sap.com/sap/support/knowledge/en/2066833'))),
 
       section('dump', 'DYNPRO_SYNTAX_ERROR · Screen에 문법·생성 오류가 있어요',
@@ -381,7 +381,7 @@ ENDIF.`),
           ['본인 Screen과 참조 객체를 함께 검사해요', 'Y/Z Screen이면 SE80에서 해당 Screen의 Layout·Flow Logic을 열고 Syntax Check 결과를 확인해요. 오류가 필드나 MODULE을 가리키면 실제 선언·구현과 비교하고, DDIC 타입을 가리키면 해당 객체의 이름과 Active 상태를 확인해요.'],
           ['표준 Screen의 생성 오류는 관리자에게 전달해요', '표준 Transaction에서 발생했거나 Transport·업데이트 뒤에 시작됐다면 Screen 번호와 상세 오류를 전달해요. SAP 표준 Layout·Flow Logic을 임의로 바꾸거나 전체 객체를 일괄 Activate하지 않아요.']
         ),
-        text('[[unit-08|Screens (Dynpro)]] · [[bc430-02|ABAP Dictionary Data Types]] · [[bc430-06|ABAP Dictionary 객체의 종속성]]을 함께 확인하세요.',
+        text('[[screen-program-structure|Screen Program 구조]] · [[bc410-01|BC410 Unit 1]] · [[bc430-02|ABAP Dictionary Data Types]] · [[bc430-06|ABAP Dictionary 객체의 종속성]]을 함께 확인하세요.',
           source('SAP KBA 2564507 · Screen 문법·생성 오류', 'https://userapps.support.sap.com/sap/support/knowledge/en/2564507'))),
 
       section('dump', 'LOAD_PROGRAM_NOT_FOUND · 호출하려는 Program을 찾지 못했어요',
@@ -441,7 +441,7 @@ ENDIF.`),
           ['호출 코드의 오른쪽 변수 선언과 비교해요', 'Parameter에 연결한 변수의 TYPE·길이·행 타입 등을 비교해요. SAP KBA에는 CL_SALV_COLUMN의 SET_SHORT_TEXT에 넘긴 VALUE의 타입이 맞지 않아 발생한 사례도 있어요. 모든 Method가 같은 타입을 요구하는 것은 아니에요.'],
           ['Interface에 맞는 변수를 선언한 뒤 다시 호출해요', 'Pattern으로 호출 틀을 불러오고, 확인한 Parameter 타입에 맞는 변수에 값을 담아 전달해요. CATCH만 추가해 결과가 없는 상태로 계속 진행하지 말고 실제 타입 불일치를 먼저 수정해요.']
         ),
-        text('[[unit-04|Static 호출과 Instance 호출]] · [[unit-09|CL_SALV_TABLE]]에서 선언과 호출을 연결해 확인해요.',
+        text('[[unit-04|Static 호출과 Instance 호출]] · [[abap-thinking-flow|CL_SALV_TABLE]]에서 선언과 호출을 연결해 확인해요.',
           source('SAP KBA 3690163 · CALL_METHOD_CONFLICT_TYPE의 Parameter 타입 충돌 사례', 'https://userapps.support.sap.com/sap/support/knowledge/en/3690163'))),
 
       section('dump', 'COMPUTE_BCD_OVERFLOW · TYPE p 계산 중 숫자 범위를 넘어요',
@@ -488,7 +488,7 @@ ENDIF.`),
           source('SAP KBA 3400824 · SAPSQL_PARSE_ERROR와 unknown field 사례', 'https://userapps.support.sap.com/sap/support/knowledge/en/3400824'))),
 
       { ...section('dump', 'Short Dump · 관련 문서와 공식 참고',
-        text('[[unit-03|예외와 반환 코드]] · [[unit-04|ABAP 모듈화 기법]] · [[unit-05|복합 데이터 객체]] · [[unit-09|SAP List Viewer (ALV)]] · [[sap-tcode-reference|ST22]] · [[abap-textbook|교재 목차]]',
+        text('[[unit-03|예외와 반환 코드]] · [[unit-04|ABAP 모듈화 기법]] · [[unit-05|복합 데이터 객체]] · [[abap-thinking-flow|ABAP 사고 흐름]] · [[sap-tcode-reference|ST22]] · [[abap-textbook|교재 목차]]',
           refs.dump + ' · ' + refs.runtime + ' · ' + refs.conversion,
           refs.fieldSymbol + ' · ' + refs.object + ' · ' + refs.calls + ' · ' + refs.duplicate,
           '공식 참고 문서에는 최신 문법 예제가 함께 나올 수 있어요. 이 페이지의 코드는 수업에서 사용하는 Classic ABAP 형태로 작성했습니다. SAP KBA 링크의 상세 해결 내용은 로그인이 필요할 수 있어요.')), hideToc: true }

@@ -318,7 +318,7 @@ ENDLOOP.`
           'so_id가 비어 있으면 고객 ID 제한이 없어요. 필수 입력이 필요하다면 선언에 OBLIGATORY를 붙이세요.',
           'INTO CORRESPONDING FIELDS는 이름이 같은 칼럼끼리 연결해요. 출력 칼럼 ID·NAME과 SELECT 필드 이름을 맞추세요.'
         ],
-        related: ['unit-05', 'unit-06', 'unit-07', 'unit-09', 'abap-sql-guide'],
+        related: ['unit-05', 'unit-06', 'unit-07', 'abap-sql-guide'],
         code: `REPORT zabap_f##_##.
 
 TYPES: BEGIN OF ts_output,

@@ -113,7 +113,6 @@ assert.ok(JSON.stringify(docs['sap-gui-programs']).includes('[[screen-program-st
 assert.ok(JSON.stringify(docs['sap-gui-programs']).includes('SAPMZSCREEN_F##'), 'ZBC410 catalog lists SAPMZSCREEN_F##');
 assert.ok(JSON.stringify(docs['sap-tcode-reference']).includes('[[screen-program-structure|Screen Program 구조]]'), 'T-Code reference links SE51 to Screen Program 구조');
 assert.ok(JSON.stringify(docs['bc410-01']).includes('[[screen-program-structure|Screen Program 구조]]'), 'BC410 Unit 1 links to Screen Program 구조');
-assert.ok(JSON.stringify(docs['unit-08']).includes('[[screen-program-structure|Screen Program 구조]]'), 'Unit 8 links to Screen Program 구조');
 
 // 4. Sidebar placement right between ABAP 사고 흐름 and ABAP SQL.
 const html = fs.readFileSync('index.html', 'utf8');

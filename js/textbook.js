@@ -53,9 +53,7 @@
       [315, 'Lesson: Retrieving Multiple Database Records', ['unit-06', 'abap-sql-guide', 'exam-2026-12-01', 'exam-2026-11-30-2'], '완료'],
       [317, 'Exercise 17: Implement a SELECT Loop', ['unit-06'], '실습 정리'],
       [325, 'Exercise 18: Implement an Array Fetch (Optional Exercise)', ['unit-06'], '실습 정리'],
-      [331, 'Lesson: Describing Other Aspects of Database Access', ['unit-06', 'abap-sql-guide'], '완료'],
-      [342, 'Lesson: Implementing Authorization Checks', ['unit-06'], '준비 중'],
-      [349, 'Exercise 19: Implement an Authorization Check', ['unit-06'], '준비 중']
+      [331, 'Lesson: Describing Other Aspects of Database Access', ['unit-06', 'abap-sql-guide'], '완료']
     ]],
     [7, 363, 'unit-07', 'Classic ABAP Reports', 'Classic ABAP Reports', [
       [365, 'Lesson: Implementing ABAP Lists', ['unit-07'], '완료'],
@@ -63,33 +61,6 @@
       [379, 'Exercise 20: Create a Selection Screen and a Classic ABAP List', ['unit-07'], '실습 정리'],
       [386, 'Lesson: Implementing Events of ABAP Reports', ['unit-07', 'abap-thinking-flow', 'exam-2026-12-01', 'exam-2026-11-30-2'], '완료'],
       [395, 'Exercise 21: Implement Events of ABAP Reports', ['unit-07', 'abap-thinking-flow'], '실습 정리']
-    ]],
-    [8, 405, 'unit-08', 'Screens (Dynpro)', 'Screens', [
-      [406, 'Lesson: Creating Screens', ['unit-08', 'bc410-01', 'screen-program-structure'], 'BC410 연계'],
-      [425, 'Exercise 22: Create Screens', ['unit-08', 'bc410-01'], 'BC410 연계'],
-      [432, 'Lesson: Creating Input and Output Fields', ['unit-08', 'bc410-01', 'screen-program-structure'], 'BC410 연계'],
-      [435, 'Exercise 23: Create Input and Output Fields on a Screen', ['unit-08', 'bc410-01'], 'BC410 연계'],
-      [441, 'Lesson: Implementing Data Transport', ['unit-08', 'bc410-01', 'screen-program-structure'], 'BC410 연계'],
-      [449, 'Exercise 24: Implement Data Transport', ['unit-08', 'bc410-01'], 'BC410 연계']
-    ]],
-    [9, 459, 'unit-09', 'SAP List Viewer (ALV)', 'SAP List Viewer', [
-      [460, 'Lesson: Using the SAP List Viewer', ['unit-09', 'exam-2026-12-01', 'exam-2026-11-30-2'], '준비 중'],
-      [473, 'Exercise 25: Use SAP List Viewer in an ABAP Report', ['unit-09'], '준비 중'],
-      [481, 'Exercise 26: Display an Internal Table with the SAP List Viewer', ['unit-09'], '준비 중']
-    ]],
-    [10, 493, 'unit-10', 'Web Dynpro ABAP', 'Web Dynpro ABAP', [
-      [495, 'Lesson: Describing Web Dynpro ABAP', ['unit-10'], '준비 중'],
-      [503, 'Lesson: Implementing Navigation in Web Dynpro', ['unit-10'], '준비 중'],
-      [515, 'Exercise 27: Implement Navigation in Web Dynpro', ['unit-10'], '준비 중'],
-      [522, 'Lesson: Implementing Data Transport in Web Dynpro', ['unit-10'], '준비 중'],
-      [531, 'Exercise 28: Implement Data Transport in Web Dynpro', ['unit-10'], '준비 중']
-    ]],
-    [11, 543, 'unit-11', 'Program Analysis Tools', 'Program Analysis Tools', [
-      [545, 'Lesson: Improving the Quality of ABAP Code with the Code Inspector', ['unit-11'], '준비 중']
-    ]],
-    [12, 555, 'unit-12', 'ADT (Eclipse)', 'ABAP Development Tools for SAP NetWeaver', [
-      [557, 'Lesson: Describing ABAP Development Tools for SAP NetWeaver', ['unit-12'], '준비 중'],
-      [561, 'Lesson: Creating an ABAP Project in Eclipse', ['unit-12'], '준비 중']
     ]],
     [13, 569, 'unit-13', 'SAP 표준 소프트웨어 조정', 'SAP Standard Software Adjustments', [
       [571, 'Lesson: Adjusting the SAP Standard Software', ['unit-13', 'bc430-07'], '완료']
@@ -261,7 +232,7 @@
   });
 
   const courseOverviewRange = {
-    BC400: 'Unit 1–13 · Ex 1–28',
+    BC400: 'Unit 1–7 · 13',
     BC430: 'Unit 1–9 · Ex 1–20',
     BC410: 'Unit 1–9 · Ex 1–12'
   };
@@ -298,20 +269,20 @@
 
   docs['abap-textbook'] = {
     id: 'abap-textbook', track: 'abap', categoryId: '', stepNum: '',
-    title: '교재 목차', subtitle: 'BC400 (Unit 1–13 · Ex 1–28) / BC430 (Unit 1–9 · Ex 1–20) / BC410 (Unit 1–9 · Ex 1–12)',
+    title: '교재 목차', subtitle: 'BC400 (Unit 1–7 · 13) / BC430 (Unit 1–9 · Ex 1–20) / BC410 (Unit 1–9 · Ex 1–12)',
     aliases: ['교재 목차', 'BC400 교재 목차', 'BC430 교재 목차', 'BC410 교재 목차', '학습 로드맵', '전체 학습 목차'], tcodes: [],
-    specs: { 'BC400': 'Course Overview p. ix · Unit 1–13', 'BC430': 'Course Overview p. vii · Unit 1–9', 'BC410': 'Course Overview p. vii · Unit 1–9', '반영 범위': '2026-11-11 ~ 12-08' },
+    specs: { 'BC400': 'Course Overview p. ix · Unit 1–7 · 13', 'BC430': 'Course Overview p. vii · Unit 1–9', 'BC410': 'Course Overview p. vii · Unit 1–9', '반영 범위': '2026-11-11 ~ 12-08' },
     defaultTab: 'bc400',
     hideAllTab: true,
     tabsAboveToc: true,
     filterTocByTab: true,
     hideSectionNumbers: true,
     sectionTabs: [
-      { id: 'bc400', kind: 'lesson', badge: 'BC400', hideCount: true, label: 'ABAP 기초 (Unit 1–13)', desc: 'BC400 ABAP Workbench Foundations (Course Overview p. ix · Unit 1–13 · Exercise 1–28) 전체 목차입니다.' },
+      { id: 'bc400', kind: 'lesson', badge: 'BC400', hideCount: true, label: 'ABAP 기초 (Unit 1–7 · 13)', desc: 'BC400 ABAP Workbench Foundations (Course Overview p. ix · Unit 1–7 · 13) 수업 반영 목차입니다.' },
       { id: 'bc430', kind: 'exercise', badge: 'BC430', hideCount: true, label: 'ABAP Dictionary (Unit 1–9)', desc: 'BC430 ABAP Dictionary (Course Overview p. vii · Unit 1–9 · Exercise 1–20) 전체 목차입니다.' },
       { id: 'bc410', kind: 'lesson', badge: 'BC410', hideCount: true, label: 'Screen Programming (Unit 1–9)', desc: 'BC410 Programming User Dialogs with Classical Screens (Course Overview p. vii · Unit 1–9 · Exercise 1–12) 전체 목차입니다.' }
     ],
-    summary: '아래 탭에서 **BC400 (ABAP 기초 · Unit 1–13)**, **BC430 (ABAP Dictionary · Unit 1–9)**, **BC410 (Screen Programming · Unit 1–9)** 교재를 전환해 단원별 Lesson · Exercise와 페이지 번호를 확인할 수 있습니다.',
+    summary: '아래 탭에서 **BC400 (ABAP 기초 · Unit 1–7 · 13)**, **BC430 (ABAP Dictionary · Unit 1–9)**, **BC410 (Screen Programming · Unit 1–9)** 교재를 전환해 단원별 Lesson · Exercise와 페이지 번호를 확인할 수 있습니다.',
     sections: [
       ...buildUnitSections('bc400', 'BC400', bc400Units),
       ...buildUnitSections('bc430', 'BC430', bc430Units),
@@ -325,15 +296,14 @@
       { type: 'text', paragraphs: [
         '[[abap-textbook|교재 목차 (BC400 · BC430 · BC410)]]에서 BC400·BC430·BC410 탭을 전환해 전체 Lesson · Exercise와 페이지 번호를 한눈에 볼 수 있습니다. 각 Unit 페이지 안에서 Lesson과 Exercise를 탭으로 전환해 학습하세요.'
       ] },
-      { type: 'text', paragraphs: ['**BC400 · ABAP 기초 (Unit 1–13 · Exercise 1–28)**'] },
+      { type: 'text', paragraphs: ['**BC400 · ABAP 기초 (Unit 1–7 · 13)**'] },
       {
         type: 'table',
         headers: ['단계', 'BC400 Unit', '핵심 학습 내용', '상태'],
         rows: [
           ['기초 · 환경', '[[unit-01|Unit 1]] · [[unit-02|Unit 2]] · [[unit-03|Unit 3]]', 'SAP 요청 흐름 · Workbench/Package · 기본 문법 · 자료형 · 반복문 · 디버깅 (Ex 1–5)', '필기 정리 · 예제'],
           ['모듈화 · 객체', '[[unit-04|Unit 4]] · [[unit-05|Unit 5]]', 'FORM · Function Module · BAPI · Class · Structure · Internal Table (Ex 6–14)', '필기 정리 · 예제'],
-          ['SQL · Report', '[[unit-06|Unit 6]] · [[unit-07|Unit 7]]', '데이터 모델 · Open SQL · Selection Screen · Classic Report (Ex 15–21)', '진행 중 (권한 체크 예정)'],
-          ['화면 · 도구', '[[unit-08|Unit 8]] · [[unit-09|Unit 9]] · [[unit-10|Unit 10]] · [[unit-11|Unit 11]] · [[unit-12|Unit 12]]', 'Screens(BC410 연계) · ALV · Web Dynpro · Code Inspector · ADT (Ex 22–28)', '진행 중 (Unit 8 연계 · ALV~ADT 예정)'],
+          ['SQL · Report', '[[unit-06|Unit 6]] · [[unit-07|Unit 7]]', '데이터 모델 · Open SQL · Selection Screen · Classic Report (Ex 15–18 · 20–21)', '필기 정리 · 예제'],
           ['표준 조정', '[[unit-13|Unit 13]]', 'SAP Standard 소프트웨어 조정 (BC430 Unit 7 Append Structure 연계)', '필기 정리 · 연계']
         ]
       },

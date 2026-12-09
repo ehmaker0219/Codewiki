@@ -40,7 +40,7 @@ assert.match(placementSection.blocks[placementBlockIndex].body, /‘한 번만 �
 const placementTable = placementSection.blocks[placementBlockIndex + 1];
 assert.equal(placementTable.type, 'table');
 const placementText = JSON.stringify(placementTable);
-for (const id of ['unit-05', 'unit-06', 'unit-07', 'unit-09']) assert.ok(placementText.includes(`[[${id}|`), `processing guide links to ${id}`);
+for (const id of ['unit-05', 'unit-06', 'unit-07', 'exam-2026-12-01']) assert.ok(placementText.includes(`[[${id}|`), `processing guide links to ${id}`);
 assert.match(placementText, /START-OF-SELECTION · 메인 LOOP 전, 한 번/);
 assert.match(placementText, /READ TABLE gt_scarr INTO gs_scarr WITH KEY carrid = gs_spfli-carrid\./);
 assert.match(placementText, /sy-subrc = 0/);

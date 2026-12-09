@@ -1,4 +1,4 @@
-/** 2026-11-11 ~ 12-08 수업 필기를 BC400 (Unit 1–13) · BC430 ABAP Dictionary (Unit 1–9) · BC410 Screen Program 구조로 정리한 문서. */
+/** 2026-11-11 ~ 12-08 수업 필기를 BC400 (Unit 1–7 · 13) · BC430 ABAP Dictionary (Unit 1–9) · BC410 Screen Program 구조로 정리한 문서. */
 (function () {
   const docs = window.WIKI_DOCS;
   const raw = {};
@@ -1689,7 +1689,7 @@ START-OF-SELECTION.
     ['`ZBC430S_F##_STRUCT_DEEP`', 'Report SAPBC430S_STRUCT_DEEP (Deep Structure)']
   ]);
 
-  // Assemble Unit 1–13 documents from the curated raw sections + textbook Exercise guides.
+  // Assemble BC400 (Unit 1–7 · 13) documents from the curated raw sections + textbook Exercise guides.
   const normalizeLegacyLinks = obj => JSON.parse(
     JSON.stringify(obj)
       .replaceAll('[[abap-types|자료형과 초기값]]', '[[unit-03|Unit 3 · ABAP 기본 언어 요소]]')
@@ -1963,15 +1963,14 @@ START-OF-SELECTION.
   );
 
   putUnit(6, '데이터 모델링과 데이터 조회', 'Data Modeling and Data Retrieval', 283,
-    'SAP 항공 데이터 모델과 Open SQL(단건·다건 조회, 조건·집계, JOIN·서브쿼리·FOR ALL ENTRIES, CUD·트랜잭션·구문법 규칙) 및 Exercise 15–19를 정리합니다. ABAP Dictionary 심화 전체는 BC430 Unit 1–9로 분리되어 있습니다.',
+    'SAP 항공 데이터 모델과 Open SQL(단건·다건 조회, 조건·집계, JOIN·서브쿼리·FOR ALL ENTRIES, CUD·트랜잭션·구문법 규칙) 및 Exercise 15–18을 정리합니다. ABAP Dictionary 심화 전체는 BC430 Unit 1–9로 분리되어 있습니다.',
     ['Open SQL', 'ABAP SQL', 'SELECT SINGLE', 'CORRESPONDING FIELDS', 'APPENDING TABLE', 'GROUP BY', 'HAVING', 'FOR ALL ENTRIES', 'OUTER JOIN'],
     [
       { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 285', label: '데이터 모델 개요', desc: 'Lesson: Explaining Data Models (p. 285) — SAP 항공 데이터 모델(SCARR·SPFLI·SFLIGHT·SBOOK·SCUSTOM)과 BC430 ABAP Dictionary 연계 목차를 안내합니다.' },
       { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 301', label: '단건 DB 조회', desc: 'Lesson: Retrieving Single Database Records (p. 301) — Open SQL 구문법 기본 구조, 호스트 변수, SELECT SINGLE과 UP TO 1 ROWS를 정리합니다.' },
       { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 315', label: '다건 DB 조회 · 집계', desc: 'Lesson: Retrieving Multiple Database Records (p. 315) — INTO TABLE, APPENDING, WHERE·NULL, DISTINCT·GROUP BY·HAVING과 0건 시 시스템 필드를 정리합니다.' },
       { id: 'l4', kind: 'lesson', badge: 'L4', page: 'p. 331', label: 'JOIN · CUD · 구문법 규칙', desc: 'Lesson: Describing Other Aspects of Database Access (p. 331) — JOIN, 서브쿼리·FOR ALL ENTRIES, DB 변경(CUD), 트랜잭션·성능·구문법(Classic Open SQL) 규칙을 정리합니다.' },
-      { id: 'l5', kind: 'lesson', badge: 'L5', page: 'p. 342', pending: true, label: '권한 검사 (준비 중)', desc: 'Lesson: Implementing Authorization Checks (p. 342) — AUTHORITY-CHECK와 권한 객체 내용은 수업 진도에 맞춰 보강할 예정입니다.' },
-      { id: 'ex', kind: 'exercise', badge: 'Ex 15–19', page: 'p. 295–349', label: 'Exercise 15–19', desc: '교재 Exercise 15(Transparent Table 분석), Exercise 16(단건 조회), Exercise 17–18(SELECT Loop · Array Fetch), Exercise 19(권한 체크 · 준비 중)를 정리합니다.' }
+      { id: 'ex', kind: 'exercise', badge: 'Ex 15–18', page: 'p. 295–325', label: 'Exercise 15–18', desc: '교재 Exercise 15(Transparent Table 분석), Exercise 16(단건 조회), Exercise 17–18(SELECT Loop · Array Fetch)을 정리합니다.' }
     ],
     [
       {
@@ -2001,7 +2000,6 @@ START-OF-SELECTION.
       take('abap-open-sql', '보완: 트랜잭션과 안전한 변경', 'l4', 'Lesson 4', 'p. 331'),
       take('abap-open-sql', '보완: 성능과 다음 문법', 'l4', 'Lesson 4', 'p. 331'),
       take('abap-open-sql', '구문법(Classic Open SQL) 작성 순서와 문법 오류 주의', 'l4', 'Lesson 4', 'p. 331'),
-      pendingSec('l5', 'Lesson 5', 'p. 342', 'AUTHORITY-CHECK와 권한 검사 (준비 중)', '준비 중 · 교재 p. 342 (Implementing Authorization Checks) 수업 진도에 맞춰 정리할 예정입니다.'),
       exSec('ex', 'Exercise 15', 'p. 295', 'Exercise 15: Analyze Transparent Tables in the Data Dictionary',
         text('SE11에서 항공 모델 표준 테이블(`SCARR`, `SPFLI`, `SFLIGHT`, `SBOOK`)의 Key Field, Data Element, Domain, Foreign Key, Technical Settings를 분석합니다. 자세한 테이블 생성·설계는 [[bc430-03|BC430 Unit 3 · 데이터베이스 테이블]]에서 이어집니다.'),
         { type: 'callout', style: 'tip', title: 'SE11 분석 체크포인트', body: '`SCARR` → `SPFLI` → `SFLIGHT` → `SBOOK` 순으로 Primary Key(`MANDT`, `CARRID`, `CONNID`, `FLDATE`, `BOOKID`)가 어떻게 계층적으로 확장되는지 확인하세요.' }),
@@ -2013,8 +2011,7 @@ START-OF-SELECTION.
         table(['구분', '문법 형태', '실무 권장 여부'], [
           ['Ex 17: SELECT Loop', '`SELECT ... FROM ... INTO gs_row WHERE ... ENDSELECT.`', 'DB 커서를 열어 한 행씩 처리 — 대량·일반 목록 조회에는 비권장'],
           ['Ex 18: Array Fetch', '`SELECT ... FROM ... INTO TABLE gt_rows WHERE ...`', '한 번에 Internal Table로 수신 — 실무 기본 권장 패턴']
-        ])),
-      pendingSec('ex', 'Exercise 19', 'p. 349', 'Exercise 19: Implement an Authorization Check (준비 중)', '준비 중 · 교재 p. 349 권한 검사 실습은 Lesson 5 학습 후 정리할 예정입니다.')
+        ]))
     ],
     '11/19 · 11/20'
   );
@@ -2179,86 +2176,6 @@ START-OF-SELECTION.
       ['`ZABAP_F##_17`', 'ABAP Select-Options'],
       ['`ZBC400_F##_REP_A`', 'Report with Select-Options & Classic List (Exercise 20)'],
       ['`ZBC400_F##_REP_B`', 'Report with Events & Classic List (Exercise 21)']
-    ]
-  );
-
-  putUnit(8, 'Screens (Dynpro)', 'Screens', 405,
-    'Screen Painter(SE51)를 이용한 Dynpro 화면 생성, 입출력 필드 구성, 데이터 전송(PBO · PAI)을 다룹니다. 본격적인 Screen Programming 수업 내용은 전용 교재 [[bc410-01|BC410 Unit 1 · Screen Programming 입문]]과 [[screen-program-structure|Screen Program 구조]]에 정리했습니다.',
-    ['Dynpro', 'Screens'],
-    [
-      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 406', pending: true, label: '화면 생성', desc: 'Lesson: Creating Screens (p. 406) — BC410 Unit 1에서 상세 정리' },
-      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 432', pending: true, label: '입출력 필드', desc: 'Lesson: Creating Input and Output Fields (p. 432) — BC410 Unit 1에서 상세 정리' },
-      { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 441', pending: true, label: '데이터 전송', desc: 'Lesson: Implementing Data Transport (p. 441) — BC410 Unit 1에서 상세 정리' },
-      { id: 'ex', kind: 'exercise', badge: 'Ex 22–24', page: 'p. 425–449', pending: true, label: 'Exercise 22–24', desc: 'Exercise 22–24 — BC410 Exercise 1–2 연계' }
-    ],
-    [
-      pendingSec('l1', 'Lesson 1', 'p. 406', 'Creating Screens (화면 생성)', 'Screen Program 기초·생성·Attributes 상세 정리는 [[bc410-01|BC410 Unit 1]]과 [[screen-program-structure|Screen Program 구조]]를 확인하세요.'),
-      pendingSec('l2', 'Lesson 2', 'p. 432', 'Creating Input and Output Fields (입출력 필드)', 'Layout Editor(F6)·Identical Name·SAP Memory·SCREEN 동적 제어는 [[bc410-01|BC410 Unit 1]]에서 정리했습니다.'),
-      pendingSec('l3', 'Lesson 3', 'p. 441', 'Implementing Data Transport (데이터 전송)', 'Push Button(CHG)·OK_CODE·gv_gubun 토글·SET/LEAVE TO SCREEN은 [[bc410-01|BC410 Unit 1]]에서 정리했습니다.'),
-      pendingSec('ex', 'Exercise 22', 'p. 425', 'Exercise 22: Create Screens', 'BC410 교재 [[bc410-01|Exercise 1–2]]와 연계해 학습합니다.'),
-      pendingSec('ex', 'Exercise 23', 'p. 435', 'Exercise 23: Create Input and Output Fields on a Screen', 'BC410 교재 [[bc410-01|Exercise 2]]와 연계해 학습합니다.'),
-      pendingSec('ex', 'Exercise 24', 'p. 449', 'Exercise 24: Implement Data Transport', 'BC410 교재 [[bc410-01|BC410 Unit 1]]과 연계해 학습합니다.')
-    ]
-  );
-
-  putUnit(9, 'SAP List Viewer (ALV)', 'SAP List Viewer', 459,
-    'ABAP Report에서 Internal Table을 표 형태로 출력하고 정렬·필터·합계 등 표준 UI 기능을 제공하는 SAP List Viewer(ALV)와 Exercise 25–26을 다룹니다.',
-    ['SAP List Viewer', 'ALV', 'CL_SALV_TABLE'],
-    [
-      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 460', pending: true, label: 'SAP List Viewer 활용', desc: 'Lesson: Using the SAP List Viewer (p. 460) — 준비 중' },
-      { id: 'ex', kind: 'exercise', badge: 'Ex 25–26', page: 'p. 473 · 481', pending: true, label: 'Exercise 25–26', desc: 'Exercise 25–26 — 준비 중' }
-    ],
-    [
-      pendingSec('l1', 'Lesson 1', 'p. 460', 'Using the SAP List Viewer (ALV 활용)'),
-      pendingSec('ex', 'Exercise 25', 'p. 473', 'Exercise 25: Use SAP List Viewer in an ABAP Report'),
-      pendingSec('ex', 'Exercise 26', 'p. 481', 'Exercise 26: Display an Internal Table with the SAP List Viewer'),
-      section('참고 자료',
-        table(['실습 Program (`SE80` · `ZBC400_F##`)', '내용'], [
-          ['`ZABAP_F##_23`', 'ABAP ALV (`CL_SALV_TABLE`)']
-        ])
-      )
-    ]
-  );
-
-  putUnit(10, 'Web Dynpro ABAP', 'Web Dynpro ABAP', 493,
-    '웹 기반 SAP UI 프레임워크인 Web Dynpro ABAP의 구조, 뷰 간 네비게이션, 컨텍스트 데이터 전송과 Exercise 27–28을 다룹니다.',
-    ['Web Dynpro ABAP'],
-    [
-      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 495', pending: true, label: 'Web Dynpro 개요', desc: 'Lesson: Describing Web Dynpro ABAP (p. 495) — 준비 중' },
-      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 503', pending: true, label: '네비게이션 구현', desc: 'Lesson: Implementing Navigation in Web Dynpro (p. 503) — 준비 중' },
-      { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 522', pending: true, label: '데이터 전송 구현', desc: 'Lesson: Implementing Data Transport in Web Dynpro (p. 522) — 준비 중' },
-      { id: 'ex', kind: 'exercise', badge: 'Ex 27–28', page: 'p. 515 · 531', pending: true, label: 'Exercise 27–28', desc: 'Exercise 27–28 — 준비 중' }
-    ],
-    [
-      pendingSec('l1', 'Lesson 1', 'p. 495', 'Describing Web Dynpro ABAP (개요)'),
-      pendingSec('l2', 'Lesson 2', 'p. 503', 'Implementing Navigation in Web Dynpro (네비게이션)'),
-      pendingSec('l3', 'Lesson 3', 'p. 522', 'Implementing Data Transport in Web Dynpro (데이터 전송)'),
-      pendingSec('ex', 'Exercise 27', 'p. 515', 'Exercise 27: Implement Navigation in Web Dynpro'),
-      pendingSec('ex', 'Exercise 28', 'p. 531', 'Exercise 28: Implement Data Transport in Web Dynpro')
-    ]
-  );
-
-  putUnit(11, 'Program Analysis Tools', 'Program Analysis Tools', 543,
-    'Code Inspector(SCI) 등 정적 분석 도구를 활용해 ABAP 코드 품질·성능·보안 규칙을 점검하는 방법을 다룹니다.',
-    ['Code Inspector'],
-    [
-      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 545', pending: true, label: 'Code Inspector 품질 개선', desc: 'Lesson: Improving the Quality of ABAP Code with the Code Inspector (p. 545) — 준비 중' }
-    ],
-    [
-      pendingSec('l1', 'Lesson 1', 'p. 545', 'Improving the Quality of ABAP Code with the Code Inspector')
-    ]
-  );
-
-  putUnit(12, 'ADT (Eclipse)', 'ABAP Development Tools for SAP NetWeaver', 555,
-    'Eclipse 기반 ABAP Development Tools(ADT) 개요와 ABAP 프로젝트 생성·연결 방법을 다룹니다.',
-    ['ABAP Development Tools', 'ADT'],
-    [
-      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 557', pending: true, label: 'ADT 개요', desc: 'Lesson: Describing ABAP Development Tools for SAP NetWeaver (p. 557) — 준비 중' },
-      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 561', pending: true, label: 'Eclipse ABAP 프로젝트', desc: 'Lesson: Creating an ABAP Project in Eclipse (p. 561) — 준비 중' }
-    ],
-    [
-      pendingSec('l1', 'Lesson 1', 'p. 557', 'Describing ABAP Development Tools for SAP NetWeaver'),
-      pendingSec('l2', 'Lesson 2', 'p. 561', 'Creating an ABAP Project in Eclipse')
     ]
   );
 
@@ -2868,7 +2785,7 @@ START-OF-SELECTION.
   // ============================================================================
   putBc410(1, 'Screen Programming 입문', 'Introduction to Screen Programming', 1,
     'BC410 Unit 1 — User Dialog Programming Model(ABAP Program Types 6종 · SAPM Z/Y · Include · SE93), Screen Painter(SE51) · Menu Painter(SE41) · Attributes, Layout Editor(F6) · Identical Name · SAP Memory(Parameter ID) · Push Button(CHG)/OK_CODE, SCREEN System Table 동적 제어(gv_gubun 토글), Screen Sequence(SET SCREEN vs LEAVE TO SCREEN)와 Exercise 1–3을 정리합니다.',
-    ['Screen Programming 입문', 'User Dialog Programming Model', 'Identical Name', 'SAP Memory', 'Parameter ID', 'Push Button', 'Function Code', 'SET SCREEN', 'LEAVE TO SCREEN'],
+    ['Screen Programming 입문', 'Dynpro', 'Screens', 'User Dialog Programming Model', 'Identical Name', 'SAP Memory', 'Parameter ID', 'Push Button', 'Function Code', 'SET SCREEN', 'LEAVE TO SCREEN'],
     [
       { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 2', label: 'Dialog Model · Include', desc: 'Lesson: Explaining the User Dialog Programming Model (p. 2) — ABAP Program Types 6종, SAPM Z/Y · Include 명명 규칙, Flow Logic과 SE93 T-Code를 정리합니다.' },
       { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 15', label: 'Screen 기초 · Attributes', desc: 'Lesson: Introducing Screen Programming (p. 15) — SE51/SE41, Screen 번호 규칙(100/10 단위), Static/Dynamic Attribute와 Screen Attributes 5가지 영역을 정리합니다.' },
@@ -3158,7 +3075,7 @@ ENDMODULE.`)
   );
 
   const unitOrder = [
-    ...Array.from({ length: 13 }, (_, i) => `unit-${String(i + 1).padStart(2, '0')}`),
+    ...[1, 2, 3, 4, 5, 6, 7, 13].map(n => `unit-${String(n).padStart(2, '0')}`),
     ...Array.from({ length: 9 }, (_, i) => `bc430-${String(i + 1).padStart(2, '0')}`),
     ...Array.from({ length: 9 }, (_, i) => `bc410-${String(i + 1).padStart(2, '0')}`)
   ];
@@ -3169,12 +3086,7 @@ ENDMODULE.`)
     'unit-04': ['unit-03', 'unit-05', 'sap-tcode-reference'],
     'unit-05': ['unit-03', 'unit-06', 'unit-07', 'bc430-02'],
     'unit-06': ['unit-05', 'unit-07', 'bc430-01', 'bc430-03', 'bc430-04'],
-    'unit-07': ['unit-05', 'unit-06', 'unit-08', 'unit-09', 'bc430-09'],
-    'unit-08': ['bc410-01', 'unit-07', 'unit-09'],
-    'unit-09': ['unit-07', 'unit-08'],
-    'unit-10': ['unit-08', 'unit-09'],
-    'unit-11': ['unit-03', 'unit-06'],
-    'unit-12': ['unit-02', 'unit-11'],
+    'unit-07': ['unit-05', 'unit-06', 'bc430-09'],
     'unit-13': ['bc430-07', 'sap-tcode-reference'],
     'bc430-01': ['bc430-02', 'bc430-03', 'unit-06', 'sap-tcode-reference'],
     'bc430-02': ['bc430-01', 'bc430-03', 'unit-03', 'unit-05'],
@@ -3185,7 +3097,7 @@ ENDMODULE.`)
     'bc430-07': ['bc430-03', 'bc430-06', 'unit-13', 'sap-tcode-reference'],
     'bc430-08': ['bc430-01', 'bc430-05', 'bc430-09', 'sap-tcode-reference'],
     'bc430-09': ['bc430-02', 'bc430-05', 'bc430-08', 'unit-07', 'sap-tcode-reference'],
-    'bc410-01': ['bc410-02', 'bc410-03', 'unit-08', 'unit-01', 'unit-02', 'bc430-03', 'sap-tcode-reference', 'sap-gui-shortcuts'],
+    'bc410-01': ['bc410-02', 'bc410-03', 'unit-01', 'unit-02', 'bc430-03', 'sap-tcode-reference', 'sap-gui-shortcuts'],
     'bc410-02': ['bc410-01', 'bc410-03', 'sap-tcode-reference'],
     'bc410-03': ['bc410-01', 'bc410-02', 'bc410-04'],
     'bc410-04': ['bc410-03', 'bc410-05', 'unit-03', 'bc430-09'],
@@ -3220,7 +3132,7 @@ ENDMODULE.`)
       { id: 'selection-conditions', label: '검색조건', hideCount: true, desc: 'DB·계산용·출력용 중 조건을 적용할 위치를 정하고, 입력값을 비교하는 방법을 골라보세요.' },
       { id: 'data-calculation', label: '데이터 계산', hideCount: true, desc: '조회한 원본으로 새 결과를 만들어요. Work Area·COLLECT·LOOP·MODIFY를 연결해 봐요.' }
     ],
-    aliases: ['ABAP 사고 흐름', '사고 흐름', 'ABAP 사고법', 'ABAP 사고 흐름 한눈에 보기', 'Report Program 전체 사고 지도', '입력부터 ALV', '오븐 비유', '오븐 트레이', '트레이', '출력용 테이블', '계산용 테이블', 'Internal Table 만들기', '계산용 칼럼 고르기', '검색조건 Decision Tree', '출생연도 검색', 'LOOP 안과 밖', '라벨링 처리 위치', '검색조건 적용 위치', '계산 전후 필터', 'gs_data 수정 반영', '데이터 계산', '계산용 Work Area'],
+    aliases: ['ABAP 사고 흐름', '사고 흐름', 'ABAP 사고법', 'ABAP 사고 흐름 한눈에 보기', 'Report Program 전체 사고 지도', '입력부터 ALV', 'SAP List Viewer', 'ALV', 'CL_SALV_TABLE', '오븐 비유', '오븐 트레이', '트레이', '출력용 테이블', '계산용 테이블', 'Internal Table 만들기', '계산용 칼럼 고르기', '검색조건 Decision Tree', '출생연도 검색', 'LOOP 안과 밖', '라벨링 처리 위치', '검색조건 적용 위치', '계산 전후 필터', 'gs_data 수정 반영', '데이터 계산', '계산용 Work Area'],
     tcodes: [],
     specs: {},
     summary: '',
@@ -3434,7 +3346,7 @@ ENDLOOP.`
                 badge: 'END-OF-SELECTION / 출력',
                 title: '완성된 출력용 Internal Table(`gt_output`)을 ALV로 표시',
                 code: 'CL_SALV_TABLE · FACTORY → DISPLAY',
-                desc: '`FACTORY`에서 완성된 `gt_output`을 ALV에 연결하고, 반환된 참조 `go_alv`의 `DISPLAY`로 화면을 표시합니다. 출력 전에 조회·계산·`MODIFY`를 끝냅니다. [[unit-09|SAP List Viewer (ALV)]]에서 이어서 확인하세요.',
+                desc: '`FACTORY`에서 완성된 `gt_output`을 ALV에 연결하고, 반환된 참조 `go_alv`의 `DISPLAY`로 화면을 표시합니다. 출력 전에 조회·계산·`MODIFY`를 끝냅니다. 실습 Program `ZABAP_F##_23`과 [[exam-2026-12-01|11/30 Exam 1-1]] · [[exam-2026-11-30-2|11/30 Exam 1-2]]에서도 전체 SALV 연결 코드를 확인할 수 있습니다.',
                 snippet: `END-OF-SELECTION.
   TRY.
       CALL METHOD cl_salv_table=>factory
@@ -3594,7 +3506,7 @@ END-OF-SELECTION.
           ['BC430 Unit 3 · 데이터베이스 테이블 · 통화 서식', '[[bc430-03|BC430 Unit 3 · 데이터베이스 테이블]]', '`ZABAP_F##_20`'],
           ['BC430 Unit 9 · Search Help · Selection Screen 컨트롤', '[[bc430-09|BC430 Unit 9 · Search Help]]', '`ZABAP_F##_22`'],
           ['Unit 7 · Classic ABAP Report · Select-Options', '[[unit-07|Unit 7 · Classic ABAP Reports]]', '`ZABAP_F##_17`<br>`ZBC400_F##_REP_A`, `ZBC400_F##_REP_B`'],
-          ['Unit 9 · SAP List Viewer (ALV)', '[[unit-09|Unit 9 · SAP List Viewer (ALV)]]', '`ZABAP_F##_23`']
+          ['Report · SAP List Viewer (ALV)', '[[abap-thinking-flow|ABAP 사고 흐름]] · [[exam-2026-12-01|11/30 Exam 1-1]]', '`ZABAP_F##_23`']
         ])
       ),
       progSec('zbc400', 'ZABAP_F##_01 ~ 23 · 수업 진도별 Program',
@@ -3622,7 +3534,7 @@ END-OF-SELECTION.
           ['`ZABAP_F##_20`', 'ABAP KRW Currency', '[[bc430-03|BC430 Unit 3]]', '`SELECT SINGLE` 조회 후 `WRITE ... CURRENCY`로 `KRW`(소수 자릿수 0) 금액 필드 통화 서식 출력'],
           ['`ZABAP_F##_21`', 'ABAP No -', '[[unit-05|Unit 5]]', '`TYPES` 없이 `DATA: BEGIN OF ... END OF`로 `Work Area` 직접 선언, 모든 컴포넌트가 문자형(`CHAR`-like)일 때 `-` 없이 `WRITE: gs_data.` 일괄 출력'],
           ['`ZABAP_F##_22`', 'ABAP Search Help', '[[bc430-09|BC430 Unit 9]]', 'Table · Structure · Data Element 연결 `Search Help` (`PARAMETERS`) 및 `AS LISTBOX VISIBLE LENGTH` · `AS CHECKBOX` · `RADIOBUTTON GROUP` 구성'],
-          ['`ZABAP_F##_23`', 'ABAP ALV', '[[unit-09|Unit 9]]', '`SELECT-OPTIONS` · `SFLIGHT` 조회 · `LOOP AT` / `MODIFY`로 점유율(`percentage`) 계산 후 `CL_SALV_TABLE`로 ALV 출력']
+          ['`ZABAP_F##_23`', 'ABAP ALV', '[[abap-thinking-flow|ABAP 사고 흐름]]', '`SELECT-OPTIONS` · `SFLIGHT` 조회 · `LOOP AT` / `MODIFY`로 점유율(`percentage`) 계산 후 `CL_SALV_TABLE`로 ALV 출력']
         ])
       ),
       progSec('zbc400', 'ZBC400_F##_* · BC400 교재 실습 Program',
@@ -5549,7 +5461,7 @@ ENDLOOP.`)
     ]
   };
   docs['abap-thinking-flow'].sections.push(
-    related(['unit-04', 'unit-05', 'unit-06', 'unit-07', 'unit-09', 'bc430-02', 'abap-sql-guide', 'basic-session-review', 'sap-gui-programs', 'sap-tcode-reference', 'sap-gui-shortcuts'])
+    related(['unit-04', 'unit-05', 'unit-06', 'unit-07', 'bc430-02', 'abap-sql-guide', 'basic-session-review', 'sap-gui-programs', 'sap-tcode-reference', 'sap-gui-shortcuts'])
   );
   for (const sec of docs['abap-thinking-flow'].sections) {
     sec.tab = sec.title === 'Internal Table 구조' ? 'overview' : 'flow';
@@ -5664,7 +5576,7 @@ START-OF-SELECTION.
         { title: '원본 조회', desc: '어느 DB Table의 어떤 칼럼을 가져올지 정하고, [[unit-06|SELECT]]·JOIN을 먼저 구성해요.' },
         { title: '검색조건', desc: '어떤 입력을 받았는지 확인하고 앞에서 만든 SELECT에 WHERE를 붙여요. ' + thinkingGuideLink('selection-conditions', '검색조건 · Decision Tree') },
         { title: '데이터 계산', desc: '가져온 원본으로 총 Mileage·등급 등 새 결과를 만들고 출력용 `gt_output`에 담아요. ' + thinkingGuideLink('data-calculation', '데이터 계산 · Decision Tree') },
-        { title: '결과 조건 확인 후 출력', desc: '“총 Mileage 10만 이상”은 합계가 완성된 뒤 비교해요. 남은 결과를 [[unit-09|CL_SALV_TABLE]]로 보여 줘요.' }
+        { title: '결과 조건 확인 후 출력', desc: '“총 Mileage 10만 이상”은 합계가 완성된 뒤 비교해요. 남은 결과를 [[exam-2026-12-01|CL_SALV_TABLE]]로 보여 줘요.' }
       ] },
       { type: 'callout', style: 'tip', title: '원본 조회를 구성한 뒤 검색조건을 붙여요', body: '위 도식은 **코드를 생각하고 작성하는 순서**예요. 실행할 때는 WHERE를 붙인 SELECT가 조건에 맞는 원본만 가져와요. **고객 ID·예약일·취소 여부**는 이 WHERE에 넣고, **고객별 총 Mileage·계산한 등급**은 결과를 만든 뒤 비교해요. SQL로 직접 집계하면 GROUP BY·HAVING을 사용할 수도 있어요. ' + thinkingGuideLink('selection-conditions', '검색조건을 어디에서 적용할까?') + '에서 비교하세요.' },
       text('조회한 값이 그대로 최종 결과라면 **SELECT → gt_output → ALV**로 끝낼 수 있어요. 계산용 테이블과 계산 단계를 항상 추가할 필요는 없어요. SQL 구문은 [[abap-sql-guide|ABAP SQL 가이드]], 원본 Table과 JOIN은 [[unit-06|Data Modeling and Data Retrieval]]에서 이어집니다.')
@@ -5713,7 +5625,7 @@ START-OF-SELECTION.
         ['모든 행에서 같이 쓸 코드·설명 목록 준비하기', 'START-OF-SELECTION · 메인 LOOP 전, 한 번. 입력과 무관한 초기 준비라면 INITIALIZATION도 가능', '`SCARR`의 `CARRID`·`CARRNAME` 목록을 `gt_scarr`에 가져와요. 항공편마다 같은 목록을 다시 SELECT할 필요는 없어요. 11/30 답안은 INITIALIZATION에서 GET_DOMAIN_VALUES로 공통 설명 목록을 준비합니다. 어떤 목록이 필요한지가 입력 조건에 따라 달라지면 실행 후에 준비하세요.'],
         ['지금 행의 코드에 맞는 이름 찾기', '[[unit-05|`LOOP`]] 안에서 [[unit-05|`READ TABLE`]]', '`LOOP AT gt_spfli INTO gs_spfli.`로 항공편을 하나씩 읽어요. `READ TABLE gt_scarr INTO gs_scarr WITH KEY carrid = gs_spfli-carrid.`로 그 항공편의 이름을 찾고, 바로 `sy-subrc = 0`을 확인한 뒤 `gs_output-carrname`에 넣어요. 못 찾으면 해당 행의 이름은 비워 두거나 정한 기본값을 사용해요.'],
         ['지금 행의 값으로 계산·단위 변환하기', 'LOOP 안 · 각 행의 값을 읽은 뒤', '`gs_spfli`의 거리·단위는 항공편마다 달라요. 필요한 행마다 Function Module·Method에 값을 보내 변환하고, 반환 코드 확인 후 결과를 `gs_output`에 넣어요.'],
-        ['완성된 결과를 한 번에 보여 주기', '메인 `ENDLOOP` 뒤', '모든 행의 이름·계산값을 `gt_output`에 채운 다음 [[unit-09|`CL_SALV_TABLE`]]의 `FACTORY`로 연결하고 `DISPLAY`로 보여 줘요.']
+        ['완성된 결과를 한 번에 보여 주기', '메인 `ENDLOOP` 뒤', '모든 행의 이름·계산값을 `gt_output`에 채운 다음 [[exam-2026-12-01|`CL_SALV_TABLE`]]의 `FACTORY`로 연결하고 `DISPLAY`로 보여 줘요.']
       ]),
       text('DB에서 가져오는 방법은 [[unit-06|Data Modeling and Data Retrieval]] · [[abap-sql-guide|ABAP SQL 가이드]]에서 보세요. READ TABLE·LOOP·MODIFY·APPEND는 [[unit-05|Complex Data Objects]], Function Module·Method에 값을 보내고 받는 방법은 [[unit-04|Modularization Techniques in ABAP]]에 있어요.',
         'SE37 · SE24 사용법은 [[sap-tcode-reference|자주 쓰는 T-Code 모음]], 실습 Program 목록은 [[sap-gui-programs|SAP GUI 프로그램 정리표]]에서 찾을 수 있어요. 시험 복습은 [[basic-session-review|11/26 Basic Session]], 교재 페이지는 [[abap-textbook|교재 목차]]를 보세요.')
@@ -5869,16 +5781,14 @@ DELETE gt_output WHERE book_cnt < pa_cnt.
   ));
   const methodRelated = docs['unit-04'].sections.find(sec => sec.title === '관련 문서');
   methodRelated.blocks[0].paragraphs.push('[[abap-thinking-flow|ABAP 사고 흐름]]의 Decision Tree에서 Function Module·Method를 불러오고, 값을 보내고 받는 순서를 볼 수 있어요.');
-  const alvRelated = docs['unit-09'].sections.find(sec => sec.title === '관련 문서');
-  alvRelated.blocks[0].paragraphs.push('[[abap-thinking-flow|ABAP 사고 흐름]]에서 완성된 출력 Internal Table을 CL_SALV_TABLE의 FACTORY에 연결하고 DISPLAY로 표시하는 전체 Report 예제를 볼 수 있습니다.');
   docs['sap-gui-programs'].sections.push(
-    { tab: 'zbc400', ...related(['unit-02', 'unit-04', 'unit-05', 'unit-07', 'unit-09', 'bc430-02', 'bc430-03', 'bc430-09', 'basic-session-review', 'abap-thinking-flow', 'abap-sql-guide', 'sap-tcode-reference']) },
-    { tab: 'zbc410', ...related(['bc410-01', 'screen-program-structure', 'unit-08', 'unit-02', 'unit-07', 'abap-thinking-flow', 'sap-tcode-reference', 'sap-gui-shortcuts']) }
+    { tab: 'zbc400', ...related(['unit-02', 'unit-04', 'unit-05', 'unit-07', 'bc430-02', 'bc430-03', 'bc430-09', 'basic-session-review', 'abap-thinking-flow', 'abap-sql-guide', 'sap-tcode-reference']) },
+    { tab: 'zbc410', ...related(['bc410-01', 'screen-program-structure', 'unit-02', 'unit-07', 'abap-thinking-flow', 'sap-tcode-reference', 'sap-gui-shortcuts']) }
   );
   docs['screen-program-structure'].sections.push(
-    related(['bc410-01', 'unit-08', 'unit-02', 'sap-gui-programs', 'abap-thinking-flow', 'sap-tcode-reference', 'sap-gui-shortcuts'])
+    related(['bc410-01', 'unit-02', 'sap-gui-programs', 'abap-thinking-flow', 'sap-tcode-reference', 'sap-gui-shortcuts'])
   );
-  for (const screenDocId of ['unit-08', 'bc410-01']) {
+  for (const screenDocId of ['bc410-01']) {
     const rel = docs[screenDocId]?.sections?.find(s => s.title === '관련 문서');
     if (rel?.blocks?.[0]?.paragraphs?.[0]) {
       rel.blocks[0].paragraphs[0] += ' · [[screen-program-structure|Screen Program 구조]]';

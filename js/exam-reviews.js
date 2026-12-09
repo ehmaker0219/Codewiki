@@ -12,7 +12,7 @@
     example: { verification: 'SAP 실행 미확인', ...example }
   });
   const relatedIds = ['basic-session-review', 'abap-thinking-flow', 'abap-sql-guide',
-    'unit-03', 'unit-04', 'unit-05', 'unit-06', 'unit-07', 'unit-09',
+    'unit-03', 'unit-04', 'unit-05', 'unit-06', 'unit-07',
     'bc430-02', 'bc430-03', 'bc430-04', 'bc430-05', 'bc430-08', 'bc430-09',
     'sap-gui-programs', 'sap-tcode-reference', 'sap-gui-shortcuts', 'abap-textbook'];
 
@@ -40,7 +40,7 @@
           ['성별 설명 `GESTX`', 'Domain의 Fixed Values/Text → `GT_GENTEXT`', '`GESCH`와 같은 코드의 행을 [[unit-05|`READ TABLE`]]하고 `DDTEXT`를 대입'],
           ['나이 `AGE`', '생년월일 `GBDAT`로 계산해야 함', '`Z_CALC_AGE_F00`에 보내고 `EV_LAGE`로 결과 받기'],
           ['근속년수 `WYEAR`', '입사일 `BEGDA`와 오늘 `SY-DATUM`으로 계산', '`FIMA_DAYS_AND_MONTHS_AND_YEARS`의 `E_YEARS`를 받아 표시'],
-          ['결과 목록', '완성된 `GT_OUTPUT`', '[[unit-09|`CL_SALV_TABLE`]] → `FACTORY` → `DISPLAY`']
+          ['결과 목록', '완성된 `GT_OUTPUT`', '[[abap-thinking-flow|`CL_SALV_TABLE`]] → `FACTORY` → `DISPLAY`']
         ]),
         text('시험은 **만 나이**를 요구합니다. 다만 첨부된 답안에는 `Z_CALC_AGE_F00`의 내부 구현이 없으므로, 생일 전후에 만 나이가 맞게 계산되는지는 해당 Function Module에서 따로 확인해야 해요.',
           '**2026년 11월 30일 시험**의 문제 PDF에는 Level 1–7이 있고, 이번에 받은 답안은 **Level 6**입니다. Level 7의 고객별 마일리지·분기별 합계 답안과 섞지 않습니다.')),
@@ -277,7 +277,7 @@ TRY.
   CATCH CX_SALV_MSG.
 *   강사님 답안의 예외 처리 자리는 비어 있습니다.
 ENDTRY.`),
-        text('`FACTORY`에 **완성된 GT_OUTPUT**을 연결하고 `GO_SALV`를 받습니다. `GET_COLUMNS`로 Column 설정을 가져와 `SET_OPTIMIZE`로 폭을 맞추고, `DISPLAY`로 보여 줘요. SALV가 나이·성별 설명을 대신 계산하는 것은 아닙니다. [[unit-09|SAP List Viewer (ALV)]]에서 전체 흐름을 비교하세요.')),
+        text('`FACTORY`에 **완성된 GT_OUTPUT**을 연결하고 `GO_SALV`를 받습니다. `GET_COLUMNS`로 Column 설정을 가져와 `SET_OPTIMIZE`로 폭을 맞추고, `DISPLAY`로 보여 줘요. SALV가 나이·성별 설명을 대신 계산하는 것은 아닙니다. [[abap-thinking-flow|ABAP 사고 흐름]]에서 전체 흐름을 비교하세요.')),
 
       section('답안에서 가져갈 습관과 확인할 부분',
         table(['확인할 것', '이번 답안에서 배울 점'], [
@@ -298,7 +298,7 @@ ENDTRY.`),
   };
 
   const mileageRelatedIds = ['exam-2026-12-01', 'basic-session-review', 'abap-thinking-flow',
-    'abap-sql-guide', 'unit-03', 'unit-04', 'unit-05', 'unit-06', 'unit-07', 'unit-09',
+    'abap-sql-guide', 'unit-03', 'unit-04', 'unit-05', 'unit-06', 'unit-07',
     'bc430-02', 'sap-gui-programs', 'sap-tcode-reference', 'sap-gui-shortcuts', 'abap-textbook'];
 
   docs['exam-2026-11-30-2'] = {
@@ -479,8 +479,8 @@ ENDLOOP.`, {
         text('현재 LOOP의 행에 [[unit-05|`MODIFY ... TRANSPORTING`]]으로 등급 두 필드만 반영합니다. GT_OUTPUT은 고객별 최종 합계이므로 **예약 LOOP 도중에 등급을 정하지 않습니다.** 집계 중 등급 문자 필드를 바꾸면 Default Key가 달라져 같은 고객이 나뉠 수도 있어요.')),
 
       section('등급까지 채운 GT_OUTPUT을 ALV로 보여 줘요',
-        text('두 번째 LOOP까지 끝나면 [[unit-09|CL_SALV_TABLE]]의 FACTORY에 `T_TABLE = GT_OUTPUT`을 연결합니다. `GET_COLUMNS` → `SET_OPTIMIZE( VALUE = ABAP_TRUE )`로 Column 폭을 맞추고 DISPLAY합니다. **ALV는 완성된 Table을 표시하는 단계**이고, 분기나 등급을 대신 계산하지 않습니다.',
-          '원문 `CATCH CX_SALV_MSG`는 비어 있습니다. 화면 생성이 실패했을 때 사용자에게 원인을 알릴 처리는 별도 보완이 필요해요. 원문 전체 코드를 아래에서 확인하고, [[abap-thinking-flow|Report 구조별 사고 프로세스]] · [[unit-09|SAP List Viewer (ALV)]]와 연결해 보세요.')),
+        text('두 번째 LOOP까지 끝나면 [[abap-thinking-flow|CL_SALV_TABLE]]의 FACTORY에 `T_TABLE = GT_OUTPUT`을 연결합니다. `GET_COLUMNS` → `SET_OPTIMIZE( VALUE = ABAP_TRUE )`로 Column 폭을 맞추고 DISPLAY합니다. **ALV는 완성된 Table을 표시하는 단계**이고, 분기나 등급을 대신 계산하지 않습니다.',
+          '원문 `CATCH CX_SALV_MSG`는 비어 있습니다. 화면 생성이 실패했을 때 사용자에게 원인을 알릴 처리는 별도 보완이 필요해요. 원문 전체 코드를 아래에서 확인하고, [[abap-thinking-flow|Report 구조별 사고 프로세스]] · [[sap-gui-programs|ZABAP_F##_23]]와 연결해 보세요.')),
 
       section('강사님 원본 전체 코드',
         text('**전달받은 원본 전체 코드입니다.** 개인 번호 표기만 `F22 → F##`, `ZMSGCLASS_22 → ZMSGCLASS_##`로 일반화했습니다. `DATA: BEGIN OF GS_DATA`, 변수명, 처리 순서와 비어 있는 오류 처리까지 그대로 남겨 두었습니다. 아래 보완 예제와 섞어 원본이 이미 처리하고 있는 것으로 읽지 마세요.'),
@@ -775,7 +775,7 @@ ENDLOOP.`, {
           placement: '원문 SELECT 직후의 첫 LOOP AT GT_DATA ... ENDLOOP를 교체합니다. 두 번째 LOOP AT GT_OUTPUT과 ALV는 그대로 이 뒤에 놓습니다.',
           requirements: '원문의 선언 전체, 합산 가능한 출력 DDIC Type과 일관된 고객 키가 필요합니다. Q가 원문처럼 01~04를 반환하는 실제 Interface를 확인한 뒤 사용하세요. OTHERS는 고전식 Function Module 예외 처리이며 모든 실행 오류를 막는 것은 아닙니다.'
         }),
-        text('`CLEAR GT_OUTPUT`은 Header Line이 없는 출력 Table의 본문을 비워 다시 집계할 준비를 합니다. Q의 Type·반환 형식이 실제 Interface와 다르면 CASE를 그 정의에 맞춰 고쳐야 합니다. [[unit-04|Exceptions]] · [[unit-05|COLLECT]] · [[unit-09|CL_SALV_TABLE]]까지 성공한 흐름만 이어서 표시하세요.')),
+        text('`CLEAR GT_OUTPUT`은 Header Line이 없는 출력 Table의 본문을 비워 다시 집계할 준비를 합니다. Q의 Type·반환 형식이 실제 Interface와 다르면 CASE를 그 정의에 맞춰 고쳐야 합니다. [[unit-04|Exceptions]] · [[unit-05|COLLECT]] · [[abap-thinking-flow|CL_SALV_TABLE]]까지 성공한 흐름만 이어서 표시하세요.')),
 
       section('관련 문서',
         text(mileageRelatedIds.map(id => `[[${id}|${id === 'abap-textbook' ? '교재 목차' : docs[id]?.unitMeta?.koTitle || docs[id]?.title || id}]]`).join(' · ')),

@@ -72,13 +72,13 @@ for (const match of content.matchAll(/\[\[([a-zA-Z0-9_-]+)(?:\|[^\]]*)?\]\]/g)) 
   assert.ok(docs[target], `review link must resolve: ${match[1]}`);
   manualTargets.add(target);
 }
-for (const target of ['basic-session-review', 'abap-thinking-flow', 'abap-sql-guide', 'unit-03', 'unit-04', 'unit-05', 'unit-06', 'unit-07', 'unit-09', 'bc430-02', 'bc430-03', 'bc430-04', 'bc430-05', 'bc430-08', 'bc430-09', 'sap-gui-programs', 'sap-tcode-reference', 'sap-gui-shortcuts', 'abap-textbook']) {
+for (const target of ['basic-session-review', 'abap-thinking-flow', 'abap-sql-guide', 'unit-03', 'unit-04', 'unit-05', 'unit-06', 'unit-07', 'bc430-02', 'bc430-03', 'bc430-04', 'bc430-05', 'bc430-08', 'bc430-09', 'sap-gui-programs', 'sap-tcode-reference', 'sap-gui-shortcuts', 'abap-textbook']) {
   assert.ok(manualTargets.has(target), `review links to related document: ${target}`);
   assert.ok(JSON.stringify(docs[target]).includes('[[exam-2026-12-01|'), `related document links back: ${target}`);
 }
 const mappings = review.textbookParts.flatMap(part => part.entries.map(entry => `${part.course}:${part.unit}:${entry.page}`));
-assert.deepEqual(Array.from(mappings), ['BC400:4:155', 'BC400:5:253', 'BC400:6:315', 'BC400:7:370', 'BC400:7:386', 'BC400:9:460', 'BC430:2:12', 'BC430:5:126', 'BC430:8:220', 'BC430:8:237', 'BC430:9:266']);
-assert.equal(review.textbookParts.find(part => part.course === 'BC400' && part.unit === 9).entries[0].status, '준비 중', 'review mapping must not claim an unfinished lesson is complete');
+assert.deepEqual(Array.from(mappings), ['BC400:4:155', 'BC400:5:253', 'BC400:6:315', 'BC400:7:370', 'BC400:7:386', 'BC430:2:12', 'BC430:5:126', 'BC430:8:220', 'BC430:8:237', 'BC430:9:266']);
+assert.ok(review.textbookParts.filter(part => part.course === 'BC400').every(part => part.entries.every(entry => entry.status !== '준비 중')), 'BC400 mappings exclude pending items');
 const index = tools.indexDocuments(Object.values(docs));
 for (const query of ['11/30 Exam 1-1', 'YVSAWON_F00']) {
   assert.ok(tools.search(index, query).some(hit => hit.doc.id === review.id), `exam is searchable: ${query}`);
@@ -94,4 +94,4 @@ const selectTarget = tools.resolveLinkTarget(index, 'abap-sql-guide', '구문법
 assert.equal(selectTarget.modeId, 'classic', 'Classic SELECT link activates the correct SQL mode');
 assert.equal(selectTarget.tabId, 'select');
 assert.match(docs['abap-sql-guide'].sections[Number(selectTarget.sectionId.slice(4)) - 1].title, /구문법 SELECT 절 순서/);
-console.log('PASS: 11/30 Exam 1-1 source fidelity, Classic ABAP excerpts, example metadata, search, reciprocal links and eleven textbook mappings');
+console.log('PASS: 11/30 Exam 1-1 source fidelity, Classic ABAP excerpts, example metadata, search, reciprocal links and ten textbook mappings');

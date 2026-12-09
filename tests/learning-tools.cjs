@@ -49,15 +49,22 @@ assert.equal(docs['sap-gui-programs'].studentOnly,true);
 assert.equal(docs['basic-session-review'].studentOnly,true);
 const ranked=tools.relatedGroups(docs['unit-05'],[docs['welcome-abap'],docs['sap-gui-programs'],docs['unit-03']],Object.values(docs));
 assert.equal(ranked.concepts[0].id,'unit-03','concept documents rank ahead of home/catalog pages');
-for(let u=1;u<=13;u++){
+for(const u of [1,2,3,4,5,6,7,13]){
   const id=`unit-${String(u).padStart(2,'0')}`;
   assert.ok(docs[id],`${id} must exist`);
   assert.equal(docs[id].unitMeta.course,'BC400');
   assert.equal(docs[id].unitMeta.number,u);
   assert.equal(docs[id].defaultTab,'all');
   assert.ok(docs[id].sectionTabs.length>=1);
+  assert.ok(docs[id].sectionTabs.every(t=>!t.pending),`${id}: BC400 must not include pending tabs`);
+  assert.ok(docs[id].sections.every(s=>!s.pendingNote),`${id}: BC400 must not include pending sections`);
   assert.ok(docs[id].sections.filter(s=>s.tab).every(s=>docs[id].sectionTabs.some(t=>t.id===s.tab)),`${id}: every tabbed section belongs to a declared tab`);
 }
+for(const removed of ['unit-08','unit-09','unit-10','unit-11','unit-12']){
+  assert.equal(docs[removed],undefined,`${removed} must be removed from BC400`);
+  assert.ok(docs[ctx.window.WIKI_DOC_REDIRECTS[removed]],`${removed} legacy redirect must point to an existing doc`);
+}
+assert.ok(!JSON.stringify(docs['abap-textbook'].sections.filter(s=>s.tab==='bc400')).includes('준비 중'),'BC400 textbook tab excludes pending items');
 for(let u=1;u<=9;u++){
   const id=`bc430-${String(u).padStart(2,'0')}`;
   assert.ok(docs[id],`${id} must exist`);
@@ -307,12 +314,12 @@ assert.equal(docs['sap-gui-programs'].defaultTab,'zbc400');
 assert.ok(docs['sap-gui-programs'].sections.every(s=>['zbc400','zbc410'].includes(s.tab)),'every program catalog section belongs to a Package tab');
 assert.ok(tools.search(index,'ZABAP_F##_19').some(r=>r.doc.id==='sap-gui-programs'));
 assert.ok(tools.search(index,'ZBC410_F##').some(r=>r.doc.id==='sap-gui-programs'));
-for(const [prog, unitId] of [['ZABAP_F##_20','bc430-03'],['ZABAP_F##_21','unit-05'],['ZABAP_F##_22','bc430-09'],['ZABAP_F##_23','unit-09']]){
+for(const [prog, unitId] of [['ZABAP_F##_20','bc430-03'],['ZABAP_F##_21','unit-05'],['ZABAP_F##_22','bc430-09'],['ZABAP_F##_23','abap-thinking-flow']]){
   const hits=tools.search(index,prog).map(r=>r.doc.id);
   assert.ok(hits.includes('sap-gui-programs'),`${prog} must appear in sap-gui-programs`);
   assert.ok(hits.includes(unitId),`${prog} must link back to ${unitId}`);
 }
-assert.ok(tools.search(index,'CL_SALV_TABLE').some(r=>r.doc.id==='unit-09'));
+assert.ok(tools.search(index,'CL_SALV_TABLE').some(r=>r.doc.id==='abap-thinking-flow'));
 assert.ok(!JSON.stringify(docs['sap-gui-programs']).toLowerCase().includes('f22'));
 assert.ok(JSON.stringify(docs['abap-thinking-flow']).includes("sy-datum(4) && '0101'"));
 const overview=docs['abap-thinking-flow'].sections[0].blocks[0];
