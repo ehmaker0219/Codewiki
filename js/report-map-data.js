@@ -3,7 +3,7 @@
   const link = (tab, term, label) => ({docId: 'abap-thinking-flow', tab, term, label});
 
   window.CodeWikiReportMapData = {
-    title: 'ABAP 사고 흐름',
+    title: 'Report Program',
     subtitle: 'ABAP Report Program을 어떤 순서로 생각하며 작성해야 하는지 따라가고, 자세한 설명은 연결된 하위 탭에서 확인하세요.',
     stages: [
       {

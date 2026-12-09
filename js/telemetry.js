@@ -11,7 +11,7 @@
     ['page:study', '내 공부방', 'study-hidden'],
     ['page:mentoring', '멘토링', 'mentoring-hidden'],
     ['page:foundation', '파운데이션', 'foundation-hidden'],
-    ['page:map', 'ABAP 사고 흐름', 'map-hidden'],
+    ['page:map', 'Report Program', 'map-hidden'],
     ['page:data-game', 'DATA 미니게임', 'object-game-hidden']
   ];
 
@@ -126,7 +126,7 @@
     if (h === '#study') return { id: 'page:study', label: '내 공부방' };
     if (h === '#mentoring') return { id: 'page:mentoring', label: '멘토링' };
     if (h === '#foundation') return { id: 'page:foundation', label: '파운데이션' };
-    if (h === '#map') return { id: 'page:map', label: 'ABAP 사고 흐름' };
+    if (h === '#map') return { id: 'page:map', label: 'Report Program' };
     if (h === '#data-game') return { id: 'page:data-game', label: 'DATA 미니게임' };
     if (h.startsWith('#admin/')) return { id: 'page:admin', label: '관리자 페이지' };
     if (document.getElementById('appShell')?.classList?.contains('board-mode-shell')) {

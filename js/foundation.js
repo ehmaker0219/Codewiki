@@ -174,7 +174,181 @@ ENDTRY.`
   }
 ];
 
+  const SCREEN_GROUPS = [
+  {
+    id: "screen-top-group",
+    title: "TOP Include · 선언부",
+    note: "MZSCREEN_F##TOP에 넣고 Layout (F6) 전에 반드시 TOP 먼저 Activate 하세요.",
+    features: [
+      {
+        id: "screen-top",
+        title: "TOP 기본 선언 (TABLES · OK_CODE)",
+        note: "SDYN_CONN과 SFLIGHT를 본인 Table/Structure로 바꾸세요. Screen Element List 맨 아래 OK 칸에 OK_CODE 입력이 필수입니다.",
+        doc: "screen-program-structure",
+        term: "TOP Include",
+        code: `TABLES: sdyn_conn.
+
+DATA: ok_code    TYPE sy-ucomm,
+      save_ok    TYPE sy-ucomm,
+      wa_sflight TYPE sflight.`
+      }
+    ]
+  },
+  {
+    id: "screen-flow-group",
+    title: "Screen 0100 · Flow Logic",
+    note: "SE51 Screen 0100의 Flow Logic 탭에 넣으세요. BACK/EXIT 처리는 get_data보다 위에 두거나 AT EXIT-COMMAND로 분리합니다.",
+    features: [
+      {
+        id: "screen-flow-logic",
+        title: "Screen 0100 기본 Flow Logic",
+        note: "필요 없는 모듈은 * 주석으로 두고, MODULE 이름을 더블클릭해 O01(PBO) · I01(PAI)에 생성하세요.",
+        doc: "screen-program-structure",
+        term: "Flow Logic",
+        code: `PROCESS BEFORE OUTPUT.
+  MODULE status_0100.
+  MODULE clear_ok_code.
+* MODULE set_cursor_0100.
+* MODULE modify_screen.
+
+PROCESS AFTER INPUT.
+  MODULE exit_command_0100 AT EXIT-COMMAND.
+  MODULE user_command_0100.
+  MODULE get_data.`
+      }
+    ]
+  },
+  {
+    id: "screen-pbo-group",
+    title: "O01 Include · PBO (Output)",
+    note: "화면이 뜨기 직전에 실행됩니다. MZSCREEN_F##O01에 넣으세요.",
+    features: [
+      {
+        id: "screen-status",
+        title: "STATUS_0100 (GUI Status · GUI Title)",
+        note: "STATUS_0100과 TITLE_0100을 더블클릭해 SE41에서 생성하고, Title은 All Titles에서 Activate 하세요.",
+        doc: "bc410-02",
+        term: "SET PF-STATUS",
+        code: `MODULE status_0100 OUTPUT.
+  SET PF-STATUS 'STATUS_0100'.
+  SET TITLEBAR  'TITLE_0100'.
+ENDMODULE.`
+      },
+      {
+        id: "screen-clear-ok",
+        title: "CLEAR_OK_CODE (PBO 초기화)",
+        optional: true,
+        note: "이전 PAI에서 남은 OK_CODE를 화면 표시 직전에 한 번 더 안전하게 비울 때 사용하세요.",
+        doc: "screen-program-structure",
+        term: "OK_CODE",
+        code: `MODULE clear_ok_code OUTPUT.
+  CLEAR ok_code.
+ENDMODULE.`
+      },
+      {
+        id: "screen-cursor",
+        title: "SET CURSOR FIELD (초기 커서 위치)",
+        optional: true,
+        note: "화면이 열릴 때 커서를 둘 Screen Element 이름을 대문자 문자열로 지정하세요.",
+        doc: "bc410-01",
+        term: "SET CURSOR FIELD",
+        code: `MODULE set_cursor_0100 OUTPUT.
+  SET CURSOR FIELD 'SDYN_CONN-CARRID'.
+ENDMODULE.`
+      },
+      {
+        id: "screen-modify",
+        title: "MODIFY_SCREEN (LOOP AT SCREEN 동적 제어)",
+        optional: true,
+        note: "SE51 Element Attributes의 Group1(3글자: ADM/SEL/TRA 등) 기준으로 입력·출력·활성 상태를 제어합니다.",
+        doc: "bc410-01",
+        term: "LOOP AT SCREEN",
+        code: `MODULE modify_screen OUTPUT.
+  LOOP AT SCREEN.
+    IF screen-group1 = 'ADM'.
+      screen-input = '0'.
+      MODIFY SCREEN.
+    ENDIF.
+  ENDLOOP.
+ENDMODULE.`
+      }
+    ]
+  },
+  {
+    id: "screen-pai-group",
+    title: "I01 Include · PAI (Input)",
+    note: "사용자 입력·버튼 클릭 직후 실행됩니다. MZSCREEN_F##I01에 넣으세요.",
+    features: [
+      {
+        id: "screen-user-command",
+        title: "USER_COMMAND_0100 (OK_CODE 분기 + CLEAR)",
+        note: "Function Code 대소문자를 SE41/SE51과 일치시키고, 처리 전후로 반드시 CLEAR ok_code. 하세요.",
+        doc: "bc410-02",
+        term: "GUI Status",
+        code: `MODULE user_command_0100 INPUT.
+  save_ok = ok_code.
+  CLEAR ok_code.
+
+  CASE save_ok.
+    WHEN 'BACK'.
+      LEAVE TO SCREEN 0.
+    WHEN 'EXIT' OR 'CANC'.
+      LEAVE PROGRAM.
+  ENDCASE.
+ENDMODULE.`
+      },
+      {
+        id: "screen-exit-command",
+        title: "EXIT_COMMAND_0100 (AT EXIT-COMMAND)",
+        optional: true,
+        note: "SE41에서 Function Type을 'E' (Exit)로 지정한 버튼이 필수 입력 검증을 건너뛰고 즉시 빠져나갈 때 사용하세요.",
+        doc: "bc410-02",
+        term: "Function Type",
+        code: `MODULE exit_command_0100 INPUT.
+  CASE ok_code.
+    WHEN 'EXIT' OR 'CANC'.
+      CLEAR ok_code.
+      LEAVE PROGRAM.
+  ENDCASE.
+ENDMODULE.`
+      },
+      {
+        id: "screen-get-data",
+        title: "GET_DATA (단건 SELECT + 미조회 초기화)",
+        note: "조회할 Table과 키 필드를 바꾸세요. 조회 실패 시 이전 값이 화면에 남지 않도록 CLEAR 합니다.",
+        doc: "bc410-01",
+        term: "Identical Name",
+        code: `MODULE get_data INPUT.
+  SELECT SINGLE *
+    INTO wa_sflight
+    FROM sflight
+    WHERE carrid = sdyn_conn-carrid
+      AND connid = sdyn_conn-connid
+      AND fldate = sdyn_conn-fldate.
+
+  IF sy-subrc <> 0.
+    CLEAR wa_sflight.
+    MESSAGE '조회된 데이터가 없습니다.' TYPE 'S' DISPLAY LIKE 'E'.
+  ENDIF.
+ENDMODULE.`
+      },
+      {
+        id: "screen-call-dialog",
+        title: "CALL SCREEN (Modal Dialog Box 팝업 호출)",
+        optional: true,
+        note: "Screen 110은 Screen Type = Modal dialog box로 만들고, 110 PAI에서 LEAVE TO SCREEN 0.으로 복귀합니다.",
+        doc: "bc410-01",
+        term: "CALL SCREEN",
+        code: `CALL SCREEN 110
+  STARTING AT 10 5
+  ENDING   AT 70 18.`
+      }
+    ]
+  }
+];
+
   const SNIPPETS = GROUPS.flatMap(group => group.features);
+  const SCREEN_SNIPPETS = SCREEN_GROUPS.flatMap(group => group.features);
   const FULL_CODE = [
     ...GROUPS[0].features.map(feature => feature.code),
     ...SNIPPETS.filter(feature => !feature.optional && feature.declarations).map(feature => feature.declarations),
@@ -185,10 +359,21 @@ ENDTRY.`
       ).join('\n\n')
     ].join('\n'))
   ].join('\n\n');
+  const SCREEN_FULL_CODE = [
+    '" [1. TOP Include: MZSCREEN_F##TOP]\n' + SCREEN_GROUPS[0].features[0].code,
+    '" [2. Screen 0100 Flow Logic]\n' + SCREEN_GROUPS[1].features[0].code,
+    '" [3. O01 Include: MZSCREEN_F##O01 — PBO]\n' + SCREEN_GROUPS[2].features.filter(f => !f.optional || f.id === 'screen-clear-ok').map(f => f.code).join('\n\n'),
+    '" [4. I01 Include: MZSCREEN_F##I01 — PAI]\n' + SCREEN_GROUPS[3].features.filter(f => !f.optional || f.id === 'screen-exit-command').map(f => f.code).join('\n\n')
+  ].join('\n\n');
   const COPY_TARGETS = new Map([
     ['full', { title: '전체 코드', code: FULL_CODE }],
+    ['screen-full', { title: 'Screen Program 기본 뼈대 전체 코드', code: SCREEN_FULL_CODE }],
     ...SNIPPETS.map(feature => [feature.id, feature]),
     ...SNIPPETS.filter(feature => feature.declarations).map(feature => [
+      feature.id + '-declarations', { title: feature.title + ' 변수 선언', code: feature.declarations }
+    ]),
+    ...SCREEN_SNIPPETS.map(feature => [feature.id, feature]),
+    ...SCREEN_SNIPPETS.filter(feature => feature.declarations).map(feature => [
       feature.id + '-declarations', { title: feature.title + ' 변수 선언', code: feature.declarations }
     ])
   ]);
@@ -199,6 +384,7 @@ ENDTRY.`
 
   let session = null;
   let mounted = false;
+  let activeMode = 'report';
   const copyTimers = new WeakMap();
 
   function esc(value) {
@@ -313,24 +499,36 @@ ENDTRY.`
   function render() {
     if (!host || !session) return;
     mounted = true;
+    const isScreen = activeMode === 'screen';
+    const currentGroups = isScreen ? SCREEN_GROUPS : GROUPS;
+    const fullTargetId = isScreen ? 'screen-full' : 'full';
+    const fullCode = isScreen ? SCREEN_FULL_CODE : FULL_CODE;
+    const fullTitle = isScreen ? 'Screen Program 기본 뼈대 전체 복사' : '전체 복사 코드';
+    const fullNote = isScreen
+      ? 'TOP · Screen 0100 Flow Logic · O01(PBO) · I01(PAI) 기본 뼈대를 한 번에 참고·복사하세요. 각 블록 주석 위치에 맞춰 Include에 나눠 붙여넣으세요.'
+      : '새 Program의 REPORT 문 아래 붙여넣으세요. 기본 선언·검색조건·SELECT·LOOP·ALV를 포함합니다. SFLIGHT와 필드명, 기본값 AA를 바꾸세요.';
     host.innerHTML = `
       <header class="foundation-header">
         <h1>파운데이션</h1>
-        <p>이벤트 순서대로, 필요한 기능만 골라 복사하세요.</p>
+        <p>${isScreen ? 'Screen Program(Module Pool)에서 매번 쓰는 TOP · Flow Logic · PBO(O01) · PAI(I01) 코드를 골라 복사하세요.' : '이벤트 순서대로, 필요한 기능만 골라 복사하세요.'}</p>
+        <div class="foundation-mode-tabs" role="tablist" aria-label="파운데이션 프로그램 유형">
+          <button type="button" class="foundation-mode-tab${!isScreen ? ' active' : ''}" role="tab" aria-selected="${!isScreen}" data-foundation-mode="report">Report Program</button>
+          <button type="button" class="foundation-mode-tab${isScreen ? ' active' : ''}" role="tab" aria-selected="${isScreen}" data-foundation-mode="screen">Screen Program (Module Pool)</button>
+        </div>
         <span id="foundationCopyStatus" class="foundation-copy-status" role="status" aria-live="polite"></span>
       </header>
       <section class="foundation-full-card" aria-labelledby="foundation-full-title">
         <div class="foundation-snippet-head">
-          <h2 id="foundation-full-title">전체 복사 코드</h2>
-          <button type="button" class="toss-chip-btn" data-copy-target="full" aria-label="전체 코드 복사">전체 코드 복사</button>
+          <h2 id="foundation-full-title">${fullTitle}</h2>
+          <button type="button" class="toss-chip-btn" data-copy-target="${fullTargetId}" aria-label="${fullTitle} 복사">전체 코드 복사</button>
         </div>
-        <p class="foundation-snippet-note">새 Program의 REPORT 문 아래 붙여넣으세요. 기본 선언·검색조건·SELECT·LOOP·ALV를 포함합니다. SFLIGHT와 필드명, 기본값 AA를 바꾸세요.</p>
+        <p class="foundation-snippet-note">${fullNote}</p>
         <details class="foundation-full">
           <summary>전체 코드 보기</summary>
-          <div class="block-code-wrap foundation-snippet-code"><pre><code>${renderCodeHtml(FULL_CODE)}</code></pre></div>
+          <div class="block-code-wrap foundation-snippet-code"><pre><code>${renderCodeHtml(fullCode)}</code></pre></div>
         </details>
       </section>
-      ${GROUPS.map((group, index) => `
+      ${currentGroups.map((group, index) => `
         <section class="foundation-group" aria-labelledby="foundation-group-${group.id}">
           <header class="foundation-group-head">
             <h2 id="foundation-group-${group.id}">${String(index + 1).padStart(2, '0')} · ${group.event ? `<code class="foundation-group-code">${esc(group.event)}</code>` : esc(group.title)}</h2>
@@ -405,6 +603,15 @@ ENDTRY.`
 
   host?.addEventListener('click', e => {
     if (!visible()) return;
+    const modeBtn = e.target?.closest?.('[data-foundation-mode]');
+    if (modeBtn) {
+      const nextMode = modeBtn.dataset.foundationMode;
+      if ((nextMode === 'report' || nextMode === 'screen') && nextMode !== activeMode) {
+        activeMode = nextMode;
+        render();
+      }
+      return;
+    }
     const copyBtn = e.target?.closest?.('[data-copy-target]');
     if (!copyBtn || copyBtn.disabled) return;
     const snippet = COPY_TARGETS.get(copyBtn.dataset.copyTarget);

@@ -34,6 +34,8 @@ assert.equal(resolveDocumentPageTitle(docs['education-schedule']), '교육 일�
 assert.equal(resolveDocumentPageTitle(docs['sap-gui-programs']), 'ZBC400_F##');
 assert.equal(resolveDocumentPageTitle(docs['sap-gui-programs'], 'zbc410'), 'ZBC410_F##');
 assert.equal(resolveDocumentPageTitle(docs['screen-program-structure']), 'Screen Program 구조');
+assert.equal(resolveDocumentPageTitle(docs['screen-program-structure'], 'structure'), 'Screen Program 구조');
+assert.equal(resolveDocumentPageTitle(docs['screen-program-structure'], 'build'), 'Screen Program 만들기');
 assert.equal(resolveDocumentPageTitle(docs['lesson-2026-11-26']), '2026-11-26 (목)');
 assert.equal(resolveDocumentPageTitle(docs['bc430-08'], 'all'), 'View와 Maintenance View');
 assert.equal(resolveDocumentPageTitle(docs['bc430-08'], 'l2'), 'View와 Maintenance View · Maintenance View (SM30)');
@@ -45,6 +47,7 @@ assert.equal(resolveDocumentPageTitle(docs['abap-sql-guide'], null, 'new'), 'ABA
 assert.equal(resolveDocumentPageTitle(docs['abap-sql-guide'], null, 'practice'), 'ABAP SQL · 연습문제');
 assert.equal(resolveDocumentPageTitle(docs['abap-thinking-flow'], 'overview'), 'Internal Table 구조');
 assert.equal(resolveDocumentPageTitle(docs['abap-thinking-flow'], 'build-table'), 'Internal Table 만들기');
+assert.equal(resolveDocumentPageTitle(docs['abap-thinking-flow'], 'flow'), '사고 흐름');
 assert.equal(resolveDocumentPageTitle(docs['abap-thinking-flow'], 'decision-tree'), '데이터 삽입');
 assert.equal(resolveDocumentPageTitle(docs['abap-error-guide'], 'all'), '에러 모음');
 assert.equal(resolveDocumentPageTitle(docs['abap-error-guide'], 'dump'), '에러 모음 · Short Dump');
@@ -82,7 +85,7 @@ assert.equal(ctx.document.title, '교육 일정');
 // 4. Verify all full-page views and overlays wire setPageTitle
 const expectedWiring = [
   ['js/board.js', /setPageTitle\?\.\("건의 게시판"\)/],
-  ['js/knowledge-map.js', /setPageTitle\?\.\('ABAP 사고 흐름'\)/],
+  ['js/knowledge-map.js', /setPageTitle\?\.\('Report Program'\)/],
   ['js/study.js', /setPageTitle\?\.\('내 공부방'\)/],
   ['js/object-game.js', /setPageTitle\?\.\('DATA 미니게임'\)/],
   ['js/mentoring.js', /setPageTitle\?\.\('멘토링'\)/],

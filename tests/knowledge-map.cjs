@@ -12,7 +12,7 @@ for (const name of ['data', 'ui5-data', 'class-notes', 'exam-reviews', 'error-gu
 }
 const { WIKI_DOCS: docs, CodeWikiLearning: learning, CodeWikiReportMapData: data } = model.window;
 const index = learning.indexDocuments(Object.values(docs));
-assert.equal(data.title, 'ABAP 사고 흐름');
+assert.equal(data.title, 'Report Program');
 assert.deepEqual(Array.from(data.stages, stage => stage.id), stageIds,
   'the map covers the full Report process from inputs through ALV');
 
@@ -52,7 +52,7 @@ const reportSection = reportDoc.sections[reportSectionIndex];
 const mapEntry = reportSection.blocks.at(-1);
 assert.equal(mapEntry.type, 'widget');
 assert.equal(mapEntry.widgetId, 'knowledge-map-entry', 'the reverse link follows the Report process explanation');
-assert.equal(mapEntry.title, 'ABAP 사고 흐름 한눈에 보기');
+assert.equal(mapEntry.title, 'Report Program 사고 흐름 한눈에 보기');
 assert.equal(reportSection.tab, 'flow');
 assert.ok(reportDoc.aliases.includes(mapEntry.title), 'the map entry is discoverable through the document aliases');
 const mapHit = learning.search(index, mapEntry.title).find(hit => hit.doc.id === reportDoc.id);
@@ -71,7 +71,7 @@ const summary = thinkingMenu.match(/<summary\b[^>]*class="[^"]*sidebar-split-sum
 assert.ok(summary, 'parent navigation and disclosure share a split summary');
 const mapTitleAnchor = summary.match(/<a\b(?=[^>]*\bid="openKnowledgeMapBtn")(?=[^>]*\bhref="#map")[^>]*>([\s\S]*?)<\/a>/);
 assert.ok(mapTitleAnchor, 'the parent title is a native link to the map');
-assert.match(mapTitleAnchor[1], /<span>ABAP 사고 흐름<\/span>/);
+assert.match(mapTitleAnchor[1], /<span>Report Program<\/span>/);
 assert.match(summary.replace(mapTitleAnchor[0], ''), /class="sidebar-group-toggle"[\s\S]*class="sidebar-group-chevron"/,
   'collapse/expand remains separate from the map link');
 assert.equal((indexHtml.match(/id="openKnowledgeMapBtn"/g) || []).length, 1, 'there is no duplicate concept-map menu');

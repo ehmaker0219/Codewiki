@@ -277,7 +277,7 @@ TRY.
   CATCH CX_SALV_MSG.
 *   강사님 답안의 예외 처리 자리는 비어 있습니다.
 ENDTRY.`),
-        text('`FACTORY`에 **완성된 GT_OUTPUT**을 연결하고 `GO_SALV`를 받습니다. `GET_COLUMNS`로 Column 설정을 가져와 `SET_OPTIMIZE`로 폭을 맞추고, `DISPLAY`로 보여 줘요. SALV가 나이·성별 설명을 대신 계산하는 것은 아닙니다. [[abap-thinking-flow|ABAP 사고 흐름]]에서 전체 흐름을 비교하세요.')),
+        text('`FACTORY`에 **완성된 GT_OUTPUT**을 연결하고 `GO_SALV`를 받습니다. `GET_COLUMNS`로 Column 설정을 가져와 `SET_OPTIMIZE`로 폭을 맞추고, `DISPLAY`로 보여 줘요. SALV가 나이·성별 설명을 대신 계산하는 것은 아닙니다. [[abap-thinking-flow|Report Program 사고 흐름]]에서 전체 흐름을 비교하세요.')),
 
       section('답안에서 가져갈 습관과 확인할 부분',
         table(['확인할 것', '이번 답안에서 배울 점'], [

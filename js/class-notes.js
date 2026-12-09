@@ -1,4 +1,4 @@
-/** 2026-11-11 ~ 12-08 수업 필기를 BC400 (Unit 1–7 · 13) · BC430 ABAP Dictionary (Unit 1–9) · BC410 Screen Program 구조로 정리한 문서. */
+/** 2026-11-11 ~ 12-09 수업 필기를 BC400 (Unit 1–7 · 13) · BC430 ABAP Dictionary (Unit 1–9) · BC410 Screen Program 구조로 정리한 문서. */
 (function () {
   const docs = window.WIKI_DOCS;
   const raw = {};
@@ -301,7 +301,7 @@ ENDFORM.`)),
           { step: '2', action: '미리 만든 Function Group과 Short Text 지정', detail: '팝업에서 소속 Function Group 이름과 설명을 입력하고 Save를 누릅니다.' },
           { step: '3', action: '인터페이스 탭 정의 (Import · Export · Changing · Exceptions)', detail: 'Import(입력), Export(출력), Changing(입출력), Exceptions(예외 이름)를 등록합니다. Associated Type에는 Local Type을 쓸 수 없으므로 반드시 ABAP Dictionary Global Type(Data Element · Global Structure · Table Type)이나 Built-in Type을 지정하세요.' },
           { step: '4', action: 'Source Code 작성 후 Activate (Function Group 함께 활성)', detail: 'Source Code 탭에 로직을 작성하고 필요 시 RAISE <예외명>.을 넣은 뒤, Ctrl + F3으로 Function Module과 Function Group 관련 Include를 모두 활성화합니다.' },
-          { step: '5', action: 'F8 단독 테스트 및 SE38 Pattern(Ctrl + F6)으로 호출', detail: 'SE37에서 F8로 값을 직접 넣어 테스트합니다. Report에서는 호출문을 넣을 위치에 커서를 두고 Pattern 버튼(Ctrl + F6) → CALL FUNCTION을 선택합니다. 이름을 입력하거나 F4 Input Help로 검색·선택한 뒤 Continue를 누르면 호출문이 삽입됩니다. 필요한 항목의 주석을 해제하고 = 오른쪽에 내 변수를 연결한 뒤 EXCEPTIONS와 sy-subrc 처리를 확인합니다. [[abap-thinking-flow|ABAP 사고 흐름]]의 Decision Tree에서도 호출 순서와 예제를 볼 수 있습니다.' }
+          { step: '5', action: 'F8 단독 테스트 및 SE38 Pattern(Ctrl + F6)으로 호출', detail: 'SE37에서 F8로 값을 직접 넣어 테스트합니다. Report에서는 호출문을 넣을 위치에 커서를 두고 Pattern 버튼(Ctrl + F6) → CALL FUNCTION을 선택합니다. 이름을 입력하거나 F4 Input Help로 검색·선택한 뒤 Continue를 누르면 호출문이 삽입됩니다. 필요한 항목의 주석을 해제하고 = 오른쪽에 내 변수를 연결한 뒤 EXCEPTIONS와 sy-subrc 처리를 확인합니다. [[abap-thinking-flow|Report Program 사고 흐름]]의 Decision Tree에서도 호출 순서와 예제를 볼 수 있습니다.' }
         ]
       },
       gallery('SAP GUI 화면 가이드 · Function Group과 Function Module 생성', [
@@ -1173,7 +1173,7 @@ START-OF-SELECTION.
         type: 'callout', style: 'point', title: '왜 Data Element와 Domain 두 단계로 나누어 만들어 둘까?',
         body: '변수를 만들 때마다 종류·길이·화면 라벨·Search Help를 매번 하나하나 정하기 번거로우므로, 빈칸만 채워 재사용할 수 있게 미리 만들어 둔 양식이 **Data Element**입니다. 그런데 Data Element마다 또 “종류는 숫자 문자, 길이는 3글자” 같은 기술 속성을 반복 입력하는 것도 번거로우므로, **Technical Attribute만 따로 미리 만들어 여러 Data Element가 공유**하도록 한 틀이 **Domain**입니다.'
       },
-      text('전체 참조 흐름(`INTERNAL TABLE → WORK AREA → DATA ELEMENT → Domain`)은 [[abap-thinking-flow|ABAP 사고 흐름]]의 ‘Internal Table 구조’에서도 한눈에 볼 수 있습니다.')),
+      text('전체 참조 흐름(`INTERNAL TABLE → WORK AREA → DATA ELEMENT → Domain`)은 [[abap-thinking-flow|Report Program 사고 흐름]]의 ‘Internal Table 구조’에서도 한눈에 볼 수 있습니다.')),
     section('Domain — Technical Attribute와 SE11 절차', text(
       'Domain은 필드의 기술적 속성(Technical Attribute)인 데이터 종류(Data Type)와 길이(No. Characters · Decimal Places), 출력 길이, 값 범위(Value Range)를 정의하는 틀입니다. 고객 생성 객체는 보통 Z 또는 Y로 시작하는 이름을 사용합니다.'),
       table(['항목', '설정 내용', '예 (S_CONN_ID)'], [
@@ -2166,7 +2166,7 @@ START-OF-SELECTION.
           ['`ZBC400_F##_REP_A` · `BC400_RPS_REP_A`', 'Classic List 출력, `ICON` 테이블 아이콘 표시, 컬럼 색상·정렬 서식']
         ])),
       exSec('ex', 'Exercise 21', 'p. 395', 'Exercise 21: Implement Events of ABAP Reports',
-        text('`INITIALIZATION`, `AT SELECTION-SCREEN`, `START-OF-SELECTION` 이벤트 블록으로 Report 흐름을 구조화합니다. 고객별 예약 건수 Report의 전체 설계 흐름은 [[abap-thinking-flow|ABAP 사고 흐름]]에서도 도식으로 볼 수 있습니다.'),
+        text('`INITIALIZATION`, `AT SELECTION-SCREEN`, `START-OF-SELECTION` 이벤트 블록으로 Report 흐름을 구조화합니다. 고객별 예약 건수 Report의 전체 설계 흐름은 [[abap-thinking-flow|Report Program 사고 흐름]]에서도 도식으로 볼 수 있습니다.'),
         table(['연계 실습 Program', '핵심 연습 포인트'], [
           ['`ZBC400_F##_REP_B`', '초기값 설정(`INITIALIZATION`), 입력 검증(`AT SELECTION-SCREEN` `so_carr[] IS INITIAL`), 메인 조회 분리']
         ]))
@@ -2784,16 +2784,16 @@ START-OF-SELECTION.
   // BC410 · Programming User Dialogs with Classical Screens (Dynpros) (Unit 1–9)
   // ============================================================================
   putBc410(1, 'Screen Programming 입문', 'Introduction to Screen Programming', 1,
-    'BC410 Unit 1 — User Dialog Programming Model(ABAP Program Types 6종 · SAPM Z/Y · Include · SE93), Screen Painter(SE51) · Menu Painter(SE41) · Attributes, Layout Editor(F6) · Identical Name · SAP Memory(Parameter ID) · Push Button(CHG)/OK_CODE, SCREEN System Table 동적 제어(gv_gubun 토글), Screen Sequence(SET SCREEN vs LEAVE TO SCREEN)와 Exercise 1–3을 정리합니다.',
-    ['Screen Programming 입문', 'Dynpro', 'Screens', 'User Dialog Programming Model', 'Identical Name', 'SAP Memory', 'Parameter ID', 'Push Button', 'Function Code', 'SET SCREEN', 'LEAVE TO SCREEN'],
+    'BC410 Unit 1 — User Dialog Programming Model(ABAP Program Types 6종 · SAPM Z/Y · Include · SE93), Screen Painter(SE51) · Menu Painter(SE41) · Attributes, Layout Editor(F6) · Identical Name · SAP Memory(Parameter ID) · Push Button(CHG)/OK_CODE, SCREEN System Table 동적 제어, Screen Sequence(Static/Dynamic · CALL SCREEN 복귀 · SET CURSOR FIELD), Modal Dialog Box(STARTING AT / ENDING AT)와 Exercise 1–3을 정리합니다.',
+    ['Screen Programming 입문', 'Dynpro', 'Screens', 'User Dialog Programming Model', 'Static Attribute', 'Dynamic Attribute', 'LOOP AT SCREEN', 'MODIFY SCREEN', 'Modification Group', 'Identical Name', 'SAP Memory', 'Parameter ID', 'Push Button', 'Function Code', 'SET SCREEN', 'LEAVE TO SCREEN', 'CALL SCREEN', 'SET CURSOR FIELD', 'Dialog Box', 'Modal dialog box'],
     [
       { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 2', label: 'Dialog Model · Include', desc: 'Lesson: Explaining the User Dialog Programming Model (p. 2) — ABAP Program Types 6종, SAPM Z/Y · Include 명명 규칙, Flow Logic과 SE93 T-Code를 정리합니다.' },
       { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 15', label: 'Screen 기초 · Attributes', desc: 'Lesson: Introducing Screen Programming (p. 15) — SE51/SE41, Screen 번호 규칙(100/10 단위), Static/Dynamic Attribute와 Screen Attributes 5가지 영역을 정리합니다.' },
       { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 21', label: 'Screen 요소 · OK_CODE', desc: 'Lesson: Creating Screens and Screen Elements (p. 21) — Layout Editor(F6), Identical Name, TABLES: sdyn_conn, SAP Memory(Parameter ID), Push Button(CHG) · OK_CODE를 정리합니다.' },
-      { id: 'l4', kind: 'lesson', badge: 'L4', page: 'p. 39', label: '런타임 동적 제어', desc: 'Lesson: Modifying Screens at Runtime (p. 39) — SCREEN System Table, 3글자 Group(ADM/SEL/TRA), PBO modify_screen과 PAI user_command_0100(gv_gubun 토글 + CLEAR ok_code)을 정리합니다.' },
-      { id: 'l5', kind: 'lesson', badge: 'L5', page: 'p. 45', label: 'Screen Sequence', desc: 'Lesson: Designing Screen Sequence (p. 45) — Next Screen(0=뒤로/종료), SET SCREEN 200 vs LEAVE TO SCREEN 200 차이를 정리합니다.' },
-      { id: 'l6', kind: 'lesson', badge: 'L6', page: 'p. 50', pending: true, label: 'Dialog Box 동적 호출', desc: 'Lesson: Calling a Dialog Box Dynamically (p. 50) — 준비 중' },
-      { id: 'ex', kind: 'exercise', badge: 'Ex 1–3', page: 'p. 11 · 29 · 53', label: 'Exercise 1–3', desc: 'Package ZBC410_F## · SAPMZSCREEN_F## 기준 Exercise 1–2 체크포인트를 정리합니다(Exercise 3 준비 중).' }
+      { id: 'l4', kind: 'lesson', badge: 'L4', page: 'p. 39', label: '런타임 동적 제어', desc: 'Lesson: Modifying Screens at Runtime (p. 39) — SCREEN System Table, 3글자 Group(ADM/SEL/TRA), PBO modify_screen과 PAI user_command_0100(CASE ok_code + CLEAR ok_code)을 정리합니다.' },
+      { id: 'l5', kind: 'lesson', badge: 'L5', page: 'p. 45', label: 'Screen Sequence', desc: 'Lesson: Designing Screen Sequence (p. 45) — Static(Next Dynpro) vs Dynamic(SET/LEAVE TO SCREEN), CALL SCREEN 복귀 스택, SET CURSOR FIELD를 정리합니다.' },
+      { id: 'l6', kind: 'lesson', badge: 'L6', page: 'p. 50', label: 'Dialog Box 동적 호출', desc: 'Lesson: Calling a Dialog Box Dynamically (p. 50) — Modal dialog box를 CALL SCREEN ... STARTING AT / ENDING AT로 동적 호출하는 방법을 정리합니다.' },
+      { id: 'ex', kind: 'exercise', badge: 'Ex 1–3', page: 'p. 11 · 29 · 53', label: 'Exercise 1–3', desc: 'Package ZBC410_F## · SAPMZSCREEN_F## 기준 Exercise 1(Dialog Program), Exercise 2(Screen 생성), Exercise 3(Dialog Box 호출) 체크포인트를 정리합니다.' }
     ],
     [
       {
@@ -2849,7 +2849,7 @@ START-OF-SELECTION.
                 points: [
                   '런타임 시에 **조건에 따라 변경 가능**한 속성',
                   'Size의 `Starting at` · `Size`, 또는 `PBO`에서 `SCREEN` System Table로 동적 제어',
-                  '사용자 권한·버튼 상태(`gv_gubun`)에 따라 입력/출력/활성화 실시간 전환'
+                  '사용자 권한·조건에 따라 입력/출력/활성화 실시간 전환'
                 ]
               }
             ]
@@ -2873,27 +2873,62 @@ START-OF-SELECTION.
           text('**Push Button & `OK_CODE` 연결 (`Identical Name`)**: `SE51`에서 `Push Button`을 만들 때는 버튼의 실체적 이름보다 **`Function Code`**가 핵심입니다. 대문자로 **`\'CHG\'`**를 지정하고 `Screen`과 `ABAP` 양쪽에 아래와 같이 `OK_CODE`를 연결합니다.'),
           table(['설정 위치', '작성 내용', '핵심 주의사항'], [
             ['1. `Screen` 쪽 (`SE51` Layout · Element List)', 'Push Button에 `Function Code = \'CHG\'` 지정 + `Element List` 맨 아래 `OK` 칸에 **`OK_CODE`** 이름 부여', '`Function Code`는 반드시 **대문자**로 지정'],
-            ['2. `ABAP` 쪽 (`TOP Include`)', '`DATA ok_code TYPE sy-ucomm.` + `DATA gv_gubun TYPE c.`(또는 `i`) 선언', '**주의: `TYPE sy-ucomm`은 타입만 가져올 뿐 값을 자동 할당해 주는 게 아님!** 양쪽 이름이 같아 **`Identical Name`**으로 값이 전달됨']
+            ['2. `ABAP` 쪽 (`TOP Include`)', '`DATA ok_code TYPE sy-ucomm.` 선언', '**주의: `TYPE sy-ucomm`은 타입만 가져올 뿐 값을 자동 할당해 주는 게 아님!** 양쪽 이름이 같아 **`Identical Name`**으로 값이 전달됨']
           ])
         ]
       },
       {
-        tab: 'l4', badge: 'Lesson 4', page: 'p. 39', title: 'SCREEN System Table 동적 제어 · 3글자 Group · gv_gubun 토글',
+        tab: 'l4', badge: 'Lesson 4', page: 'p. 39', title: 'SCREEN System Table 동적 제어 · 3글자 Group · OK_CODE',
         blocks: [
           text('**`SCREEN` System Table 동적 제어**: `PBO` (`O01 Include`)의 `MODULE modify_screen OUTPUT.`에서 **`LOOP AT SCREEN. ... MODIFY SCREEN. ENDLOOP.`**으로 화면 요소의 속성을 런타임에 동적으로 바꿀 수 있습니다. 여러 필드를 한꺼번에 제어할 때는 `GROUP1`~`GROUP4`에 **`ADM` · `SEL` · `TRA`** 같은 **3글자 Group 코드**를 지정하고, `INPUT` · `OUTPUT` · `ACTIVE`*(필기상 `Activate` → 실제 `SCREEN` System Table 필드명은 `ACTIVE`)* 등을 **`0`과 `1`**로 구분해 제어합니다.'),
-          table(['`SCREEN` System Table 핵심 요소', '설정 값', '역할 (PBO `MODULE modify_screen.`)'], [
-            ['`GROUP1` ~ `GROUP4`', '3글자 코드 (`ADM`, `SEL`, `TRA` 등)', '어떤 조절을 할지 여러 필드를 그룹으로 묶어 지정'],
-            ['`INPUT`', '`0` (입력 불가) / `1` (입력 가능)', '읽기 전용 vs 입력 가능 전환'],
-            ['`OUTPUT`', '`0` (미출력) / `1` (출력)', '화면 출력 여부 제어'],
-            ['`ACTIVE` *(필기: Activate)*', '`0` (비활성+숨김) / `1` (활성)', '`0` 지정 시 `INPUT=0`, `OUTPUT=0`, `INVISIBLE=1`을 한 번에 적용']
+          table(['`SCREEN` System Table 속성', '값 (`0` / `1` 등)', '동작 설명 (`PBO` · `MODULE modify_screen.`)'], [
+            ['`NAME`', '필드명 문자열', '개별 Screen Element 이름으로 제어 (예: `\'SDYN_CONN-CARRID\'`)'],
+            ['`GROUP1` ~ `GROUP4`', '**최대 3글자** (`CHAR 3`)', '여러 필드를 하나의 3글자 Group으로 묶어 한꺼번에 속성 변경 (`ADM`, `SEL`, `TRA` 등)'],
+            ['`INPUT`', '`1` = 입력 가능 / `0` = 입력 불가', '읽기 전용 전환 시 `screen-input = \'0\'.`'],
+            ['`OUTPUT`', '`1` = 출력 / `0` = 출력 안 함', '화면 표시 여부 제어'],
+            ['`ACTIVE` *(필기: Activate)*', '`1` = 활성 / `0` = 비활성+숨김', '필기상 `Activate`에 해당하는 실제 필드명은 **`ACTIVE`** (`0`이면 `INPUT=0`, `OUTPUT=0`, `INVISIBLE=1` 동시 적용)'],
+            ['`REQUIRED`', '`1` = 필수 입력 / `0` = 선택', '입력칸에 필수 체크 표시를 동적으로 켜고 끔'],
+            ['`INVISIBLE`', '`1` = 숨김 / `0` = 보임', '값이나 필드를 화면에서 가릴 때 사용'],
+            ['`INTENSIFIED`', '`1` = 강조 / `0` = 기본', '특정 필드를 강조 색상으로 표시'],
+            ['`VALUE_HELP` / `DISPLAY_3D`', '`1` = 표시 / `0` = 미표시', 'Search Help(F4) 버튼 · 3D 테두리 표시 여부']
           ]),
-          text('**왜 `gv_gubun` 상태 변수를 따로 두고 `CLEAR ok_code.`를 할까?** 사용자가 버튼을 누르는 것은 Input이므로 **`PAI` (`MODULE user_command_0100 INPUT.`)**가 실행됩니다. 여기서 `CASE ok_code.`로 `WHEN \'CHG\'.`일 때 `gv_gubun`을 `0 ↔ 1`로 토글한 뒤 **`CLEAR ok_code.`**로 버튼 값을 비워 버립니다. **`PBO` (`MODULE modify_screen OUTPUT.`)는 `ok_code`가 아니라 `gv_gubun`만 기준으로** `IF gv_gubun = \'1\'.`일 때 `ADM` 그룹의 `screen-input`을 제어하므로, 사용자가 다른 버튼을 눌러 `ok_code`가 바뀌어도 현재 화면 DP 상태가 안정적으로 유지됩니다.'),
-          code('Push Button(CHG) · OK_CODE · gv_gubun 토글과 PBO/PAI 연동', `" [TOP Include: MZSCREEN_F##TOP]
+          code('PBO · MODULE modify_screen으로 3글자 Group 동적 제어', `" [Screen 0100 Flow Logic]
+PROCESS BEFORE OUTPUT.
+  MODULE modify_screen.
+
+" [O01 Include: MZSCREEN_F##O01]
+MODULE modify_screen OUTPUT.
+  LOOP AT SCREEN.
+    CASE screen-group1.
+      WHEN 'SEL'.
+        screen-input = '1'.       " 조회 조건 필드는 입력 가능
+      WHEN 'ADM'.
+        screen-active = '0'.      " 관리 필드는 비활성화 + 숨김
+      WHEN 'TRA'.
+        screen-input = '0'.       " 업무 필드는 읽기 전용
+    ENDCASE.
+    MODIFY SCREEN.
+  ENDLOOP.
+ENDMODULE.`),
+          text('**자주 쓰는 3글자 (`GROUP1` ~ `GROUP4` · Modification Group)**: `SE51`의 `Element List` 또는 필드 `Attributes`의 `Groups` 칸은 **최대 3글자(`CHAR 3`)**만 입력할 수 있습니다. SAP 예약어가 아니라 개발자가 의미를 바로 알아볼 수 있게 정하는 3자리 약어이며, 수업(`ADM`, `SEL`, `TRA`)과 실무에서 아래 패턴을 가장 자주 사용합니다.'),
+          table(['자주 쓰는 3글자', '원어 약어', '주로 묶는 필드', 'PBO 제어 예시'], [
+            ['`ADM`', '**Adm**inistration (관리)', '관리자 전용 · 생성자/생성일/상태 등 관리 필드', '권한 없으면 `screen-active = \'0\'` 또는 `input = \'0\'`'],
+            ['`SEL`', '**Sel**ection (조회 조건)', '`CARRID` · `CONNID` 등 조건 입력 키 필드', '조회 전 `input = \'1\'`, 조회 후 잠금 `input = \'0\'`'],
+            ['`TRA`', '**Tra**nsaction / **Tra**vel (업무 처리)', '실제 업무 처리·변경 대상 필드', '모드에 따라 `input = \'1\'` / `\'0\'` 전환'],
+            ['`DSP` (`DIS`)', '**D**i**sp**lay (조회 전용)', '결과 출력 · 설명 등 읽기 전용 필드', '항상 `screen-input = \'0\'` 유지'],
+            ['`MOD` (`CHG`)', '**Mod**ify / **Ch**an**g**e (수정 대상)', '수정 모드에서만 열어 줄 입력 필드', '조회 모드 `0` ↔ 수정 모드 `1`'],
+            ['`KEY`', '**Key** (Primary Key)', '테이블 기본 키 필드 (`CARRID`, `CONNID`, `FLDATE`)', '신규 생성 시 `1`, 기존 데이터 수정 시 `0`'],
+            ['`DET`', '**Det**ail (상세 정보)', '조건 충족 시에만 보여 줄 상세 필드', '기본 숨김 시 `screen-active = \'0\'`'],
+            ['`REQ`', '**Req**uired (필수 입력)', '특정 상황에서만 필수로 바꿀 필드', '조건 충족 시 `screen-required = \'1\'`'],
+            ['`HID`', '**Hid**den (숨김 대상)', '화면에서 조건부로 가려야 하는 필드', '`screen-invisible = \'1\'` 또는 `active = \'0\'`'],
+            ['`BTN`', '**B**u**t**to**n** (버튼 제어)', '특정 상태에서만 보이게 할 버튼', '비허용 상태에서 `screen-active = \'0\'`']
+          ]),
+          text('**`PAI`에서 `OK_CODE` 처리 후 반드시 `CLEAR ok_code.`**: 사용자가 Push Button을 누르면 `PAI` (`MODULE user_command_0100 INPUT.`)에서 `CASE ok_code.`로 `Function Code`에 맞는 로직을 실행합니다. 처리가 끝나면 **`CLEAR ok_code.`**로 버튼 값을 비워 두어야 다음 Enter·입력 시 이전 버튼 동작이 다시 실행되지 않습니다.'),
+          code('Push Button(CHG) · OK_CODE와 PBO/PAI 연동', `" [TOP Include: MZSCREEN_F##TOP]
 PROGRAM sapmzscreen_f##.
 
 TABLES: sdyn_conn.
-DATA: ok_code  TYPE sy-ucomm,   " sy-ucomm의 타입만 참조 (값 자동 할당 X)
-      gv_gubun TYPE c.          " 0(초기값) <-> 1 토글 상태 변수
+DATA: ok_code TYPE sy-ucomm.    " sy-ucomm의 타입만 참조 (값 자동 할당 X)
 
 " [Screen 0100 Flow Logic]
 * PROCESS BEFORE OUTPUT.
@@ -2903,27 +2938,23 @@ DATA: ok_code  TYPE sy-ucomm,   " sy-ucomm의 타입만 참조 (값 자동 할�
 
 " [O01 Include: MZSCREEN_F##O01 — PBO]
 MODULE modify_screen OUTPUT.
-  IF gv_gubun = '1'.            " 페이지 상태가 1번 상태이면
-    LOOP AT SCREEN.
-      IF screen-group1 = 'ADM'.
-        screen-input = gv_gubun. " gv_gubun = '1'을 True(입력 가능)로 사용
-        MODIFY SCREEN.
-      ENDIF.
-    ENDLOOP.
-  ENDIF.
+  LOOP AT SCREEN.
+    IF screen-group1 = 'ADM'.
+      screen-input = '0'.       " ADM 그룹 필드를 읽기 전용으로 제어
+      MODIFY SCREEN.
+    ENDIF.
+  ENDLOOP.
 ENDMODULE.
 
 " [I01 Include: MZSCREEN_F##I01 — PAI]
 MODULE user_command_0100 INPUT.
   CASE ok_code.                 " 버튼을 눌렀을 때 전달된 Function Code
     WHEN 'CHG'.
-      IF gv_gubun = '0' OR gv_gubun IS INITIAL.
-        gv_gubun = '1'.         " 초기값(0)이면 1로 전환
-      ELSE.
-        CLEAR gv_gubun.         " 1이면 다시 초기값(0)으로 전환
-      ENDIF.
+      " CHG 버튼 클릭 시 처리 로직 작성
+    WHEN 'BACK'.
+      LEAVE TO SCREEN 0.
   ENDCASE.
-  CLEAR ok_code.                " CHG 처리 후 버튼 값 비우기 (PBO는 gv_gubun만 기준)
+  CLEAR ok_code.                " 처리 후 OK_CODE 비우기
 ENDMODULE.`)
         ]
       },
@@ -2938,34 +2969,181 @@ ENDMODULE.`)
           ])
         ]
       },
-      pendingSec('l6', 'Lesson 6', 'p. 50', 'Calling a Dialog Box Dynamically (준비 중)', '준비 중 · BC410 교재 p. 50 (Calling a Dialog Box Dynamically) 수업 진도에 맞춰 정리할 예정입니다.'),
+      {
+        tab: 'l5', badge: 'Lesson 5', page: 'p. 45', title: 'Screen Sequence (Static · Dynamic) · CALL SCREEN 복귀 · SET CURSOR FIELD',
+        blocks: [
+          {
+            type: 'compare',
+            items: [
+              {
+                tag: '일방향 이동 · Static',
+                title: 'Next Dynpro (Next Screen)',
+                points: [
+                  '`SE51` Screen `Attributes`의 **`Next Dynpro` (`Next Screen`)**에서 정적으로 지정',
+                  '한 방향으로 이어지는 고정 화면 흐름(일방향 이동)에 사용',
+                  '`LEAVE SCREEN.`을 실행하면 설정된 `Next Screen`으로 바로 이동'
+                ]
+              },
+              {
+                tag: '순환형 이동 · Dynamic',
+                title: 'SET SCREEN · LEAVE TO SCREEN · CALL SCREEN',
+                points: [
+                  '조건에 따라 오가는 **순환형 이동(Dynamic)**은 코드에서 `SET SCREEN` 또는 `LEAVE TO SCREEN` 사용',
+                  '**`CALL SCREEN`**으로 다른 Screen을 부르면 **새 Screen Sequence(스택)**가 열림',
+                  '호출된 Screen에서 `LEAVE SCREEN.`/`LEAVE TO SCREEN 0.` 시 호출한 **원래 Screen(`100`)으로 복귀해 `CALL SCREEN` 다음 줄부터 이어서 실행**'
+                ]
+              }
+            ]
+          },
+          text('**`LEAVE SCREEN.` vs `CALL SCREEN` 복귀 차이**: 원래 **`LEAVE SCREEN.`**은 해당 Screen의 `Attributes`에 설정된 `Next Screen`으로 바로 이동합니다. 반면 `100`번 Screen의 PAI에서 **`CALL SCREEN 200.`**처럼 `CALL SCREEN`을 사용하면, 이동한 `200`번 Screen이 종료(`LEAVE TO SCREEN 0.` 또는 `Next Screen = 0`에서 `LEAVE SCREEN.`)될 때 프로그램이 끝나는 것이 아니라 **다시 `100`번 Screen으로 돌아와 `CALL SCREEN` 바로 다음 줄부터 실행**됩니다.'),
+          text('**커서 포지션 설정 방법 (`SET CURSOR FIELD`)**: Screen이 열릴 때 특정 Input Field에 커서를 자동으로 위치시키려면 `PBO` (`O01 Include`)에서 아래와 같이 **`SET CURSOR FIELD`**를 사용합니다. Element 이름은 반드시 대문자 문자열 리터럴로 지정합니다.'),
+          code('CALL SCREEN 복귀 · SET CURSOR FIELD · Dialog Box 동적 호출', `" [O01 Include: MZSCREEN_F##O01 — PBO에서 초기 커서 위치 지정]
+MODULE set_cursor_0100 OUTPUT.
+  SET CURSOR FIELD 'SDYN_CONN-CARRID'.
+ENDMODULE.
+
+" [I01 Include: MZSCREEN_F##I01 — PAI에서 Modal Dialog Box(0110) 동적 호출]
+MODULE user_command_0100 INPUT.
+  CASE ok_code.
+    WHEN 'DETAIL'.
+      " 100번 Screen에서 110번 Modal Dialog Box 호출
+      CALL SCREEN 110
+        STARTING AT 10 5      " lc(left column = 10) ur(upper row = 5)
+        ENDING   AT 70 18.    " rc(right column = 70) lr(lower row = 18)
+      " 110번 Screen에서 LEAVE TO SCREEN 0. 시 여기(CALL SCREEN 다음 줄)로 복귀
+    WHEN 'BACK'.
+      LEAVE TO SCREEN 0.
+  ENDCASE.
+  CLEAR ok_code.
+ENDMODULE.`)
+        ]
+      },
+      {
+        tab: 'l6', badge: 'Lesson 6', page: 'p. 50', title: 'Modal Dialog Box 동적 호출 · CALL SCREEN STARTING AT / ENDING AT',
+        blocks: [
+          text('**Modal Dialog Box (팝업 Screen)**는 `SE51`에서 `Screen Type = Modal dialog box`(관례상 `10` 단위 번호, 예: `0110`)로 생성한 뒤, 일반 Screen에서 반드시 **`CALL SCREEN`**으로 띄워야 합니다.'),
+          table(['`CALL SCREEN` 옵션', '좌표 의미', '설명'], [
+            ['`STARTING AT <lc> <ur>`', '`lc` (`left column`) · `ur` (`upper row`)', '팝업 창이 시작되는 **좌상단 시작점**(열 · 행) 지정'],
+            ['`ENDING AT <rc> <lr>`', '`rc` (`right column`) · `lr` (`lower row`)', '팝업 창이 끝나는 **우하단 끝점**(열 · 행) 지정 *(생략 시 Screen `Size` 속성 기준)*']
+          ]),
+          {
+            type: 'callout', style: 'tip', title: 'Dialog Box 닫기와 복귀',
+            body: 'Modal Dialog Box(`0110`)를 닫고 호출한 `0100`번 Screen으로 돌아가려면 `0110`번의 `PAI`에서 **`LEAVE TO SCREEN 0.`**(또는 `SET SCREEN 0.` + `LEAVE SCREEN.`)을 실행하세요. `CALL SCREEN 110` 바로 다음 줄부터 원래 Screen의 PAI가 이어집니다.'
+          }
+        ]
+      },
       exSec('ex', 'Exercise 1', 'p. 11', 'Exercise 1: Create a Dialog Program',
         text('`SE80`의 `Package ZBC410_F##`에서 `SAPM Z/Y` 규칙으로 `Module Pool Program (SAPMZSCREEN_F##)`을 `Create with TOP Include` 체크해 생성하고 `TOP` · `O01` · `I01` (`* F01`) Include를 준비한 뒤 `SE93`에서 `Start object` 1번(Screen/Dialog Transaction)으로 T-Code(관례상 `SAPM` 제외)를 생성합니다.'),
         { type: 'callout', style: 'tip', title: '체크포인트', body: '`Main Program + TOP + O01 + I01 + Screen 0100`은 서로 참조하므로 `Inactive Objects` 팝업에서 한꺼번에 동시 Activate 하세요.' }),
       exSec('ex', 'Exercise 2', 'p. 29', 'Exercise 2: Create a Screen',
-        text('`MZSCREEN_F##TOP`에 `TABLES: sdyn_conn.`, `DATA: ok_code TYPE sy-ucomm, gv_gubun TYPE c.`를 선언·선행 Activate한 뒤 `SE51`에서 `Screen 0100 (Normal · Next Screen = 0100)`을 생성합니다. `Layout Editor`에서 `F6`으로 `SDYN_CONN` 필드와 `Push Button (Function Code = \'CHG\')`을 배치하고, `Element List` 맨 아래 `OK` 칸에 `OK_CODE`, 대상 필드 `Group1`에 `ADM`을 지정해 `PBO (modify_screen)`와 `PAI (user_command_0100)` 연동을 확인합니다.')),
-      pendingSec('ex', 'Exercise 3', 'p. 53', 'Exercise 3: Call a Dialog Box (준비 중)', '준비 중 · BC410 교재 p. 53 실습은 Lesson 6 학습 후 정리할 예정입니다.')
+        text('`MZSCREEN_F##TOP`에 `TABLES: sdyn_conn.`, `DATA: ok_code TYPE sy-ucomm.`를 선언·선행 Activate한 뒤 `SE51`에서 `Screen 0100 (Normal · Next Screen = 0100)`을 생성합니다. `Layout Editor`에서 `F6`으로 `SDYN_CONN` 필드와 `Push Button (Function Code = \'CHG\')`을 배치하고, `Element List` 맨 아래 `OK` 칸에 `OK_CODE`, 대상 필드 `Group1`에 `ADM`을 지정해 `PBO (modify_screen)`와 `PAI (user_command_0100)` 연동을 확인합니다.')),
+      exSec('ex', 'Exercise 3', 'p. 53', 'Exercise 3: Call a Dialog Box',
+        text('`SE51`에서 `Screen Type = Modal dialog box`인 팝업 Screen(예: `0110`)을 만들고 `Element List`의 `OK` 칸에 `OK_CODE`를 등록한 뒤, `0100`번 `PAI`에서 **`CALL SCREEN 110 STARTING AT <lc> <ur> ENDING AT <rc> <lr>.`**으로 호출하고 `0110`번 종료 시 `LEAVE TO SCREEN 0.`으로 `0100`번 `CALL SCREEN` 다음 줄로 복귀하는지 확인합니다.'))
     ],
-    '12/08',
+    '12/08 · 12/09',
     [
-      ['`SAPMZSCREEN_F##`', 'BC410 Screen Program (`MZSCREEN_F##TOP` · `O01` · `I01` · `* F01`) — `SE51` · `SDYN_CONN` · `OK_CODE`/`CHG` · `gv_gubun` · `LOOP AT SCREEN`']
+      ['`SAPMZSCREEN_F##`', '수업 기본 메인 Screen Program (`MZSCREEN_F##TOP` · `O01` · `I01` · `* F01`) — `SE51` · `SDYN_CONN` · `OK_CODE` · `LOOP AT SCREEN` · `CALL SCREEN` · `SET CURSOR FIELD`'],
+      ['`SAPMZBC410_SOLUTION_F##`', 'BC410 교재 Exercise 실습용 (`MZBC410_SOLUTION_F##TOP` · `O01` · `I01`) — `CHECK_SFLIGHT`(`SFLIGHT` 단건 조회 · `MESSAGE i007(bc410)`) · `USER_COMMAND_0100`/`0150` · `CALL SCREEN 150 STARTING AT`'],
+      ['`SAPMZNAVI_SCREEN_F##`', '강사님 Screen 내비게이팅 시연용 (`Next Screen` · `SET SCREEN` · `LEAVE TO SCREEN` · `CALL SCREEN` 복귀 흐름)'],
+      ['`SAPMZQUIZM1_F##`', 'Screen Program 퀴즈 실습 (`MZQUIZM1_F##TOP` · `O01` · `I01`) — `Screen 0100` · `GET_DATA`(`YT1001_F00` 사번 단건 조회 · 성별 `gv_male`/`gv_female` Radio Button 매핑) · `USER_COMMAND_0100`']
     ],
     'ZBC410_F##'
   );
 
   putBc410(2, 'Program Interface', 'The Program Interface', 65,
-    'User Interface 개념, Menu Painter(SE41)를 이용한 GUI Title · GUI Status 구성과 Exercise 4를 다룹니다.',
-    ['The Program Interface', 'GUI Title', 'GUI Status'],
+    'Menu Painter(SE41)를 이용한 User Interface 3요소(Menu Bar · Application Toolbar · Function Keys), Function Type 6가지, GUI Title(SET TITLEBAR) · GUI Status(SET PF-STATUS) 생성 절차, 체크리스트와 Exercise 4를 정리합니다.',
+    ['The Program Interface', 'GUI Title', 'GUI Status', 'SET TITLEBAR', 'SET PF-STATUS', 'Function Type', 'Menu Bar', 'Application Toolbar', 'Function Keys'],
     [
-      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 67', pending: true, label: 'User Interface 이해', desc: 'Lesson: Explaining User Interfaces (p. 67) — 준비 중' },
-      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 73', pending: true, label: 'GUI Title · GUI Status', desc: 'Lesson: Setting a GUI Title and a GUI Status (p. 73) — 준비 중' },
-      { id: 'ex', kind: 'exercise', badge: 'Ex 4', page: 'p. 83', pending: true, label: 'Exercise 4', desc: 'Exercise 4: Create a GUI Status (p. 83) — 준비 중' }
+      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 67', label: 'User Interface 이해', desc: 'Lesson: Explaining User Interfaces (p. 67) — Menu Bar · Application Toolbar · Function Keys 3요소, Standard Function Keys와 Function Type 6가지를 정리합니다.' },
+      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 73', label: 'GUI Title · GUI Status', desc: 'Lesson: Setting a GUI Title and a GUI Status (p. 73) — SET TITLEBAR · SET PF-STATUS, Flow Logic → O01 → I01 작업 순서와 OK_CODE 필수 체크리스트를 정리합니다.' },
+      { id: 'ex', kind: 'exercise', badge: 'Ex 4', page: 'p. 83', label: 'Exercise 4', desc: 'Exercise 4: Create a GUI Status (p. 83) — SE41/SE80에서 GUI Status와 GUI Title을 생성·Activate하고 PAI Function Code와 연동하는 체크포인트를 정리합니다.' }
     ],
     [
-      pendingSec('l1', 'Lesson 1', 'p. 67', 'Explaining User Interfaces (준비 중)'),
-      pendingSec('l2', 'Lesson 2', 'p. 73', 'Setting a GUI Title and a GUI Status (준비 중)'),
-      pendingSec('ex', 'Exercise 4', 'p. 83', 'Exercise 4: Create a GUI Status (준비 중)')
-    ]
+      {
+        tab: 'l1', badge: 'Lesson 1', page: 'p. 67', title: 'GUI Title과 GUI Status — Program Interface 구성',
+        blocks: [
+          text('**Function (`GUI Status`) 만드는 법**: [[sap-tcode-reference|SE41]] (`Menu Painter`)에서 하나의 `GUI Status`를 구성한다는 것은 아래 **3가지 영역**을 만드는 것입니다.'),
+          table(['`GUI Status` 3대 영역 (`SE41`)', '역할', '특징'], [
+            ['`Menu Bar`', '화면 최상단 드롭다운 메뉴', '기능을 메뉴 계층으로 묶어 제공'],
+            ['`Application Toolbar`', '업무 전용 버튼 툴바', '현재 Program에서 자주 쓰는 Custom Pushbutton 배치'],
+            ['`Function Keys`', '표준 툴바 아이콘 · 단축키 (`F1`~`F12` 등)', '`Standard Toolbar` (`Enter`, `Save`, `Back`, `Exit`, `Cancel` 등)에 `Function Code` 연결']
+          ]),
+          image('assets/guides/se41-standard-function-keys.webp', 'SAP `Standard Toolbar` (`Function Keys`) 기본 아이콘·단축키·의미 기준표: `Enter`, `Save(Ctrl-S/F11)`, `Back(F3)`, `Exit(Shift-F3)`, `Cancel(F12)`, `Printing(Ctrl-P)`, `Find(Ctrl-F)`, `Find next(Ctrl-G)`, 페이지 이동(`Page up/down`), `Help(F1)`.', { badge: 'SE41 · Standard Function Keys' }),
+          text('**`Function Type` 6가지**: `Menu Painter (SE41)`에서 각 Function에 지정하는 동작 유형입니다. 수업과 실무에서는 **`Normal` (`_` / Space)**과 **`Exit` (`E`)** 두 가지를 주로 사용합니다.'),
+          table(['`Function Type`', '코드', '사용 빈도 · 동작 설명'], [
+            ['`Normal`', '`_` *(공백 / Space)*', '**주로 사용** — 일반 Function. 화면 입력값 자동 검증을 통과한 뒤 일반 `PAI` 흐름 실행'],
+            ['`Exit`', '`E`', '**주로 사용** — `BACK` · `EXIT` · `CANCEL`처럼 필수 입력 검증을 건너뛰고 `PAI`의 `MODULE ... AT EXIT-COMMAND.`로 즉시 탈출'],
+            ['`System`', '`S`', 'SAP System 공통 기능'],
+            ['`Transaction`', '`T`', '다른 `Transaction Code` 호출'],
+            ['`Tabstrip ctrl`', '`P`', 'Local GUI Function (`Tabstrip Control` 페이지 전환 등)'],
+            ['`Help request`', '`H`', '도움말 요청 (`Help Request`)']
+          ])
+        ]
+      },
+      {
+        tab: 'l2', badge: 'Lesson 2', page: 'p. 73', title: 'GUI Title (SET TITLEBAR) · GUI Status (SET PF-STATUS) 생성 절차와 체크리스트',
+        blocks: [
+          text('**제목 (`GUI Title`) 만드는 법**: Program 안에 `Title` (`GUI Title`) 오브젝트를 생성해 `PBO`에서 **`SET TITLEBAR`**로 지정합니다. *(필기 `SET Title \'코드\' (WITH &1 &2 &3 &4).` → 실제 ABAP 문법은 **`SET TITLEBAR`**이며, 제목 텍스트 안에 `&1`~`&4` 플레이스홀더를 넣고 `WITH`로 변수를 전달해 동적 제목을 표시합니다.)* 생성·수정 후 반드시 **`All Titles`에서 Activate**하세요.'),
+          {
+            type: 'practice',
+            title: 'GUI Status · GUI Title 생성 및 PBO/PAI 연동 순서 (Flow Logic → O01 → I01)',
+            steps: [
+              { step: '1', action: 'Screen Flow Logic에서 Status MODULE 준비', detail: '대상 Screen의 Flow Logic(PBO)에서 MODULE status_0100. 주석을 풀거나 새로운 PBO MODULE을 작성합니다.' },
+              { step: '2', action: '더블클릭으로 O01 Include에 MODULE 생성', detail: 'status_0100을 더블클릭해 O01 Include(MZSCREEN_F##O01) 안에 MODULE status_0100 OUTPUT.을 생성합니다.' },
+              { step: '3', action: 'SET PF-STATUS · SET TITLEBAR 주석 해제', detail: '자동 생성된 MODULE 내부의 SET PF-STATUS \'xxx\'. 와 SET TITLEBAR \'xxx\'. 주석을 풀고 사용할 코드를 입력합니다.' },
+              { step: '4', action: '더블클릭으로 GUI Status · GUI Title 생성 및 Activate', detail: 'Status 코드와 Title 코드를 각각 더블클릭해 SE41(Menu Painter)에서 생성합니다. Title은 All Titles에서 Activate까지 완료합니다.' },
+              { step: '5', action: 'Flow Logic으로 돌아가 PAI MODULE 연결', detail: '다시 Screen Flow Logic(PAI)으로 돌아와 이미 있는 user_command_0100에 추가하거나 새 PAI MODULE을 만들어 I01 Include(MZSCREEN_F##I01)에 생성합니다.' },
+              { step: '6', action: 'I01 Include에 Function Code 분기 로직 작성', detail: 'CASE ok_code.로 Menu/Toolbar/Function Key의 Function Code별 로직(예: BACK/EXIT → LEAVE TO SCREEN 0.)을 작성하고 CLEAR ok_code.로 비웁니다.' }
+            ]
+          },
+          code('GUI Title(SET TITLEBAR) · GUI Status(SET PF-STATUS)와 PAI 연동', `" [Screen 0100 Flow Logic]
+* PROCESS BEFORE OUTPUT.
+*   MODULE status_0100.
+* PROCESS AFTER INPUT.
+*   MODULE exit_command_0100 AT EXIT-COMMAND.
+*   MODULE user_command_0100.
+
+" [O01 Include: MZSCREEN_F##O01 — PBO]
+MODULE status_0100 OUTPUT.
+  SET PF-STATUS 'STATUS_0100'.
+  SET TITLEBAR  'TITLE_0100' WITH sdyn_conn-carrid sdyn_conn-connid.
+ENDMODULE.
+
+" [I01 Include: MZSCREEN_F##I01 — PAI]
+MODULE exit_command_0100 INPUT.
+  CASE ok_code.
+    WHEN 'EXIT' OR 'CANC'.       " Function Type = 'E' (Exit)
+      CLEAR ok_code.
+      LEAVE PROGRAM.
+  ENDCASE.
+ENDMODULE.
+
+MODULE user_command_0100 INPUT.
+  CASE ok_code.
+    WHEN 'BACK'.                 " Function Code 대소문자 일치 확인!
+      CLEAR ok_code.
+      LEAVE TO SCREEN 0.
+    WHEN 'SAVE'.
+      " 저장 로직 처리
+  ENDCASE.
+  CLEAR ok_code.
+ENDMODULE.`),
+          {
+            type: 'callout', style: 'point', title: 'Screen Interface 필수 체크리스트 3가지',
+            body: '1) **`Function Code` 대소문자 체크** — `SE41`/`SE51`에 입력한 `Function Code`와 `I01`의 `CASE ok_code.` 문자열 대소문자가 일치하는지 확인하세요.\n2) **Screen별로 `OK_CODE` 넣었는지 체크** — 새 Screen(`0100`, `0110`, `0200` 등)을 추가할 때마다 각 Screen `Element List` 맨 아래 `OK` 칸에 `OK_CODE`를 반드시 기입하세요.\n3) **`TOP Include`에 `OK_CODE` 선언했는지 체크** — `MZSCREEN_F##TOP`에 `DATA ok_code TYPE sy-ucomm.`이 선언·Activate되어 있어야 `Identical Name`으로 값이 전달됩니다.'
+          }
+        ]
+      },
+      exSec('ex', 'Exercise 4', 'p. 83', 'Exercise 4: Create a GUI Status',
+        text('`Screen 0100`의 `Flow Logic`에서 `MODULE status_0100.` 주석을 풀어 `O01 Include`에 생성한 뒤 `SET PF-STATUS`와 `SET TITLEBAR`를 더블클릭해 `SE41`에서 `Menu Bar` · `Application Toolbar` · `Function Keys`(`Back F3`, `Exit Shift+F3`, `Cancel F12` 등)를 구성합니다. `All Titles`와 `GUI Status`를 Activate한 뒤 `I01 Include`에서 `CASE ok_code.`와 3가지 체크리스트(대소문자 · Screen별 `OK_CODE` · `TOP` 선언)를 점검합니다.'))
+    ],
+    '12/09',
+    [
+      ['`SAPMZSCREEN_F##`', '수업 기본 메인 Screen Program — `SE41` GUI Status (`SET PF-STATUS`) · GUI Title (`SET TITLEBAR`) · `Function Type` (`Normal` / `Exit`)'],
+      ['`SAPMZBC410_SOLUTION_F##`', 'BC410 교재 Exercise 실습용 — `GUI Status` · `GUI Title` · `USER_COMMAND_0100`/`0150`'],
+      ['`SAPMZQUIZM1_F##`', 'Screen Program 퀴즈 실습 — `GUI Status` · `GUI Title` · `USER_COMMAND_0100` (`LEAVE TO SCREEN 0.`)']
+    ],
+    'ZBC410_F##'
   );
 
   putBc410(3, 'Simple Screen Elements', 'Simple Screen Elements', 97,
@@ -3098,7 +3276,7 @@ ENDMODULE.`)
     'bc430-08': ['bc430-01', 'bc430-05', 'bc430-09', 'sap-tcode-reference'],
     'bc430-09': ['bc430-02', 'bc430-05', 'bc430-08', 'unit-07', 'sap-tcode-reference'],
     'bc410-01': ['bc410-02', 'bc410-03', 'unit-01', 'unit-02', 'bc430-03', 'sap-tcode-reference', 'sap-gui-shortcuts'],
-    'bc410-02': ['bc410-01', 'bc410-03', 'sap-tcode-reference'],
+    'bc410-02': ['bc410-01', 'bc410-03', 'sap-tcode-reference', 'sap-gui-shortcuts'],
     'bc410-03': ['bc410-01', 'bc410-02', 'bc410-04'],
     'bc410-04': ['bc410-03', 'bc410-05', 'unit-03', 'bc430-09'],
     'bc410-05': ['bc410-01', 'bc410-06'],
@@ -3118,21 +3296,21 @@ ENDMODULE.`)
     categoryId: '학습 가이드',
     hideSectionNumbers: true,
     hideToc: true,
-    title: 'ABAP 사고 흐름',
+    title: 'Report Program',
     hideIntro: true,
-    subtitle: 'Internal Table 구조 · Internal Table 만들기 · Report Program · 데이터 삽입 · 검색조건 · 데이터 계산',
+    subtitle: 'Internal Table 구조 · Internal Table 만들기 · 사고 흐름 · 데이터 삽입 · 검색조건 · 데이터 계산',
     hideAllTab: true,
     defaultTab: 'overview',
     sidebarTabs: true,
     sectionTabs: [
       { id: 'overview', label: 'Internal Table 구조', hideCount: true, desc: 'Internal Table부터 Work Area, Data Element, Domain까지 참조 관계를 확인합니다.' },
       { id: 'build-table', label: 'Internal Table 만들기', hideCount: true, desc: 'Internal Table에 필요한 Structure부터 Data Element·Domain까지, 없는 타입을 거슬러 찾아 준비합니다.' },
-      { id: 'flow', label: 'Report Program', hideCount: true, desc: '입력부터 조회·처리·출력까지 Report를 만드는 순서입니다.' },
+      { id: 'flow', label: '사고 흐름', hideCount: true, desc: '입력부터 조회·처리·출력까지 Report를 만드는 순서입니다.' },
       { id: 'decision-tree', label: '데이터 삽입', hideCount: true, desc: '필요한 칼럼이 DB Table에 있나요? SELECT·JOIN으로 검색조건에 맞는 원본을 가져와요.' },
       { id: 'selection-conditions', label: '검색조건', hideCount: true, desc: 'DB·계산용·출력용 중 조건을 적용할 위치를 정하고, 입력값을 비교하는 방법을 골라보세요.' },
       { id: 'data-calculation', label: '데이터 계산', hideCount: true, desc: '조회한 원본으로 새 결과를 만들어요. Work Area·COLLECT·LOOP·MODIFY를 연결해 봐요.' }
     ],
-    aliases: ['ABAP 사고 흐름', '사고 흐름', 'ABAP 사고법', 'ABAP 사고 흐름 한눈에 보기', 'Report Program 전체 사고 지도', '입력부터 ALV', 'SAP List Viewer', 'ALV', 'CL_SALV_TABLE', '오븐 비유', '오븐 트레이', '트레이', '출력용 테이블', '계산용 테이블', 'Internal Table 만들기', '계산용 칼럼 고르기', '검색조건 Decision Tree', '출생연도 검색', 'LOOP 안과 밖', '라벨링 처리 위치', '검색조건 적용 위치', '계산 전후 필터', 'gs_data 수정 반영', '데이터 계산', '계산용 Work Area'],
+    aliases: ['Report Program', 'Report Program 사고 흐름', 'Report Program 사고흐름', 'Report Program 사고 흐름 한눈에 보기', 'ABAP 사고 흐름', '사고 흐름', '사고흐름', 'ABAP 사고법', 'ABAP 사고 흐름 한눈에 보기', 'Report Program 전체 사고 지도', '입력부터 ALV', 'SAP List Viewer', 'ALV', 'CL_SALV_TABLE', '오븐 비유', '오븐 트레이', '트레이', '출력용 테이블', '계산용 테이블', 'Internal Table 만들기', '계산용 칼럼 고르기', '검색조건 Decision Tree', '출생연도 검색', 'LOOP 안과 밖', '라벨링 처리 위치', '검색조건 적용 위치', '계산 전후 필터', 'gs_data 수정 반영', '데이터 계산', '계산용 Work Area'],
     tcodes: [],
     specs: {},
     summary: '',
@@ -3363,7 +3541,7 @@ ENDLOOP.`
             ]
           }
         },
-        { type: 'widget', widgetId: 'knowledge-map-entry', title: 'ABAP 사고 흐름 한눈에 보기', summary: '입력부터 ALV까지 사고 흐름을 보고, 필요한 하위 탭의 설명으로 바로 이동합니다.' }
+        { type: 'widget', widgetId: 'knowledge-map-entry', title: 'Report Program 사고 흐름 한눈에 보기', summary: '입력부터 ALV까지 사고 흐름을 보고, 필요한 하위 탭의 설명으로 바로 이동합니다.' }
       ),
       section(
         '전체 코드 (SCUSTOM · SBOOK)',
@@ -3506,7 +3684,7 @@ END-OF-SELECTION.
           ['BC430 Unit 3 · 데이터베이스 테이블 · 통화 서식', '[[bc430-03|BC430 Unit 3 · 데이터베이스 테이블]]', '`ZABAP_F##_20`'],
           ['BC430 Unit 9 · Search Help · Selection Screen 컨트롤', '[[bc430-09|BC430 Unit 9 · Search Help]]', '`ZABAP_F##_22`'],
           ['Unit 7 · Classic ABAP Report · Select-Options', '[[unit-07|Unit 7 · Classic ABAP Reports]]', '`ZABAP_F##_17`<br>`ZBC400_F##_REP_A`, `ZBC400_F##_REP_B`'],
-          ['Report · SAP List Viewer (ALV)', '[[abap-thinking-flow|ABAP 사고 흐름]] · [[exam-2026-12-01|11/30 Exam 1-1]]', '`ZABAP_F##_23`']
+          ['Report · SAP List Viewer (ALV)', '[[abap-thinking-flow|Report Program 사고 흐름]] · [[exam-2026-12-01|11/30 Exam 1-1]]', '`ZABAP_F##_23`']
         ])
       ),
       progSec('zbc400', 'ZABAP_F##_01 ~ 23 · 수업 진도별 Program',
@@ -3534,7 +3712,7 @@ END-OF-SELECTION.
           ['`ZABAP_F##_20`', 'ABAP KRW Currency', '[[bc430-03|BC430 Unit 3]]', '`SELECT SINGLE` 조회 후 `WRITE ... CURRENCY`로 `KRW`(소수 자릿수 0) 금액 필드 통화 서식 출력'],
           ['`ZABAP_F##_21`', 'ABAP No -', '[[unit-05|Unit 5]]', '`TYPES` 없이 `DATA: BEGIN OF ... END OF`로 `Work Area` 직접 선언, 모든 컴포넌트가 문자형(`CHAR`-like)일 때 `-` 없이 `WRITE: gs_data.` 일괄 출력'],
           ['`ZABAP_F##_22`', 'ABAP Search Help', '[[bc430-09|BC430 Unit 9]]', 'Table · Structure · Data Element 연결 `Search Help` (`PARAMETERS`) 및 `AS LISTBOX VISIBLE LENGTH` · `AS CHECKBOX` · `RADIOBUTTON GROUP` 구성'],
-          ['`ZABAP_F##_23`', 'ABAP ALV', '[[abap-thinking-flow|ABAP 사고 흐름]]', '`SELECT-OPTIONS` · `SFLIGHT` 조회 · `LOOP AT` / `MODIFY`로 점유율(`percentage`) 계산 후 `CL_SALV_TABLE`로 ALV 출력']
+          ['`ZABAP_F##_23`', 'ABAP ALV', '[[abap-thinking-flow|Report Program 사고 흐름]]', '`SELECT-OPTIONS` · `SFLIGHT` 조회 · `LOOP AT` / `MODIFY`로 점유율(`percentage`) 계산 후 `CL_SALV_TABLE`로 ALV 출력']
         ])
       ),
       progSec('zbc400', 'ZBC400_F##_* · BC400 교재 실습 Program',
@@ -3577,33 +3755,45 @@ END-OF-SELECTION.
         }
       ),
       progSec('zbc410', 'ZBC410_F## · Screen Program (Dynpro) 실습 목록',
-        text('BC410 Screen Program 수업에서 `Package ZBC410_F##` 아래에 생성한 Module Pool Program, Screen(`SE51`), PBO/PAI, GUI Status/Titlebar, Subscreen, Tabstrip, Table Control 실습 Program 목록입니다. 전체 구조와 `Include` · `PBO` · `PAI` 동작 원리는 [[screen-program-structure|Screen Program 구조]]에서 시각화 다이어그램과 함께 볼 수 있습니다.'),
-        table(['Program 이름', '유형 · Include 구성', '연결 문서', '핵심 개념'], [
-          ['`SAPMZSCREEN_F##`', 'Module Pool Program (`Type M`) · `MZSCREEN_F##TOP` · `O01` · `I01` · (`* F01`)', '[[bc410-01|BC410 Unit 1]] · [[screen-program-structure|Screen Program 구조]]', 'BC410 Screen Program 기본 실습 — `TOP`(`sdyn_conn` · `ok_code` · `gv_gubun`) · `O01`(`modify_screen`) · `I01`(`user_command_0100` · `CHG` 토글 · `CLEAR ok_code.`) · `SE93` Dialog T-Code']
+        text('BC410 Screen Program 수업은 전반적으로 **`SAPMZSCREEN_F##`**을 기반으로 진행하며, 이름에 **`BC410`**이 들어간 Program은 교재 Exercise 실습용, **`NAVI_SCREEN`**은 강사님이 Screen 내비게이팅을 시연하기 위해 만든 예제, **`QUIZ`**는 수업 퀴즈 실습 Program입니다. 전체 구조와 `Include` · `PBO` · `PAI` 동작 원리는 [[screen-program-structure|Screen Program 구조]]에서 확인할 수 있습니다.'),
+        table(['Program 이름', '용도 · 구분', '핵심 내용'], [
+          ['`SAPMZSCREEN_F##`', '**수업 기본 메인**', '전반적인 Screen Program 수업의 기준 Program — `TOP`(`sdyn_conn` · `ok_code`) · `O01`(`status_0100` · `modify_screen` · `SET CURSOR FIELD`) · `I01`(`user_command_0100` · `CASE ok_code` · `CLEAR ok_code`) · `SE41` GUI Status/Title'],
+          ['`SAPMZBC410_SOLUTION_F##`', '**교재 Exercise 용**', 'BC410 교재 Exercise 풀이 Program — `PAI` `CHECK_SFLIGHT`(`SDYN_CONN` 키로 `SFLIGHT` `SELECT SINGLE`, 미조회 시 `CLEAR wa_sflight.` + `MESSAGE i007(bc410).`) · `USER_COMMAND_0100`/`0150` · Modal Dialog Box `CALL SCREEN 150 STARTING AT`'],
+          ['`SAPMZNAVI_SCREEN_F##`', '**Screen 내비게이팅 시연**', '강사님이 Screen 간 내비게이팅(Static `Next Screen`, Dynamic `SET SCREEN` / `LEAVE TO SCREEN`, `CALL SCREEN` 후 `LEAVE TO SCREEN 0.` 복귀 스택)을 보여 주기 위해 만든 시연용 Program'],
+          ['`SAPMZQUIZM1_F##`', '**수업 퀴즈**', 'Screen Program 퀴즈 실습 — `PAI` `GET_DATA`(`YT1001_F00` 사번 `pernr` 기준 `SELECT SINGLE`, 미조회 시 `CLEAR yt1001_f00.`, 성별 `gesch` `\'1\'`/`\'2\'`에 따라 `gv_male`/`gv_female` Radio Button 매핑) · `USER_COMMAND_0100`(`LEAVE TO SCREEN 0.`)']
         ])
       )
     ]
   };
+  const screenSec = (tab, title, ...blocks) => ({ tab, title, blocks });
   docs['screen-program-structure'] = {
     id: 'screen-program-structure',
     track: 'abap',
     studentOnly: true,
     stepNum: '',
     categoryId: '학습 가이드',
+    sidebarTabs: true,
+    defaultTab: 'structure',
+    hideAllTab: true,
+    filterTocByTab: true,
     hideSectionNumbers: true,
-    title: 'Screen Program 구조',
-    subtitle: 'Report Program 비유 · Module Pool (SAPMZSCREEN_F##) 전체 구조 · PBO/PAI 흐름 · Include 역할 · 작업 순서 7단계 · Dynamic Screen',
-    aliases: ['Screen Program 구조', 'Screen Program', 'Module Pool Program', 'SAPMZSCREEN_F##', 'SDYN_CONN', 'PBO', 'PAI', 'Process Before Output', 'Process After Input', 'Flow Logic', 'TOP Include', 'O01 Include', 'I01 Include', 'F01 Include', 'OK_CODE', 'Static Attribute', 'Dynamic Attribute', 'LOOP AT SCREEN', 'MODIFY SCREEN', 'Modification Group', 'BC410'],
+    title: 'Screen Program',
+    subtitle: 'Screen Program 구조 (Report Program 비유 · 전체 구조 · PBO/PAI 흐름 · Include 4종) · Screen Program 만들기 (10단계)',
+    aliases: ['Screen Program 사고 흐름', 'Screen Program 사고흐름', 'Screen Program 구조', 'Screen Program 만들기', 'Screen Program', 'Module Pool Program', 'SAPMZSCREEN_F##', 'SDYN_CONN', 'PBO', 'PAI', 'Process Before Output', 'Process After Input', 'Flow Logic', 'TOP Include', 'O01 Include', 'I01 Include', 'F01 Include', 'OK_CODE', 'BC410'],
     tcodes: ['SE80', 'SE51', 'SE41', 'SE93'],
     specs: {
       'Program 유형': 'Type M (Module Pool Program · Screen 가능: Type 1 · M · F)',
       '실습 Package / Program': 'ZBC410_F## · SAPMZSCREEN_F##',
       '핵심 Include': 'MZSCREEN_F##TOP · O01 · I01 · F01 (선택: E01)',
-      '실행 순서': 'PBO(O01) → Screen 전송 → 대기/버튼(OK_CODE) → 변수 전송 → PAI(I01) → 다음 PBO'
+      '실행 순서': 'SAPMZ 실행 → TOP 변수 → Initial Screen → [PBO(O01) → 창 출력 → 유저 액션 → PAI(I01) → Next Screen] 반복'
     },
-    summary: 'BC410 **Screen Program (`SAPMZSCREEN_F##` · Module Pool Program)**을 기존 **`Report Program` 비유**로 먼저 이해한 뒤, **전체 중첩 구조** → **`PBO ↔ PAI` 실행 흐름** → **`Include` 4종 역할·호출 주체** → **작업 순서 7단계** → **`Screen Attributes` · 3글자 `Group`**까지 위에서 아래로 자연스럽게 익힐 수 있게 정리했습니다.',
+    sectionTabs: [
+      { id: 'structure', label: 'Screen Program 구조', hideCount: true, desc: 'Report Program 비유 · Module Pool (SAPMZSCREEN_F##) 전체 구조 · PBO/PAI 실행 흐름 뼈대 · Include 4종 역할을 정리합니다.' },
+      { id: 'build', label: 'Screen Program 만들기', hideCount: true, desc: 'Main Program 생성부터 TOP 선행 Activate · Screen 0100 · SE93 · GUI Status/Title · PAI get_data · 전체 동시 Activate까지 10단계 생성 절차입니다.' }
+    ],
+    summary: '좌측 사이드바의 **Screen Program 구조**(Report Program 비유 · 전체 중첩 구조 · PBO ↔ PAI 실행 흐름 · Include 4종)와 **Screen Program 만들기**(10단계 생성 절차) 하위 탭으로 나누어 정리했습니다. 세부 `Screen Attributes`와 `SCREEN` System Table · 3글자 `Group`은 [[bc410-01|BC410 Unit 1]]에서 확인하세요.',
     sections: [
-      section('Report Program이랑 비유해서 이해하기',
+      screenSec('structure', 'Report Program이랑 비유해서 이해하기',
         {
           type: 'callout',
           style: 'point',
@@ -3652,7 +3842,7 @@ END-OF-SELECTION.
           body: '`Report Program`은 위에서 아래로 한 번 실행되고 끝나지만, `Screen Program`은 `Screen 0100`의 `Flow Logic`이 **화면 뜨기 직전(`PBO`)**과 **입력 직후(`PAI`)**에 필요한 `MODULE`만 골라 번갈아 호출해요. 그래서 선언(`TOP`), 출력 전(`O01`), 입력 후(`I01`), `Subroutine`(`F01`)을 파일별로 쪼개 두면 “이 코드가 언제 실행되는지” 한눈에 구분할 수 있어요.'
         }
       ),
-      section('Screen Program 전체 구조 한눈에 보기',
+      screenSec('structure', 'Screen Program 전체 구조 한눈에 보기',
         {
           type: 'nested',
           caption: 'Module Pool Program (SAPMZSCREEN_F##) 하나 안에 Main Program(Include 4종), Screen 0100(Attributes · Layout · Element List OK_CODE · Flow Logic), Dialog Transaction(SE93)이 연결돼요.',
@@ -3677,41 +3867,36 @@ INCLUDE mzscreen_f##i01.    " PAI-Modules
                   {
                     name: 'TOP Include · 선언부 (먼저 Activate!)',
                     example: 'MZSCREEN_F##TOP',
-                    sub: '`PROGRAM` 선언과 함께 `TABLES: sdyn_conn.`, `wa_spfli`, `ok_code TYPE sy-ucomm`, `gv_gubun`을 선언해요. **`Layout`에서 변수를 끌어오려면 `TOP` 먼저 Activate** 필수! (`TYPE sy-ucomm`은 타입만 참조하며 **`Identical Name`**으로 값이 연결돼요.)',
+                    sub: '`PROGRAM` 선언과 함께 `TABLES: sdyn_conn.`, `wa_spfli`, `ok_code TYPE sy-ucomm`을 선언해요. **`Layout`에서 변수를 끌어오려면 `TOP` 먼저 Activate** 필수! (`TYPE sy-ucomm`은 타입만 참조하며 **`Identical Name`**으로 값이 연결돼요.)',
                     snippet: `PROGRAM sapmzscreen_f##.
 
 TABLES: sdyn_conn.
 DATA: wa_spfli TYPE spfli,
-      ok_code  TYPE sy-ucomm,
-      gv_gubun TYPE c.`
+      ok_code  TYPE sy-ucomm.`
                   },
                   {
                     name: 'O01 Include · PBO Modules (Output)',
                     example: 'MZSCREEN_F##O01',
-                    sub: '**O = Output (PBO)**. `Flow Logic`의 PBO `MODULE`을 더블클릭해 `O01`에 생성해요. 화면 그리기 **직전**에 `gv_gubun` 상태로 `SCREEN` System Table(`ADM`/`SEL`/`TRA`)을 동적 제어해요. *(주의: 변수 선언은 `TOP`, `PBO`는 실행 로직)*',
+                    sub: '**O = Output (PBO)**. `Flow Logic`의 PBO `MODULE`을 더블클릭해 `O01`에 생성해요. 화면 그리기 **직전**에 `GUI Status`/`Title` 지정이나 `SCREEN` System Table(`ADM`/`SEL`/`TRA`) 동적 제어를 작성해요. *(주의: 변수 선언은 `TOP`, `PBO`는 실행 로직)*',
                     snippet: `MODULE modify_screen OUTPUT.
-  IF gv_gubun = '1'.
-    LOOP AT SCREEN.
-      IF screen-group1 = 'ADM'.
-        screen-input = gv_gubun.
-        MODIFY SCREEN.
-      ENDIF.
-    ENDLOOP.
-  ENDIF.
+  LOOP AT SCREEN.
+    IF screen-group1 = 'ADM'.
+      screen-input = '0'.
+      MODIFY SCREEN.
+    ENDIF.
+  ENDLOOP.
 ENDMODULE.`
                   },
                   {
                     name: 'I01 Include · PAI Modules (Input)',
                     example: 'MZSCREEN_F##I01',
-                    sub: '**I = Input (PAI)**. `Flow Logic`의 PAI `MODULE`을 더블클릭해 `I01`에 생성해요. `SPFLI`(`CARRID`+`CONNID`) / `SFLIGHT`(`+FLDATE`) 조회와 **`ok_code` 분기(`\'CHG\'` → `gv_gubun` 토글) + `CLEAR ok_code.`**를 작성해요.',
+                    sub: '**I = Input (PAI)**. `Flow Logic`의 PAI `MODULE`을 더블클릭해 `I01`에 생성해요. `SPFLI`(`CARRID`+`CONNID`) / `SFLIGHT`(`+FLDATE`) 조회와 **`CASE ok_code.` 분기 + `CLEAR ok_code.`**를 작성해요.',
                     snippet: `MODULE user_command_0100 INPUT.
   CASE ok_code.
     WHEN 'CHG'.
-      IF gv_gubun = '0' OR gv_gubun IS INITIAL.
-        gv_gubun = '1'.
-      ELSE.
-        CLEAR gv_gubun.
-      ENDIF.
+      " 버튼 클릭 시 처리 로직
+    WHEN 'BACK'.
+      LEAVE TO SCREEN 0.
   ENDCASE.
   CLEAR ok_code.
 ENDMODULE.`
@@ -3781,40 +3966,23 @@ ENDFORM.`
             ]
           }
         },
-        text('핵심은 **역할 분리**예요. `Screen 0100`의 `Flow Logic`은 **언제 어떤 `MODULE`을 부를지 순서만 지시**하고, 변수 선언은 `TOP`, 화면 그리기 직전 동적 제어(`gv_gubun` 기준)는 `O01 (PBO)`, 입력·버튼 `Function Code` 처리(`OK_CODE` 분기 + `CLEAR ok_code.`)와 `SELECT`는 `I01 (PAI)`, 필요 시 세부 `FORM`은 `F01`에 나누어 담아요.')
+        text('핵심은 **역할 분리**예요. `Screen 0100`의 `Flow Logic`은 **언제 어떤 `MODULE`을 부를지 순서만 지시**하고, 변수 선언은 `TOP`, 화면 그리기 직전 처리(`O01`)는 `PBO`, 입력·버튼 `Function Code` 처리(`CASE ok_code.` + `CLEAR ok_code.`)와 `SELECT`는 `I01 (PAI)`, 필요 시 세부 `FORM`은 `F01`에 나누어 담아요.')
       ),
-      section('실행 시 실제 동작 순서 · PBO ↔ PAI 흐름 보기',
-        {
-          type: 'callout',
-          style: 'point',
-          title: '실행 시 실제 동작 순서 요약',
-          body: '**`PBO(O01)` → 변수 값 `Screen`으로 전송 → 화면 대기 → 사용자 입력/버튼 클릭(`OK_CODE`) → `Screen` 값 변수로 전송 → `PAI(I01 · CLEAR ok_code)` → 다음 `Screen`의 `PBO` (종료 시 `Screen 0`)**'
-        },
-        text('아래 **1~6단계 버튼**을 순서대로 눌러 보세요. `CHG` 버튼을 눌렀을 때 `OK_CODE` → `PAI (gv_gubun 토글 + CLEAR ok_code.)` → 다음 `PBO (gv_gubun 기준 ADM 필드 입력 가능 전환)`가 어떤 순서로 순환하는지 바로 확인할 수 있어요.'),
+      screenSec('structure', '실행 시 실제 동작 순서 · PBO ↔ PAI 흐름 보기',
+        text('`SAPMZ` 실행부터 `TOP` 변수 준비, `Initial Screen` 진입, 그리고 **`Flow Logic (PBO → 창 출력 → 유저 액션 → PAI → Next Screen)` 반복**까지 한눈에 따라가 보세요.'),
         { type: 'widget', widgetId: 'screen-program-flow' },
-        {
-          type: 'flow',
-          caption: '한 번의 화면 상호작용(Dialog Step) 흐름 — PAI가 끝나면 Next Screen(기본 0100 / SET SCREEN 200 / 즉시 LEAVE TO SCREEN 200)의 PBO로 순환해요',
-          steps: [
-            { badge: '1. PBO(O01)', title: 'gv_gubun 기준 화면 제어', desc: '`PROCESS BEFORE OUTPUT`이 `O01 Include`의 `MODULE modify_screen OUTPUT`을 실행해 `gv_gubun` 값에 따라 `ADM` 그룹 등의 `screen-input`을 설정해요.' },
-            { badge: '2. ABAP → Screen', title: '변수 값 Screen 전송 · 화면 대기', desc: '`PBO` 종료 직후 `Identical Name` 규칙으로 `TOP` 변수(`sdyn_conn`, `wa_spfli`) 값이 `Screen 0100`으로 전송되고 화면이 사용자 액션을 기다려요.' },
-            { badge: '3. Screen → ABAP', title: '입력 · CHG 버튼 → OK_CODE 전송', desc: '사용자가 조건 입력 후 `CHG` 버튼을 누르면 화면 입력값과 `Element List OK` 칸의 `OK_CODE = \'CHG\'`가 `TOP` 변수로 전송돼요.' },
-            { badge: '4. PAI(I01) → 다음 PBO', title: '토글 · CLEAR ok_code → 다음 PBO', desc: '`user_command_0100`이 `gv_gubun`을 `0 ↔ 1` 토글하고 `CLEAR ok_code.`로 비운 뒤, `Next Screen`의 `PBO`로 돌아가 바뀐 화면 상태를 유지·적용해요.' }
-          ]
-        },
         {
           type: 'callout',
           style: 'tip',
           title: 'Screen이 개입하는 시점과 지금 눈에 보이는 화면 상태',
           body: '`Main Program`의 `INCLUDE` 4줄(`TOP` → `O01` → `I01` → `F01`)이 혼자 순서대로 도는 게 아니라, **`Screen (Flow Logic)`이 운전석**에서 시점마다 `O01`·`I01`을 불러 써요. 사용자 눈앞에 **`Screen`이 실제로 개입하는 시점은 `O01 (PBO)`이 끝난 직후(`ABAP → Screen` 전송 완료) ~ `I01 (PAI)` 시작 직전**이에요. 따라서 처음 켰을 때는 `PBO` 1회 후 멈추고, 그다음부터 사용자가 보고 있는 모든 화면은 **직전 행동의 `PAI`가 다 돌고 → `Next Screen`의 `PBO`까지 한 바퀴 돈 다음 → 다음 `PAI` 직전 상태**입니다.'
-        },
-        text('이 원리 때문에 ① `PAI`에서 `SELECT`하거나 `gv_gubun`을 바꾼 결과가 다음 `PBO`를 한 번 거치면서 화면에 표시되고, ② `PAI`에서 화면 속성을 바꿔도 사용자 눈에 보이기 직전에 항상 `PBO`가 마지막으로 한 번 더 돌기 때문에 동적 제어(`MODIFY SCREEN`)는 `PBO`에 작성해야 유지돼요.')
+        }
       ),
-      section('Include 4종 요약 & 꼭 기억할 기본 포인트',
+      screenSec('structure', 'Include 4종 요약 & 꼭 기억할 기본 포인트',
         text('`Include`는 하나의 `Main Program (SAPMZSCREEN_F##)`을 역할별 파일(`SAP` 제외 `MZ`/`MY` 시작)로 나눈 **소스 분할 조각**이에요. 혼자서는 실행할 수 없고 `Main Program`이 `INCLUDE ...`로 묶어야 컴파일돼요.'),
         table(['Include 접미사', '실습 이름 (`SAPMZSCREEN_F##`)', '역할', '주로 들어가는 문법', '기억할 포인트'], [
-          ['`TOP`', '`MZSCREEN_F##TOP`', '선언부 (Global Data)', '`PROGRAM`, `TABLES: sdyn_conn`, `DATA: ok_code, gv_gubun`', '**Layout F6 끌어오기 전 TOP 먼저 Activate** · `TYPE sy-ucomm`은 타입만 참조'],
-          ['`O01`', '`MZSCREEN_F##O01`', 'PBO Modules (**O**utput)', '`MODULE modify_screen OUTPUT`, `LOOP AT SCREEN`', '변수 선언은 `TOP` · `PBO`는 **`gv_gubun` 기준** 화면 그리기 직전 실행 로직'],
+          ['`TOP`', '`MZSCREEN_F##TOP`', '선언부 (Global Data)', '`PROGRAM`, `TABLES: sdyn_conn`, `DATA: ok_code`', '**Layout F6 끌어오기 전 TOP 먼저 Activate** · `TYPE sy-ucomm`은 타입만 참조'],
+          ['`O01`', '`MZSCREEN_F##O01`', 'PBO Modules (**O**utput)', '`MODULE modify_screen OUTPUT`, `SET PF-STATUS`, `LOOP AT SCREEN`', '변수 선언은 `TOP` · `PBO`는 화면 그리기 직전 실행 로직'],
           ['`I01`', '`MZSCREEN_F##I01`', 'PAI Modules (**I**nput)', '`MODULE user_command_0100 INPUT`, `CASE ok_code`, `CLEAR ok_code`', '`SPFLI`=`CARRID`+`CONNID`, `SFLIGHT`=`+FLDATE` · 처리 후 반드시 **`CLEAR ok_code.`**'],
           ['`F01`', '`MZSCREEN_F##F01`', 'Subroutines (**F**orm)', '`FORM ... ENDFORM`', '필요 시 `* INCLUDE mzscreen_f##f01.` 주석 해제 후 생성 *(추가 Event 분리 시 `E01` 사용)*']
         ]),
@@ -3833,19 +4001,19 @@ ENDFORM.`
           type: 'callout',
           style: 'point',
           title: '핵심 포인트 1 — TOP 먼저 Activate & OK_CODE TYPE sy-ucomm 주의!',
-          body: '`MZSCREEN_F##TOP`에 `TABLES: sdyn_conn.`, `DATA: ok_code TYPE sy-ucomm, gv_gubun TYPE c.`를 작성한 뒤 **먼저 Activate**해야 `SE51 Layout Editor (F6)`에서 변수를 끌어올 수 있어요. 그리고 `ok_code TYPE sy-ucomm`은 **타입만 빌려올 뿐 값을 자동 할당해 주는 게 아니며**, `Screen Element List`의 `OK` 칸 이름(`OK_CODE`)과 `TOP` 변수 이름이 같아서 **`Identical Name`**으로 값이 들어오는 거예요.'
+          body: '`MZSCREEN_F##TOP`에 `TABLES: sdyn_conn.`, `DATA: ok_code TYPE sy-ucomm.`을 작성한 뒤 **먼저 Activate**해야 `SE51 Layout Editor (F6)`에서 변수를 끌어올 수 있어요. 그리고 `ok_code TYPE sy-ucomm`은 **타입만 빌려올 뿐 값을 자동 할당해 주는 게 아니며**, `Screen Element List`의 `OK` 칸 이름(`OK_CODE`)과 `TOP` 변수 이름이 같아서 **`Identical Name`**으로 값이 들어오는 거예요.'
         },
         {
           type: 'callout',
           style: 'point',
-          title: '핵심 포인트 2 — 왜 gv_gubun으로 상태를 따로 저장하고 CLEAR ok_code.를 할까?',
-          body: '`PAI`에서 `CHG` 버튼 처리가 끝나면 **`CLEAR ok_code.`**로 버튼 값을 바로 비우고, `PBO (MODULE modify_screen.)`에서는 `ok_code`가 아니라 **`gv_gubun`만 기준으로** `IF gv_gubun = \'1\'.` 화면 상태를 적용해요. 그래야 사용자가 `CHG` 상태에서 다른 버튼을 눌러 `ok_code`가 바뀌거나 비워져도 현재 DP 상태가 풀리지 않고 유지돼요.'
+          title: '핵심 포인트 2 — PAI에서 OK_CODE 처리 후 반드시 CLEAR ok_code.',
+          body: '`PAI` (`I01 Include`)에서 `CASE ok_code.`로 버튼 `Function Code` 처리가 끝나면 반드시 **`CLEAR ok_code.`**로 값을 비워 주세요. 비우지 않으면 다음 Enter·화면 동작에 이전 버튼 값이 그대로 남아 의도치 않은 분기가 다시 실행될 수 있어요.'
         },
         {
           type: 'callout',
           style: 'tip',
-          title: '핵심 포인트 3 — SET SCREEN 200 vs LEAVE TO SCREEN 200 (동적 화면 전환)',
-          body: '**`SET SCREEN 200.`**은 `Next Screen`만 `200`으로 바꿔 두고 **현재 남은 PAI 모듈을 끝까지 다 실행한 뒤** `Screen 200`으로 이동해요. 반대로 **`LEAVE TO SCREEN 200.`***(필기상 `REBOOT SCREEN 200` → 실제 ABAP 문법 보완)*은 남은 PAI를 건너뛰고 **즉시 `Screen 200`으로 바로 이동**해요 (`0`을 넣으면 현재 Screen Sequence 종료/뒤로).'
+          title: '핵심 포인트 3 — SET SCREEN vs LEAVE TO SCREEN · CALL SCREEN 복귀 & GUI Status/Title',
+          body: '**`SET SCREEN 200.`**은 `Next Screen`만 `200`으로 바꿔 두고 **현재 남은 PAI 모듈을 끝까지 다 실행한 뒤** `Screen 200`으로 이동해요. 반대로 **`LEAVE TO SCREEN 200.`**은 남은 PAI를 건너뛰고 **즉시 `Screen 200`으로 바로 이동**해요 (`0`을 넣으면 종료/복귀). **`CALL SCREEN 110 STARTING AT <lc> <ur> ENDING AT <rc> <lr>.`**으로 Modal Dialog Box를 띄우면 `LEAVE TO SCREEN 0.` 시 호출한 Screen의 `CALL SCREEN` 다음 줄로 복귀하며, 메뉴·툴바·제목은 `O01`의 `SET PF-STATUS` · `SET TITLEBAR`([[bc410-02|BC410 Unit 2]])로 연결해요.'
         },
         {
           type: 'callout',
@@ -3863,118 +4031,40 @@ ENDFORM.`
                 '실행 시점: Screen이 사용자 화면에 **표시되기 직전**',
                 '데이터 전송 방향: **ABAP 변수 → Screen Field** (PBO 종료 시)',
                 '작성 위치: `O01 Include` (`Flow Logic` PBO `MODULE` 더블클릭 → `O01` 선택)',
-                '대표 작업: **`gv_gubun` 기준** `LOOP AT SCREEN` · `MODIFY SCREEN` 동적 속성 제어 *(변수 선언은 `TOP`)*'
+                '대표 작업: `SET PF-STATUS` / `SET TITLEBAR`, `LOOP AT SCREEN` · `MODIFY SCREEN` 동적 속성 제어 *(변수 선언은 `TOP`)*'
               ]
             },
             {
               tag: '입력 · 버튼 클릭 직후 · I01 Include',
               title: 'PAI (Process After Input)',
               points: [
-                '실행 시점: 사용자가 입력 후 **Enter · Push Button(`CHG`) 클릭 직후**',
+                '실행 시점: 사용자가 입력 후 **Enter · Push Button 클릭 직후**',
                 '데이터 전송 방향: **Screen Field → ABAP 변수** (`OK_CODE` 포함, PAI 시작 시)',
                 '작성 위치: `I01 Include` (`Flow Logic` PAI `MODULE` 더블클릭 → `I01` 선택)',
-                '대표 작업: `SELECT` 처리(`SPFLI`/`SFLIGHT`), `CASE ok_code.` `gv_gubun` 토글 + **`CLEAR ok_code.`**, `SET SCREEN` / `LEAVE TO SCREEN`'
+                '대표 작업: `SELECT` 처리(`SPFLI`/`SFLIGHT`), `CASE ok_code.` 분기 + **`CLEAR ok_code.`**, `SET SCREEN` / `LEAVE TO SCREEN`'
               ]
             }
           ]
         }
       ),
-      section('Screen Program (Module Pool) 작업 순서',
+      screenSec('build', 'Screen Program 생성 절차 (10단계)',
         {
           type: 'practice',
-          title: 'Screen Program (Module Pool · SAPMZSCREEN_F##) 작업 순서 7단계',
+          title: 'Screen Program (Module Pool · SAPMZSCREEN_F##) 생성 절차 10단계',
           steps: [
-            { step: '1', action: 'Program & Include 준비 (SE80)', detail: 'SE80 Package ZBC410_F##에서 SAPM Z/Y 이름(SAPMZSCREEN_F##)으로 Create with TOP Include 체크 생성 → Main Program에서 TOP / O01 / I01 (필요 시 F01) Include 주석을 풀고 O01(PBO용) · I01(PAI용) 파일을 각각 생성합니다.' },
-            { step: '2', action: 'TOP Include 작성 (선언부) & 먼저 Activate', detail: 'MZSCREEN_F##TOP에 TABLES: sdyn_conn. (또는 DATA: wa_spfli TYPE spfli.), DATA: ok_code TYPE sy-ucomm, gv_gubun TYPE c. 를 선언하고 먼저 Activate 합니다. (Screen Layout에서 F6으로 Program 변수를 끌어오려면 TOP 선행 Activate 필수!)' },
-            { step: '3', action: 'Screen(0100) 만들기 (SE51)', detail: 'Attributes: Screen Type = Normal, Next Screen = 0100 (0은 종료) → Layout: F6(Dictionary/Program Fields)으로 필드 배치 + Push Button에 대문자 Function Code 지정(예: CHG) → Element List: 맨 아래 OK 칸에 OK_CODE 이름 부여 (필수).' },
-            { step: '4', action: 'Flow Logic 작성 (Screen 0100 내부)', detail: 'PROCESS BEFORE OUTPUT (PBO)에 화면 띄우기 직전 실행할 MODULE 작성(예: MODULE modify_screen.) · PROCESS AFTER INPUT (PAI)에 입력/버튼 클릭 직후 실행할 MODULE 작성(예: MODULE get_data_connection., MODULE user_command_0100.).' },
-            { step: '5', action: 'PBO 로직 작성 → O01 Include에 생성', detail: 'Flow Logic의 PBO MODULE을 더블클릭 → O01(MZSCREEN_F##O01) 선택 → gv_gubun 상태에 따라 LOOP AT SCREEN. / MODIFY SCREEN. 으로 화면 동적 속성 제어 작성 (주의: 변수 선언은 TOP, PBO는 화면 그리기 직전 실행 로직).' },
-            { step: '6', action: 'PAI 로직 작성 → I01 Include에 생성', detail: 'Flow Logic의 PAI MODULE을 더블클릭 → I01(MZSCREEN_F##I01) 선택 → 입력값 SELECT 처리(SPFLI는 CARRID+CONNID, SFLIGHT는 +FLDATE) + CASE ok_code. (WHEN CHG → gv_gubun 0/1 토글) + CLEAR ok_code. 작성. 다른 Screen 이동 시 SET SCREEN 200(PAI 끝난 뒤) vs LEAVE TO SCREEN 200(즉시 이동) 구분.' },
-            { step: '7', action: '전체 동시 Activate & SE93 실행', detail: 'Main Program + TOP + O01 + I01 + Screen 0100은 서로 참조하므로 Inactive Objects 팝업에서 한꺼번에 선택해 동시에 Activate 한 뒤, SE93에서 Start object 1번(Screen/Dialog Transaction)으로 T-Code(관례상 SAPM 제외)를 생성해 실행합니다.' }
-          ]
-        }
-      ),
-      section('Screen Attributes & 자주 쓰는 3글자 (Dynamic Screen 제어)',
-        text('`Screen`과 화면 필드(`Screen Element`)의 속성은 런타임에 바꿀 수 없는 **`Static Attribute`**와 `PBO`에서 `SCREEN` System Table로 바꿀 수 있는 **`Dynamic Attribute`**로 나뉩니다. 여러 필드를 한꺼번에 제어할 때는 `GROUP1`~`GROUP4`에 **3글자 코드**(`ADM`, `SEL`, `TRA` 등)를 지정합니다.'),
-        {
-          type: 'compare',
-          items: [
-            {
-              tag: 'SE51 고정 설정',
-              title: 'Static Attribute',
-              points: [
-                '런타임 시에 변경되지 않고 **고정**되는 속성',
-                '`SE51` `Attributes`에서 미리 지정 (`Screen Type`, `Maintained`/`Occupied` Size 등)',
-                '화면 생성 시 뼈대 설정에 사용'
-              ]
-            },
-            {
-              tag: 'PBO 런타임 제어',
-              title: 'Dynamic Attribute',
-              points: [
-                '런타임 시에 **조건에 따라 동적으로 변경 가능**한 속성',
-                '`PBO` (`O01 Include`)의 `MODULE modify_screen OUTPUT.`에서 제어',
-                '`SCREEN` System Table을 `LOOP AT SCREEN.` → `0`/`1` 값 변경 → `MODIFY SCREEN.`으로 반영'
-              ]
-            }
+            { step: '1', action: 'Main Program 생성 및 O01 · I01 Include 준비', detail: 'Main Program을 Create with TOP Include 체크해 생성한 뒤, Main Program에서 O01 · I01 주석을 해제하고 더블클릭으로 미리 생성해 둡니다.' },
+            { step: '2', action: 'TOP Include 기본 선언 후 먼저 Activate', detail: 'TOP Include(MZSCREEN_F##TOP)에 TABLES 선언과 DATA: ok_code TYPE sy-ucomm. 기본 선언을 작성한 뒤 TOP을 먼저 Activate합니다.' },
+            { step: '3', action: 'Screen 0100 생성 · Attributes 확인 · OK_CODE 입력', detail: 'Screen 0100을 생성하고 Attributes(Next Screen = 0100)를 확인한 뒤, Element List 맨 아래 OK 칸에 OK_CODE를 입력합니다.' },
+            { step: '4', action: 'SE93에서 T-Code 생성', detail: 'SE93에서 Dialog Transaction(Start object 1번)으로 T-Code를 생성해 Main Program과 Screen 0100을 연결합니다.' },
+            { step: '5', action: 'Flow Logic에서 STATUS_0100 · USER_COMMAND_0100 생성', detail: 'Screen 0100 Flow Logic에서 MODULE status_0100.과 MODULE user_command_0100. 주석을 해제한 뒤 둘 다 더블클릭으로 생성합니다(O01 · I01).' },
+            { step: '6', action: 'O01 STATUS_0100에서 GUI Status · GUI Title 생성 및 설정', detail: 'O01의 STATUS_0100에 SET PF-STATUS와 SET TITLEBAR를 작성하고, 각각 더블클릭해 GUI Status(BACK, EXIT, CANC 등)와 GUI Title을 생성·설정합니다(All Titles Activate).' },
+            { step: '7', action: 'I01 USER_COMMAND_0100에 CASE ok_code. · CLEAR ok_code. 작성', detail: 'I01의 USER_COMMAND_0100에 버튼 클릭 시 동작할 CASE ok_code. 문(BACK → LEAVE TO SCREEN 0. 등)을 작성하고 CLEAR ok_code. 처리합니다(필요 시 PBO에 clear_ok_code 모듈 추가).' },
+            { step: '8', action: '추가 변수 TOP 선행 Activate → Layout Editor (F6) 배치 및 속성 설정', detail: '화면에 추가로 필요한 변수가 있으면 TOP Include에 선언 후 먼저 Activate하고, Layout Editor (F6)에서 필드·버튼을 배치한 뒤 속성(Input/Output, Parameter ID, Radio Button Group 등)을 설정합니다.' },
+            { step: '9', action: 'PAI get_data (SELECT) · 필요 시 PBO modify_screen 작성', detail: 'Flow Logic PAI에 get_data 모듈을 추가하고 I01에 SELECT문을 작성합니다(BACK 처리를 get_data보다 위에 두거나 AT EXIT-COMMAND로 분리). 필요 시 PBO에 modify_screen (LOOP AT SCREEN)을 작성합니다.' },
+            { step: '10', action: 'SE80 최상위 Program 우클릭 → 전체 동시 Activate 후 실행 테스트', detail: 'SE80에서 최상위 Program을 우클릭해 Inactive Objects를 한꺼번에 동시 Activate한 뒤, SE93에서 만든 T-Code로 실행 테스트합니다.' }
           ]
         },
-        table(['Screen Attributes 영역 (`SE51`)', '포함 속성 · 규칙', '기억할 포인트'], [
-          ['`1. Admin`', 'Screen 번호, Screen Group, 상태 등 관리 정보', '일반 Screen 번호는 **100 단위**(예: `0100`), Modal 팝업은 **10 단위**(예: `0110`)'],
-          ['`2. Type`', '`Normal`, `Subscreen`, `Modal dialog box`(팝업), `Selection Screen`', '일반 전체 화면은 `Normal`, 팝업 창은 `Modal dialog box`'],
-          ['`3. Size`', 'Static: `Maintained`, `Occupied` · Dynamic: `Starting at`, `Size`', 'Static 크기는 고정, 팝업 위치·크기 등은 Dynamic으로 제어 가능'],
-          ['`4. Sequence`', '`Next Screen` (어느 Screen으로 이동할지 지정)', '기본값은 자기 Screen 번호(`0100`), **`0`을 넣으면 이전 화면/종료**'],
-          ['`5. Settings`', '화면 동작 부가 설정 (`Hold Data` 등)', 'Screen별 세부 동작 옵션 설정']
-        ]),
-        table(['`SCREEN` System Table 속성', '값 (`0` / `1` 등)', '동작 설명 (`PBO` · `MODULE modify_screen.`)'], [
-          ['`NAME`', '필드명 문자열', '개별 Screen Element 이름으로 제어 (예: `\'SDYN_CONN-CARRID\'`)'],
-          ['`GROUP1` ~ `GROUP4`', '**최대 3글자** (`CHAR 3`)', '여러 필드를 하나의 3글자 Group으로 묶어 한꺼번에 속성 변경'],
-          ['`INPUT`', '`1` = 입력 가능 / `0` = 입력 불가', '읽기 전용 전환 시 `screen-input = \'0\'.`'],
-          ['`OUTPUT`', '`1` = 출력 / `0` = 출력 안 함', '화면 표시 여부 제어'],
-          ['`ACTIVE`', '`1` = 활성 / `0` = 비활성+숨김', '필기상 `Activate`에 해당하는 실제 필드명은 **`ACTIVE`** (`0`이면 `INPUT=0`, `OUTPUT=0`, `INVISIBLE=1` 동시 적용)'],
-          ['`REQUIRED`', '`1` = 필수 입력 / `0` = 선택', '입력칸에 필수 체크 표시를 동적으로 켜고 끔'],
-          ['`INVISIBLE`', '`1` = 숨김 / `0` = 보임', '값이나 필드를 화면에서 가릴 때 사용'],
-          ['`INTENSIFIED`', '`1` = 강조 / `0` = 기본', '특정 필드를 강조 색상으로 표시'],
-          ['`VALUE_HELP` / `DISPLAY_3D`', '`1` = 표시 / `0` = 미표시', 'Search Help(F4) 버튼 · 3D 테두리 표시 여부']
-        ]),
-        code('PBO · MODULE modify_screen으로 3글자 Group 동적 제어', `" [Screen 0100 Flow Logic]
-PROCESS BEFORE OUTPUT.
-  MODULE modify_screen.
-
-" [O01 Include: MZSCREEN_F##O01]
-MODULE modify_screen OUTPUT.
-  LOOP AT SCREEN.
-    CASE screen-group1.
-      WHEN 'SEL'.
-        screen-input = '1'.       " 조회 조건 필드는 입력 가능
-      WHEN 'ADM'.
-        screen-active = '0'.      " 관리 필드는 비활성화 + 숨김
-      WHEN 'TRA'.
-        screen-input = '0'.       " 업무 필드는 읽기 전용
-    ENDCASE.
-    MODIFY SCREEN.
-  ENDLOOP.
-ENDMODULE.`),
-        text('**자주 쓰는 3글자 (`GROUP1` ~ `GROUP4` · Modification Group)**: `SE51`의 `Element List` 또는 필드 `Attributes`의 `Groups` 칸은 **최대 3글자(`CHAR 3`)**만 입력할 수 있습니다. SAP 예약어가 아니라 개발자가 의미를 바로 알아볼 수 있게 정하는 3자리 약어이며, 수업(`ADM`, `SEL`, `TRA`)과 실무에서 아래 패턴을 가장 자주 사용합니다.'),
-        table(['자주 쓰는 3글자', '원어 약어', '주로 묶는 필드', 'PBO 제어 예시'], [
-          ['`ADM`', '**Adm**inistration (관리)', '관리자 전용 · 생성자/생성일/상태 등 관리 필드', '권한 없으면 `screen-active = \'0\'` 또는 `input = \'0\'`'],
-          ['`SEL`', '**Sel**ection (조회 조건)', '`CARRID` · `CONNID` 등 조건 입력 키 필드', '조회 전 `input = \'1\'`, 조회 후 잠금 `input = \'0\'`'],
-          ['`TRA`', '**Tra**nsaction / **Tra**vel (업무 처리)', '실제 업무 처리·변경 대상 필드', '모드에 따라 `input = \'1\'` / `\'0\'` 전환'],
-          ['`DSP` (`DIS`)', '**D**i**sp**lay (조회 전용)', '결과 출력 · 설명 등 읽기 전용 필드', '항상 `screen-input = \'0\'` 유지'],
-          ['`MOD` (`CHG`)', '**Mod**ify / **Ch**an**g**e (수정 대상)', '수정 모드에서만 열어 줄 입력 필드', '조회 모드 `0` ↔ 수정 모드 `1`'],
-          ['`KEY`', '**Key** (Primary Key)', '테이블 기본 키 필드 (`CARRID`, `CONNID`, `FLDATE`)', '신규 생성 시 `1`, 기존 데이터 수정 시 `0`'],
-          ['`DET`', '**Det**ail (상세 정보)', '조건 충족 시에만 보여 줄 상세 필드', '기본 숨김 시 `screen-active = \'0\'`'],
-          ['`REQ`', '**Req**uired (필수 입력)', '특정 상황에서만 필수로 바꿀 필드', '조건 충족 시 `screen-required = \'1\'`'],
-          ['`HID`', '**Hid**den (숨김 대상)', '화면에서 조건부로 가려야 하는 필드', '`screen-invisible = \'1\'` 또는 `active = \'0\'`'],
-          ['`BTN`', '**B**u**t**to**n** (버튼 제어)', '특정 상태에서만 보이게 할 버튼', '비허용 상태에서 `screen-active = \'0\'`']
-        ]),
-        {
-          type: 'callout',
-          style: 'tip',
-          title: 'Element Attributes (Dict 탭) · F6 가져오기 · SAP Memory (Parameter ID 3글자)',
-          body: '`SE51 Layout Editor`에서 **`F6` (`Dictionary/Program Fields`)**으로 `SDYN_CONN` 같은 Table/Structure 필드를 가져온 뒤 필드 `Attributes` → `Dict` 탭을 열면 `From dict.`, `Search Help`, `Foreign Key Check`와 함께 **`Parameter ID`**(`SET Parameter` / `GET Parameter`)를 볼 수 있어요. **`SAP Memory`**는 사용자가 입력한 값을 [[bc430-03|Data Element]]에 연결된 **3글자 `Parameter ID`**(예: 항공사 `CARRID` = **`CAR`**, 항공편 `CONNID` = **`CON`**)로 **범 프로그램적으로 기억·복원**하는 기능이에요.'
-        },
-        image('assets/guides/se51-attributes-param-id.webp', '`SE51` 필드 `Attributes` → `Dict` 탭: `Parameter ID = CAR`, `SET Parameter`, `GET Parameter`, `Foreign Key Check` 설정 화면입니다.', { badge: 'SE51 · Dict Attributes & Parameter ID' })
+        text('세부 `Screen Attributes` 5가지 영역, `SCREEN` System Table 속성, 자주 쓰는 3글자 `Modification Group` (`ADM` · `SEL` · `TRA` 등)과 `SAP Memory` (`Parameter ID`)는 [[bc410-01|BC410 Unit 1]], `GUI Status` · `Function Type` 6가지는 [[bc410-02|BC410 Unit 2]]에서 이어서 확인하세요.')
       )
     ]
   };
@@ -4479,7 +4569,7 @@ ENDFORM.`)
           ['10', 'JOIN 구문 이해', '`SFLIGHT AS a INNER JOIN SCARR AS b ON a~carrid = b~carrid`와 구/신문법 `INTO` 위치를 구분하는가?', '[[abap-sql-guide|ABAP SQL 가이드]]'],
           ['11', 'LOOP문 이해', '`LOOP AT`으로 `SEATS_REMAIN` 계산·`STATUS` 분기 후 `MODIFY ... TRANSPORTING`으로 반영할 수 있는가?', '[[unit-05|Unit 5 · 복합 데이터 객체]]'],
           ['12', 'Subroutine (`USING`/`CHANGING`)', '`so_fdt[]` 바디 전달, Formal Parameter 전용 사용, 호출부 출력 원칙을 지켰는가?', '[[unit-04|Unit 4 · 모듈화 기법]]'],
-          ['13', '`WHERE`절 `PARAMETERS` vs `SELECT-OPTIONS`', '단일 값(`PARAMETERS`)은 `=`, 범위 테이블(`SELECT-OPTIONS`)은 `IN`으로 비교하는 이유를 설명할 수 있는가?', '[[abap-thinking-flow|ABAP 사고 흐름]]']
+          ['13', '`WHERE`절 `PARAMETERS` vs `SELECT-OPTIONS`', '단일 값(`PARAMETERS`)은 `=`, 범위 테이블(`SELECT-OPTIONS`)은 `IN`으로 비교하는 이유를 설명할 수 있는가?', '[[abap-thinking-flow|Report Program 사고 흐름]]']
         ])
       ),
       basicSec('checklist', '추가 실습', '심화 확장 — GET_DATA를 Function Module로 전환하기',
@@ -5455,7 +5545,7 @@ ENDLOOP.`)
           type: 'callout',
           style: 'tip',
           title: '관련 문서 함께 보기',
-          body: '수업 필기 원문과 연결 개념은 [[unit-06|BC400 Unit 6 · 데이터 모델링과 데이터 조회]] · [[bc430-01|BC430 Unit 1 · ABAP Dictionary]] · [[bc430-04|BC430 Unit 4 · 테이블 접근 성능]] · [[unit-05|BC400 Unit 5 · 복합 데이터 객체]] · [[abap-thinking-flow|ABAP 사고 흐름]] · [[basic-session-review|11/26 Basic Session]] · [[sap-tcode-reference|자주 쓰는 T-Code 모음]]에서 바로 이어서 볼 수 있습니다.'
+          body: '수업 필기 원문과 연결 개념은 [[unit-06|BC400 Unit 6 · 데이터 모델링과 데이터 조회]] · [[bc430-01|BC430 Unit 1 · ABAP Dictionary]] · [[bc430-04|BC430 Unit 4 · 테이블 접근 성능]] · [[unit-05|BC400 Unit 5 · 복합 데이터 객체]] · [[abap-thinking-flow|Report Program 사고 흐름]] · [[basic-session-review|11/26 Basic Session]] · [[sap-tcode-reference|자주 쓰는 T-Code 모음]]에서 바로 이어서 볼 수 있습니다.'
         }
       )
     ]
@@ -5768,7 +5858,7 @@ DELETE gt_output WHERE book_cnt < pa_cnt.
   });
   for (const id of ['unit-06', 'unit-07']) {
     docs[id].sections.find(sec => sec.title === '관련 문서').blocks[0].paragraphs.push(
-      '[[abap-thinking-flow|ABAP 사고 흐름]]의 검색조건에서 PARAMETERS·SELECT-OPTIONS·NO-EXTENSION·Radio Button을 WHERE에 연결하는 Decision Tree와 구문법 예제를 볼 수 있어요.'
+      '[[abap-thinking-flow|Report Program 사고 흐름]]의 검색조건에서 PARAMETERS·SELECT-OPTIONS·NO-EXTENSION·Radio Button을 WHERE에 연결하는 Decision Tree와 구문법 예제를 볼 수 있어요.'
     );
   }
   for (const id of ['unit-05', 'unit-06', 'unit-07']) {
@@ -5780,15 +5870,16 @@ DELETE gt_output WHERE book_cnt < pa_cnt.
     'INITIALIZATION에 둘지, START-OF-SELECTION의 LOOP 전·안·뒤에 둘지 헷갈린다면 [[abap-thinking-flow|언제, 어디서 처리할까?]]에서 SCARR 목록 준비와 항공편별 이름 찾기를 비교해 보세요.'
   ));
   const methodRelated = docs['unit-04'].sections.find(sec => sec.title === '관련 문서');
-  methodRelated.blocks[0].paragraphs.push('[[abap-thinking-flow|ABAP 사고 흐름]]의 Decision Tree에서 Function Module·Method를 불러오고, 값을 보내고 받는 순서를 볼 수 있어요.');
+  methodRelated.blocks[0].paragraphs.push('[[abap-thinking-flow|Report Program 사고 흐름]]의 Decision Tree에서 Function Module·Method를 불러오고, 값을 보내고 받는 순서를 볼 수 있어요.');
   docs['sap-gui-programs'].sections.push(
     { tab: 'zbc400', ...related(['unit-02', 'unit-04', 'unit-05', 'unit-07', 'bc430-02', 'bc430-03', 'bc430-09', 'basic-session-review', 'abap-thinking-flow', 'abap-sql-guide', 'sap-tcode-reference']) },
-    { tab: 'zbc410', ...related(['bc410-01', 'screen-program-structure', 'unit-02', 'unit-07', 'abap-thinking-flow', 'sap-tcode-reference', 'sap-gui-shortcuts']) }
+    { tab: 'zbc410', ...related(['bc410-01', 'bc410-02', 'screen-program-structure', 'unit-02', 'unit-07', 'abap-thinking-flow', 'sap-tcode-reference', 'sap-gui-shortcuts']) }
   );
   docs['screen-program-structure'].sections.push(
-    related(['bc410-01', 'unit-02', 'sap-gui-programs', 'abap-thinking-flow', 'sap-tcode-reference', 'sap-gui-shortcuts'])
+    { tab: 'structure', ...related(['bc410-01', 'bc410-02', 'unit-02', 'sap-gui-programs', 'abap-thinking-flow', 'sap-tcode-reference', 'sap-gui-shortcuts']) },
+    { tab: 'build', ...related(['bc410-01', 'bc410-02', 'unit-02', 'sap-gui-programs', 'abap-thinking-flow', 'sap-tcode-reference', 'sap-gui-shortcuts']) }
   );
-  for (const screenDocId of ['bc410-01']) {
+  for (const screenDocId of ['bc410-01', 'bc410-02']) {
     const rel = docs[screenDocId]?.sections?.find(s => s.title === '관련 문서');
     if (rel?.blocks?.[0]?.paragraphs?.[0]) {
       rel.blocks[0].paragraphs[0] += ' · [[screen-program-structure|Screen Program 구조]]';

@@ -169,8 +169,8 @@ window.WIKI_DOCS = {
         { type: "table", headers: ["문서", "내용"], rows: [
           ["[[abap-textbook|교재 목차 (BC400 · BC430 · BC410)]]", "BC400 (Unit 1–7 · 13) · BC430 (Unit 1–9) · BC410 (Unit 1–9) 교재별 탭 목차 및 페이지 색인"],
           ["[[abap-sql-guide|ABAP SQL 가이드]]", "Open SQL 구문법(Classic) · 신문법(7.40+) 분리 레퍼런스"],
-          ["[[abap-thinking-flow|ABAP 사고 흐름]]", "Internal Table 구조 · Internal Table 만들기 · Report Program · 데이터 삽입 · 검색조건 · 데이터 계산"],
-          ["[[screen-program-structure|Screen Program 구조]]", "Module Pool Program · Include (TOP · O01 · I01 · F01) · PBO · PAI · OK_CODE · Dynamic Screen 시각화 가이드"],
+          ["[[abap-thinking-flow|Report Program]]", "Internal Table 구조 · Internal Table 만들기 · 사고 흐름 · 데이터 삽입 · 검색조건 · 데이터 계산"],
+          ["[[screen-program-structure|Screen Program]]", "Screen Program 구조 (Report 비유 · 전체 구조 · PBO/PAI 흐름 · Include 4종) · Screen Program 만들기 (10단계)"],
           ["[[sap-gui-programs|SAP GUI 프로그램 정리표]]", "SE80 · Package ZBC400_F## · ZBC410_F## 실습 Program 파트별 가이드"],
           ["[[basic-session-review|11/26 Basic Session]]", "ABAP 시험 대비 Basic Session 핵심 강조점 · 실전 코드 리뷰 · 모범 개선안"],
           ["[[sap-tcode-reference|T-Code 모음]]", "개발 도구 · ABAP Dictionary · 시스템 조회 · 전송 관리"],
@@ -295,8 +295,8 @@ window.WIKI_DOC_REDIRECT_TABS = {
 (function () {
   const connections = {
     "abap-useful-syntax": [[], ["unit-03", "unit-05", "unit-06", "unit-07", "abap-sql-guide", "abap-thinking-flow", "sap-gui-shortcuts"]],
-    "sap-gui-shortcuts": [["명령 필드", "Pretty Printer", "Activate", "Ctrl + Shift + F9"], ["sap-tcode-reference", "unit-01", "unit-02", "bc430-03", "abap-useful-syntax"]],
-    "sap-tcode-reference": [["T-Code", "ABAP Editor", "Function Builder", "Class Builder", "Message Maintenance", "Transaction Maintenance", "Transport Organizer", "Data Browser", "Transport Management System", "BAPI Explorer"], ["unit-02", "unit-03", "unit-04", "unit-06", "bc430-01", "bc430-08", "sap-gui-shortcuts"]]
+    "sap-gui-shortcuts": [["명령 필드", "Pretty Printer", "Activate", "Ctrl + Shift + F9"], ["sap-tcode-reference", "unit-01", "unit-02", "bc430-03", "bc410-01", "bc410-02", "abap-useful-syntax"]],
+    "sap-tcode-reference": [["T-Code", "ABAP Editor", "Function Builder", "Class Builder", "Message Maintenance", "Transaction Maintenance", "Transport Organizer", "Data Browser", "Transport Management System", "BAPI Explorer"], ["unit-02", "unit-03", "unit-04", "unit-06", "bc430-01", "bc430-08", "bc410-01", "bc410-02", "sap-gui-shortcuts"]]
   };
   for (const [id, [aliases, related]] of Object.entries(connections)) {
     const doc = window.WIKI_DOCS[id];

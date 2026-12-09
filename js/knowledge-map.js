@@ -278,7 +278,7 @@
       stages.map((stage, i) => '<button type="button" class="kmap-intent-chip" data-kmap-prompt-stage="' + esc(stage.id) + '" aria-pressed="false">' +
         '<span class="kmap-node-number">' + esc(stage.step) + '</span><span>' + esc(stage.prompt || overviewLabels[i] || stage.title) + '</span></button>').join('') +
       '</div></section>' +
-      '<div id="kmapStage" class="kmap-stage" tabindex="0" aria-label="확대하며 탐색하는 ABAP 사고 흐름">' +
+      '<div id="kmapStage" class="kmap-stage" tabindex="0" aria-label="확대하며 탐색하는 Report Program">' +
       '<div class="kmap-world"><svg class="kmap-edges" aria-hidden="true" focusable="false"></svg>' +
       stages.map(stage => '<button type="button" class="kmap-cluster" data-node-cluster data-kmap-cluster="' + esc(stage.id) +
         '" aria-pressed="false" aria-label="' + esc(stage.step + ' ' + stage.title + ' 확대') + '" title="단계 확대"><span class="kmap-node-number">' + esc(stage.step) +
@@ -320,7 +320,7 @@
     window.CodeWikiFoundation?.leave?.();
     window.CodeWikiObjectGame?.leave?.();
     window.CodeWikiApp?.clearDocumentSelection?.();
-    window.CodeWikiApp?.setPageTitle?.('ABAP 사고 흐름');
+    window.CodeWikiApp?.setPageTitle?.('Report Program');
     document.getElementById('quizModeBtn')?.classList.add('hidden');
     if (!mounted) mount();
     else observer?.observe(frame());

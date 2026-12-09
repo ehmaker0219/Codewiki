@@ -173,12 +173,26 @@
       placement: 'Screen 0100 Flow Logic의 PROCESS BEFORE OUTPUT 블록에 MODULE modify_screen.을 적고, O01 Include(MZSCREEN_F##O01)에 MODULE modify_screen OUTPUT.을 작성하세요.',
       requirements: 'SAPMZSCREEN_F##(Package ZBC410_F##) 등 Module Pool Program의 Screen 0100과 O01 Include가 필요하며, SE51에서 대상 필드의 Group1 값과 CASE의 3글자(SEL/ADM/TRA)를 대소문자까지 일치시켜야 합니다.'
     },
-    'Push Button(CHG) · OK_CODE · gv_gubun 토글과 PBO/PAI 연동': {
+    'Push Button(CHG) · OK_CODE와 PBO/PAI 연동': {
       kind: 'Module Pool TOP · PBO(O01) · PAI(I01) 연동 코드',
       input: 'SE51 Screen 0100에서 대상 필드 Group1 = ADM, Push Button Function Code = CHG(대문자), Element List 맨 아래 OK 칸 = OK_CODE로 설정한 뒤 CHG 버튼을 클릭합니다.',
-      expected: 'PAI(user_command_0100)에서 ok_code = CHG를 받아 gv_gubun이 0 ↔ 1로 토글되고 CLEAR ok_code.로 비워집니다. 이어지는 PBO(modify_screen)는 ok_code가 아니라 gv_gubun = 1만 기준으로 ADM 그룹 필드의 screen-input을 1로 바꿔 화면 상태를 유지합니다.',
+      expected: 'PBO(modify_screen)에서 ADM 그룹 필드의 screen-input을 제어하고, 버튼 클릭 시 PAI(user_command_0100)에서 CASE ok_code.로 CHG/BACK 분기를 실행한 뒤 CLEAR ok_code.로 비웁니다.',
       placement: '선언은 MZSCREEN_F##TOP, MODULE modify_screen OUTPUT은 MZSCREEN_F##O01, MODULE user_command_0100 INPUT은 MZSCREEN_F##I01에 나눠 작성하고 Screen 0100 Flow Logic에서 각각 호출하세요.',
       requirements: 'Package ZBC410_F##의 SAPMZSCREEN_F##과 Screen 0100·SE93 Dialog Transaction(Start object 1번)이 필요합니다. Main Program + TOP + O01 + I01 + Screen 0100을 동시에 Activate한 뒤 T-Code로 실행하세요.'
+    },
+    'CALL SCREEN 복귀 · SET CURSOR FIELD · Dialog Box 동적 호출': {
+      kind: 'Module Pool PBO(O01) · PAI(I01) 코드',
+      input: 'Screen 0100을 열거나 PAI에서 Function Code = DETAIL 버튼을 클릭해 Modal Dialog Box(Screen 0110)를 호출합니다.',
+      expected: 'PBO의 SET CURSOR FIELD로 SDYN_CONN-CARRID 입력 필드에 초기 커서가 놓입니다. DETAIL 클릭 시 Screen 0110이 지정 좌표(10, 5 ~ 70, 18)에 팝업으로 열리고, 0110에서 LEAVE TO SCREEN 0.을 실행하면 0100의 CALL SCREEN 다음 줄로 복귀합니다.',
+      placement: 'MODULE set_cursor_0100 OUTPUT은 MZSCREEN_F##O01(PBO), MODULE user_command_0100 INPUT은 MZSCREEN_F##I01(PAI)에 작성하고 Screen 0100 Flow Logic에서 호출하세요.',
+      requirements: 'SE51에서 Screen 0110의 Screen Type을 Modal dialog box로 생성하고 각 Screen Element List의 OK 칸에 OK_CODE를 등록해 Activate해야 합니다.'
+    },
+    'GUI Title(SET TITLEBAR) · GUI Status(SET PF-STATUS)와 PAI 연동': {
+      kind: 'Module Pool PBO(O01) · PAI(I01) Interface 연동 코드',
+      input: 'SE41(Menu Painter)에서 STATUS_0100(Function Type E: EXIT/CANC, Normal: BACK/SAVE)과 TITLE_0100(&1 &2 포함)을 생성·Activate한 뒤 Screen 0100을 실행합니다.',
+      expected: 'PBO(status_0100)가 상단 제목과 Menu Bar·Application Toolbar·Function Keys를 연결합니다. EXIT/CANC 클릭 시 필수 입력 검증을 건너뛰고 AT EXIT-COMMAND 모듈로 즉시 탈출하며, BACK 클릭 시 LEAVE TO SCREEN 0.으로 복귀합니다.',
+      placement: 'Screen 0100 Flow Logic에서 MODULE status_0100(PBO)과 MODULE exit_command_0100 AT EXIT-COMMAND / MODULE user_command_0100(PAI)을 선언하고 O01·I01 Include에 구현하세요.',
+      requirements: 'TOP Include에 DATA ok_code TYPE sy-ucomm. 선언, Screen별 Element List OK_CODE 등록, Function Code 대소문자 일치, GUI Status 및 All Titles Activate가 모두 필요합니다.'
     }
   };
   for (const doc of Object.values(window.WIKI_DOCS)) {

@@ -199,6 +199,30 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   await copy('unknown');
   assert.equal(h.copied.length, 7, 'unknown targets do not copy');
 
+  // 3b. Switch to Screen Program (Module Pool) mode and verify OK_CODE / PBO / PAI / Dialog snippets
+  const switchMode = mode => {
+    const modeBtn = makeElement('mode-' + mode);
+    modeBtn.dataset.foundationMode = mode;
+    h.nodes.foundationPage.events.click({
+      target: { closest: sel => sel === '[data-foundation-mode]' ? modeBtn : null }
+    });
+  };
+  switchMode('screen');
+  assert.match(h.nodes.foundationPage.innerHTML, /Screen Program 기본 뼈대 전체 복사/);
+  assert.match(h.nodes.foundationPage.innerHTML, /TOP 기본 선언 \(TABLES · OK_CODE\)/);
+  assert.match(h.nodes.foundationPage.innerHTML, /STATUS_0100 \(GUI Status · GUI Title\)/);
+  assert.match(h.nodes.foundationPage.innerHTML, /USER_COMMAND_0100 \(OK_CODE 분기 \+ CLEAR\)/);
+  assert.ok(!h.nodes.foundationPage.innerHTML.includes('gv_gubun'), 'Screen Program Foundation omits gv_gubun');
+  await copy('screen-top');
+  assert.match(h.copied[7], /ok_code\s+TYPE sy-ucomm/);
+  await copy('screen-user-command');
+  assert.match(h.copied[8], /CLEAR ok_code\./);
+  assert.match(h.copied[8], /LEAVE TO SCREEN 0\./);
+  await copy('screen-full');
+  assert.match(h.copied[9], /PROCESS BEFORE OUTPUT\.[\s\S]*SET PF-STATUS 'STATUS_0100'[\s\S]*CASE save_ok\./);
+  switchMode('report');
+  assert.match(h.nodes.foundationPage.innerHTML, /전체 복사 코드/);
+
   // 4. Leave & logout cleanup
   h.api.leave();
   assert.equal(h.nodes.foundationPage.hidden, true);

@@ -138,13 +138,13 @@
       [29, 'Exercise 2: Create a Screen', ['bc410-01'], '실습 정리'],
       [39, 'Lesson: Modifying Screens at Runtime', ['bc410-01', 'screen-program-structure'], '완료'],
       [45, 'Lesson: Designing Screen Sequence', ['bc410-01', 'screen-program-structure'], '완료'],
-      [50, 'Lesson: Calling a Dialog Box Dynamically', ['bc410-01'], '준비 중'],
-      [53, 'Exercise 3: Call a Dialog Box', ['bc410-01'], '준비 중']
+      [50, 'Lesson: Calling a Dialog Box Dynamically', ['bc410-01', 'screen-program-structure'], '완료'],
+      [53, 'Exercise 3: Call a Dialog Box', ['bc410-01'], '실습 정리']
     ]],
     [2, 65, 'bc410-02', 'Program Interface', 'The Program Interface', [
-      [67, 'Lesson: Explaining User Interfaces', ['bc410-02'], '준비 중'],
-      [73, 'Lesson: Setting a GUI Title and a GUI Status', ['bc410-02'], '준비 중'],
-      [83, 'Exercise 4: Create a GUI Status', ['bc410-02'], '준비 중']
+      [67, 'Lesson: Explaining User Interfaces', ['bc410-02', 'sap-tcode-reference'], '완료'],
+      [73, 'Lesson: Setting a GUI Title and a GUI Status', ['bc410-02', 'screen-program-structure'], '완료'],
+      [83, 'Exercise 4: Create a GUI Status', ['bc410-02'], '실습 정리']
     ]],
     [3, 97, 'bc410-03', 'Simple Screen Elements', 'Simple Screen Elements', [
       [99, 'Lesson: Creating Screen Elements for Output', ['bc410-03'], '준비 중'],
@@ -271,7 +271,7 @@
     id: 'abap-textbook', track: 'abap', categoryId: '', stepNum: '',
     title: '교재 목차', subtitle: 'BC400 (Unit 1–7 · 13) / BC430 (Unit 1–9 · Ex 1–20) / BC410 (Unit 1–9 · Ex 1–12)',
     aliases: ['교재 목차', 'BC400 교재 목차', 'BC430 교재 목차', 'BC410 교재 목차', '학습 로드맵', '전체 학습 목차'], tcodes: [],
-    specs: { 'BC400': 'Course Overview p. ix · Unit 1–7 · 13', 'BC430': 'Course Overview p. vii · Unit 1–9', 'BC410': 'Course Overview p. vii · Unit 1–9', '반영 범위': '2026-11-11 ~ 12-08' },
+    specs: { 'BC400': 'Course Overview p. ix · Unit 1–7 · 13', 'BC430': 'Course Overview p. vii · Unit 1–9', 'BC410': 'Course Overview p. vii · Unit 1–9', '반영 범위': '2026-11-11 ~ 12-09' },
     defaultTab: 'bc400',
     hideAllTab: true,
     tabsAboveToc: true,
@@ -324,7 +324,7 @@
         type: 'table',
         headers: ['단계', 'BC410 Unit', '핵심 학습 내용', '상태'],
         rows: [
-          ['입문 · 인터페이스', '[[bc410-01|Unit 1]] · [[bc410-02|Unit 2]]', 'Dialog Model · SE51/SE41 · Attributes · OK_CODE/CHG · Dynamic Screen · Screen Sequence · GUI Status/Title (Ex 1–4)', '진행 중 (Unit 1 정리 · Dialog Box/Unit 2 예정)'],
+          ['입문 · 인터페이스', '[[bc410-01|Unit 1]] · [[bc410-02|Unit 2]]', 'Dialog Model · SE51/SE41 · Attributes · OK_CODE/CHG · Dynamic Screen · Screen Sequence · Dialog Box · GUI Status/Title (Ex 1–4)', '필기 정리 · 예제'],
           ['요소 · 오류 처리', '[[bc410-03|Unit 3]] · [[bc410-04|Unit 4]]', 'Output/IO Field · Checkbox/Radio · Pushbutton · Dialog Messages · Field Input Checks · Input Help (Ex 5–6)', '준비 중'],
           ['화면 확장 · 제어', '[[bc410-05|Unit 5]] · [[bc410-06|Unit 6]] · [[bc410-07|Unit 7]]', 'Subscreens · Tabstrip Controls · Table Controls (Ex 7–10)', '준비 중'],
           ['메뉴 · 분할 제어', '[[bc410-08|Unit 8]] · [[bc410-09|Unit 9]]', 'Context Menus · Splitter Control (Ex 11–12)', '준비 중']

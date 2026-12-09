@@ -12,19 +12,30 @@ const docs = ctx.window.WIKI_DOCS;
 const learning = ctx.window.CodeWikiLearning;
 const doc = docs['screen-program-structure'];
 assert.ok(doc, 'screen-program-structure document exists');
-assert.equal(doc.title, 'Screen Program 구조');
-assert.equal(doc.studentOnly, true, 'Screen Program 구조 is student-only');
+assert.equal(doc.title, 'Screen Program');
+assert.equal(doc.studentOnly, true, 'Screen Program is student-only');
+assert.equal(doc.sidebarTabs, true, 'Screen Program uses sidebar subtabs');
+assert.equal(doc.defaultTab, 'structure', 'default tab opens Screen Program 구조');
+assert.equal(doc.hideAllTab, true, 'hides combined all-tab view');
+assert.equal(doc.filterTocByTab, true, 'filters TOC per sidebar subtab');
+assert.deepEqual(Array.from(doc.sectionTabs, t => ({ id: t.id, label: t.label })), [
+  { id: 'structure', label: 'Screen Program 구조' },
+  { id: 'build', label: 'Screen Program 만들기' }
+]);
+assert.deepEqual(Array.from(doc.sections.slice(0, 4), s => s.tab), ['structure', 'structure', 'structure', 'structure'], 'first four sections belong to structure tab');
+assert.equal(doc.sections[4].tab, 'build', '10-step creation procedure belongs to build tab');
 
-// 1. Top-down conceptual reading flow:
-//    Report Program analogy -> Nested overview -> PBO/PAI flow -> Include roles -> 7-step workflow -> Screen Attributes details.
+// 1. Top-down conceptual reading flow (pure structure & order only — detailed Screen Attributes live in BC410 Unit 1):
+//    Report Program analogy -> Nested overview -> PBO/PAI flow -> Include roles -> 10-step creation procedure.
 assert.ok(doc.sections[0].title.includes('Report Program'), 'first section introduces Screen Program by analogy to Report Program');
 const nestedBlock = doc.sections[1].blocks.find(b => b.type === 'nested');
 assert.ok(nestedBlock, 'second section includes the nested visual diagram');
 assert.ok(doc.sections[2].blocks.some(b => b.type === 'widget' && b.widgetId === 'screen-program-flow'), 'third section explains runtime PBO <-> PAI flow');
 assert.ok(doc.sections[3].title.includes('Include 4종'), 'fourth section summarizes Include 4 roles and caller hierarchy');
 const fifthPractice = doc.sections[4].blocks.find(b => b.type === 'practice');
-assert.ok(fifthPractice && fifthPractice.steps.length === 7, 'fifth section presents the 7-step hands-on workflow after conceptual overview');
-assert.ok(doc.sections[5].title.includes('Screen Attributes'), 'sixth section covers detailed Screen Attributes and 3-letter Modification Groups');
+assert.ok(fifthPractice && fifthPractice.steps.length === 10, 'fifth section presents the 10-step Screen Program creation procedure');
+assert.ok(JSON.stringify(fifthPractice).includes('STATUS_0100') && JSON.stringify(fifthPractice).includes('USER_COMMAND_0100') && JSON.stringify(fifthPractice).includes('AT EXIT-COMMAND') && JSON.stringify(fifthPractice).includes('clear_ok_code'), '10-step guide includes STATUS/USER_COMMAND, clear_ok_code, and AT EXIT-COMMAND guidance');
+assert.ok(!doc.sections.some(s => s.title.includes('Screen Attributes')), 'detailed Screen Attributes moved out of structure tab into BC410 main content');
 assert.equal(nestedBlock.root.title, 'MODULE POOL PROGRAM');
 assert.equal(nestedBlock.root.code, 'SAPMZSCREEN_F##');
 const mainChild = nestedBlock.root.children.find(c => c.title.includes('MAIN PROGRAM'));
@@ -40,61 +51,59 @@ assert.ok(flowLogicChild, 'Flow Logic nested box exists');
 assert.ok(flowLogicChild.children.some(c => c.title.includes('PBO')), 'PBO nested box exists');
 assert.ok(flowLogicChild.children.some(c => c.title.includes('PAI')), 'PAI nested box exists');
 
-// 2. Interactive PBO <-> PAI step visualizer mounts cleanly and cycles steps safely.
+// 2. Vertical PBO <-> PAI execution-skeleton visualizer mounts cleanly and loops back to Flow Logic (PBO).
 const widgetFn = ctx.window.WIKI_WIDGETS['screen-program-flow'];
 assert.equal(typeof widgetFn, 'function', 'screen-program-flow widget is registered');
 assert.ok(doc.sections.some(s => s.blocks.some(b => b.type === 'widget' && b.widgetId === 'screen-program-flow')), 'document mounts screen-program-flow widget');
 
 const slot = { innerHTML: '', onclick: null };
 widgetFn(slot);
-assert.match(slot.innerHTML, /data-step="tcode"/);
-assert.match(slot.innerHTML, /SAPMZSCREEN_F##/);
-assert.match(slot.innerHTML, /MZSCREEN_F##TOP/);
-assert.match(slot.innerHTML, /MZSCREEN_F##O01/);
-assert.match(slot.innerHTML, /MZSCREEN_F##I01/);
-assert.match(slot.innerHTML, /MZSCREEN_F##F01/);
+assert.match(slot.innerHTML, /data-step="start"/);
+assert.match(slot.innerHTML, /SAPMZ Screen Program 실행/);
+assert.match(slot.innerHTML, /TOP Include로 변수가 먼저 깔림/);
+assert.match(slot.innerHTML, /설정된 Initial Screen으로 이동/);
+assert.match(slot.innerHTML, /Screen의 Flow Logic대로 PBO부터 실행/);
+assert.match(slot.innerHTML, /O01 Include에 있는 로직대로/);
+assert.match(slot.innerHTML, /끝나면 사용자에게 창 띄움/);
+assert.match(slot.innerHTML, /창에 유저가 액션/);
+assert.match(slot.innerHTML, /PAI 실행/);
+assert.match(slot.innerHTML, /I01 Include에 있는 로직대로/);
+assert.match(slot.innerHTML, /Screen Attributes에 설정된 Next Screen으로 이동/);
+assert.ok(!slot.innerHTML.includes('gv_gubun'), 'visualizer omits confusing gv_gubun state');
 
-// Click step 2 (PBO) -> step 3 (ABAP -> Screen) -> step 6 (PAI) -> Next loops back to step 2 (PBO)!
+// Click steps and verify Step 8 (Next Screen) loops back to Step 4 (PBO)!
 const clickIdx = idx => slot.onclick({ target: { closest: sel => sel === '[data-spflow-idx]' ? { dataset: { spflowIdx: String(idx) } } : null } });
 const clickMove = delta => slot.onclick({ target: { closest: sel => sel === '[data-spflow-move]' ? { dataset: { spflowMove: String(delta) } } : null } });
 
-clickIdx(1);
+clickIdx(3);
 assert.match(slot.innerHTML, /data-step="pbo"/);
-assert.match(slot.innerHTML, /is-call-pbo/);
 
-clickIdx(2);
-assert.match(slot.innerHTML, /data-step="to-screen"/);
-assert.match(slot.innerHTML, /is-to-screen/);
-
-clickIdx(4);
-assert.match(slot.innerHTML, /data-step="to-abap"/);
-assert.match(slot.innerHTML, /is-to-abap/);
-
-clickIdx(5);
+clickIdx(6);
 assert.match(slot.innerHTML, /data-step="pai"/);
-assert.match(slot.innerHTML, /is-call-pai/);
-assert.match(slot.innerHTML, /user_command_0100/);
-assert.match(slot.innerHTML, /gv_gubun/);
-assert.match(slot.innerHTML, /CLEAR ok_code/);
+
+clickIdx(7);
+assert.match(slot.innerHTML, /data-step="next"/);
 
 clickMove(1);
-assert.match(slot.innerHTML, /data-step="pbo"/, 'next from step 6 (PAI) loops back to step 2 (PBO)');
+assert.match(slot.innerHTML, /data-step="pbo"/, 'next from step 8 (Next Screen) loops back to step 4 (Flow Logic -> PBO)');
 
-// 2b. Core BC410 concepts from 261208 lesson and Report Program analogy are present.
+// 2b. Core BC410 concepts and Report Program analogy are present without gv_gubun clutter.
 const serializedDoc = JSON.stringify(doc);
+assert.ok(!serializedDoc.includes('gv_gubun'), 'screen-program-structure omits gv_gubun');
 assert.ok(serializedDoc.includes('TOP 먼저 Activate'), 'TOP pre-activation rule is documented');
 assert.ok(serializedDoc.includes('Next Screen = 0100'), 'Screen 0100 attributes are documented');
 assert.ok(serializedDoc.includes('Inactive Objects'), 'simultaneous activation via Inactive Objects popup is documented');
 assert.ok(serializedDoc.includes('SPFLI') && serializedDoc.includes('FLDATE'), 'SPFLI vs SFLIGHT key difference is documented');
-assert.ok(serializedDoc.includes('gv_gubun') && serializedDoc.includes('CLEAR ok_code'), 'OK_CODE / CHG / gv_gubun toggle pattern is documented');
+assert.ok(serializedDoc.includes('CLEAR ok_code'), 'OK_CODE clear rule is documented');
 assert.ok(serializedDoc.includes('SET SCREEN 200') && serializedDoc.includes('LEAVE TO SCREEN 200'), 'SET SCREEN vs LEAVE TO SCREEN is documented');
 assert.ok(serializedDoc.includes('O01 (PBO)`이 끝난 직후') && serializedDoc.includes('다음 `PAI` 직전 상태'), 'Screen intervention timing and PAI->PBO->next PAI state are documented');
 assert.ok(serializedDoc.includes('TOP`의 주인') && serializedDoc.includes('PERFORM`을 직접 쓸 수 없고'), 'Include caller hierarchy (SAPMZ->TOP, Screen->O01/I01, MODULE->F01 PERFORM) is documented');
-assert.ok(serializedDoc.includes('assets/guides/se51-attributes-param-id.webp'), 'SE51 Dict Attributes & Parameter ID guide image is embedded');
 assert.ok(doc.sections.some(s => s.title.includes('Report Program') && JSON.stringify(s).includes('START-OF-SELECTION')), 'Report Program analogy section maps familiar BC400 events to PBO/PAI');
-assert.ok(doc.sections.some(s => s.title.includes('Screen Attributes') && JSON.stringify(s).includes('ADM') && JSON.stringify(s).includes('SEL') && JSON.stringify(s).includes('TRA') && JSON.stringify(s).includes('LOOP AT SCREEN')), 'Screen Attributes & 3-letter Modification Group section exists');
+const bc410Serialized = JSON.stringify(docs['bc410-01']);
+assert.ok(bc410Serialized.includes('assets/guides/se51-attributes-param-id.webp'), 'SE51 Dict Attributes & Parameter ID guide image lives in BC410 Unit 1');
+assert.ok(bc410Serialized.includes('ADM') && bc410Serialized.includes('SEL') && bc410Serialized.includes('TRA') && bc410Serialized.includes('LOOP AT SCREEN') && bc410Serialized.includes('DSP') && bc410Serialized.includes('BTN'), 'BC410 Unit 1 hosts detailed SCREEN System Table & 3-letter Modification Groups');
 const compareBlocks = doc.sections.flatMap(s => s.blocks).filter(b => b.type === 'compare');
-assert.ok(compareBlocks.length >= 3, 'PBO/PAI, Static/Dynamic Attributes, and Report/Screen compare blocks exist');
+assert.ok(compareBlocks.length >= 2, 'Report/Screen and PBO/PAI compare blocks exist in structure tab');
 for (const block of compareBlocks) {
   assert.ok(Array.isArray(block.items) && block.items.length === 2, 'every compare block uses valid renderer schema (items[])');
   for (const item of block.items) {
@@ -102,25 +111,34 @@ for (const block of compareBlocks) {
   }
 }
 
-// 3. Search, aliases, and reciprocal links across home, ZBC410 catalog, T-Code reference, and Unit 8.
+// 3. Search, aliases, and reciprocal links across home, ZBC410 catalog, T-Code reference, and BC410 Unit 1-2.
 const index = learning.indexDocuments(Object.values(docs));
-for (const query of ['Screen Program 구조', 'SAPMZSCREEN_F##', 'SDYN_CONN', 'PBO', 'PAI', 'Flow Logic', 'TOP Include', 'O01 Include', 'I01 Include', 'F01 Include', 'OK_CODE', 'LOOP AT SCREEN', 'Dynamic Attribute', 'ADM', 'SEL', 'TRA']) {
+for (const query of ['Screen Program 사고 흐름', 'Screen Program 구조', 'Screen Program 만들기', 'SAPMZSCREEN_F##', 'SDYN_CONN', 'PBO', 'PAI', 'Flow Logic', 'TOP Include', 'O01 Include', 'I01 Include', 'F01 Include', 'OK_CODE']) {
   const hits = learning.search(index, query);
   assert.ok(hits.some(r => r.doc.id === 'screen-program-structure'), `search finds screen-program-structure for ${query}`);
 }
-assert.ok(JSON.stringify(docs['welcome-abap']).includes('[[screen-program-structure|Screen Program 구조]]'), 'home links to Screen Program 구조');
+for (const query of ['LOOP AT SCREEN', 'Dynamic Attribute', 'Modification Group', 'ADM', 'SEL', 'TRA']) {
+  const hits = learning.search(index, query);
+  assert.ok(hits.some(r => r.doc.id === 'bc410-01'), `search finds BC410 Unit 1 for ${query}`);
+}
+assert.ok(JSON.stringify(docs['welcome-abap']).includes('[[screen-program-structure|Screen Program]]'), 'home links to Screen Program');
 assert.ok(JSON.stringify(docs['sap-gui-programs']).includes('[[screen-program-structure|Screen Program 구조]]'), 'ZBC410 catalog links to Screen Program 구조');
 assert.ok(JSON.stringify(docs['sap-gui-programs']).includes('SAPMZSCREEN_F##'), 'ZBC410 catalog lists SAPMZSCREEN_F##');
 assert.ok(JSON.stringify(docs['sap-tcode-reference']).includes('[[screen-program-structure|Screen Program 구조]]'), 'T-Code reference links SE51 to Screen Program 구조');
 assert.ok(JSON.stringify(docs['bc410-01']).includes('[[screen-program-structure|Screen Program 구조]]'), 'BC410 Unit 1 links to Screen Program 구조');
 
-// 4. Sidebar placement right between ABAP 사고 흐름 and ABAP SQL.
+// 4. Sidebar placement right between Report Program 사고 흐름 and ABAP SQL with structure & build subtabs.
 const html = fs.readFileSync('index.html', 'utf8');
 const flowEnd = html.indexOf('</details>', html.indexOf('id="sbThinkingFlowItem"'));
 const screenAt = html.indexOf('id="sbScreenProgramItem"');
+const screenEnd = html.indexOf('</details>', screenAt);
+const screenStructureAt = html.indexOf('id="sbScreenStructureItem"');
+const screenBuildAt = html.indexOf('id="sbScreenBuildItem"');
 const sqlAt = html.indexOf('id="sbSqlGuideItem"');
-assert.ok(flowEnd !== -1 && screenAt > flowEnd && screenAt < sqlAt, 'Screen Program 구조 sits as a sidebar tab between ABAP 사고 흐름 and ABAP SQL');
-assert.ok(html.includes('href="#doc/screen-program-structure"'), 'sidebar tab points to #doc/screen-program-structure');
+assert.ok(flowEnd !== -1 && screenAt > flowEnd && screenEnd < sqlAt, 'Screen Program 사고 흐름 group sits between Report Program 사고 흐름 and ABAP SQL');
+assert.ok(screenStructureAt > screenAt && screenStructureAt < screenBuildAt && screenBuildAt < screenEnd, 'Screen Program 구조 and Screen Program 만들기 appear in order inside Screen Program 사고 흐름');
+assert.ok(html.includes('href="#doc/screen-program-structure/structure"'), 'structure subtab points to #doc/screen-program-structure/structure');
+assert.ok(html.includes('href="#doc/screen-program-structure/build"'), 'build subtab points to #doc/screen-program-structure/build');
 
 // 5. Wiki links inside nested badges (e.g. ZBC410_F## in TYPE M · ZBC410_F##) inherit badge contrast color.
 const css = fs.readFileSync('css/style.css', 'utf8');

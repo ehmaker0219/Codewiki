@@ -158,13 +158,21 @@
       from('bc430-09', 'SAP HANA Enhanced Options — Full-Text · Linguistic · Fuzzy Search')
     ]},
     {date: '2026-12-08', source: '261208 화요일.md',
-     scheduleSummary: 'BC410 Unit 1 시작 · Screen Program(SAPMZSCREEN_F##) · SE51 · Attributes · SAP Memory · SCREEN 동적 제어(ADM/SEL/TRA) · OK_CODE/CHG 토글 · SET/LEAVE TO SCREEN',
+     scheduleSummary: 'BC410 Unit 1 시작 · Screen Program(SAPMZSCREEN_F##) · SE51 · Attributes · SAP Memory · SCREEN 동적 제어(ADM/SEL/TRA) · OK_CODE/CHG · SET/LEAVE TO SCREEN',
      sections: [
       from('bc410-01', 'User Dialog Programming Model · Program Types · Include · SE93'),
       from('bc410-01', 'Screen Programming 입문 · SE51 / SE41 · Screen Attributes'),
       from('bc410-01', 'Layout Editor(F6) · Identical Name · SAP Memory · Push Button · OK_CODE'),
-      from('bc410-01', 'SCREEN System Table 동적 제어 · 3글자 Group · gv_gubun 토글'),
+      from('bc410-01', 'SCREEN System Table 동적 제어 · 3글자 Group · OK_CODE'),
       from('bc410-01', 'Screen Sequence · Next Screen · SET SCREEN vs LEAVE TO SCREEN')
+    ]},
+    {date: '2026-12-09', source: '261209 수요일.md',
+     scheduleSummary: 'BC410 Unit 1–2 · Screen Sequence(Static/Dynamic) · CALL SCREEN 복귀 · SET CURSOR FIELD · Dialog Box(STARTING/ENDING AT) · GUI Title(SET TITLEBAR) · GUI Status(Function Type 6종) · OK_CODE 체크리스트',
+     sections: [
+      from('bc410-01', 'Screen Sequence (Static · Dynamic) · CALL SCREEN 복귀 · SET CURSOR FIELD'),
+      from('bc410-01', 'Modal Dialog Box 동적 호출 · CALL SCREEN STARTING AT / ENDING AT'),
+      from('bc410-02', 'GUI Title과 GUI Status — Program Interface 구성'),
+      from('bc410-02', 'GUI Title (SET TITLEBAR) · GUI Status (SET PF-STATUS) 생성 절차와 체크리스트')
     ]}
   ];
   // Dates are rebuilt from explicit source associations, including split topics.

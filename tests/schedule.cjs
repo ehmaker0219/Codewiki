@@ -22,6 +22,24 @@ const sample={start:'2027-05-24',end:'2027-05-30',entries:[
 assert.deepEqual(JSON.parse(JSON.stringify(api.completionAt80(sample))), {
  date:'2027-05-28',title:'80% 수료 시점 (수업일 기준)',completedDays:3,totalDays:3
 },'sort/deduplicate dates, exclude closures/weekends/out-of-period days and round up the threshold');
+assert.deepEqual(JSON.parse(JSON.stringify(api.progressAt(data,'2026-10-18'))), {
+ date:'2026-10-18',completedDays:0,remainingDays:180,totalDays:180,elapsedPercent:0,remainingPercent:100,isTeachingDay:false,status:'before'
+},'before course start reports 0% elapsed and 100% remaining');
+assert.deepEqual(JSON.parse(JSON.stringify(api.progressAt(data,'2026-12-09'))), {
+ date:'2026-12-09',completedDays:36,remainingDays:144,totalDays:180,elapsedPercent:20,remainingPercent:80,isTeachingDay:true,status:'ongoing'
+},'mid-course teaching day reports exact teaching-day progress and remaining share');
+assert.deepEqual(JSON.parse(JSON.stringify(api.progressAt(data,'2026-11-27'))), {
+ date:'2026-11-27',completedDays:28,remainingDays:152,totalDays:180,elapsedPercent:15.6,remainingPercent:84.4,isTeachingDay:false,status:'ongoing'
+},'holiday counts completed teaching days without marking the closure as a teaching day');
+assert.deepEqual(JSON.parse(JSON.stringify(api.progressAt(data,'2027-07-14'))), {
+ date:'2027-07-14',completedDays:180,remainingDays:0,totalDays:180,elapsedPercent:100,remainingPercent:0,isTeachingDay:true,status:'ongoing'
+},'final day reaches 100% elapsed and 0% remaining');
+assert.deepEqual(JSON.parse(JSON.stringify(api.progressAt(data,'2027-07-20'))), {
+ date:'2027-07-20',completedDays:180,remainingDays:0,totalDays:180,elapsedPercent:100,remainingPercent:0,isTeachingDay:false,status:'after'
+},'after course end reports after status with 100% completed');
+assert.equal(api.progressAt({...data,entries:[]},'2026-12-09'),null);
+assert.equal(data.entries.filter(e=>api.isPouEntry(e)).length,29,'all 29 POU1-4 and RAP POU days are identified');
+assert.ok(!api.isPouEntry({title:'BC400/BC430',kind:'abap'}) && !api.isPouEntry({title:'평가2',kind:'assessment'}));
 const entries=new Map(data.entries.map(e=>[e.date,e]));
 for(const [date,title] of [['2026-10-19','UX399'],['2026-11-11','BC400/BC430'],['2026-11-27','휴강'],['2027-01-01','신정'],['2027-01-07','평가3'],['2027-06-17','S4D430(RAP)'],['2027-07-14','수료식']])assert.equal(entries.get(date).title,title);
 assert.equal(entries.get('2027-01-07').milestones[0],'평가3 (ABAP2)'); // preserve original label
@@ -63,6 +81,9 @@ api.render(container);
 assert.ok(container.innerHTML.includes('교육 일정'));
 assert.match(container.innerHTML,/id="scheduleBirthdays" aria-pressed="false"/);
 assert.match(container.innerHTML,/<svg width="18"/);
+assert.match(container.innerHTML,/class="schedule-progress" aria-label="오늘 수업일 기준 진행률"/);
+assert.match(container.innerHTML,/role="progressbar" aria-label="전체 수업일 대비 진행률"/);
+assert.match(container.innerHTML,/class="kind-pou"[^>]*><\/i>POU 주간/);
 assert.match(container.innerHTML,/class="schedule-completion" data-schedule-jump="2027-05-24"/);
 assert.ok(container.innerHTML.includes('180일 중 144일째 종료'));
 listeners['jump-2027-05-24:click']();
@@ -106,10 +127,18 @@ for(const {date,title,field,topic,links} of courseDays){
   assert.ok(button.text.includes(title),`${view} should preserve the schedule label ${title}`);
   assert.ok(button.text.includes(field),`${view} should identify ${title} as ${field}`);
   assert.ok(button.label.includes(field),`${view} should announce ${field} on the date button`);
+  const rawMatch=container.innerHTML.match(new RegExp(`<button\\b[^>]*data-calendar-day="${date}"[^>]*>[\\s\\S]*?</button>`));
+  if(api.isPouEntry(entries.get(date))){
+   assert.ok(rawMatch && rawMatch[0].includes('is-pou') && rawMatch[0].includes('POU 주간'),`${view} should highlight POU day ${date}`);
+  } else {
+   assert.ok(rawMatch && !rawMatch[0].includes('is-pou'),`${view} should not mark non-POU day ${date} as POU`);
+  }
  }
  const detail=selectDay(date);
  assert.ok(detail.includes(title),`detail should preserve the schedule label ${title}`);
  assert.match(detail,topic,`expected a course topic for ${title}`);
+ if(api.isPouEntry(entries.get(date))) assert.ok(detail.includes('schedule-pou-tag">POU 주간'),`detail should show POU tag on ${date}`);
+ else assert.ok(!detail.includes('schedule-pou-tag'),`detail should not show POU tag on non-POU ${date}`);
  const sources=[...detail.matchAll(/href="([^"]+)"/g)].map(match=>match[1]);
  if(field==='아카데미 실습')assert.ok(sources.every(url=>!url.includes('training.sap.com/')),'academy practice days should not claim an SAP course');
  for(const link of links)assert.ok(sources.some(url=>url.startsWith(link)),`expected a link to ${link} on ${date}`);
