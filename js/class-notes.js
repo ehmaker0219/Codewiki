@@ -3779,7 +3779,7 @@ END-OF-SELECTION.
     hideSectionNumbers: true,
     title: 'Screen Program',
     subtitle: 'Screen Program 구조 (Report Program 비유 · 전체 구조 · PBO/PAI 흐름 · Include 4종) · Screen Program 만들기 (10단계)',
-    aliases: ['Screen Program 사고 흐름', 'Screen Program 사고흐름', 'Screen Program 구조', 'Screen Program 만들기', 'Screen Program', 'Module Pool Program', 'SAPMZSCREEN_F##', 'SDYN_CONN', 'PBO', 'PAI', 'Process Before Output', 'Process After Input', 'Flow Logic', 'TOP Include', 'O01 Include', 'I01 Include', 'F01 Include', 'OK_CODE', 'BC410'],
+    aliases: ['Screen Program 사고 흐름', 'Screen Program 사고흐름', 'Screen Program 사고 흐름 한눈에 보기', 'Screen Program 지도', 'Screen Program 구조', 'Screen Program 만들기', 'Screen Program', 'Module Pool Program', 'SAPMZSCREEN_F##', 'SDYN_CONN', 'PBO', 'PAI', 'Process Before Output', 'Process After Input', 'Flow Logic', 'TOP Include', 'O01 Include', 'I01 Include', 'F01 Include', 'OK_CODE', 'BC410'],
     tcodes: ['SE80', 'SE51', 'SE41', 'SE93'],
     specs: {
       'Program 유형': 'Type M (Module Pool Program · Screen 가능: Type 1 · M · F)',
@@ -4064,7 +4064,8 @@ ENDFORM.`
             { step: '10', action: 'SE80 최상위 Program 우클릭 → 전체 동시 Activate 후 실행 테스트', detail: 'SE80에서 최상위 Program을 우클릭해 Inactive Objects를 한꺼번에 동시 Activate한 뒤, SE93에서 만든 T-Code로 실행 테스트합니다.' }
           ]
         },
-        text('세부 `Screen Attributes` 5가지 영역, `SCREEN` System Table 속성, 자주 쓰는 3글자 `Modification Group` (`ADM` · `SEL` · `TRA` 등)과 `SAP Memory` (`Parameter ID`)는 [[bc410-01|BC410 Unit 1]], `GUI Status` · `Function Type` 6가지는 [[bc410-02|BC410 Unit 2]]에서 이어서 확인하세요.')
+        text('세부 `Screen Attributes` 5가지 영역, `SCREEN` System Table 속성, 자주 쓰는 3글자 `Modification Group` (`ADM` · `SEL` · `TRA` 등)과 `SAP Memory` (`Parameter ID`)는 [[bc410-01|BC410 Unit 1]], `GUI Status` · `Function Type` 6가지는 [[bc410-02|BC410 Unit 2]]에서 이어서 확인하세요.'),
+        { type: 'widget', widgetId: 'screen-map-entry', title: 'Screen Program 사고 흐름 한눈에 보기', summary: 'Module Pool 시작부터 TOP · Layout · GUI Status · PBO · PAI · 화면 이동 · 전체 Activate까지 행동별 지도로 바로 이동합니다.' }
       )
     ]
   };

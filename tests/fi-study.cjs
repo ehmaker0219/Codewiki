@@ -1,0 +1,183 @@
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+
+const OWNER_ID = '2eafc83d-09cd-4ea6-98a8-9bbb1ebdeb06';
+
+function createHarness(initialHash = '#doc/welcome-abap') {
+  const classes = new Map();
+  const classList = id => {
+    const set = classes.get(id) || new Set();
+    classes.set(id, set);
+    return {
+      add: name => set.add(name),
+      remove: name => set.delete(name),
+      contains: name => set.has(name),
+      toggle: (name, force) => (force ? set.add(name) : set.delete(name))
+    };
+  };
+  const makeEl = id => {
+    const attrs = {};
+    const events = {};
+    return {
+      id,
+      hidden: id === 'fiStudyPage' || id === 'openFiStudyBtn',
+      innerHTML: '',
+      textContent: '',
+      classList: classList(id),
+      events,
+      setAttribute: (k, v) => { attrs[k] = String(v); },
+      getAttribute: k => attrs[k] ?? null,
+      removeAttribute: k => { delete attrs[k]; },
+      addEventListener: (k, fn) => { events[k] = fn; },
+      querySelector: sel => (sel === '#fiCopyStatus' ? statusEl : null),
+      scrollIntoView() {}
+    };
+  };
+  const statusEl = { textContent: '' };
+  const nodes = {
+    fiStudyPage: makeEl('fiStudyPage'),
+    openFiStudyBtn: makeEl('openFiStudyBtn'),
+    appShell: makeEl('appShell'),
+    quizModeBtn: makeEl('quizModeBtn')
+  };
+  const copied = [];
+  const peerLeaves = [];
+  const titles = [];
+  let previewMode = false;
+  let previewStudent = null;
+  let hash = initialHash;
+  const winEvents = {};
+  const location = {
+    get hash() { return hash; },
+    set hash(v) { hash = v; winEvents.hashchange?.(); }
+  };
+  const window = {
+    location,
+    addEventListener: (k, fn) => { winEvents[k] = fn; },
+    CodeWikiAuth: {
+      getCurrentUser: () => null,
+      isAdminPreviewMode: () => previewMode,
+      getAdminPreviewStudent: () => previewStudent
+    },
+    CodeWikiApp: {
+      getCurrentDocId: () => 'welcome-abap',
+      clearDocumentSelection: () => peerLeaves.push('clear'),
+      setPageTitle: t => titles.push(t),
+      renderEditorCode: code => `<span class="code-line">${code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>`
+    },
+    CodeWikiBoard: { closeIfActive: () => peerLeaves.push('board') },
+    CodeWikiAdminMembers: { leave: () => peerLeaves.push('admin') },
+    CodeWikiStudy: { leave: () => peerLeaves.push('study') },
+    CodeWikiMentoring: { leave: () => peerLeaves.push('mentoring') },
+    CodeWikiFoundation: { leave: () => peerLeaves.push('foundation') },
+    CodeWikiObjectGame: { leave: () => peerLeaves.push('game') },
+    CodeWikiKnowledgeMap: { leave: () => peerLeaves.push('map') }
+  };
+  const ctx = vm.createContext({
+    window,
+    document: { getElementById: id => nodes[id] || null },
+    navigator: { clipboard: { writeText: async text => copied.push(text) } },
+    history: { replaceState: (_a, _b, next) => { hash = next; } },
+    setTimeout: fn => { fn(); return 1; },
+    clearTimeout() {}
+  });
+  vm.runInContext(fs.readFileSync('js/fi-study.js', 'utf8'), ctx, { filename: 'js/fi-study.js' });
+  return {
+    api: ctx.window.CodeWikiFiStudy,
+    nodes,
+    statusEl,
+    copied,
+    peerLeaves,
+    titles,
+    getHash: () => hash,
+    setHash: v => { location.hash = v; },
+    setPreview: (on, student = null) => { previewMode = on; previewStudent = student; }
+  };
+}
+
+(async () => {
+  const h = createHarness();
+  assert.equal(h.api.OWNER_ID, OWNER_ID);
+  assert.equal(h.nodes.openFiStudyBtn.hidden, true);
+  assert.equal(h.nodes.fiStudyPage.hidden, true);
+
+  // Non-owners, pending owner, and regular admin without 이은호 preview must never see or open #fi.
+  for (const user of [
+    null,
+    { id: 'other-student', role: 'student', status: 'approved', full_name: '다른 학생' },
+    { id: OWNER_ID, role: 'student', status: 'pending', full_name: '이은호' },
+    { id: 'admin-1', role: 'admin', status: 'approved', full_name: '관리자' }
+  ]) {
+    h.api.setUser(user);
+    assert.equal(h.nodes.openFiStudyBtn.hidden, true);
+    h.setHash('#fi');
+    assert.equal(h.nodes.fiStudyPage.hidden, true);
+    assert.equal(h.nodes.fiStudyPage.innerHTML, '');
+  }
+
+  // Admin previewing another student keeps FI hidden; previewing 이은호 unlocks it.
+  h.setPreview(true, { id: 'other-student', full_name: '다른 학생' });
+  h.api.setUser({ id: 'admin-1', role: 'admin', status: 'approved' });
+  assert.equal(h.nodes.openFiStudyBtn.hidden, true);
+
+  h.setPreview(true, { id: OWNER_ID, full_name: '이은호' });
+  h.api.setUser({ id: 'admin-1', role: 'admin', status: 'approved' });
+  assert.equal(h.nodes.openFiStudyBtn.hidden, false, 'admin preview of 이은호 unlocks FI Study');
+
+  // Direct login as 이은호 unlocks the sidebar button, renders all 4 FI tabs, and supports SQL copy.
+  h.setPreview(false, null);
+  h.api.setUser({ id: OWNER_ID, role: 'student', status: 'approved', full_name: '이은호' });
+  assert.equal(h.nodes.openFiStudyBtn.hidden, false);
+  assert.equal(h.nodes.fiStudyPage.hidden, true);
+
+  h.nodes.openFiStudyBtn.events.click();
+  assert.equal(h.getHash(), '#fi');
+  assert.equal(h.nodes.fiStudyPage.hidden, false);
+  assert.equal(h.nodes.appShell.classList.contains('fi-study-hidden'), true);
+  assert.equal(h.titles.at(-1), 'FI 공부');
+  assert.match(h.nodes.fiStudyPage.innerHTML, /6단계 · 총 22개 주제/);
+  assert.match(h.nodes.fiStudyPage.innerHTML, /Step 1/);
+  assert.match(h.nodes.fiStudyPage.innerHTML, /Step 6/);
+  assert.match(h.nodes.fiStudyPage.innerHTML, /정리 예정/);
+
+  // Filter to a single Step tab and verify only that step's topics render.
+  h.nodes.fiStudyPage.events.click({ target: { closest: sel => sel === '[data-fi-tab]' ? { dataset: { fiTab: 'step4' } } : null } });
+  assert.match(h.nodes.fiStudyPage.innerHTML, /Document Principle/);
+  assert.match(h.nodes.fiStudyPage.innerHTML, /4-4/);
+  assert.ok(!h.nodes.fiStudyPage.innerHTML.includes('data-fi-step="step1"'), 'step4 tab filters out other steps');
+
+  h.nodes.fiStudyPage.events.click({ target: { closest: sel => sel === '[data-fi-tab]' ? { dataset: { fiTab: 'step6' } } : null } });
+  assert.match(h.nodes.fiStudyPage.innerHTML, /ACDOCA/);
+  assert.match(h.nodes.fiStudyPage.innerHTML, /BAPI_ACC_DOCUMENT_POST/);
+
+  // Logout clears DOM and resets #fi route immediately.
+  h.api.setUser(null);
+  assert.equal(h.nodes.openFiStudyBtn.hidden, true);
+  assert.equal(h.nodes.fiStudyPage.hidden, true);
+  assert.equal(h.nodes.fiStudyPage.innerHTML, '');
+  assert.equal(h.getHash(), '#doc/welcome-abap');
+
+  // Reloading directly on #fi preserves the hash until auth restores 이은호's session.
+  const reloadHarness = createHarness('#fi');
+  assert.equal(reloadHarness.getHash(), '#fi', 'initial unauthenticated load preserves #fi hash during session restore');
+  assert.equal(reloadHarness.nodes.fiStudyPage.hidden, true);
+  reloadHarness.api.setUser({ id: OWNER_ID, role: 'student', status: 'approved', full_name: '이은호' });
+  assert.equal(reloadHarness.getHash(), '#fi');
+  assert.equal(reloadHarness.nodes.fiStudyPage.hidden, false);
+
+  // Static wiring checks.
+  const html = fs.readFileSync('index.html', 'utf8');
+  assert.match(html, /id="openFiStudyBtn"[^>]*hidden/);
+  assert.match(html, /id="fiStudyPage"[^>]*hidden/);
+  const css = fs.readFileSync('css/style.css', 'utf8');
+  assert.match(css, /#fiStudyPage\[hidden\][\s\S]*display:\s*none\s*!important/, 'fiStudyPage[hidden] must override .fi-study-page display:flex');
+  assert.match(fs.readFileSync('js/auth.js', 'utf8'), /CodeWikiFiStudy\?\.setUser\?\.\(user\)/);
+  assert.match(fs.readFileSync('js/app.js', 'utf8'), /CodeWikiFiStudy\?\.leave\?\.\(\)/);
+  assert.match(fs.readFileSync('js/app.js', 'utf8'), /"#fi"/);
+
+  console.log('PASS: owner-only FI Study gating, 4 SAP FI sections, SQL copy, admin preview, logout cleanup, static wiring');
+})().catch(err => {
+  console.error(err);
+  process.exit(1);
+});

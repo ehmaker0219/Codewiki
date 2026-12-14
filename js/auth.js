@@ -270,6 +270,7 @@
     window.CodeWikiKnowledgeMap?.leave?.();
     window.CodeWikiObjectGame?.leave?.();
     window.CodeWikiFoundation?.leave?.();
+    window.CodeWikiFiStudy?.leave?.();
     window.CodeWikiMentoring?.leave?.();
     window.CodeWikiStudy?.leave?.();
     history.replaceState(null, "", targetHash);
@@ -388,6 +389,7 @@
     window.CodeWikiStudy?.setUser(user);
     window.CodeWikiMentoring?.setUser(user);
     window.CodeWikiFoundation?.setUser?.(user);
+    window.CodeWikiFiStudy?.setUser?.(user);
     window.CodeWikiObjectGame?.setUser(user);
     window.CodeWikiKnowledgeMap?.setUser?.(user);
     window.CodeWikiSqlPractice?.setUser?.(user);

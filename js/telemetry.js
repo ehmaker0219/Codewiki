@@ -11,7 +11,9 @@
     ['page:study', '내 공부방', 'study-hidden'],
     ['page:mentoring', '멘토링', 'mentoring-hidden'],
     ['page:foundation', '파운데이션', 'foundation-hidden'],
+    ['page:fi', 'FI 공부', 'fi-study-hidden'],
     ['page:map', 'Report Program', 'map-hidden'],
+    ['page:screen-map', 'Screen Program', 'map-hidden'],
     ['page:data-game', 'DATA 미니게임', 'object-game-hidden']
   ];
 
@@ -81,12 +83,14 @@
     return 'desktop';
   }
 
+  const KST_TIME_FMT = new Intl.DateTimeFormat('ko-KR', {
+    timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+  });
+
   function formatKstTime(value) {
     const d = new Date(value);
     if (!value || Number.isNaN(d.getTime())) return '';
-    return d.toLocaleString('ko-KR', {
-      timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
-    });
+    return KST_TIME_FMT.format(d);
   }
 
   function isOverlayOpen(id) {
@@ -126,7 +130,9 @@
     if (h === '#study') return { id: 'page:study', label: '내 공부방' };
     if (h === '#mentoring') return { id: 'page:mentoring', label: '멘토링' };
     if (h === '#foundation') return { id: 'page:foundation', label: '파운데이션' };
+    if (h === '#fi') return { id: 'page:fi', label: 'FI 공부' };
     if (h === '#map') return { id: 'page:map', label: 'Report Program' };
+    if (h === '#screen-map') return { id: 'page:screen-map', label: 'Screen Program' };
     if (h === '#data-game') return { id: 'page:data-game', label: 'DATA 미니게임' };
     if (h.startsWith('#admin/')) return { id: 'page:admin', label: '관리자 페이지' };
     if (document.getElementById('appShell')?.classList?.contains('board-mode-shell')) {
@@ -158,6 +164,9 @@
 
   function visibleFeatureKey() {
     const shell = document.getElementById('appShell');
+    if (shell?.classList.contains('map-hidden')) {
+      return window.location?.hash === '#screen-map' ? 'page:screen-map' : 'page:map';
+    }
     return featurePages.find(([, , className]) => shell?.classList.contains(className))?.[0] || '';
   }
 
@@ -332,6 +341,7 @@
       window.CodeWikiStudy?.leave?.();
       window.CodeWikiMentoring?.leave?.();
       window.CodeWikiFoundation?.leave?.();
+      window.CodeWikiFiStudy?.leave?.();
       window.CodeWikiObjectGame?.leave?.();
       window.CodeWikiKnowledgeMap?.leave?.();
       try { history.replaceState(null, '', '#doc/welcome-abap'); } catch {}
@@ -385,6 +395,7 @@
       window.CodeWikiStudy?.leave?.();
       window.CodeWikiMentoring?.leave?.();
       window.CodeWikiFoundation?.leave?.();
+      window.CodeWikiFiStudy?.leave?.();
       window.CodeWikiObjectGame?.leave?.();
       window.CodeWikiKnowledgeMap?.leave?.();
       window.CodeWikiApp?.openDoc?.(sp.doc_id, null, null, sp.section_id || null);

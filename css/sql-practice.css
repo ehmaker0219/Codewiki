@@ -1,9 +1,9 @@
 /* Interactive ABAP SQL 30-Problem Workbench (SE16N + ABAP Editor style) */
 .app-shell.sql-practice-wide {
-  max-width: 1360px;
+  max-width: 1480px;
 }
 
-.article-container.sql-practice-mode {
+#articleContainer.sql-practice-mode {
   max-width: none;
   width: 100%;
 }

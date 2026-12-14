@@ -85,11 +85,12 @@ assert.equal(ctx.document.title, '교육 일정');
 // 4. Verify all full-page views and overlays wire setPageTitle
 const expectedWiring = [
   ['js/board.js', /setPageTitle\?\.\("건의 게시판"\)/],
-  ['js/knowledge-map.js', /setPageTitle\?\.\('Report Program'\)/],
+  ['js/knowledge-map.js', /setPageTitle\?\.\(map\.key === 'screen' \? 'Screen Program' : 'Report Program'\)/],
   ['js/study.js', /setPageTitle\?\.\('내 공부방'\)/],
   ['js/object-game.js', /setPageTitle\?\.\('DATA 미니게임'\)/],
   ['js/mentoring.js', /setPageTitle\?\.\('멘토링'\)/],
   ['js/foundation.js', /setPageTitle\?\.\('파운데이션'\)/],
+  ['js/fi-study.js', /setPageTitle\?\.\('FI 공부'\)/],
   ['js/admin-members.js', /setPageTitle\?\.\(ADMIN_TAB_TITLES\[tab\]/],
   ['js/auth.js', /restorePageTitle\?\.\(\)/],
   ['js/telemetry.js', /setPageTitle\?\.\('점검 중'/]

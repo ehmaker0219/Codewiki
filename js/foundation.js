@@ -434,6 +434,9 @@ ENDMODULE.`
   }
 
   async function copyText(text) {
+    if (typeof window.CodeWikiLearning?.copyText === 'function') {
+      return window.CodeWikiLearning.copyText(text);
+    }
     if (navigator?.clipboard && typeof navigator.clipboard.writeText === 'function') {
       await navigator.clipboard.writeText(text);
       return true;
@@ -554,6 +557,7 @@ ENDMODULE.`
     window.CodeWikiStudy?.leave?.();
     window.CodeWikiMentoring?.leave?.();
     window.CodeWikiObjectGame?.leave?.();
+    window.CodeWikiFiStudy?.leave?.();
     window.CodeWikiKnowledgeMap?.leave?.();
     window.CodeWikiApp?.clearDocumentSelection?.();
     window.CodeWikiApp?.setPageTitle?.('파운데이션');

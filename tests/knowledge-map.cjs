@@ -7,10 +7,10 @@ const source = name => fs.readFileSync(`js/${name}.js`, 'utf8');
 const model = vm.createContext({ window: {} });
 for (const name of ['data', 'ui5-data', 'class-notes', 'exam-reviews', 'error-guide',
   'lesson-days', 'textbook', 'example-notes', 'decision-tree-data', 'decision-tree',
-  'selection-tree-data', 'selection-tree', 'table-build-tree', 'learning-tools', 'report-map-data']) {
+  'selection-tree-data', 'selection-tree', 'table-build-tree', 'learning-tools', 'report-map-data', 'screen-map-data']) {
   vm.runInContext(source(name), model, { filename: `js/${name}.js` });
 }
-const { WIKI_DOCS: docs, CodeWikiLearning: learning, CodeWikiReportMapData: data } = model.window;
+const { WIKI_DOCS: docs, CodeWikiLearning: learning, CodeWikiReportMapData: data, CodeWikiScreenMapData: screenData } = model.window;
 const index = learning.indexDocuments(Object.values(docs));
 assert.equal(data.title, 'Report Program');
 assert.deepEqual(Array.from(data.stages, stage => stage.id), stageIds,
@@ -76,6 +76,47 @@ assert.match(summary.replace(mapTitleAnchor[0], ''), /class="sidebar-group-toggl
   'collapse/expand remains separate from the map link');
 assert.equal((indexHtml.match(/id="openKnowledgeMapBtn"/g) || []).length, 1, 'there is no duplicate concept-map menu');
 assert.doesNotMatch(indexHtml, /<span>개념 지도<\/span>/);
+
+// Screen Program map follows the exact same compact link-verified hierarchy and split sidebar summary.
+const screenStageIds = ['setup', 'top', 'layout', 'interface', 'pbo', 'pai', 'navigation', 'activate'];
+assert.equal(screenData.title, 'Screen Program');
+assert.deepEqual(Array.from(screenData.stages, stage => stage.id), screenStageIds,
+  'the Screen Program map covers all 8 action stages from setup through activate/errors');
+const allowedScreenDocs = new Set(['screen-program-structure', 'bc410-01', 'bc410-02', 'abap-error-guide']);
+let screenLinkCount = 0;
+for (const stage of screenData.stages) {
+  assert.ok(stage.title && stage.step && stage.prompt, `${stage.id}: short identifiable Screen stage`);
+  assert.ok(stage.branches.length > 0 && stage.branches.length <= 3, `${stage.id}: focused Screen choices`);
+  assert.equal(new Set(stage.branches.map(branch => branch.id)).size, stage.branches.length,
+    `${stage.id}: Screen branch identities must be unique`);
+  for (const item of [stage, ...stage.branches]) {
+    assert.ok(item.link, `${stage.id}/${item.id}: no isolated Screen map node`);
+    const link = item.link;
+    screenLinkCount++;
+    const label = `screen:${stage.id}/${item.id}: ${link.docId} (${link.term})`;
+    assert.ok(allowedScreenDocs.has(link.docId), `${label}: stays within Screen Program / BC410 / Error docs`);
+    const doc = docs[link.docId];
+    assert.ok(doc && link.label && link.term && link.tab, `${label}: precise visible destination`);
+    assert.ok(doc.sectionTabs?.some(tab => tab.id === link.tab), `${label}: tab exists`);
+    const destination = learning.resolveLinkTarget(index, link.docId, link.term, { tabId: link.tab });
+    assert.ok(destination?.sectionId, `${label}: reaches a section, not only the document top`);
+    const section = doc.sections[Number(destination.sectionId.slice(4)) - 1];
+    assert.ok(section, `${label}: resolved section exists`);
+    assert.equal(destination.tabId, link.tab, `${label}: preserves the requested tab`);
+  }
+}
+assert.ok(screenLinkCount >= screenStageIds.length * 4);
+const screenMenu = indexHtml.match(/<details\b[^>]*\bid="sbScreenProgramItem"[^>]*>([\s\S]*?)<\/details>/)?.[1];
+assert.ok(screenMenu, 'the Screen Program menu exists');
+const screenSummary = screenMenu.match(/<summary\b[^>]*class="[^"]*sidebar-split-summary[^"]*"[^>]*>([\s\S]*?)<\/summary>/)?.[1];
+assert.ok(screenSummary, 'Screen Program parent link and disclosure share a split summary');
+const screenMapAnchor = screenSummary.match(/<a\b(?=[^>]*\bid="openScreenMapBtn")(?=[^>]*\bhref="#screen-map")[^>]*>([\s\S]*?)<\/a>/);
+assert.ok(screenMapAnchor, 'the Screen Program parent title is a native link to #screen-map');
+assert.match(screenMapAnchor[1], /<span>Screen Program<\/span>/);
+assert.match(screenSummary.replace(screenMapAnchor[0], ''), /class="sidebar-group-toggle"[\s\S]*class="sidebar-group-chevron"/);
+const screenBuildDoc = docs['screen-program-structure'];
+const screenBuildSection = screenBuildDoc.sections.find(sec => sec.tab === 'build' && sec.title.includes('10단계'));
+assert.equal(screenBuildSection?.blocks.at(-1)?.widgetId, 'screen-map-entry', 'Screen Program build section links back to the Screen Program map');
 
 // Small DOM harness: preserve rendered element identities, attributes and bubbling targets.
 // No production account, network request, or browser storage is involved.
@@ -182,7 +223,8 @@ function createHarness(mapData = data) {
   const host = element('main', { id: 'knowledgeMapPage' }); host.hidden = true;
   const shell = element('div', { id: 'appShell' });
   const trigger = element('a', { id: 'openKnowledgeMapBtn', href: '#map' }); trigger.hidden = true;
-  const roots = [host, shell, trigger];
+  const screenTrigger = element('a', { id: 'openScreenMapBtn', href: '#screen-map' }); screenTrigger.hidden = true;
+  const roots = [host, shell, trigger, screenTrigger];
   document = {
     activeElement: null,
     getElementById: id => roots.find(root => root.getAttribute('id') === id) || host.querySelector(`#${id}`),
@@ -193,7 +235,7 @@ function createHarness(mapData = data) {
     createElementNS(_namespace, name) { return element(name); }
   };
   const window = {
-    CodeWikiReportMapData: mapData, CodeWikiLearning: learning, WIKI_DOCS: docs, location,
+    CodeWikiReportMapData: mapData, CodeWikiScreenMapData: screenData, CodeWikiLearning: learning, WIKI_DOCS: docs, location,
     CodeWikiAuth: { isAdminPreviewMode: () => preview },
     CodeWikiApp: { getCurrentDocId: () => 'welcome-abap' },
     scrollTo() {}, matchMedia: () => ({ matches: false }),
@@ -220,7 +262,7 @@ function createHarness(mapData = data) {
   vm.runInContext(source('knowledge-map'), ctx, { filename: 'js/knowledge-map.js' });
   const api = window.CodeWikiKnowledgeMap;
   const fire = (events, name, event = {}) => { (events[name] || []).forEach(handler => handler(event)); flushFrames(); };
-  return { api, window, document, windowEvents, documentEvents, host, shell, trigger, observers, location, scrolled, focused,
+  return { api, window, document, windowEvents, documentEvents, host, shell, trigger, screenTrigger, observers, location, scrolled, focused,
     query: selector => host.querySelector(selector), all: selector => host.querySelectorAll(selector), flushFrames,
     fire, setPreview(value) { preview = value; }, advanceTime(value) { now += value; },
     resize(value, height = frameHeight) {
@@ -544,6 +586,37 @@ assert.ok(unsafe.host.innerHTML.includes('&lt;img'));
 assert.equal(unsafe.all('script, img, [onerror], [onmouseover]').length, 0);
 assert.equal(unsafe.query('a.wiki-link').dataset.docTerm, hostile.stages[0].branches[0].link.term);
 
+// Screen Program map opens on #screen-map, supports intent search, exact links, and seamless switching with #map.
+h.api.setUser({ id: 'screen-student', role: 'student', status: 'approved' });
+assert.equal(h.screenTrigger.hidden, false, 'approved student sees the Screen Program map trigger');
+h.api.open('', 'screen'); h.flushFrames();
+assert.equal(h.location.hash, '#screen-map');
+assert.equal(h.host.hidden, false);
+assert.equal(h.host.dataset.kmapKind, 'screen');
+assert.equal(h.screenTrigger.classList.contains('active'), true);
+assert.equal(h.trigger.classList.contains('active'), false);
+assert.equal(h.all('[data-node-cluster]').length, screenStageIds.length);
+const screenInput = h.query('#kmapIntentInput');
+screenInput.value = 'LOOP AT SCREEN';
+h.fire(h.host.events, 'input', { target: screenInput });
+const loopResult = h.query('[data-kmap-find-topic="pbo/loop-screen"]');
+assert.ok(loopResult, 'Screen Program intent search locates pbo/loop-screen');
+h.fire(h.host.events, 'click', { target: loopResult, preventDefault() {} });
+assert.equal(h.host.dataset.kmapLevel, 'topic');
+const screenLink = h.query('a.wiki-link');
+assert.equal(screenLink.dataset.doc, 'bc410-01');
+assert.equal(screenLink.dataset.docTab, 'l4');
+assert.equal(screenLink.dataset.docTerm, 'LOOP AT SCREEN');
+h.api.open('inputs', 'report'); h.flushFrames();
+assert.equal(h.location.hash, '#map');
+assert.equal(h.host.dataset.kmapKind, 'report');
+assert.equal(h.trigger.classList.contains('active'), true);
+assert.equal(h.screenTrigger.classList.contains('active'), false);
+h.api.leave();
+assert.equal(h.host.hidden, true);
+assert.equal(h.shell.classList.contains('map-hidden'), false);
+assert.equal(h.observers.filter(observer => observer.observed.size > 0).length, 0);
+
 // Home-entry registration is additive even if another widget loads first.
 const existingWidget = () => {};
 const registry = { existing: existingWidget };
@@ -552,5 +625,6 @@ vm.runInContext(source('visualizers'), widgetContext);
 assert.equal(widgetContext.window.WIKI_WIDGETS, registry);
 assert.equal(registry.existing, existingWidget);
 assert.equal(typeof registry['knowledge-map-entry'], 'function');
+assert.equal(typeof registry['screen-map-entry'], 'function');
 
 console.log('PASS: Prezi Report map hierarchy, precise subpage links, native-size projection/non-overlap, cursor zoom/drag, local Escape, account/route isolation, escaping and searchable entry');

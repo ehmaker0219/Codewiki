@@ -9,33 +9,10 @@
  * ============================================================================
  */
 (function () {
-  const DEMO_POSTS_KEY = "codewiki_feedback_posts_v2";
-
-  const initialSamplePosts = [];
-
-  function getLocalPosts() {
-    try {
-      const raw = localStorage.getItem(DEMO_POSTS_KEY);
-      if (!raw) {
-        localStorage.setItem(DEMO_POSTS_KEY, JSON.stringify(initialSamplePosts));
-        return initialSamplePosts;
-      }
-      return JSON.parse(raw);
-    } catch (e) {
-      return initialSamplePosts;
-    }
-  }
-
-  function saveLocalPosts(posts) {
-    try { localStorage.setItem(DEMO_POSTS_KEY, JSON.stringify(posts)); } catch {}
-  }
-
   let pendingRead = null;
   async function fetchPosts() {
-    const isSupa = window.CodeWikiAuth?.isSupabaseConfigured();
     const client = window.CodeWikiAuth?.getSupabaseClient();
     const token = window.CodeWikiAuth?.getSessionToken();
-    if (!isSupa) return getLocalPosts();
     if (!client) throw new Error("서버 연결을 확인해 주세요.");
     if (!token) return [];
     if (pendingRead?.token === token) return pendingRead.promise;
@@ -110,6 +87,7 @@
     window.CodeWikiStudy?.leave();
     window.CodeWikiMentoring?.leave();
     window.CodeWikiFoundation?.leave?.();
+    window.CodeWikiFiStudy?.leave?.();
     window.CodeWikiKnowledgeMap?.leave?.();
     const version = ++viewVersion, token = window.CodeWikiAuth?.getSessionToken();
     const isCurrent = () => version === viewVersion && isBoardViewActive && token === window.CodeWikiAuth?.getSessionToken();
@@ -315,7 +293,7 @@
 
         await runPostAction(btn, () => changePost('cw_update_post', {
           p_post_id:pid, p_status:nextStatus, p_admin_note:target.admin_note || ''
-        }, rows => rows.map(p => p.id === pid ? {...p,status:nextStatus} : p)));
+        }));
 
       });
     });
@@ -335,15 +313,14 @@
       btn.addEventListener("click", async () => {
         if (typeof window.confirm === "function" && !window.confirm("이 건의글을 삭제할까요?")) return;
         const pid = Number(btn.getAttribute("data-post-id"));
-        await runPostAction(btn, () => changePost('cw_delete_post', {p_post_id:pid}, rows => rows.filter(p => p.id !== pid)));
+        await runPostAction(btn, () => changePost('cw_delete_post', {p_post_id:pid}));
 
       });
     });
   }
 
-  async function changePost(name, args, localChange) {
-    if (!window.CodeWikiAuth?.isSupabaseConfigured()) { saveLocalPosts(localChange(getLocalPosts())); return; }
-    const client = window.CodeWikiAuth.getSupabaseClient();
+  async function changePost(name, args) {
+    const client = window.CodeWikiAuth?.getSupabaseClient();
     if (!client) throw new Error('서버 연결을 확인해 주세요.');
     const {error} = await runTimedRpc(client, name, {p_token:window.CodeWikiAuth.getSessionToken(), ...args});
     if (error) throw error;
@@ -416,19 +393,14 @@
       try {
         const note = input.value.trim();
         const status = document.getElementById("replyDone").checked ? "done" : "open";
-        const isSupa = window.CodeWikiAuth?.isSupabaseConfigured();
         const client = window.CodeWikiAuth?.getSupabaseClient();
-        if (isSupa) {
-          if (!client) throw new Error("서버 연결을 확인한 뒤 다시 시도해 주세요.");
-          const runRpc = () => client.rpc("cw_update_post", {
-            p_token: window.CodeWikiAuth?.getSessionToken(),
-            p_post_id: target.id, p_status: status, p_admin_note: note
-          });
-          const { error } = await (window.CodeWikiLearning?.rpcWithTimeout ? window.CodeWikiLearning.rpcWithTimeout(runRpc) : runRpc());
-          if (error) throw error;
-        } else {
-          saveLocalPosts(getLocalPosts().map(p => p.id === target.id ? { ...p, admin_note: note, status } : p));
-        }
+        if (!client) throw new Error("서버 연결을 확인한 뒤 다시 시도해 주세요.");
+        const runRpc = () => client.rpc("cw_update_post", {
+          p_token: window.CodeWikiAuth?.getSessionToken(),
+          p_post_id: target.id, p_status: status, p_admin_note: note
+        });
+        const { error } = await (window.CodeWikiLearning?.rpcWithTimeout ? window.CodeWikiLearning.rpcWithTimeout(runRpc) : runRpc());
+        if (error) throw error;
         if (token !== window.CodeWikiAuth?.getSessionToken()) return;
         if (modalRequest !== modalVersion) {
           await refreshAfterChange(version, token);
@@ -571,41 +543,17 @@
         const title = document.getElementById("postTitle").value.trim();
         const content = document.getElementById("postContent").value.trim();
 
-        const isSupa = window.CodeWikiAuth?.isSupabaseConfigured();
         const client = window.CodeWikiAuth?.getSupabaseClient();
-
-        if (isSupa && !client) throw new Error("서버 연결을 확인해 주세요.");
-        if (!isSupa) {
-          const list = getLocalPosts();
-          const timeStr = formatPostTime(new Date().toISOString());
-
-          list.unshift({
-            id: Date.now(),
-            author_id: currentUser?.id || "guest",
-            author_name: authorName,
-            author_class: currentUser?.class_name || "",
-            author_mbti: currentUser?.mbti || "",
-            category,
-            target_doc_id: targetDocId,
-            target_doc_title: targetDocTitle,
-            title,
-            content,
-            status: "open",
-            admin_note: "",
-            created_at: timeStr
-          });
-          saveLocalPosts(list);
-        } else {
-          const {error} = await runTimedRpc(client, "cw_create_post", {
-            p_token: window.CodeWikiAuth?.getSessionToken(),
-            p_category: category,
-            p_target_doc_id: targetDocId || null,
-            p_target_doc_title: targetDocTitle || null,
-            p_title: title,
-            p_content: content
-          });
-          if (error) throw error;
-        }
+        if (!client) throw new Error("서버 연결을 확인해 주세요.");
+        const {error} = await runTimedRpc(client, "cw_create_post", {
+          p_token: window.CodeWikiAuth?.getSessionToken(),
+          p_category: category,
+          p_target_doc_id: targetDocId || null,
+          p_target_doc_title: targetDocTitle || null,
+          p_title: title,
+          p_content: content
+        });
+        if (error) throw error;
 
         if (token !== window.CodeWikiAuth?.getSessionToken()) return;
         if (modalRequest !== modalVersion) {
@@ -687,7 +635,7 @@
     refreshBadge
   };
 
-  if (!window.CodeWikiAuth?.isSupabaseConfigured() || window.CodeWikiAuth?.getCurrentUser()) {
+  if (window.CodeWikiAuth?.getCurrentUser()) {
     refreshBadge();
   }
 })();

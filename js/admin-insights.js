@@ -70,7 +70,9 @@
     'page:study': '내 공부방',
     'page:mentoring': '멘토링',
     'page:foundation': '파운데이션',
+    'page:fi': 'FI 공부',
     'page:map': 'Report Program',
+    'page:screen-map': 'Screen Program',
     'page:data-game': 'DATA 미니게임',
     'page:board': '건의 게시판',
     'page:admin': '관리자 페이지',
@@ -116,20 +118,26 @@
     return window.WIKI_DOCS?.[docId]?.title || docId;
   }
 
+  const KST_DT_FMT = new Intl.DateTimeFormat('ko-KR', {
+    timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+  });
+  const KST_DT_SEC_FMT = new Intl.DateTimeFormat('ko-KR', {
+    timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'
+  });
+  const KST_SHORT_FMT = new Intl.DateTimeFormat('ko-KR', {
+    timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+  });
+
   function formatDateTime(value) {
     const d = new Date(value);
     if (!value || Number.isNaN(d.getTime())) return '—';
-    return d.toLocaleString('ko-KR', {
-      timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
-    });
+    return KST_DT_FMT.format(d);
   }
 
   function formatDateTimeSec(value) {
     const d = new Date(value);
     if (!value || Number.isNaN(d.getTime())) return '—';
-    return d.toLocaleString('ko-KR', {
-      timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'
-    });
+    return KST_DT_SEC_FMT.format(d);
   }
 
   function formatSecurityDetailsText(ev) {
@@ -158,9 +166,7 @@
   function formatShortTime(value) {
     const d = new Date(value);
     if (!value || Number.isNaN(d.getTime())) return '—';
-    return d.toLocaleString('ko-KR', {
-      timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
-    });
+    return KST_SHORT_FMT.format(d);
   }
 
   function formatDuration(sec) {
@@ -1484,8 +1490,8 @@
       });
     }
 
-    function renderSecurityEventsTableHtml(events) {
-      const filtered = filterSecurityEvents(events);
+    function renderSecurityEventsTableHtml(events, prefiltered = null) {
+      const filtered = prefiltered || filterSecurityEvents(events);
       if (!filtered.length) {
         return `<p class="members-reset-note">${events.length ? '선택한 필터/검색 조건에 일치하는 보안 이벤트가 없습니다.' : '최근 기간 중 기록된 보안 공격 · 실패 이벤트가 없습니다.'}</p>`;
       }
@@ -1529,7 +1535,7 @@
       if (!box || !insData) return false;
       const all = Array.isArray(insData.security_events) ? insData.security_events : [];
       const filtered = filterSecurityEvents(all);
-      box.innerHTML = renderSecurityEventsTableHtml(all);
+      box.innerHTML = renderSecurityEventsTableHtml(all, filtered);
       const countEl = host.querySelector('#adminSecEventsCount');
       if (countEl) countEl.textContent = `${filtered.length}건${filtered.length !== all.length ? ` / 전체 ${all.length}건` : ''}`;
       return true;
@@ -1554,8 +1560,6 @@
 
       const criticalCount = Number(secSum.critical_count) || 0;
       const highCount = Number(secSum.high_count) || 0;
-      const warnCount = Number(secSum.warn_count) || 0;
-      const infoCount = Number(secSum.info_count) || 0;
       const ackStats = computeSecurityAckStats(insData, { forBanner: true });
       const alerts24h = ackStats.rawAlerts24h;
       const unackedAlerts24h = ackStats.unackedAlerts24h;
@@ -1567,7 +1571,6 @@
       const unauthorizedAdmin = Number(secSum.unauthorized_admin) || 0;
       const suspiciousInputs = Number(secSum.suspicious_inputs) || 0;
       const uniqueSources = Number(secSum.unique_sources) || 0;
-      const targetedCount = Number(secSum.targeted_accounts_count) || targeted.length;
       const maxBreakdown = Math.max(1, ...breakdown.map(b => Number(b.count) || 0));
       const hasRepeatedLoginFailures = targeted.some(t => (Number(t.login_failures) || 0) > 5);
       const hasUnackedSuspicious = suspiciousInputs > 0 && (ackStats.ackMs === 0 || secEvents.some(ev => ev.event_type === 'suspicious_input' && parseTimeMs(ev.created_at) > ackStats.ackMs));
@@ -1716,7 +1719,7 @@
               <input id="adminSecEventSearch" class="admin-sec-search" type="search" value="${esc(secSearchQuery)}" placeholder="계정·지문·코드·상세 검색" aria-label="보안 이벤트 검색">
             </div>
           </div>
-          <div id="adminSecEventsBox">${renderSecurityEventsTableHtml(secEvents)}</div>
+          <div id="adminSecEventsBox">${renderSecurityEventsTableHtml(secEvents, filteredEvents)}</div>
         </section>
 
         <div class="admin-panel-grid">

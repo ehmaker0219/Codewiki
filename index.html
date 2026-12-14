@@ -11,19 +11,22 @@
   <link rel="icon" type="image/svg+xml" href="assets/logo-symbol.svg?v=32baec3f0703" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/codewiki-180.png" />
   <link rel="manifest" href="site.webmanifest" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=48bf6dcd6bdd" />
-  <link rel="stylesheet" href="css/theme.css?v=4d06551b9e7d" />
+  <link rel="stylesheet" href="css/style.css?v=2a3e12360956" />
+  <link rel="stylesheet" href="css/theme.css?v=a5cd64fd9356" />
   <link rel="stylesheet" href="css/profile.css?v=6aca51bce008" />
-  <link rel="stylesheet" href="css/admin-members.css?v=9f970ba71569" />
+  <link rel="stylesheet" href="css/admin-members.css?v=0fbc037371b4" />
   <link rel="stylesheet" href="css/birthdays.css?v=af6aabee8ae3" />
-  <link rel="stylesheet" href="css/schedule.css?v=9cd27e51cb6f" />
+  <link rel="stylesheet" href="css/schedule.css?v=6a117d49df5d" />
   <link rel="stylesheet" href="css/study.css?v=499dad71fcdf" />
-  <link rel="stylesheet" href="css/mentoring.css?v=430b68d944da" />
+  <link rel="stylesheet" href="css/mentoring.css?v=a7e5daa0fa34" />
   <link rel="stylesheet" href="css/object-game.css?v=00bc89dd4d0b" />
-  <link rel="stylesheet" href="css/knowledge-map.css?v=355e91edb856" />
-  <link rel="stylesheet" href="css/sql-practice.css?v=2fd268ae68f7" />
+  <link rel="stylesheet" href="css/knowledge-map.css?v=0aa05886cbf7" />
+  <link rel="stylesheet" href="css/sql-practice.css?v=b99ef86a8910" />
   <link rel="stylesheet" href="css/decision-tree.css?v=1773ac136340" />
   <link rel="stylesheet" href="css/selection-tree.css?v=f3b57dbf9354" />
 </head>
@@ -38,7 +41,7 @@
     </button>
 
     <!-- 1. 좌측 고정 사이드바 (Quest-On 스타일 도킹 바) -->
-    <aside class="docked-sidebar" id="dockedSidebar">
+    <aside class="docked-sidebar">
       <!-- 상단 브랜드 로고 + 트랙 전환 토글 -->
       <div class="sidebar-top-brand">
         <a href="#doc/welcome-abap" class="brand-logo" id="brandHomeLink">
@@ -91,10 +94,12 @@
               </div>
             </details>
             <details class="sidebar-menu-group" id="sbScreenProgramItem" open hidden>
-              <summary class="sb-menu-item">
-                <svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18M9 9v9M8 21h8M12 18v3"/></svg>
-                <span>Screen Program</span>
-                <svg class="sidebar-group-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+              <summary class="sidebar-split-summary" aria-label="Screen Program 하위 메뉴 접기·펼치기">
+                <a href="#screen-map" class="sb-menu-item" id="openScreenMapBtn" hidden>
+                  <svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18M9 9v9M8 21h8M12 18v3"/></svg>
+                  <span>Screen Program</span>
+                </a>
+                <span class="sidebar-group-toggle" title="하위 메뉴 접기·펼치기" aria-hidden="true"><svg class="sidebar-group-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 5 7 7-7 7"/></svg></span>
               </summary>
               <div class="sidebar-submenu">
                 <a href="#doc/screen-program-structure/structure" class="sb-menu-item nav-doc-link sb-doc-tab-link" id="sbScreenStructureItem" data-doc="screen-program-structure" data-doc-tab="structure"><svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10" rx="1"/><path d="M10 10h4v4h-4z"/></svg><span>Screen Program 구조</span></a>
@@ -145,6 +150,7 @@
               <button type="button" id="openObjectGameBtn" class="sb-menu-item" hidden><svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 9-9 9-9-9Z"/><path d="M9 12h6M12 9v6"/></svg><span>DATA 미니게임</span></button>
               <button type="button" id="openMentoringBtn" class="sb-menu-item" hidden><svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H5v17h14V4h-4M9 3h6v4H9zM8 12h8M8 16h5"/></svg><span>멘토링</span></button>
               <button type="button" id="openFoundationBtn" class="sb-menu-item" hidden><svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 7.5 12 12l9-4.5L12 3Z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5 12 21l9-4.5"/></svg><span>파운데이션</span></button>
+              <button type="button" id="openFiStudyBtn" class="sb-menu-item" hidden><svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg><span>FI 공부</span></button>
               <a class="sb-menu-item" id="openTextbookSiteLink" href="https://abapsharebyreza.blogspot.com/" target="_blank" rel="noopener noreferrer" aria-label="교재 사이트 (새 탭에서 열기)"><svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 3H20v19H6.5A2.5 2.5 0 0 1 4 19.5v-14A2.5 2.5 0 0 1 6.5 3Z"/><path d="M9 8h6M9 12h4"/></svg><span>교재 사이트 ↗</span></a>
             </div>
           </details>
@@ -159,7 +165,7 @@
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
               </svg>
               <span>건의 게시판</span>
-              <span id="boardOpenCountBadge" class="pending-badge hidden" style="margin-left:auto;">0</span>
+              <span id="boardOpenCountBadge" class="pending-badge hidden">0</span>
             </button>
             <details class="sidebar-menu-group" id="mealMenuGroup" open>
               <summary class="sb-menu-item">
@@ -197,7 +203,7 @@
     </aside>
 
     <!-- 2. 우측 메인 워크스페이스 영역 -->
-    <div class="workspace-area" id="workspaceArea">
+    <div class="workspace-area">
       <!-- 상단 유틸리티 헤더 -->
       <header class="workspace-topbar">
         <div class="ws-topbar-left">
@@ -240,9 +246,10 @@
       <section id="studyWorkspace" class="study-workspace" aria-label="개인 공부방" hidden></section>
       <section id="mentoringPage" class="mentoring-page" aria-label="멘토링 활동 기록" hidden></section>
       <section id="foundationPage" class="foundation-page" aria-label="파운데이션" hidden></section>
+      <section id="fiStudyPage" class="fi-study-page" aria-label="FI 공부" hidden></section>
       <section id="adminMembersPage" class="members-page" aria-label="학생 정보" hidden></section>
       <section id="knowledgeMapPage" class="kmap-page" aria-label="Report Program" hidden></section>
-      <section id="objectGamePage" class="object-game-page" hidden aria-labelledby="objectGameTitle" aria-describedby="objectGameIntro">
+      <section id="objectGamePage" hidden aria-labelledby="objectGameTitle" aria-describedby="objectGameIntro">
         <div class="object-game-header"><h1 id="objectGameTitle">DATA 미니게임</h1></div>
         <p id="objectGameIntro" class="object-game-intro">표시된 이름의 가장 구체적인 종류를 고르세요. 코드가 있으면 그 코드에서의 역할을 기준으로 판단하세요. 접두어는 명명 관례이며, 실제 객체 종류는 선언이나 저장소에서 확인하세요.</p>
         <div id="objectGameContent"></div>
@@ -265,7 +272,7 @@
             <div class="card-section-header">
               <span class="section-label">요약</span>
             </div>
-            <div id="summarySpecBox" class="summary-spec-box"></div>
+            <div id="summarySpecBox"></div>
           </div>
 
           <div class="toss-card right-card hidden" id="backlinkCardWrap">
@@ -276,7 +283,7 @@
           </div>
         </aside>
       </div>
-      <footer class="site-footer">최근 업데이트 <time id="siteUpdatedAt" datetime="2026-12-09T08:58:37.330Z" data-version="cf7165b0c3d9bc6e">2026.12.09 17:58 (KST)</time></footer>
+      <footer class="site-footer">최근 업데이트 <time id="siteUpdatedAt" datetime="2026-12-14T02:10:57.747Z" data-version="af20421dd5417296">2026.12.14 11:10 (KST)</time></footer>
     </div>
   </div>
 
@@ -303,51 +310,53 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 
-  <script src="js/data.js?v=f0aa5418ae3c"></script>
-  <script src="js/class-notes.js?v=a4e9eaefd69e"></script>
+  <script src="js/data.js?v=49b38b8af43b"></script>
+  <script src="js/class-notes.js?v=215d95ec6d4b"></script>
   <script src="js/exam-reviews.js?v=223476b9f07b"></script>
-  <script src="js/error-guide.js?v=864282a51eef"></script>
+  <script src="js/error-guide.js?v=cb35516c0ce8"></script>
   <script src="js/lesson-days.js?v=10a711dd0fde"></script>
   <script src="js/textbook.js?v=b6e1a6521639"></script>
   <script src="js/example-notes.js?v=d7f0a4ec8fd7"></script>
-  <script src="js/learning-tools.js?v=78a22b6e7b38"></script>
+  <script src="js/learning-tools.js?v=f5224fb65672"></script>
   <script src="js/program-review.js?v=77a6f1b225dc"></script>
   <script src="js/profile.js?v=97be9f8756df"></script>
-  <script src="js/birthdays.js?v=6a0a2208af45"></script>
-  <script src="js/visualizers.js?v=ebdf3fcf6876"></script>
+  <script src="js/birthdays.js?v=bc60365d8c9b"></script>
+  <script src="js/visualizers.js?v=2b4e3c0422b1"></script>
   <script src="js/table-build-tree.js?v=e20ed8d0e4ec"></script>
   <script src="js/decision-tree-data.js?v=0822490c12a5"></script>
   <script src="js/decision-tree.js?v=189304dad4b8"></script>
   <script src="js/selection-tree-data.js?v=1420db660ef9"></script>
   <script src="js/selection-tree.js?v=c9e1b55b5892"></script>
   <script src="js/sql-practice-bank.js?v=6784ba12af23"></script>
-  <script src="js/sql-practice.js?v=6760a7d3745f"></script>
+  <script src="js/sql-practice.js?v=01ab56776dd8"></script>
   <script src="js/schedule-data.js?v=03cf62a15b32"></script>
   <script src="js/schedule-courses.js?v=ee11928a43e6"></script>
-  <script src="js/schedule.js?v=3239aa99018c"></script>
-  <script src="js/app.js?v=93ee773d0e95"></script>
+  <script src="js/schedule.js?v=e1038501a9d0"></script>
+  <script src="js/app.js?v=d867ae03b4eb"></script>
   <script src="js/admin.js?v=a6ed251682dd"></script>
-  <script src="js/admin-insights.js?v=8f6785eb8763"></script>
-  <script src="js/admin-members.js?v=bbeda29dbf9c"></script>
+  <script src="js/admin-insights.js?v=074fb55806b9"></script>
+  <script src="js/admin-members.js?v=e44c49bbccce"></script>
   <script src="js/presence.js?v=a3f4bfe2ef58"></script>
-  <script src="js/telemetry.js?v=dc0d68ee93ee"></script>
+  <script src="js/telemetry.js?v=23435c197091"></script>
   <script type="application/json" id="studyEditorSource" data-src="js/study-editor.js?v=2b5918f98bca"></script>
   <script src="js/study-store.js?v=095394bae9d4"></script>
   <script src="js/study-folders.js?v=540517f5a4bb"></script>
-  <script src="js/study.js?v=b0a9d06956bd"></script>
+  <script src="js/study.js?v=0a1de794be68"></script>
   <script src="js/mentoring-store.js?v=ce90f52eae26"></script>
   <script src="js/mentoring-model.js?v=19579c87f27e"></script>
   <script src="js/mentoring-team-store.js?v=fb8484901f14"></script>
   <script src="js/mentoring-pdf.js?v=41486f557157"></script>
-  <script src="js/mentoring.js?v=e3823246228f"></script>
-  <script src="js/foundation.js?v=fd5c57b78567"></script>
+  <script src="js/mentoring.js?v=5d47ee2aa622"></script>
+  <script src="js/foundation.js?v=bcd3d584ecd8"></script>
+  <script src="js/fi-study.js?v=5722147e4cdc"></script>
   <script src="js/secure-auth.js?v=989ab8c4228a"></script>
   <script src="js/notice.js?v=a121ab135bb1"></script>
-  <script src="js/auth.js?v=620a66bb9154"></script>
-  <script src="js/board.js?v=43495366ac04"></script>
+  <script src="js/auth.js?v=cc45f31ee2cd"></script>
+  <script src="js/board.js?v=27a507da9bbf"></script>
   <script type="application/json" id="objectGameBankSource" data-src="js/object-game-bank.js?v=1b211f9229fb"></script>
-  <script src="js/object-game.js?v=17a3a1baa23b"></script>
+  <script src="js/object-game.js?v=a84ee96cab0e"></script>
   <script src="js/report-map-data.js?v=38dc69105940"></script>
-  <script src="js/knowledge-map.js?v=bfac40c9a445"></script>
+  <script src="js/screen-map-data.js?v=dc3f18ef1154"></script>
+  <script src="js/knowledge-map.js?v=40f42c08a57a"></script>
 </body>
 </html>

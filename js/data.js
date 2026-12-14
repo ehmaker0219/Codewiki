@@ -4,10 +4,11 @@
  * ============================================================================
  */
 
+// 사이드바 교재 카테고리는 최신 과정이 위로 오도록 역순(새 교재 추가 시 맨 위로 누적)으로 배치한다.
 window.WIKI_CATEGORIES = [
-  { id: "abap-curriculum", track: "abap", name: "BC400 · ABAP 기초" },
-  { id: "abap-bc430", track: "abap", name: "BC430 · ABAP Dictionary" },
   { id: "abap-bc410", track: "abap", name: "BC410 · Screen Programming" },
+  { id: "abap-bc430", track: "abap", name: "BC430 · ABAP Dictionary" },
+  { id: "abap-curriculum", track: "abap", name: "BC400 · ABAP 기초" },
   { id: "abap-concept", track: "abap", name: "Syntax" },
   { id: "abap-tcode", track: "abap", name: "T-Code" },
   { id: "abap-shortcuts", track: "abap", name: "단축키" },

@@ -1337,6 +1337,14 @@
       return list[currentIndex];
     }
 
+    const expectedCache = new Map();
+    function cachedExpectedResult(prob) {
+      if (!expectedCache.has(prob.id)) {
+        expectedCache.set(prob.id, getExpectedResult(prob, bank.tables));
+      }
+      return expectedCache.get(prob.id);
+    }
+
     function render() {
       const list = filteredProblems();
       const prob = currentProblem();
@@ -1345,7 +1353,7 @@
       const shownHints = hintStep.get(prob.id) || 0;
       const showAnswer = Boolean(answerOpen.get(prob.id));
       const feedback = feedbackById.get(prob.id) || null;
-      const expected = getExpectedResult(prob, bank.tables);
+      const expected = cachedExpectedResult(prob);
       const expectedCols = prob.target.fields || expected.columns.map(name => ({ name, label: '' }));
       const levelClass = prob.level === '신문법' ? 'is-new' : prob.level === '응용' ? 'is-adv' : 'is-basic';
 

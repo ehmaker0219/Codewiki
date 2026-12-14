@@ -311,7 +311,7 @@
     return backlinks.get(targetId) || [];
   }
 
-  function renderDateNavigation(allDocs) {
+  function renderDateNavigation() {
     const esc = window.CodeWikiLearning.escape;
     let lastWeek = null;
     return (window.WIKI_LESSON_DAYS || []).filter(day => day.track === currentTrack).map(day => {
@@ -463,7 +463,7 @@
         renderNavigation();
       };
     });
-    categoryNav.innerHTML = (navigationView === 'date' ? renderDateNavigation(allDocs) : '') + trackCategories
+    categoryNav.innerHTML = (navigationView === 'date' ? renderDateNavigation() : '') + trackCategories
       .filter(cat => navigationView !== 'date' || (cat.id !== `${currentTrack}-curriculum` && cat.id !== 'abap-bc430' && cat.id !== 'abap-bc410'))
       .map(cat => {
         const docsInCat = allDocs.filter(d => d.categoryId === cat.id);
@@ -534,7 +534,7 @@
 
   function renderEditorCode(raw, abap = true, numbered = true) {
     const escape = value => value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    const keywords = new Set(('REPORT PROGRAM MESSAGE-ID DATA TYPES TYPE LIKE VALUE CONSTANTS CLEAR WRITE PARAMETERS MATCHCODE LISTBOX VISIBLE SELECT-OPTIONS RANGE FOR IN INITIALIZATION TABLES START-OF-SELECTION END-OF-SELECTION AT SELECTION-SCREEN OUTPUT INPUT PROCESS BEFORE AFTER MODULE ENDMODULE SCREEN SET CURSOR STARTING ENDING EXIT-COMMAND PF-STATUS TITLEBAR LEAVE CASE WHEN ENDCASE CHAIN ENDCHAIN FIELD BEGIN OF END INCLUDE TABLE LINE STANDARD SORTED HASHED KEY UNIQUE NON-UNIQUE APPEND INSERT READ MODIFY TRANSPORTING ASSIGNING FIELD-SYMBOL DELETE SORT ASCENDING DESCENDING CORRESPONDING FIELDS GROUP AS COUNT SUM AVG MIN MAX ORDER HAVING JOIN LEFT OUTER INNER ON IF ELSE ELSEIF ENDIF DO TIMES ENDDO WHILE ENDWHILE LOOP AT ENDLOOP EXIT CONTINUE RETURN MOD DIV IS NOT INITIAL AND OR BETWEEN CA CS NE EQ CONCATENATE INTO SEPARATED BY FORM ENDFORM PERFORM USING CHANGING SELECT SINGLE BYPASSING BUFFER FROM WHERE ENDSELECT CALL FUNCTION METHOD CLASS DEFINITION IMPLEMENTATION PUBLIC PRIVATE PROTECTED SECTION METHODS CLASS-METHODS ENDMETHOD ENDCLASS CREATE OBJECT REF TO IMPORTING EXPORTING RETURNING EXCEPTIONS TRY CATCH ENDTRY MESSAGE WITH LENGTH DECIMALS DEFAULT MOVE TRANSLATE CONDENSE ULINE').split(' '));
+    const keywords = renderEditorCode._kw || (renderEditorCode._kw = new Set(('REPORT PROGRAM MESSAGE-ID DATA TYPES TYPE LIKE VALUE CONSTANTS CLEAR WRITE PARAMETERS MATCHCODE LISTBOX VISIBLE SELECT-OPTIONS RANGE FOR IN INITIALIZATION TABLES START-OF-SELECTION END-OF-SELECTION AT SELECTION-SCREEN OUTPUT INPUT PROCESS BEFORE AFTER MODULE ENDMODULE SCREEN SET CURSOR STARTING ENDING EXIT-COMMAND PF-STATUS TITLEBAR LEAVE CASE WHEN ENDCASE CHAIN ENDCHAIN FIELD BEGIN OF END INCLUDE TABLE LINE STANDARD SORTED HASHED KEY UNIQUE NON-UNIQUE APPEND INSERT READ MODIFY TRANSPORTING ASSIGNING FIELD-SYMBOL DELETE SORT ASCENDING DESCENDING CORRESPONDING FIELDS GROUP AS COUNT SUM AVG MIN MAX ORDER HAVING JOIN LEFT OUTER INNER ON IF ELSE ELSEIF ENDIF DO TIMES ENDDO WHILE ENDWHILE LOOP AT ENDLOOP EXIT CONTINUE RETURN MOD DIV IS NOT INITIAL AND OR BETWEEN CA CS NE EQ CONCATENATE INTO SEPARATED BY FORM ENDFORM PERFORM USING CHANGING SELECT SINGLE BYPASSING BUFFER FROM WHERE ENDSELECT CALL FUNCTION METHOD CLASS DEFINITION IMPLEMENTATION PUBLIC PRIVATE PROTECTED SECTION METHODS CLASS-METHODS ENDMETHOD ENDCLASS CREATE OBJECT REF TO IMPORTING EXPORTING RETURNING EXCEPTIONS TRY CATCH ENDTRY MESSAGE WITH LENGTH DECIMALS DEFAULT MOVE TRANSLATE CONDENSE ULINE').split(' ')));
     return String(raw).split('\n').map((line,i) => {
       let body = escape(line);
       if (abap) {
@@ -797,9 +797,13 @@
       docId = "welcome-abap";
       history.replaceState(null, "", "#doc/welcome-abap");
     }
-    window.CodeWikiAdminMembers?.leave();
+    window.CodeWikiAdminMembers?.leave?.();
+    window.CodeWikiStudy?.leave?.();
+    window.CodeWikiMentoring?.leave?.();
+    window.CodeWikiObjectGame?.leave?.();
     window.CodeWikiKnowledgeMap?.leave?.();
     window.CodeWikiFoundation?.leave?.();
+    window.CodeWikiFiStudy?.leave?.();
     if (window.WIKI_DOCS[docId]?.track === "ui5") {
       docId = "welcome-abap";
       history.replaceState(null, "", "#doc/welcome-abap");
@@ -1346,7 +1350,7 @@
     const redirectTab = window.WIKI_DOC_REDIRECT_TABS?.[rawId] || sidebarTab;
     return { rawId, docId, redirectTab, modeHint };
   }
-  const STUDENT_ONLY_HASHES = new Set(["#map", "#study", "#mentoring", "#data-game", "#foundation"]);
+  const STUDENT_ONLY_HASHES = new Set(["#map", "#screen-map", "#study", "#mentoring", "#data-game", "#foundation", "#fi"]);
   function isDocAccessible(doc) {
     if (!doc || doc.track === "ui5") return false;
     const role = window.CodeWikiAuth?.getCurrentUser?.()?.role;
@@ -1368,7 +1372,7 @@
 
   function isDocumentViewHidden() {
     const shell = typeof appShell !== 'undefined' ? appShell : null;
-    return ['object-game-hidden', 'mentoring-hidden', 'foundation-hidden', 'study-hidden', 'members-hidden', 'board-mode-shell', 'map-hidden']
+    return ['object-game-hidden', 'mentoring-hidden', 'foundation-hidden', 'fi-study-hidden', 'study-hidden', 'members-hidden', 'board-mode-shell', 'map-hidden']
       .some(name => shell?.classList.contains(name));
   }
 
@@ -1871,7 +1875,7 @@
     });
     sidebar?.addEventListener("click", e => {
       if (!narrow?.matches) return;
-      if (e.target.closest?.("a[href], button[id^='open'], [data-doc], #openBoardBtn")) setSidebarCollapsed(true);
+      if (e.target.closest?.("a[href], button[id^='open'], [data-doc]")) setSidebarCollapsed(true);
     });
 
     const quizModeBtn = document.getElementById("quizModeBtn");

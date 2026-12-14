@@ -2,14 +2,32 @@
 (function () {
   window.WIKI_WIDGETS = window.WIKI_WIDGETS || {};
   window.WIKI_WIDGETS['knowledge-map-entry'] = function (slot) {
+    const isHome = Boolean(slot?.closest?.('.doc-top-widget'));
     slot.innerHTML = `
       <div class="kmap-home-entry">
         <div class="kmap-home-entry-copy">
-          <span class="kmap-home-entry-eyebrow">REPORT PROGRAM MAP</span>
-          <strong class="kmap-home-entry-title">Report Program</strong>
-          <span class="kmap-home-entry-desc">사용자에게 검색조건을 입력받는 단계부터 DB 조회·계산·ALV 출력까지, Report Program을 어떤 순서로 짜야 하는지 한눈에 따라가 보세요.</span>
+          <span class="kmap-home-entry-eyebrow">${isHome ? 'ABAP THINKING MAPS' : 'REPORT PROGRAM MAP'}</span>
+          <strong class="kmap-home-entry-title">${isHome ? 'Report · Screen Program 사고 흐름 지도' : 'Report Program'}</strong>
+          <span class="kmap-home-entry-desc">${isHome
+            ? '지금 하려는 작업을 고르면 Report Program(검색조건 → 조회 → 계산 → ALV)과 Screen Program(TOP → Layout → GUI Status → PBO/PAI → 화면 이동)에서 알맞은 단계로 바로 안내해 드려요.'
+            : '사용자에게 검색조건을 입력받는 단계부터 DB 조회·계산·ALV 출력까지, Report Program을 어떤 순서로 짜야 하는지 한눈에 따라가 보세요.'}</span>
         </div>
-        <a href="#map" class="kmap-home-entry-btn">Report Program 지도 열기 →</a>
+        <div class="kmap-home-entry-actions">
+          <a href="#map" class="kmap-home-entry-btn">Report Program 지도 열기 →</a>
+          ${isHome ? '<a href="#screen-map" class="kmap-home-entry-btn is-secondary">Screen Program 지도 열기 →</a>' : ''}
+        </div>
+      </div>
+    `;
+  };
+  window.WIKI_WIDGETS['screen-map-entry'] = function (slot) {
+    slot.innerHTML = `
+      <div class="kmap-home-entry">
+        <div class="kmap-home-entry-copy">
+          <span class="kmap-home-entry-eyebrow">SCREEN PROGRAM MAP</span>
+          <strong class="kmap-home-entry-title">Screen Program 행동별 사고 흐름 지도</strong>
+          <span class="kmap-home-entry-desc">Module Pool 시작부터 TOP 선행 Activate · Layout(F6) · GUI Status/Title · PBO 동적 제어 · PAI 분기 · 팝업 호출 · 전체 Activate까지 하려는 작업별로 바로 찾아가세요.</span>
+        </div>
+        <a href="#screen-map" class="kmap-home-entry-btn">Screen Program 지도 열기 →</a>
       </div>
     `;
   };

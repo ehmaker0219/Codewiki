@@ -33,8 +33,17 @@ const fixtures=[{id:'s1',username:'student-one',full_name:'<img onerror=alert(1)
  assert.equal(host.innerHTML.includes('data-members-refresh'),false,'students tab hides refresh button');
  requests.shift().resolve({data:fixtures});await flush();assert.equal(host.hidden,false);
  assert.equal(window.location.hash,'#admin/students');
- api.setPresence([{full_name:'<script>bad</script>',class_name:'6반',role:'student'}]);
+ api.setPresence([{full_name:'관리자',class_name:null,role:'admin'}]);
+ assert.match(node('membersPresence').innerHTML,/현재 접속 0명/);
+ assert.match(node('membersPresence').innerHTML,/접속 중인 학생이 없습니다/);
+ assert.ok(!node('membersPresence').innerHTML.includes('(관리자)'),'admin is omitted from fallback presence count and list');
+ api.setPresence([{full_name:'관리자',class_name:null,role:'admin'},{full_name:'<script>bad</script>',class_name:'6반',role:'student'}]);
  assert.match(node('membersPresence').innerHTML,/현재 접속 1명/);assert.ok(!node('membersPresence').innerHTML.includes('<script>'));
+ assert.ok(!node('membersPresence').innerHTML.includes('관리자'),'admin is omitted even when students are online');
+ api.setLivePresence({online:[{full_name:'관리자',class_name:null,role:'admin'},{full_name:'학생 하나',class_name:'6반',role:'student',current_label:'홈',device_type:'desktop'}],by_doc:[{doc_id:'welcome-abap',label:'홈',count:1}]});
+ assert.match(node('membersPresence').innerHTML,/현재 접속 1명/);
+ assert.ok(node('membersPresence').innerHTML.includes('학생 하나'));
+ assert.ok(!node('membersPresence').innerHTML.includes('(관리자)')&&!node('membersPresence').innerHTML.includes('관리자'),'admin is omitted from live presence count and list');
  api.setPresence(false);assert.match(node('membersPresence').innerHTML,/확인하지 못했습니다/);
  assert.ok(node('membersTable').innerHTML.includes('&lt;img'));assert.ok(!node('membersTable').innerHTML.includes('<img'));
  const before=requests.length;input('membersSearch','student-two');assert.match(node('membersCount').textContent,/1명/);input('membersClass','1반');assert.match(node('membersCount').textContent,/0명/);assert.equal(requests.length,before,'filters must be local');

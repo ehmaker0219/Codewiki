@@ -2,7 +2,8 @@
   let session=null, rows=[], status='idle', requestVersion=0, pending=null, controller=null;
   let classes=[], selectedClass='6반';
   const emit=()=>window.dispatchEvent(new Event('cw-birthdays-change'));
-  const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());
+  const todayFmt=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'});
+  const today=()=>todayFmt.format(new Date());
   function validDate(value) {
     if(!value) return true;
     const d=new Date(value+'T12:00:00Z');

@@ -1,11 +1,10 @@
-/* Prezi-style Report map: overview -> stage -> decision -> detailed document tab. */
+/* Prezi-style thinking maps (Report Program & Screen Program): overview -> stage -> decision -> detailed document tab. */
 (() => {
   const host = document.getElementById('knowledgeMapPage');
   const shell = document.getElementById('appShell');
-  const trigger = document.getElementById('openKnowledgeMapBtn');
-  const data = window.CodeWikiReportMapData || { stages: [] };
-  const stages = data.stages || [];
-  const overviewLabels = [
+  const reportData = window.CodeWikiReportMapData || { stages: [] };
+  const screenData = window.CodeWikiScreenMapData || { stages: [] };
+  const reportOverviewLabels = [
     '사용자에게 어떤 검색조건을 입력받을지 먼저 정해야 해요',
     '화면에 보여 줄 한 줄에 어떤 값이 들어갈지 설계해야 해요',
     '설계한 모양대로 Structure와 Internal Table을 선언해야 해요',
@@ -15,13 +14,41 @@
     '계산 결과를 출력용 Internal Table에 반영해 완성해야 해요',
     '완성된 출력용 Table을 ALV 화면으로 보여 줘야 해요'
   ];
+  const MAPS = {
+    report: {
+      key: 'report',
+      hash: '#map',
+      trigger: document.getElementById('openKnowledgeMapBtn'),
+      data: reportData,
+      stages: reportData.stages || [],
+      overviewLabels: (reportData.stages || []).map((stage, i) => stage.overviewLabel || reportOverviewLabels[i] || stage.prompt || stage.title),
+      placeholder: reportData.placeholder || '예: 기간 검색, Radio Button, JOIN, 합계 계산, MODIFY, ALV'
+    },
+    screen: {
+      key: 'screen',
+      hash: '#screen-map',
+      trigger: document.getElementById('openScreenMapBtn'),
+      data: screenData,
+      stages: screenData.stages || [],
+      overviewLabels: (screenData.stages || []).map(stage => stage.overviewLabel || stage.prompt || stage.title),
+      placeholder: screenData.placeholder || '예: TOP Activate, OK_CODE, Layout F6, GUI Status, LOOP AT SCREEN, AT EXIT-COMMAND, 팝업'
+    }
+  };
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let allowed = false, userKey = '', mounted = false, observer = null;
+  let allowed = false, userKey = '', mountedKey = '', activeKey = 'report', observer = null;
   let stageId = '', topicId = '', pendingId = '', intentQuery = '', drag = null, suppressClickUntil = 0;
   let camera = { x: 900, y: 600, zoom: 1 }, fitZoom = 1;
-  let layout = { width: 1800, height: 1200, clusters: [], topics: [] };
-  const visible = () => allowed && window.location.hash === '#map';
-  const currentStage = () => stages.find(item => item.id === stageId);
+  let layout = { width: 1800, height: 1200, clusters: [], topics: [], clusterMap: new Map(), topicMap: new Map() };
+
+  const routeKey = () => {
+    const h = window.location.hash;
+    if (h === '#map') return 'report';
+    if (h === '#screen-map' && MAPS.screen.stages.length) return 'screen';
+    return '';
+  };
+  const activeMap = () => MAPS[activeKey] || MAPS.report;
+  const visible = () => allowed && Boolean(routeKey());
+  const currentStage = () => activeMap().stages.find(item => item.id === stageId);
   const currentTopic = () => layout.topics.find(item => item.id === topicId);
   const frame = () => host?.querySelector('#kmapStage');
   const viewport = () => {
@@ -30,34 +57,49 @@
   };
 
   function buildLayout() {
+    const stages = activeMap().stages;
     const { width } = viewport();
     const compact = width < 700;
     const columns = compact ? 2 : 4;
-    layout = { width: compact ? 800 : 1800, height: compact ? 1200 : 700, clusters: [], topics: [] };
+    layout = { width: compact ? 800 : 1800, height: compact ? 1200 : 700, clusters: [], topics: [], clusterMap: new Map(), topicMap: new Map() };
     stages.forEach((stage, i) => {
       const row = Math.floor(i / columns);
       const col = row % 2 ? columns - 1 - i % columns : i % columns;
       const x = compact ? 220 + col * 360 : 240 + col * 440;
       const y = compact ? 180 + row * 260 : 180 + row * 340;
-      layout.clusters.push({ id: stage.id, x, y });
-      stage.branches.forEach((branch, j) => layout.topics.push({
-        ...branch, id: stage.id + '/' + branch.id, stageId: stage.id,
-        x: compact ? x : x + (j - (stage.branches.length - 1) / 2) * 220,
-        y: compact ? y + 130 + j * 110 : y + 190
-      }));
+      const clusterPoint = { id: stage.id, x, y };
+      layout.clusters.push(clusterPoint);
+      layout.clusterMap.set(stage.id, clusterPoint);
+      stage.branches.forEach((branch, j) => {
+        const topicPoint = {
+          ...branch, id: stage.id + '/' + branch.id, stageId: stage.id,
+          x: compact ? x : x + (j - (stage.branches.length - 1) / 2) * 220,
+          y: compact ? y + 130 + j * 110 : y + 190
+        };
+        layout.topics.push(topicPoint);
+        layout.topicMap.set(topicPoint.id, topicPoint);
+      });
     });
     const size = viewport();
     fitZoom = Math.min((size.width - 48) / layout.width, (size.height - 155) / layout.height);
     frame()?.classList.toggle('is-compact', compact);
   }
 
+  function docPrefix(doc) {
+    if (!doc) return '';
+    if (doc.unitMeta?.course && doc.unitMeta?.number) return doc.unitMeta.course + ' Unit ' + doc.unitMeta.number;
+    return doc.title || '';
+  }
+
   function documentLink(link) {
     const doc = window.WIKI_DOCS?.[link.docId];
     const tab = doc?.sectionTabs?.find(item => item.id === link.tab);
     if (!tab) return '';
-    return '<a class="wiki-link kmap-focus-open" href="#doc/' + esc(link.docId) + '/' + esc(link.tab) +
+    const href = doc.sidebarTabs ? '#doc/' + link.docId + '/' + link.tab : '#doc/' + link.docId;
+    const textLabel = doc.sidebarTabs ? tab.label : docPrefix(doc) + ' · ' + tab.label;
+    return '<a class="wiki-link kmap-focus-open" href="' + esc(href) +
       '" data-doc="' + esc(link.docId) + '" data-doc-tab="' + esc(link.tab) + '" data-doc-term="' + esc(link.term) +
-      '" title="' + esc(link.label) + '">' + esc(tab.label) + '에서 자세히 보기 ↗</a>';
+      '" title="' + esc(link.label) + '">' + esc(textLabel) + '에서 자세히 보기 ↗</a>';
   }
 
   function normalizeText(value) {
@@ -65,6 +107,7 @@
   }
 
   function findIntentMatches(rawQuery) {
+    const { stages, overviewLabels } = activeMap();
     const tokens = normalizeText(rawQuery).split(' ').filter(Boolean);
     if (!tokens.length) return [];
     const results = [];
@@ -132,8 +175,10 @@
   }
 
   function syncView() {
+    const { stages, overviewLabels } = activeMap();
     const topic = currentTopic();
     host.dataset.kmapLevel = topic ? 'topic' : stageId ? 'stage' : 'overview';
+    host.dataset.kmapKind = activeKey;
     host.querySelectorAll('[data-kmap-prompt-stage]').forEach(btn => {
       btn.setAttribute('aria-pressed', String(btn.dataset.kmapPromptStage === stageId));
     });
@@ -156,7 +201,7 @@
     host.querySelector('[data-kmap-action="up"]').disabled = !stageId;
     host.querySelector('#kmapFocusSlot').innerHTML = topic
       ? '<div class="kmap-focus-card"><span class="kmap-focus-step">' + esc(currentStage().step + ' · ' + (currentStage().prompt || currentStage().title)) + '</span>' + documentLink(topic.link) + '</div>' : '';
-    host.querySelector('#kmapHint').textContent = topic ? '자세한 설명은 하위 탭으로 이어져요'
+    host.querySelector('#kmapHint').textContent = topic ? '자세한 설명은 연결된 문서로 이어져요'
       : stageId ? '해당 단계로 이동했어요 · 세부 카드를 눌러 더 들어가 보세요 (Esc로 뒤로)'
       : '위에서 하려는 작업을 고르거나 단계를 눌러 흐름 지도를 확대해 보세요';
   }
@@ -181,8 +226,8 @@
     edges.innerHTML = lines.join('');
   }
 
-  function applyCamera(instant = false) {
-    const size = viewport();
+  function applyCamera(instant = false, measuredSize = null) {
+    const size = measuredSize || viewport();
     const tx = size.width / 2 - camera.x * camera.zoom;
     const ty = (size.height + 45) / 2 - camera.y * camera.zoom;
     frame()?.classList.toggle('is-instant', instant);
@@ -199,17 +244,17 @@
     const stageZoom = compact
       ? Math.min(1.15, (size.height - 195) / (230 + Math.max(0, branchCount - 1) * 110))
       : Math.min(1.35, (size.width - 80) / 660, (size.height - 150) / 270);
+    const clusterWidth = stageId ? Math.min(310, size.width - 60) : Math.min(compact ? 156 : 232, (compact ? 360 : 440) * fitZoom - 12);
+    const clusterHeight = stageId ? 96 : compact ? Math.min(96, 260 * fitZoom - 12) : Math.min(138, 340 * fitZoom - 12);
+    const topicWidth = topicId ? Math.min(380, size.width - 60) : compact ? Math.min(260, size.width - 60) : Math.min(238, 220 * stageZoom - 12);
+    const topicHeight = topicId ? 116 : compact ? Math.min(86, 110 * stageZoom - 10) : 112;
     host?.querySelectorAll('[data-node-cluster]').forEach(node => {
-      const point = layout.clusters.find(item => item.id === node.dataset.kmapCluster);
-      if (point) place(node, point,
-        stageId ? Math.min(310, size.width - 60) : Math.min(compact ? 156 : 232, (compact ? 360 : 440) * fitZoom - 12),
-        stageId ? 96 : compact ? Math.min(96, 260 * fitZoom - 12) : Math.min(138, 340 * fitZoom - 12));
+      const point = layout.clusterMap.get(node.dataset.kmapCluster);
+      if (point) place(node, point, clusterWidth, clusterHeight);
     });
     host?.querySelectorAll('[data-kmap-topic]').forEach(node => {
-      const point = layout.topics.find(item => item.id === node.dataset.kmapTopic);
-      if (point) place(node, point,
-        topicId ? Math.min(380, size.width - 60) : compact ? Math.min(260, size.width - 60) : Math.min(238, 220 * stageZoom - 12),
-        topicId ? 116 : compact ? Math.min(86, 110 * stageZoom - 10) : 112);
+      const point = layout.topicMap.get(node.dataset.kmapTopic);
+      if (point) place(node, point, topicWidth, topicHeight);
     });
     const zoomLabel = host?.querySelector('#kmapZoomLabel');
     if (zoomLabel) zoomLabel.textContent = Math.round(camera.zoom / fitZoom * 100) + '%';
@@ -217,6 +262,7 @@
 
   function focusView(nextStage = '', nextTopic = '', instant = false, keyboardFocus = false) {
     if (!allowed) return;
+    const stages = activeMap().stages;
     if (nextStage && !stages.some(stage => stage.id === nextStage)) return;
     if (nextTopic && !layout.topics.some(topic => topic.id === nextTopic && topic.stageId === nextStage)) return;
     stageId = nextStage;
@@ -254,31 +300,37 @@
   }
 
   function zoomBy(factor, clientX, clientY) {
-    const size = viewport(), rect = frame().getBoundingClientRect();
+    const rect = frame().getBoundingClientRect();
+    const size = { width: Math.max(280, rect?.width || 1100), height: Math.max(400, rect?.height || 620) };
     const px = clientX === undefined ? size.width / 2 : clientX - rect.left;
     const py = clientY === undefined ? (size.height + 45) / 2 : clientY - rect.top;
     const next = Math.max(fitZoom, Math.min(3.5, camera.zoom * factor));
     const x = camera.x + (px - size.width / 2) / camera.zoom;
     const y = camera.y + (py - (size.height + 45) / 2) / camera.zoom;
     camera = { x: x - (px - size.width / 2) / next, y: y - (py - (size.height + 45) / 2) / next, zoom: next };
-    applyCamera(true);
+    applyCamera(true, size);
   }
 
   function mount() {
+    const map = activeMap();
+    const stages = map.stages;
     if (!host || !stages.length) return;
-    mounted = true;
-    host.innerHTML = '<header class="kmap-header"><h1>' + esc(data.title) +
+    observer?.disconnect();
+    observer = null;
+    mountedKey = map.key;
+    host.setAttribute('aria-label', map.data.title || 'Report Program');
+    host.innerHTML = '<header class="kmap-header"><h1>' + esc(map.data.title) +
       '</h1><p>지금 해야 할 작업을 고르거나 입력하면, 아래 흐름 지도에서 알맞은 단계로 바로 안내해 드려요.</p></header>' +
       '<section class="kmap-finder" aria-label="해야 할 작업으로 흐름 지도 찾기">' +
       '<div class="kmap-finder-head"><label for="kmapIntentInput" class="kmap-finder-title">지금 무엇을 해야 하나요?</label>' +
-      '<div class="kmap-finder-input-wrap"><input id="kmapIntentInput" class="kmap-finder-input" type="search" autocomplete="off" placeholder="예: 기간 검색, Radio Button, JOIN, 합계 계산, MODIFY, ALV" value="' + esc(intentQuery) + '" />' +
+      '<div class="kmap-finder-input-wrap"><input id="kmapIntentInput" class="kmap-finder-input" type="search" autocomplete="off" placeholder="' + esc(map.placeholder) + '" value="' + esc(intentQuery) + '" />' +
       '<button type="button" id="kmapIntentClear" class="kmap-finder-clear" data-kmap-intent-clear aria-label="입력 지우기" hidden>지우기</button></div></div>' +
       '<div id="kmapIntentResults" class="kmap-intent-results" role="region" aria-label="흐름 지도 추천 위치" hidden></div>' +
       '<div class="kmap-intent-chips" role="group" aria-label="단계별 해야 할 일 선택">' +
       stages.map((stage, i) => '<button type="button" class="kmap-intent-chip" data-kmap-prompt-stage="' + esc(stage.id) + '" aria-pressed="false">' +
-        '<span class="kmap-node-number">' + esc(stage.step) + '</span><span>' + esc(stage.prompt || overviewLabels[i] || stage.title) + '</span></button>').join('') +
+        '<span class="kmap-node-number">' + esc(stage.step) + '</span><span>' + esc(stage.prompt || map.overviewLabels[i] || stage.title) + '</span></button>').join('') +
       '</div></section>' +
-      '<div id="kmapStage" class="kmap-stage" tabindex="0" aria-label="확대하며 탐색하는 Report Program">' +
+      '<div id="kmapStage" class="kmap-stage" tabindex="0" aria-label="' + esc('확대하며 탐색하는 ' + (map.data.title || 'Report Program')) + '">' +
       '<div class="kmap-world"><svg class="kmap-edges" aria-hidden="true" focusable="false"></svg>' +
       stages.map(stage => '<button type="button" class="kmap-cluster" data-node-cluster data-kmap-cluster="' + esc(stage.id) +
         '" aria-pressed="false" aria-label="' + esc(stage.step + ' ' + stage.title + ' 확대') + '" title="단계 확대"><span class="kmap-node-number">' + esc(stage.step) +
@@ -305,28 +357,45 @@
     }
   }
 
+  function syncTriggers(openKey) {
+    Object.values(MAPS).forEach(map => {
+      if (!map.trigger) return;
+      const isCurrent = Boolean(openKey) && map.key === openKey;
+      map.trigger.classList.toggle('active', isCurrent);
+      if (isCurrent) map.trigger.setAttribute('aria-current', 'page');
+      else map.trigger.removeAttribute('aria-current');
+    });
+  }
+
   function route() {
-    const open = visible(), entering = open && host?.hidden;
+    const nextKey = allowed ? routeKey() : '';
+    const open = Boolean(nextKey);
+    const entering = open && (host?.hidden || activeKey !== nextKey);
     if (host) host.hidden = !open;
     shell?.classList.toggle('map-hidden', open);
-    trigger?.classList.toggle('active', open);
-    if (open) trigger?.setAttribute('aria-current', 'page');
-    else trigger?.removeAttribute('aria-current');
+    syncTriggers(nextKey);
     if (!open) { observer?.disconnect(); drag = null; return; }
+    if (activeKey !== nextKey) {
+      activeKey = nextKey;
+      stageId = topicId = intentQuery = '';
+      drag = null;
+    }
+    const map = activeMap();
     window.CodeWikiBoard?.closeIfActive?.();
     window.CodeWikiAdminMembers?.leave?.();
     window.CodeWikiStudy?.leave?.();
     window.CodeWikiMentoring?.leave?.();
     window.CodeWikiFoundation?.leave?.();
+    window.CodeWikiFiStudy?.leave?.();
     window.CodeWikiObjectGame?.leave?.();
     window.CodeWikiApp?.clearDocumentSelection?.();
-    window.CodeWikiApp?.setPageTitle?.('Report Program');
+    window.CodeWikiApp?.setPageTitle?.(map.key === 'screen' ? 'Screen Program' : 'Report Program');
     document.getElementById('quizModeBtn')?.classList.add('hidden');
-    if (!mounted) mount();
+    if (mountedKey !== map.key) mount();
     else observer?.observe(frame());
     if (pendingId) {
       const target = pendingId; pendingId = '';
-      const stage = stages.find(item => item.id === target);
+      const stage = map.stages.find(item => item.id === target);
       const topic = layout.topics.find(item => item.id === target);
       if (stage) focusView(stage.id);
       else if (topic) focusView(topic.stageId, topic.id);
@@ -340,11 +409,13 @@
     const nextKey = nextAllowed ? String(user.id) + ':' + preview : '';
     if (!nextAllowed || userKey !== nextKey) {
       observer?.disconnect(); observer = null;
-      mounted = false; stageId = topicId = pendingId = intentQuery = ''; drag = null; suppressClickUntil = 0;
+      mountedKey = ''; stageId = topicId = pendingId = intentQuery = ''; drag = null; suppressClickUntil = 0;
       if (host) host.innerHTML = '';
     }
     allowed = nextAllowed; userKey = nextKey;
-    if (trigger) trigger.hidden = !allowed;
+    Object.values(MAPS).forEach(map => {
+      if (map.trigger) map.trigger.hidden = !allowed;
+    });
     route();
   }
 
@@ -442,22 +513,27 @@
   }
   host?.addEventListener('pointerup', endDrag);
   host?.addEventListener('pointercancel', endDrag);
-  trigger?.addEventListener('click', event => {
-    if (!allowed) { event.preventDefault(); return; }
-    if (window.location.hash === '#map') { event.preventDefault(); focusView(); }
+  Object.values(MAPS).forEach(map => {
+    map.trigger?.addEventListener('click', event => {
+      if (!allowed) { event.preventDefault(); return; }
+      if (window.location.hash === map.hash) { event.preventDefault(); focusView(); }
+    });
   });
   window.addEventListener('hashchange', route);
   window.CodeWikiKnowledgeMap = {
-    getStages: () => stages,
+    getStages: (mapKey = activeKey) => (MAPS[mapKey] || MAPS.report).stages,
     setUser,
-    open(id) {
+    open(id, mapKey = 'report') {
       if (!allowed) return;
+      const targetMap = MAPS[mapKey] || MAPS.report;
       pendingId = id || '';
-      if (window.location.hash !== '#map') window.location.hash = '#map';
+      if (window.location.hash !== targetMap.hash) window.location.hash = targetMap.hash;
       else { route(); if (!id) focusView(); }
     },
     leave() {
-      if (window.location.hash === '#map') history.replaceState(null, '', '#doc/' + (window.CodeWikiApp?.getCurrentDocId() || 'welcome-abap'));
+      if (window.location.hash === '#map' || window.location.hash === '#screen-map') {
+        history.replaceState(null, '', '#doc/' + (window.CodeWikiApp?.getCurrentDocId() || 'welcome-abap'));
+      }
       route();
     }
   };

@@ -137,6 +137,8 @@ const screenBuildAt = html.indexOf('id="sbScreenBuildItem"');
 const sqlAt = html.indexOf('id="sbSqlGuideItem"');
 assert.ok(flowEnd !== -1 && screenAt > flowEnd && screenEnd < sqlAt, 'Screen Program 사고 흐름 group sits between Report Program 사고 흐름 and ABAP SQL');
 assert.ok(screenStructureAt > screenAt && screenStructureAt < screenBuildAt && screenBuildAt < screenEnd, 'Screen Program 구조 and Screen Program 만들기 appear in order inside Screen Program 사고 흐름');
+assert.ok(html.includes('id="openScreenMapBtn"'), 'Screen Program parent title links to #screen-map');
+assert.ok(html.includes('href="#screen-map"'), 'sidebar parent opens #screen-map');
 assert.ok(html.includes('href="#doc/screen-program-structure/structure"'), 'structure subtab points to #doc/screen-program-structure/structure');
 assert.ok(html.includes('href="#doc/screen-program-structure/build"'), 'build subtab points to #doc/screen-program-structure/build');
 

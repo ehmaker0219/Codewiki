@@ -306,7 +306,7 @@
     host.hidden=!open;shell.classList.toggle('study-hidden',open);
     document.getElementById('openStudyBtn')?.classList.toggle('active',open);
     if(!open){closeImageLightbox();return;}
-    window.CodeWikiBoard?.closeIfActive();window.CodeWikiFoundation?.leave?.();
+    window.CodeWikiBoard?.closeIfActive();window.CodeWikiFoundation?.leave?.();window.CodeWikiFiStudy?.leave?.();
     window.CodeWikiApp?.clearDocumentSelection?.();
     window.CodeWikiApp?.setPageTitle?.('내 공부방');
     document.getElementById('quizModeBtn')?.classList.add('hidden');

@@ -11,12 +11,21 @@
   const isPouEntry = entry => Boolean(entry && /^(POU[1-4]|RAP POU)$/.test(entry.title));
   // Derived from the imported schedule; never alter source dates or claim
   // attendance-based eligibility. Every scheduled teaching day has equal weight.
+  const teachingDatesCache = new WeakMap();
   function teachingDates(schedule) {
-    return [...new Set(schedule.entries.filter(entry=>
+    if (schedule && typeof schedule === 'object') {
+      const cached = teachingDatesCache.get(schedule);
+      if (cached && cached.entries === schedule.entries && cached.start === schedule.start && cached.end === schedule.end) return cached.dates;
+    }
+    const dates = [...new Set(schedule.entries.filter(entry=>
       entry.date>=schedule.start && entry.date<=schedule.end &&
       entry.kind!=='holiday' && !entry.isBreak &&
       ![0,6].includes(localDate(entry.date).getDay())
     ).map(entry=>entry.date))].sort();
+    if (schedule && typeof schedule === 'object') {
+      teachingDatesCache.set(schedule, { entries: schedule.entries, start: schedule.start, end: schedule.end, dates });
+    }
+    return dates;
   }
   function completionAt80(schedule) {
     const dates=teachingDates(schedule);
@@ -69,10 +78,21 @@
   const birthdaysFor = key => (filter==='all'||filter==='birthday') ? window.CodeWikiBirthdays?.forDate(key)||[] : [];
   const birthdayBadges = key => birthdaysFor(key).map(b=>`<span class="schedule-birthday">🎂 ${esc(b.full_name)} 생일</span>`).join('');
   const ignoredLessonSections = new Set(['필기와 참고 자료','관련 문서','참고','참고 자료']);
+  let lessonDayListRef = null, lessonDayMap = new Map();
+  function lessonMetaFor(key) {
+    const list = window.WIKI_LESSON_DAYS;
+    if (!Array.isArray(list)) return null;
+    if (list !== lessonDayListRef) {
+      lessonDayListRef = list;
+      lessonDayMap = new Map();
+      for (const item of list) if (item?.date) lessonDayMap.set(item.date, item);
+    }
+    return lessonDayMap.get(key) || null;
+  }
   function lessonFor(key) {
     const docId='lesson-'+key;
     const doc=window.WIKI_DOCS?.[docId];
-    const dayMeta=Array.isArray(window.WIKI_LESSON_DAYS)?window.WIKI_LESSON_DAYS.find(item=>item?.date===key):null;
+    const dayMeta=lessonMetaFor(key);
     if(!doc && !dayMeta) return null;
     const docTopics=(doc?.sections||[]).map(s=>s?.title).filter(title=>title && !ignoredLessonSections.has(title));
     const metaTopics=Array.isArray(dayMeta?.topics)?dayMeta.topics.filter(title=>title && !ignoredLessonSections.has(title)):[];
@@ -233,13 +253,14 @@
     const entries=monthEntries(), index=months.indexOf(month);
     const birthdayStatus=window.CodeWikiBirthdays?.getStatus();
     const birthdayMessage=birthdayStatus==='error'?'반 생일을 불러오지 못했습니다. <button type="button" id="retryBirthdays" class="toss-chip-btn">다시 시도</button>':birthdayStatus==='loading'?'반 생일을 불러오는 중…':'';
-    const listDates=monthCells(month).filter(key=>key && (matches(byDate.get(key)) || birthdaysFor(key).length));
+    const cells=monthCells(month);
+    const listDates=cells.filter(key=>key && (matches(byDate.get(key)) || birthdaysFor(key).length));
     const active=entries.filter(e=>e.kind!=='holiday').length, off=entries.filter(e=>e.kind==='holiday').length;
     const notedDays=entries.filter(e=>Boolean(lessonFor(e.date))).length;
     const isScheduleVisible=()=>{
       if(typeof document!=='undefined'&&typeof document.getElementById==='function'){
         const shell=document.getElementById('appShell');
-        if(shell&&['study-hidden','kmap-hidden','mentoring-hidden','object-game-hidden','members-hidden','foundation-hidden','board-mode-shell'].some(cls=>shell.classList?.contains?.(cls)))return false;
+        if(shell&&['study-hidden','map-hidden','mentoring-hidden','object-game-hidden','members-hidden','foundation-hidden','fi-study-hidden','board-mode-shell'].some(cls=>shell.classList?.contains?.(cls)))return false;
       }
       const hash=typeof window!=='undefined'?window.location?.hash:'';
       if(hash&&hash!=='#doc/education-schedule'&&hash!=='#education-schedule')return false;
@@ -252,7 +273,7 @@
       <div class="schedule-view-controls"><label class="visually-hidden" for="scheduleFilter">일정 분류</label><select id="scheduleFilter"><option value="all">전체 일정</option>${Object.entries(labels).map(([key,label])=>`<option value="${key}" ${filter===key?'selected':''}>${label}</option>`).join('')}<option value="birthday" ${filter==='birthday'?'selected':''}>우리 반 생일</option></select></div></div>
       <div class="schedule-month-meta"><p id="scheduleMonthSummary" aria-live="polite">${monthTitle(month)} · 교육 ${active}일 · 휴강 ${off}일${notedDays?` · 수업 정리 ${notedDays}일`:''}${filter!=='all'?' · '+(filter==='birthday'?'우리 반 생일':labels[filter]):''}</p><div class="schedule-legend" aria-label="일정 색상 범례">${Object.entries(labels).map(([key,label])=>`<span><i class="kind-${key}" aria-hidden="true"></i>${label}</span>`).join('')}<span><i class="kind-pou" aria-hidden="true"></i>POU 주간</span></div></div>
       <div class="schedule-layout"><div class="schedule-main">
-        ${view==='calendar'?`<div class="schedule-calendar" role="group" aria-label="${monthTitle(month)} 교육 일정"><div class="schedule-weekdays">${weekdays.map(d=>`<span>${d}</span>`).join('')}</div><div class="schedule-grid">${monthCells(month).map(key=>dayButton(key,currentDate)).join('')}</div></div>`:
+        ${view==='calendar'?`<div class="schedule-calendar" role="group" aria-label="${monthTitle(month)} 교육 일정"><div class="schedule-weekdays">${weekdays.map(d=>`<span>${d}</span>`).join('')}</div><div class="schedule-grid">${cells.map(key=>dayButton(key,currentDate)).join('')}</div></div>`:
           `<div class="schedule-list">${listDates.length?listDates.map(key=>{const e=byDate.get(key),pou=matches(e)&&isPouEntry(e),lesson=matches(e)?lessonFor(key):null,ms=matches(e)?esc(e.milestones.join(' · ')):'',ls=lesson?.summary?`<span class="schedule-list-lesson">${esc(lesson.summary)}</span>`:'',noteCell=ms&&ls?`${ms} ${ls}`:(ms||ls);return `<button type="button" class="schedule-list-item${selected===key?' selected':''}${pou?' is-pou':''}" data-calendar-day="${key}" aria-pressed="${selected===key}"><span>${fullDate(key)}</span><span>${matches(e)?eventBadge(e):''}${birthdayBadges(key)}</span><span>${noteCell}</span></button>`}).join(''):'<p class="schedule-empty">이번 달에는 선택한 분류의 일정이 없습니다.</p>'}</div>`}
         ${view==='calendar'&&!listDates.length?'<p class="schedule-empty">이번 달에는 선택한 분류의 일정이 없습니다.</p>':''}
       </div><div id="scheduleDetailPanel">${detail()}</div></div>

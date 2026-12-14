@@ -40,7 +40,8 @@
       'Field is unknown', 'Type is unknown', 'is not valid', 'is not valid here', 'Incorrect nesting', 'CONVT_NO_NUMBER', 'GETWA_NOT_ASSIGNED',
       'OBJECTS_OBJREF_NOT_ASSIGNED', 'CALL_FUNCTION_CONFLICT_TYPE', 'ITAB_DUPLICATE_KEY',
       'DATA_LENGTH_0', 'GEN_INCLUDE_NOT_EXEC', 'DYNPRO_NOT_FOUND',
-      'DYNPRO_SYNTAX_ERROR', 'LOAD_PROGRAM_NOT_FOUND', 'SYNTAX_ERROR',
+      'DYNPRO_SYNTAX_ERROR', 'DYNP_TOO_MANY_RADIOBUTTONS_ON', 'DYNP_TO_MANY_RADIOBUTTONS_ON',
+      'too many radio button', 'to many radio button', '라디오 버튼 덤프', 'LOAD_PROGRAM_NOT_FOUND', 'SYNTAX_ERROR',
       'TYPELOAD_NEW_VERSION', 'COLLECT_OVERFLOW', 'COLLECT_OVERFLOW_TYPE_P',
       'CALL_METHOD_CONFLICT_TYPE', 'COMPUTE_BCD_OVERFLOW', 'COMPUTE_INT_PLUS_OVERFLOW',
       'TABLE_ILLEGAL_STATEMENT', 'SAPSQL_PARSE_ERROR',
@@ -383,6 +384,28 @@ ENDIF.`),
         ),
         text('[[screen-program-structure|Screen Program 구조]] · [[bc410-01|BC410 Unit 1]] · [[bc430-02|ABAP Dictionary Data Types]] · [[bc430-06|ABAP Dictionary 객체의 종속성]]을 함께 확인하세요.',
           source('SAP KBA 2564507 · Screen 문법·생성 오류', 'https://userapps.support.sap.com/sap/support/knowledge/en/2564507'))),
+
+      section('dump', 'DYNP_TOO_MANY_RADIOBUTTONS_ON · 같은 Radio Button Group에 2개 이상 켜졌어요',
+        note('먼저 확인할 것', 'Short Text에 `More than one radio button is active`처럼 같은 `Radio Button Group` 안에서 **2개 이상의 Radio Button 변수가 동시에 `\'X\'`(비초기값) 상태**로 `Screen`을 출력하려 할 때 발생하는 `Short Dump`예요. 하나의 `Radio Button Group`에서는 화면 표시(`PBO` 종료) 시점에 **최대 1개만 `\'X\'`**여야 해요.'),
+        steps(
+          ['새 값을 넣기 전에 그룹 내 모든 Radio Button 변수를 CLEAR했는지 확인해요', '가장 흔한 원인이에요. 예를 들어 `PAI`에서 `SELECT` 후 `CASE`문으로 새 라디오 버튼에 `\'X\'`를 대입할 때 직전 조회에서 켜져 있던 다른 변수를 `CLEAR`하지 않으면, 2개가 동시에 `\'X\'`가 된 채 다음 `PBO` 화면을 띄우다 즉시 Dump가 나요.'],
+          ['TOP Include 선언에서 VALUE \'X\'를 중복 지정했는지 확인해요', '같은 `Radio Button Group`으로 묶인 변수 2개 이상에 `VALUE \'X\'`를 함께 적으면 첫 화면을 띄울 때 바로 `DYNP_TOO_MANY_RADIOBUTTONS_ON`이 발생해요. 초기 선택은 그룹당 최대 1개 변수에만 주세요.'],
+          ['SE51 Radio Button Group 묶임과 변수 값(\'X\' / 공백)을 점검해요', 'SE51 Layout Editor에서 의도한 버튼들끼리 하나의 `Radio Button Group`으로 묶였는지 확인하고, Debugger(`/h`)로 `PBO`가 끝나는 시점에 그룹 변수들에 `\'X\'` 외의 문자나 중복 값이 들어 있지 않은지 확인해요.']
+        ),
+        code('Radio Button 값 세팅 전 그룹 전체 CLEAR (예방 패턴)', `" TOP Include: 초기값 VALUE 'X'는 그룹당 최대 1개만 지정
+DATA: gv_rb_intl TYPE c LENGTH 1 VALUE 'X',
+      gv_rb_dom  TYPE c LENGTH 1.
+
+" PAI (I01) / PBO (O01): 값을 다시 세팅하기 직전 반드시 그룹 전체 CLEAR
+CLEAR: gv_rb_intl, gv_rb_dom.
+
+CASE wa_spfli-fltype.
+  WHEN 'X'.
+    gv_rb_dom  = 'X'.
+  WHEN OTHERS.
+    gv_rb_intl = 'X'.
+ENDCASE.`),
+        text('[[screen-program-structure|Screen Program 구조]] · [[bc410-01|BC410 Unit 1]] · [[sap-gui-programs|ZBC410_F##]] · [[sap-tcode-reference|ST22]]에서 `PBO ↔ PAI` 실행 순서와 `Radio Button Group` 처리를 함께 확인하세요.')),
 
       section('dump', 'LOAD_PROGRAM_NOT_FOUND · 호출하려는 Program을 찾지 못했어요',
         note('먼저 확인할 것', 'Error analysis에 적힌 **불러오려던 Program 이름**을 확인해요. 현재 실행 중인 Program이 아니라 SUBMIT·외부 PERFORM·다른 호출이 요청한 Program을 찾지 못했을 수 있어요. 이름 오타와 Transport 누락은 확인할 후보이며, 오류 이름만으로 어느 쪽인지 결정하지 않아요.'),

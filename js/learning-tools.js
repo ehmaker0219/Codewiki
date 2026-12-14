@@ -195,10 +195,20 @@
     }
     return result + escape(text.slice(offset));
   }
+  const docLinksCache = new WeakMap();
+  function extractDocLinks(doc) {
+    if (!doc || typeof doc !== 'object') return [];
+    const cached = docLinksCache.get(doc);
+    if (cached && cached.sections === doc.sections) return cached.ids;
+    const ids = [];
+    for (const ref of JSON.stringify(doc.sections || []).matchAll(/\[\[([a-z0-9-]+)(?:\|[^\]]+)?\]\]/g)) {
+      ids.push(ref[1]);
+    }
+    docLinksCache.set(doc, { sections: doc.sections, ids });
+    return ids;
+  }
   function relatedGroups(doc, backlinks, documents) {
-    const topics = new Set([...(doc.sourceTopics || [])]);
-    const references = JSON.stringify(doc.sections || []).matchAll(/\[\[([a-z0-9-]+)(?:\|[^\]]+)?\]\]/g);
-    for (const ref of references) topics.add(ref[1]);
+    const topics = new Set([...(doc.sourceTopics || []), ...extractDocLinks(doc)]);
     const backlinkIds = new Set(backlinks.map(d => d.id));
     const isOverview = d => Boolean(d.isHome || d.id === 'learning-roadmap' || d.id === 'abap-textbook' || d.id === 'bc400-textbook' || d.id === 'bc430-textbook' || d.id === 'bc410-textbook' || d.id === 'sap-gui-programs' || d.id === 'abap-sql-guide' || d.id === 'screen-program-structure');
     const concepts = documents.filter(d => d.id !== doc.id && d.track !== 'ui5' && !d.isDailyLesson &&
@@ -206,6 +216,25 @@
       .sort((a, b) => Number(isOverview(a)) - Number(isOverview(b)));
     const dates = documents.filter(d => d.isDailyLesson && (doc.lessonDates || []).includes(d.id.replace('lesson-','')));
     return {concepts, dates};
+  }
+  async function copyText(text) {
+    if (typeof navigator !== 'undefined' && navigator?.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+    if (typeof document !== 'undefined' && typeof document.createElement === 'function' && document.body && typeof document.execCommand === 'function') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select?.();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return Boolean(ok);
+    }
+    return false;
   }
   async function rpcWithTimeout(requestFactory, timeoutMs = 15000) {
     if (typeof AbortController !== 'function' || typeof setTimeout !== 'function') {
@@ -229,5 +258,5 @@
       clearTimeout(timer);
     }
   }
-  window.CodeWikiLearning = {escape, plain, indexDocuments, search, resolveLinkTarget, highlight, relatedGroups, rpcWithTimeout};
+  window.CodeWikiLearning = {escape, plain, indexDocuments, search, resolveLinkTarget, highlight, relatedGroups, copyText, rpcWithTimeout};
 })();

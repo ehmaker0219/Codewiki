@@ -208,17 +208,18 @@
     if(online===null){panel.innerHTML='<strong>접속 상태를 확인하고 있습니다.</strong><span>최근 2분 기준 · 1분마다 갱신</span>';return;}
     if(livePresence&&Array.isArray(livePresence.online)){
       const docTitle=window.CodeWikiAdminInsights?.docTitle||(id=>id);
-      const list=livePresence.online;
+      const list=livePresence.online.filter(u=>u?.role!=='admin');
       const byDoc=Array.isArray(livePresence.by_doc)?livePresence.by_doc:[];
       const docStrip=byDoc.length?`<div class="members-live-docs">${byDoc.map(d=>`<span class="members-live-doc-pill">${esc(d.label||docTitle(d.doc_id))} <b>${d.count}명</b></span>`).join('')}</div>`:'';
-      panel.innerHTML=`<strong>현재 접속 ${list.length}명</strong><span>최근 2분 기준 · 실시간 열람 위치 포함</span>${docStrip}<div class="members-online-names">${list.map(u=>{
-        const loc=u.role==='admin'?'':(u.current_label||u.current_doc_id?` · ${esc(u.current_label||docTitle(u.current_doc_id))}`:'');
-        const dev=u.role==='admin'?'':(u.device_type?` <small class="members-dev-tag">${esc(DEVICE_LABELS[u.device_type]||u.device_type)}</small>`:'');
-        return `<span>${esc(u.full_name)}${u.role==='admin'?' (관리자)':` · ${esc(u.class_name||'')}${loc}${dev}`}</span>`;
-      }).join('')||'<span>접속 중인 회원이 없습니다.</span>'}</div>`;
+      panel.innerHTML=`<strong>현재 접속 ${list.length}명</strong><span>최근 2분 기준 · 학생만 표시 · 실시간 열람 위치 포함</span>${docStrip}<div class="members-online-names">${list.map(u=>{
+        const loc=u.current_label||u.current_doc_id?` · ${esc(u.current_label||docTitle(u.current_doc_id))}`:'';
+        const dev=u.device_type?` <small class="members-dev-tag">${esc(DEVICE_LABELS[u.device_type]||u.device_type)}</small>`:'';
+        return `<span>${esc(u.full_name)} · ${esc(u.class_name||'')}${loc}${dev}</span>`;
+      }).join('')||'<span>접속 중인 학생이 없습니다.</span>'}</div>`;
       return;
     }
-    panel.innerHTML=`<strong>현재 접속 ${online.length}명</strong><span>최근 2분 기준 · 관리자 포함</span><div class="members-online-names">${online.map(u=>`<span>${esc(u.full_name)}${u.role==='admin'?' (관리자)':` · ${esc(u.class_name||'')}`}</span>`).join('')||'<span>접속 중인 회원이 없습니다.</span>'}</div>`;
+    const students=Array.isArray(online)?online.filter(u=>u?.role!=='admin'):[];
+    panel.innerHTML=`<strong>현재 접속 ${students.length}명</strong><span>최근 2분 기준 · 학생만 표시</span><div class="members-online-names">${students.map(u=>`<span>${esc(u.full_name)} · ${esc(u.class_name||'')}</span>`).join('')||'<span>접속 중인 학생이 없습니다.</span>'}</div>`;
   }
   async function call(name,args,s){
     const controller=new AbortController();let timer;
@@ -375,8 +376,10 @@
     renderRows();
     host.querySelector(`[data-members-sort="${key}"]`)?.focus({preventScroll:true});
   }
-  function formatDate(value){const d=new Date(value);return value&&!Number.isNaN(d.getTime())?d.toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}):'—';}
-  function formatDateTime(value){const d=new Date(value);return value&&!Number.isNaN(d.getTime())?d.toLocaleString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';}
+  const kstDateFmt=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'});
+  const kstDateTimeFmt=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+  function formatDate(value){const d=new Date(value);return value&&!Number.isNaN(d.getTime())?kstDateFmt.format(d):'—';}
+  function formatDateTime(value){const d=new Date(value);return value&&!Number.isNaN(d.getTime())?kstDateTimeFmt.format(d):'—';}
   function formatTimestamp(value){const d=new Date(value);return value&&!Number.isNaN(d.getTime())?fetchedTime.format(d):'—';}
   function renderVisitDetail(detail){
     const list=detail.visits.map(({tab_key,visited_at})=>{
@@ -496,6 +499,7 @@
       window.CodeWikiStudy?.leave();
       window.CodeWikiMentoring?.leave();
       window.CodeWikiFoundation?.leave?.();
+      window.CodeWikiFiStudy?.leave?.();
       window.CodeWikiObjectGame?.leave();
       window.CodeWikiKnowledgeMap?.leave?.();
       document.getElementById('quizModeBtn')?.classList.add('hidden');
@@ -649,7 +653,6 @@
     const sort=e.target.closest('[data-members-sort]');if(sort){sortBy(sort.dataset.membersSort);return;}
     const toolBtn=e.target.closest('[data-toggle-tool]');if(toolBtn){void toggleStudentTool(toolBtn.dataset.toolUid,toolBtn.dataset.toggleTool);return;}
     const editUsername=e.target.closest('[data-edit-username]');if(editUsername){openUsernameEdit(editUsername.dataset.editUsername);return;}
-    const dmBtn=e.target.closest('[data-send-dm]');if(dmBtn){const stu=rows.find(u=>u.id===dmBtn.dataset.sendDm);if(stu)getInsightsCtrl()?.openDirectMessageDialog(stu);return;}
     const singleLogout=e.target.closest('[data-logout-student]');if(singleLogout){const stu=rows.find(u=>u.id===singleLogout.dataset.logoutStudent);if(stu)getInsightsCtrl()?.openSingleLogoutDialog(stu);return;}
     const b=e.target.closest('[data-reset-student]');if(b){openReset(b.dataset.resetStudent);return;}
     if(currentTab()==='approvals'){getApprovalCtrl()?.handleClick(e);return;}
