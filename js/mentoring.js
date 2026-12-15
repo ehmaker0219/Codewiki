@@ -1,4 +1,4 @@
-/* Mentor-only local notebook. No mentoring data is sent to production. */
+/* Mentor-only notebook. The original browser records are read-only migration sources. */
 (() => {
   const model=window.CodeWikiMentoringModel,{participantsFor,defaultLocation,defaultStartTime,defaultEndTime,processStepsFor,startTimes,endTimes,key,member,pdfFileTitle,resolveParticipants,formatDiscordTemplate}=model;
   const host=document.getElementById('mentoringPage'),trigger=document.getElementById('openMentoringBtn'),shell=document.getElementById('appShell');
@@ -13,6 +13,53 @@
   const today=()=>activityDateFormat.format(new Date());
   let session=null,actor=null,previewActor=null,store=null,state=model.empty(),selected=null,editing=null,dirty=false;
   const uploads=new Map();
+  let local=null,autoTimer=null,autoWrite=null,editNumber=0,draftId=null,recovery=[],backup=null;
+  function cancelAuto(){
+    if(autoTimer!==null)clearTimeout(autoTimer);
+    autoTimer=null;
+  }
+  function snapshotFiles(){return [...uploads].map(([id,blob])=>({id,blob}));}
+  function changed(){
+    dirty=true;editNumber++;
+    status('저장하지 않은 변경사항이 있습니다.');
+    if(!local?.draft)return;
+    draftId ||= crypto.randomUUID();
+    const id=draftId,ticket=version,n=editNumber;
+    const record={id,activity:structuredClone(editing.activity),files:snapshotFiles(),at:Date.now()};
+    backup=local.draft(id,record).then(()=>true,()=>{
+      if(ticket===version&&n===editNumber&&dirty)status('브라우저 임시 저장에 실패했습니다. 서버 저장을 확인하세요.');
+      return false;
+    });
+    scheduleSave();
+  }
+  function scheduleSave(){
+    cancelAuto();
+    const ticket=version;
+    autoTimer=setTimeout(()=>{
+      autoTimer=null;
+      if(ticket!==version||!dirty||!editing)return;
+      if(busy||autoWrite){scheduleSave();return;}
+      // Do not make the editor inert during a background save.
+      autoWrite=save().catch(e=>{
+        if(ticket===version)status(errorMessage(e));
+      }).finally(()=>{if(ticket===version)autoWrite=null;});
+    },1100);
+  }
+  function showRecovery(){
+    const box=$('mentoringRecovery');
+    if(!box)return;
+    box.hidden=!recovery.length;
+    box.innerHTML=recovery.map((r,i)=>'<button type="button" class="toss-chip-btn" data-recover="'+i+'">미저장 초안 복사본 만들기 · '+esc(r.activity.title||'제목 없음')+' · '+esc(shortDate(r.at))+'</button>').join('');
+  }
+  async function recover(index){
+    const r=recovery[index];if(!r)return;
+    await save();
+    const id=crypto.randomUUID(),value={...r.activity,title:(r.activity.title.trim()||'활동').slice(0,110)+' (복구본)'};
+    await execute({type:'recover',id,value},r.files);
+    selected=id;resetEditing();render();
+    recovery.splice(index,1);showRecovery();
+    await local.draft(r.id,null);
+  }
   let loaded=false,busy=false,preview=false,version=0,urls=[],importVersion=0,discordVersion=0;
   let savedDocTitle=null,appliedDocTitle='';
   let libraryCollapsed=false,folderFilter='all',folderEditing=null,renderedFolderEditId=null,folderMessage='',folderMarkup='',folderMoveMarkup='',listMarkup='';
@@ -64,6 +111,7 @@
   function status(message){if($('mentoringStatus'))$('mentoringStatus').textContent=message;}
   function revoke(){urls.forEach(u=>URL.revokeObjectURL(u));urls=[];}
   function resetEditing(){
+    cancelAuto();draftId=null;backup=null;
     const a=activity();dirty=false;uploads.clear();preview=false;revoke();restoreReportTitle();
     editing=a?{activity:hydrateActivity(a)}:null;
   }
@@ -86,12 +134,14 @@
     const valid=Boolean(candidateRealActor);
     if(valid&&session?.id===user.id&&session.token===token&&actor?.id===candidateRealActor.id&&!previewActor)return;
     if(!valid&&nextPreviewMentor&&previewActor?.id===nextPreviewMentor.id&&!session){trigger.hidden=false;route();return;}
+    cancelAuto();autoWrite=null;draftId=null;backup=null;recovery=[];store?.close?.();
     model.clearDynamicMembers?.();
     const validActor=isRealStudent?resolveMentorGrant(user,true):null;
     version++;importVersion++;revoke();restoreReportTitle();clearDragState();$('mentoringImport')?.close();$('mentoringDiscord')?.close();
     session=valid?{id:user.id,token}:null;actor=validActor;
     previewActor=valid?null:(nextPreviewMentor||null);
-    store=actor?window.CodeWikiMentoringTeamStore.create(actor.id):null;
+    local=actor?window.CodeWikiMentoringTeamStore.create(actor.id):null;
+    store=actor?window.CodeWikiMentoringCloud?.create(actor.id,token,local,window.CodeWikiMentoringStore?.create(actor.id)):null;
     state=model.empty();selected=null;editing=null;dirty=false;preview=false;importItems=[];uploads.clear();loaded=false;busy=false;host.inert=false;
     libraryCollapsed=false;folderFilter='all';folderEditing=null;renderedFolderEditId=null;folderMessage='';folderMarkup='';folderMoveMarkup='';listMarkup='';
     host.replaceChildren();trigger.hidden=!(session||previewActor);
@@ -104,7 +154,7 @@
     if(!previewActor)return;
     const team=participantsFor(previewActor);
     host.innerHTML=`<header class="mentoring-heading"><div><span class="mentoring-eyebrow">MENTORING NOTES · PREVIEW</span><h1>내 멘토링</h1><p>진행한 활동과 결과물을 기록하고 보고서로 정리하세요.</p></div><span class="mentoring-role">${esc(previewActor.name)} · 멘토 (${esc(previewActor.group||'')})</span></header>
-      <div class="admin-preview-notice-card"><strong>학생 화면 미리보기 (읽기 전용)</strong><p>${esc(previewActor.name)} 학생(${esc(previewActor.group||'')})은 멘토 계정이므로 좌측 <code>학습툴 &gt; 멘토링</code> 메뉴가 표시됩니다. 팀 구성원은 <strong>${esc(team.join(', '))}</strong>이며, 실제 로컬 활동 기록은 보호되어 미리보기에서 열람·수정되지 않습니다.</p></div>`;
+      <div class="admin-preview-notice-card"><strong>학생 화면 미리보기 (읽기 전용)</strong><p>${esc(previewActor.name)} 학생(${esc(previewActor.group||'')})은 멘토 계정이므로 좌측 <code>학습툴 &gt; 멘토링</code> 메뉴가 표시됩니다. 팀 구성원은 <strong>${esc(team.join(', '))}</strong>이며, 실제 활동 기록은 보호되어 미리보기에서 열람·수정되지 않습니다.</p></div>`;
   }
   function setLibraryCollapsed(collapsed){
     libraryCollapsed=Boolean(collapsed);
@@ -124,6 +174,8 @@
       <div class="mentoring-library-content" id="mentoringLibraryContent"><label class="sr-only" for="mentoringSearch">활동 검색</label><input id="mentoringSearch" type="search" placeholder="활동 제목 검색"><div id="mentoringFolders" class="mentoring-folders"></div><div id="mentoringList" class="mentoring-list"></div></div></aside><div class="mentoring-main">
       <div class="mentoring-actions"><span id="mentoringStatus" role="status"></span><div class="mentoring-action-buttons">${button('refresh','새로고침')}<span class="mentoring-action-divider" aria-hidden="true"></span>${button('discord','디스코드 양식')}${button('preview','결과보고서')}${button('pdf','PDF 저장')}${button('save','저장',true)}</div></div>
       <div id="mentoringUpdates" class="mentoring-help" role="status" hidden>새 내용이 있습니다. 새로고침하면 확인할 수 있습니다.</div>
+      <div id="mentoringNotice" class="mentoring-help" role="status" hidden></div>
+      <div id="mentoringRecovery" class="mentoring-help" hidden></div>
       <div id="mentoringEditor"></div><article id="mentoringReport" class="mentoring-report" hidden></article></div></div>
       <dialog id="mentoringImport" class="profile-dialog" aria-labelledby="mentoringImportTitle"><div class="profile-dialog-header"><h2 id="mentoringImportTitle">내 기록 가져오기</h2>${button('close-import','닫기')}</div><p class="mentoring-help" id="mentoringImportHelp"></p><div id="mentoringImportList"></div></dialog>
       <dialog id="mentoringDiscord" class="profile-dialog mentoring-discord-dialog" aria-labelledby="mentoringDiscordTitle"><div class="profile-dialog-header"><h2 id="mentoringDiscordTitle">디스코드 제출 양식</h2>${button('close-discord','닫기')}</div><p class="mentoring-help" id="mentoringDiscordHelp"></p><label class="sr-only" for="mentoringDiscordText">디스코드 제출 메시지</label><textarea id="mentoringDiscordText" class="mentoring-discord-textarea" rows="12"></textarea><p class="mentoring-help mentoring-discord-pdf-hint" id="mentoringDiscordPdfHint"></p><p id="mentoringDiscordStatus" class="mentoring-discord-status" role="status"></p><div class="mentoring-discord-actions">${button('reset-discord','다시 생성')}${button('pdf-from-discord','PDF 저장')}${button('copy-discord','클립보드 복사',true)}</div></dialog>`;
@@ -249,15 +301,25 @@
       '<div class="mentoring-upload"><label for="mentoringFiles">파일 첨부</label><input type="file" id="mentoringFiles" aria-describedby="mentoringFileHelp" multiple><p class="mentoring-help" id="mentoringFileHelp">파일당 5MB · 활동당 20MB, 10개까지</p></div><div id="mentoringOwnFiles">'+attachments(a.attachments,actor.id,true)+'</div></section>'+archive()+'<footer class="mentoring-form-footer">'+button('delete','활동 삭제')+'</footer></div>';
     renderProcess();
     renderFolderMove();
-    if(!dirty)status('마지막 저장 · '+shortDate(lastChange()));
+    if(!dirty)status('서버 마지막 저장 · '+shortDate(lastChange()));
   }
   async function load(){
-    const ticket=version,db=store;const data=await db.read();if(ticket!==version)throw Error('session-changed');
+    if(!store)throw Error('offline');
+    status('서버에서 멘토링 기록을 불러오는 중…');
+    const ticket=version,db=store,cache=local;
+    const data=await db.read();
+    let drafts=[];
+    try{if(cache.drafts)drafts=await cache.drafts();}
+    catch{db.notice='브라우저의 이전 기록과 임시 저장 공간을 확인해 주세요.';}
+    if(ticket!==version)throw Error('session-changed');
+    recovery=drafts.filter(r=>r?.activity&&r.id).sort((a,b)=>b.at-a.at);
+    showRecovery();
+    $('mentoringNotice').hidden=!db.notice;$('mentoringNotice').textContent=db.notice||'';
     state=data;loaded=true;normalizeFolderFilter();folderEditing=null;folderMessage='';
     selected=state.activities.some(a=>a.id===selected)?selected:state.activities[0]?.id||null;
-    resetEditing();render();status('로컬 기록을 불러왔습니다.');
+    resetEditing();render();status('서버 기록을 불러왔습니다. 변경하면 자동 저장됩니다.');
   }
-  function errorMessage(error){return ({conflict:'다른 탭에서 이 항목을 수정했습니다. 입력 내용을 복사한 뒤 새로고침해 주세요.',forbidden:'현재 역할에서는 수정할 수 없습니다.',title:'활동 제목을 입력해 주세요.',time:'활동 시작·종료 시간을 올바르게 선택해 주세요.',invalid:'입력한 날짜와 내용을 확인해 주세요.',files:'첨부파일 크기나 개수 제한을 확인해 주세요.',missing:'활동을 찾지 못했습니다. 새로고침해 주세요.','folder-name':'폴더 이름을 입력해 주세요.','duplicate-folder':'같은 이름의 폴더가 있습니다.','canvas-export-unavailable':'PDF 파일을 생성하지 못했습니다. 새로고침한 뒤 다시 시도해 주세요.'})[error.message]||'처리하지 못했습니다. 브라우저 저장 공간을 확인하고 다시 시도해 주세요.';}
+  function errorMessage(error){return ({offline:'서버에 연결하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.',quota:'서버 첨부파일 저장 한도를 초과했습니다.','missing-file':'첨부파일 원본을 찾지 못했습니다. 파일을 확인해 주세요.','draft-failed':'초안을 보관하지 못했습니다. 입력을 복사한 뒤 다시 시도해 주세요.',conflict:'다른 기기나 탭에서 기록이 변경됐습니다. 새로고침 후 초안을 복구하세요.',forbidden:'현재 역할에서는 수정할 수 없습니다.',title:'활동 제목을 입력해 주세요.',time:'활동 시작·종료 시간을 올바르게 선택해 주세요.',invalid:'입력한 날짜와 내용을 확인해 주세요.',files:'첨부파일 크기나 개수 제한을 확인해 주세요.',missing:'활동을 찾지 못했습니다. 새로고침해 주세요.','folder-name':'폴더 이름을 입력해 주세요.','duplicate-folder':'같은 이름의 폴더가 있습니다.','canvas-export-unavailable':'PDF 파일을 생성하지 못했습니다. 새로고침한 뒤 다시 시도해 주세요.'})[error.message]||'처리하지 못했습니다. 브라우저 저장 공간을 확인하고 다시 시도해 주세요.';}
   function folderErrorMessage(error){return ({'duplicate-folder':'같은 이름의 폴더가 있습니다.','folder-name':'폴더 이름을 입력해 주세요.',conflict:'폴더가 다른 탭에서 변경되었습니다. 폴더를 새로고침해 주세요.',missing:'폴더나 활동을 찾지 못했습니다. 폴더를 새로고침해 주세요.'})[error?.message]||'변경 결과를 확인하지 못했습니다. 폴더를 새로고침한 뒤 시도해 주세요.';}
   async function run(fn){
     if(busy||!visible())return;const ticket=version;
@@ -266,7 +328,12 @@
     const selection=typeof focused?.selectionStart==='number'?[focused.selectionStart,focused.selectionEnd,focused.selectionDirection]:null;
     let focusTarget=null;
     busy=true;host.inert=true;
-    try{focusTarget=(await fn())||null;}catch(e){
+    try{
+      if(autoWrite)await autoWrite;
+      if(ticket!==version)return;
+      if(!loaded&&fn!==load&&fn!==refresh)throw Error('offline');
+      focusTarget=(await fn())||null;
+    }catch(e){
       if(ticket===version){
         status(errorMessage(e));
         if(e?.message==='time'&&editing){
@@ -293,15 +360,28 @@
   }
   async function save(){
     if(!editing)return;
+    cancelAuto();
     if(dirty){
-      status('저장 중…');
-      await execute({type:'activity',id:selected,revision:editing.activity.revision,value:editing.activity},[...uploads].map(([id,blob])=>({id,blob})));
+      const n=editNumber,id=draftId,cache=local;
+      status('서버에 저장 중…');
+      await execute({type:'activity',id:selected,revision:editing.activity.revision,value:structuredClone(editing.activity)},snapshotFiles());
+      if(n!==editNumber){
+        editing.activity.revision=activity().revision;
+        renderList();scheduleSave();return;
+      }
       editing.activity=hydrateActivity(activity());dirty=false;uploads.clear();renderFolders();renderList();
+      if(id){draftId=null;backup=null;void cache.draft(id,null).catch(()=>{});}
     }
-    if(activity())status('마지막 저장 · '+shortDate(lastChange()));
+    if(activity())status('서버 마지막 저장 · '+shortDate(lastChange()));
   }
   async function refresh(){
-    if(dirty&&!confirm('저장하지 않은 변경사항을 버리고 최신 내용을 불러올까요?'))return;
+    if(dirty){
+      const ticket=version;
+      if(!backup||!await backup)throw Error('draft-failed');
+      if(ticket!==version)return;
+      if(!confirm('현재 입력은 이 브라우저에 초안으로 남겨두고 서버 기록을 다시 불러올까요?'))return;
+      cancelAuto();
+    }
     await load();$('mentoringUpdates').hidden=true;
   }
   async function reloadFolders(){
@@ -382,8 +462,10 @@
   }
   function addFiles(files){
     const a=editing?.activity;if(!a)return;const skipped=[];
-    for(const f of files){if(f.size>5*1024*1024||a.attachments.length>=10||a.attachments.reduce((n,f)=>n+f.size,0)+f.size>20*1024*1024){skipped.push(f.name);continue;}const id=crypto.randomUUID();uploads.set(id,f);a.attachments.push({id,name:f.name.slice(0,255),type:String(f.type||'').slice(0,120),size:f.size});dirty=true;}
-    $('mentoringOwnFiles').innerHTML=attachments(a.attachments,actor.id,true);status(skipped.length?'제외된 파일: '+skipped.join(', '):'파일을 추가했습니다. 저장해 주세요.');
+    const previousCount=uploads.size;
+    for(const f of files){if(f.size>5*1024*1024||a.attachments.length>=10||a.attachments.reduce((n,f)=>n+f.size,0)+f.size>20*1024*1024){skipped.push(f.name);continue;}const id=crypto.randomUUID();uploads.set(id,f);a.attachments.push({id,name:f.name.slice(0,255),type:String(f.type||'').slice(0,120),size:f.size});}
+    if(uploads.size!==previousCount)changed();
+    $('mentoringOwnFiles').innerHTML=attachments(a.attachments,actor.id,true);status(skipped.length?'제외된 파일: '+skipped.join(', '):'파일을 추가했습니다. 자동 저장 대기 중…');
   }
   async function download(owner,id){
     const ticket=version,entry=owner===actor.id?editing.activity:state.submissions[key(selected,owner)];
@@ -533,7 +615,7 @@
     const value=[editing.activity.task,`[${note.title||'제목 없는 기록'}]\n${text}`].filter(Boolean).join('\n\n');
     if(value.length>100000){$('mentoringImportHelp').textContent='내용이 10만 자를 넘어 가져올 수 없습니다. 일부 내용을 정리한 뒤 다시 시도해 주세요.';return;}
     importVersion++;
-    editing.activity.task=value;dirty=true;$('mentoringImport').close();render();status('내용을 가져왔습니다. 저장해 주세요.');
+    editing.activity.task=value;changed();$('mentoringImport').close();render();status('내용을 가져왔습니다. 자동 저장 대기 중…');
   }
 
   function route(){
@@ -575,7 +657,7 @@
     const ordered=[...presetParticipants.filter(n=>current.has(n)),...[...current].filter(n=>!presetParticipants.includes(n))];
     editing.activity.participants=ordered;
     if($('mentoringParticipantCount'))$('mentoringParticipantCount').textContent=String(ordered.length);
-    dirty=true;status('저장하지 않은 변경사항이 있습니다.');
+    changed();
   }
   function updateField(target){
     if(!editing||busy)return;
@@ -584,7 +666,7 @@
       if(editing.activity[field]===target.value)return;
       editing.activity[field]=target.value;
       if(field==='startTime')syncEndTimeOptions(target.value);
-      dirty=true;status('저장하지 않은 변경사항이 있습니다.');
+      changed();
     }
   }
   function dropTargetFor(e){
@@ -617,6 +699,7 @@
   });
   host.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b||!visible()||busy)return;
+    if(b.dataset.recover!==undefined)return void run(()=>recover(Number(b.dataset.recover)));
     if(b.dataset.folderFilter!==undefined){
       folderFilter=b.dataset.folderFilter;folderEditing=null;folderMessage='';
       renderFolders();renderList();return;
@@ -641,7 +724,7 @@
     }
     if(b.dataset.select)return void run(()=>select(b.dataset.select));
     if(b.dataset.download)return void run(()=>download(b.dataset.owner,b.dataset.download));
-    if(b.dataset.remove){editing.activity.attachments=editing.activity.attachments.filter(f=>f.id!==b.dataset.remove);uploads.delete(b.dataset.remove);dirty=true;$('mentoringOwnFiles').innerHTML=attachments(editing.activity.attachments,actor.id,true);status('파일 제거 후 저장해 주세요.');return;}
+    if(b.dataset.remove){editing.activity.attachments=editing.activity.attachments.filter(f=>f.id!==b.dataset.remove);uploads.delete(b.dataset.remove);changed();$('mentoringOwnFiles').innerHTML=attachments(editing.activity.attachments,actor.id,true);return;}
     if(b.dataset.importIndex!==undefined)return void importNote(Number(b.dataset.importIndex));
     const action=b.dataset.action;
     if(action==='toggle-library'){setLibraryCollapsed(!libraryCollapsed);return;}
@@ -700,6 +783,7 @@
     $('mentoringUpdates').hidden=false;
   });
   window.addEventListener('hashchange',route);
+  window.addEventListener('online',()=>{if(dirty&&local?.draft)scheduleSave();});
   window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
   trigger.addEventListener('click',()=>{if(session||previewActor){location.hash='#mentoring';route();}});
   window.CodeWikiMentoring={setUser,leave(){if(location.hash==='#mentoring')history.replaceState(null,'','#doc/'+(window.CodeWikiApp?.getCurrentDocId()||'welcome-abap'));route();}};

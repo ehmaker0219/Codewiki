@@ -17,6 +17,15 @@
   function create(owner){
     if(!owner)throw Error('owner-required');
     return {
+      async file(report,id){
+        const db=await database();
+        return new Promise((resolve,reject)=>{
+          const tx=db.transaction('files','readonly');
+          const request=tx.objectStore('files').get([owner,report,id]);
+          tx.oncomplete=()=>resolve(request.result?.blob||null);
+          tx.onabort=()=>reject(tx.error||new Error('storage-aborted'));
+        });
+      },
       async list(){
         const db=await database();
         return new Promise((resolve,reject)=>{

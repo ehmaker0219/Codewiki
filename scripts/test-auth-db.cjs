@@ -140,7 +140,10 @@ const read = file => {
     await db.exec(read('migrations/20261208-study-images.sql'));
     await db.exec(read('migrations/20261209-viewing-insights.sql'));
     await db.exec(read('migrations/20261209-viewing-insights.sql'));
+    await db.exec(read('migrations/20261215-mentoring.sql'));
+    await db.exec(read('migrations/20261215-mentoring.sql'));
     for (const file of [
+      'mentoring.sql',
       'viewing-insights.sql',
       'study-images.sql',
       'session-replaced.sql',

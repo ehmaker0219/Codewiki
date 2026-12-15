@@ -55,6 +55,7 @@ const taegyu=model.members.find(m=>m.name==='김태규'),yejin=model.members.fin
 stored=model.apply(model.empty(),mentor.id,{type:'create',id:activityId,date:'2026-11-23'});
 stored.activities[0].attachments=null;
 let activeStoreMentor=mentor.id;
+window.CodeWikiMentoringCloud={create:(_actor,_token,local)=>local};
 window.CodeWikiMentoringTeamStore={create:actorId=>({
   read:async()=>structuredClone(stored),
   file:async()=>new Blob(['img']),
@@ -326,5 +327,27 @@ function hasUnsaved(){let prevented=false;events.beforeunload({preventDefault(){
     assert.ok(node('mentoringReport').innerHTML.includes('<dd>'+other.name+'</dd>'),'report author must show logged-in mentor name');
     api.setUser(null);
   }
-  console.log('PASS: mentoring Ctrl/Command+S, button save, pending/repeat guards, no-op writes, failure retry, route/dialog/session isolation, multi-mentor defaults and empty state');
+  const drafts=new Map(),makeLocal=window.CodeWikiMentoringTeamStore.create;
+  window.CodeWikiMentoringTeamStore.create=id=>({...makeLocal(id),
+    draft:async(key,value)=>value?drafts.set(key,value):drafts.delete(key),
+    drafts:async()=>[...drafts.values()]});
+  let timer;
+  context.setTimeout=fn=>{timer=fn;return 1;};
+  context.clearTimeout=()=>{timer=null;};
+  stored=model.apply(model.empty(),mentor.id,{type:'create',id:activityId,date:'2026-12-15'});
+  api.setUser(user);await flush();
+  input('autosave A');holdNext=true;timer();
+  assert.equal(host.inert,false,'background writes must not block typing');
+  input('autosave B');pending();await flush();
+  assert.equal(stored.activities[0].task,'autosave A');
+  assert.equal(hasUnsaved(),true);assert.equal(drafts.size,1);
+  timer();await flush();
+  assert.equal(stored.activities[0].task,'autosave B');
+  assert.equal(drafts.size,0);assert.equal(hasUnsaved(),false);
+  input('offline draft');failNext=true;timer();await flush();
+  assert.equal(hasUnsaved(),true);assert.equal(drafts.size,1);
+  api.setUser(null);api.setUser(user);await flush();
+  assert.match(node('mentoringRecovery').innerHTML,/미저장 초안/);
+  assert.equal(stored.activities[0].task,'autosave B');
+  console.log('PASS: mentoring autosave, drafts, Ctrl+S, retry, session isolation, multi-mentor defaults and empty state');
 })().catch(error=>{console.error(error);process.exitCode=1;});

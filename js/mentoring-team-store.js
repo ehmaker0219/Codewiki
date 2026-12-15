@@ -1,4 +1,4 @@
-/* Mentor-only local records. Retain the existing database and historical shared records. */
+/* Preserve the original notebook for imports. Recovery drafts use separate, owner-scoped keys. */
 (() => {
   const model=window.CodeWikiMentoringModel;
   let opening;
@@ -35,7 +35,17 @@
   function create(actor){
     if(!model.member(actor))throw Error('forbidden');
     const storeKey=model.storageKeyFor(actor);
+    const draftPrefix='unsent:'+actor+':';
     return {
+      draft:(id,value)=>transaction('readwrite',tx=>{
+        const drafts=tx.objectStore('team');
+        if(value)drafts.put(value,draftPrefix+id);
+        else drafts.delete(draftPrefix+id);
+      }),
+      drafts:()=>transaction('readonly',(tx,done)=>{
+        const req=tx.objectStore('team').getAll(IDBKeyRange.bound(draftPrefix,draftPrefix+'\uffff'));
+        req.onsuccess=()=>done(req.result);
+      }),
       read:()=>transaction('readonly',(tx,done)=>{
         const req=tx.objectStore('team').get(storeKey);req.onsuccess=()=>done(model.view(req.result||model.empty(),actor));
       }),

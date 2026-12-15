@@ -155,6 +155,7 @@ async function testDynamicStudentGrants() {
       getCurrentDocId: () => 'welcome-abap',
       renderEditorCode: raw => `<span class="sap-code-line">${raw}</span>`
     },
+    CodeWikiMentoringCloud: { create: (_actor, _token, local) => local },
     CodeWikiMentoringTeamStore: {
       create(actorId) {
         createdStores.push(actorId);
