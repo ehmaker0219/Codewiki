@@ -299,6 +299,7 @@
     window.CodeWikiStudy?.leave?.();
     window.CodeWikiMentoring?.leave?.();
     window.CodeWikiFoundation?.leave?.();
+    window.CodeWikiPlanner?.leave?.();
     window.CodeWikiObjectGame?.leave?.();
     window.CodeWikiKnowledgeMap?.leave?.();
     window.CodeWikiApp?.clearDocumentSelection?.();

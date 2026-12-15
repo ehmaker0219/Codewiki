@@ -86,6 +86,9 @@ const allowedScreenDocs = new Set(['screen-program-structure', 'bc410-01', 'bc41
 let screenLinkCount = 0;
 for (const stage of screenData.stages) {
   assert.ok(stage.title && stage.step && stage.prompt, `${stage.id}: short identifiable Screen stage`);
+  for (const label of [stage.title, stage.prompt, stage.overviewLabel]) {
+    assert.ok(label && !/[a-z]/i.test(label) && label.length <= 36, `${stage.id}: concise Korean map labels`);
+  }
   assert.ok(stage.branches.length > 0 && stage.branches.length <= 3, `${stage.id}: focused Screen choices`);
   assert.equal(new Set(stage.branches.map(branch => branch.id)).size, stage.branches.length,
     `${stage.id}: Screen branch identities must be unique`);
@@ -115,7 +118,7 @@ assert.ok(screenMapAnchor, 'the Screen Program parent title is a native link to 
 assert.match(screenMapAnchor[1], /<span>Screen Program<\/span>/);
 assert.match(screenSummary.replace(screenMapAnchor[0], ''), /class="sidebar-group-toggle"[\s\S]*class="sidebar-group-chevron"/);
 const screenBuildDoc = docs['screen-program-structure'];
-const screenBuildSection = screenBuildDoc.sections.find(sec => sec.tab === 'build' && sec.title.includes('10단계'));
+const screenBuildSection = screenBuildDoc.sections.find(sec => sec.tab === 'build' && sec.title.includes('고정 루틴'));
 assert.equal(screenBuildSection?.blocks.at(-1)?.widgetId, 'screen-map-entry', 'Screen Program build section links back to the Screen Program map');
 
 // Small DOM harness: preserve rendered element identities, attributes and bubbling targets.
@@ -430,36 +433,23 @@ assert.equal(level(), 'stage');
 assert.ok(visibleTopics().every(node => node.dataset.stageId === 'calculate'));
 h.click('[data-kmap-action="overview"]');
 assert.equal(level(), 'overview');
-assert.equal(h.all('[data-kmap-prompt-stage]').length, 8, 'task finder renders all 8 user-intent prompt buttons');
 
-// Interactive "지금 무엇을 해야 하나요?" finder: clicking a prompt zooms to its stage; typing finds & jumps straight to matching branch.
-h.click('[data-kmap-prompt-stage="calculate"]');
-assert.equal(level(), 'stage');
-assert.ok(visibleTopics().every(node => node.dataset.stageId === 'calculate'));
-assert.equal(h.query('[data-kmap-prompt-stage="calculate"]').getAttribute('aria-pressed'), 'true');
-h.click('[data-kmap-prompt-stage="calculate"]');
-assert.equal(level(), 'overview', 'clicking the active prompt again returns to overview');
-
-const intentInput = h.query('#kmapIntentInput');
-assert.ok(intentInput, 'task intent search input exists');
-intentInput.value = '기간';
-h.interact('input', intentInput);
-const periodMatch = h.query('[data-kmap-find-topic="inputs/select-options"]');
-assert.ok(periodMatch, 'typing 기간 recommends the SELECT-OPTIONS branch');
-h.interact('keydown', intentInput, { key: 'Enter' });
-assert.equal(level(), 'topic');
-assert.equal(visibleTopics()[0].dataset.kmapTopic, 'inputs/select-options', 'Enter zooms directly to top recommended branch');
-assert.equal(h.interact('keydown', intentInput, { key: 'Escape' }), true);
-assert.equal(intentInput.value, '', 'Escape inside non-empty input clears query without exiting focused branch');
-assert.equal(level(), 'topic');
-
-intentInput.value = 'JOIN';
-h.interact('input', intentInput);
-h.click('[data-kmap-find-topic="select/join"]');
-assert.equal(visibleTopics()[0].dataset.kmapTopic, 'select/join', 'clicking a recommendation zooms straight to that branch');
-h.click('[data-kmap-intent-clear]');
-assert.equal(intentInput.value, '');
-assert.equal(h.query('#kmapIntentResults').hidden, true);
+// The Wiki maps are for reading. Task search lives in the matching CodePlanner scope.
+function checkPlannerLink(scope) {
+  const links = h.all('a.kmap-planner-link');
+  assert.equal(links.length, 1);
+  assert.equal(links[0].getAttribute('href'), 'planner.html#' + scope);
+  assert.ok(links[0].textContent.includes('코드플래너에서 찾기'));
+  assert.equal(h.interact('click', links[0]), false, 'planner link supports normal browser navigation');
+  assert.equal(h.all('input, [data-kmap-prompt-stage], #kmapIntentResults').length, 0);
+}
+checkPlannerLink('report');
+for (const id of ['inputs/select-options', 'select/join']) {
+  h.api.open(id); h.flushFrames();
+  assert.equal(level(), 'topic');
+  assert.equal(visibleTopics()[0].dataset.kmapTopic, id);
+  assert.ok(h.query('a.wiki-link'));
+}
 h.click('[data-kmap-action="overview"]');
 assert.equal(level(), 'overview');
 
@@ -586,7 +576,7 @@ assert.ok(unsafe.host.innerHTML.includes('&lt;img'));
 assert.equal(unsafe.all('script, img, [onerror], [onmouseover]').length, 0);
 assert.equal(unsafe.query('a.wiki-link').dataset.docTerm, hostile.stages[0].branches[0].link.term);
 
-// Screen Program map opens on #screen-map, supports intent search, exact links, and seamless switching with #map.
+// Screen Program map opens on #screen-map, supports scoped planner links, exact links, and seamless switching with #map.
 h.api.setUser({ id: 'screen-student', role: 'student', status: 'approved' });
 assert.equal(h.screenTrigger.hidden, false, 'approved student sees the Screen Program map trigger');
 h.api.open('', 'screen'); h.flushFrames();
@@ -596,18 +586,18 @@ assert.equal(h.host.dataset.kmapKind, 'screen');
 assert.equal(h.screenTrigger.classList.contains('active'), true);
 assert.equal(h.trigger.classList.contains('active'), false);
 assert.equal(h.all('[data-node-cluster]').length, screenStageIds.length);
-const screenInput = h.query('#kmapIntentInput');
-screenInput.value = 'LOOP AT SCREEN';
-h.fire(h.host.events, 'input', { target: screenInput });
-const loopResult = h.query('[data-kmap-find-topic="pbo/loop-screen"]');
-assert.ok(loopResult, 'Screen Program intent search locates pbo/loop-screen');
-h.fire(h.host.events, 'click', { target: loopResult, preventDefault() {} });
+checkPlannerLink('screen');
+h.click('[data-kmap-cluster="pbo"]');
+assert.equal(level(), 'stage');
+assert.ok(visibleTopics().some(node => node.dataset.kmapTopic === 'pbo/loop-screen'));
+h.click('[data-kmap-topic="pbo/loop-screen"]');
 assert.equal(h.host.dataset.kmapLevel, 'topic');
 const screenLink = h.query('a.wiki-link');
 assert.equal(screenLink.dataset.doc, 'bc410-01');
 assert.equal(screenLink.dataset.docTab, 'l4');
 assert.equal(screenLink.dataset.docTerm, 'LOOP AT SCREEN');
 h.api.open('inputs', 'report'); h.flushFrames();
+checkPlannerLink('report');
 assert.equal(h.location.hash, '#map');
 assert.equal(h.host.dataset.kmapKind, 'report');
 assert.equal(h.trigger.classList.contains('active'), true);
@@ -627,4 +617,4 @@ assert.equal(registry.existing, existingWidget);
 assert.equal(typeof registry['knowledge-map-entry'], 'function');
 assert.equal(typeof registry['screen-map-entry'], 'function');
 
-console.log('PASS: Prezi Report map hierarchy, precise subpage links, native-size projection/non-overlap, cursor zoom/drag, local Escape, account/route isolation, escaping and searchable entry');
+console.log('PASS: Prezi Report map hierarchy, precise subpage links, native-size projection/non-overlap, cursor zoom/drag, local Escape, account/route isolation, escaping, searchable entry and scoped planner links');

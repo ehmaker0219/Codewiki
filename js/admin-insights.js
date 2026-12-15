@@ -71,6 +71,7 @@
     'page:mentoring': '멘토링',
     'page:foundation': '파운데이션',
     'page:fi': 'FI 공부',
+    'page:planner': '코드플래너',
     'page:map': 'Report Program',
     'page:screen-map': 'Screen Program',
     'page:data-game': 'DATA 미니게임',

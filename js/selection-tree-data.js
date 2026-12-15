@@ -9,17 +9,18 @@
         label: '입력 코드와 DB 코드 비교',
         branch: 'parameters',
         keywords: ['PARAMETERS', '='],
+        inputOptions: ['OBLIGATORY', 'F4'],
         hint: 'Selection Screen에서 입력받은 pa_carr와 DB Table SFLIGHT의 CARRID를 WHERE carrid = pa_carr로 비교해요. 두 코드가 같은 행만 조회해요.',
         goal: 'SFLIGHT에서 입력한 항공사 코드와 일치하는 행을 gt_output으로 가져와요.',
         input: 'Selection Screen의 pa_carr에 LH를 입력했어요. DB Table SFLIGHT의 CARRID에도 같은 형식의 항공사 코드가 저장돼요.',
         output: 'WHERE carrid = pa_carr로 조회하면, SFLIGHT에서 CARRID가 LH인 행만 결과 Internal Table gt_output에 들어가요.',
         reasoning: [
           'DB Table SFLIGHT의 CARRID에 저장된 항공사 코드와 비교하려는 거예요.',
-          'PARAMETERS로 Selection Screen 입력칸 pa_carr를 만들어요.',
+          'PARAMETERS로 pa_carr를 선언해요. 필수 입력이면 OBLIGATORY를 붙이고, 값을 미리 채우려면 DEFAULT를 써요.',
           'WHERE carrid = pa_carr로 DB 코드와 입력값이 같은 행을 골라 gt_output에 담아요.'
         ],
         checks: [
-          '이 예제는 OBLIGATORY로 입력을 필수로 했어요.',
+          'OBLIGATORY는 빈칸을 막아요. 실제로 존재하는 항공사인지 확인하려면 별도로 검사해요. F4로 값을 골라도 직접 입력한 값은 검사가 필요해요.',
           'PARAMETERS를 비워도 WHERE의 = 조건이 사라지지는 않아요. 이 문자형 예제에서는 DB 필드 CARRID가 빈값인 행을 찾게 돼요.',
           '이름 일부를 검색하는 요구라면 = 대신 LIKE와 검색 문자열을 준비해야 해요. 입력칸 종류만 보고 =를 정하지 마세요.'
         ],
@@ -31,7 +32,7 @@ START-OF-SELECTION.
     INTO TABLE gt_output
     WHERE carrid = pa_carr.`,
         placement: '선언은 Program 위쪽에, SELECT는 START-OF-SELECTION 아래에 넣어요. 조회한 gt_output을 ALV에 연결하는 부분은 생략했어요.',
-        related: ['unit-07', 'unit-06', 'abap-sql-guide']
+        related: ['unit-07', 'bc405-02', 'unit-06', 'abap-sql-guide']
       },
       {
         id: 'parameter-like',
@@ -78,17 +79,21 @@ START-OF-SELECTION.
         label: '입력한 조건 목록으로 DB 조회',
         branch: 'select-options',
         keywords: ['SELECT-OPTIONS', 'IN'],
+        inputOptions: ['DEFAULT', 'NO INTERVALS', 'Exclude Ranges', 'F4'],
         hint: 'Selection Screen에서 입력한 조건은 so_carr에 담겨요. WHERE carrid IN so_carr는 DB 필드 SFLIGHT-CARRID를 이 조건 목록과 비교해요.',
         goal: 'so_carr의 항공사 조건에 맞는 SFLIGHT 행을 gt_output으로 가져와요.',
         input: 'Selection Screen에서 AA·LH를 포함하거나 SQ를 제외하도록 입력하면, so_carr에 각각의 조건 줄이 들어가요.',
         output: 'WHERE carrid IN so_carr로 조회하면, so_carr의 포함·제외 조건을 만족하는 SFLIGHT 행만 gt_output에 들어가요.',
         reasoning: [
           'Selection Screen에서 입력한 항공사 코드와 DB 필드 SFLIGHT-CARRID는 같은 의미·형식이에요.',
+          '여러 조건을 받으려면 다중 선택 버튼을 유지해요. 첫 화면에 시작값만 보여 주고 싶으면 NO INTERVALS를 붙여요.',
           'SELECT-OPTIONS로 선언한 so_carr에 SIGN · OPTION · LOW · HIGH를 가진 조건 줄들이 담겨요.',
           'WHERE carrid IN so_carr로 DB 필드를 조건 목록 전체와 비교해요. so_carr를 한 줄씩 읽어 =나 BETWEEN으로 바꿀 필요가 없어요.'
         ],
         checks: [
-          'I / EQ / AA는 AA 포함, I / BT / AA / LH는 AA부터 LH까지 포함, E / EQ / SQ는 SQ 제외예요.',
+          "처음에 AA부터 LH까지 넣으려면 선언 끝에 DEFAULT 'AA' TO 'LH'를 붙여요. I / BT / AA / LH 한 줄이 생겨요. AA와 LH 두 코드만 원하면 I / EQ 조건을 두 줄로 넣어요.",
+          'E / EQ / SQ는 SQ 제외예요. F4 목록을 직접 만들 때는 LOW와 HIGH 각각에 ON VALUE-REQUEST를 연결해요.',
+          'E / BT / NW / SA는 NW부터 SA까지 제외해요. INITIALIZATION에서 추가한 뒤 Multiple Selection → Exclude Ranges를 열어 확인해요.',
           'so_carr에 조건이 한 줄도 없으면 IN so_carr는 항공사를 제한하지 않아요. 다른 WHERE 조건은 그대로 적용돼요.',
           'WHERE carrid = so_carr-low로 바꾸면 여러 줄과 제외 조건을 놓쳐요.'
         ],
@@ -101,20 +106,21 @@ START-OF-SELECTION.
     INTO TABLE gt_output
     WHERE carrid IN so_carr.`,
         placement: 'Selection Screen 입력이 끝난 뒤 START-OF-SELECTION에서 SELECT를 실행해요. so_carr에 조건이 한 줄이든 여러 줄이든 IN을 써요. WHERE의 =는 값 하나, IN은 조건 목록과 비교해요.',
-        related: ['unit-07', 'unit-06', 'abap-sql-guide', 'basic-session-review']
+        related: ['unit-07', 'bc405-02', 'unit-06', 'abap-sql-guide', 'basic-session-review']
       },
       {
         id: 'no-extension',
         label: '조건 한 줄만 입력받아 DB 조회',
         branch: 'select-options',
         keywords: ['NO-EXTENSION', 'IN'],
-        hint: 'NO-EXTENSION은 Selection Screen의 여러 조건 추가 버튼을 숨겨요. so_date는 여전히 조건 목록이므로 DB 필드 SFLIGHT-FLDATE와 IN으로 비교해요.',
+        inputOptions: ['NO INTERVALS'],
+        hint: '조건 추가 버튼을 숨기려면 NO-EXTENSION, 첫 화면의 HIGH 입력칸을 숨기려면 NO INTERVALS를 써요. 두 옵션을 함께 써도 so_date는 조건 목록이어서 WHERE에 IN을 써요.',
         goal: 'so_date에 입력한 날짜 조건 한 줄로 SFLIGHT를 조회해요.',
         input: 'Selection Screen의 so_date에 2026.01.01부터 2026.12.31까지 입력해요. 한 조건 줄의 LOW와 HIGH에 시작일·종료일이 들어가요.',
         output: 'WHERE fldate IN so_date로 조회하면, DB 필드 SFLIGHT-FLDATE가 날짜 조건을 만족하는 행만 gt_output에 들어가요.',
         reasoning: [
           'SFLIGHT-FLDATE를 조회할 날짜 범위를 Selection Screen에서 한 조건 줄로 입력받고 싶어요.',
-          'SELECT-OPTIONS 뒤에 NO-EXTENSION을 붙여요.',
+          '기간의 시작일과 종료일을 모두 입력받으므로 HIGH는 남겨요. 여러 조건을 추가하는 버튼만 NO-EXTENSION으로 숨겨요.',
           'so_date의 LOW·HIGH도 날짜, DB 필드 SFLIGHT-FLDATE도 날짜이므로 변환 없이 WHERE fldate IN so_date를 써요.'
         ],
         checks: [
@@ -132,13 +138,14 @@ START-OF-SELECTION.
     INTO TABLE gt_output
     WHERE fldate IN so_date.`,
         placement: 'START-OF-SELECTION에서 SELECT를 실행해요. so_date에는 처음부터 날짜 조건이 들어 있으므로, READ TABLE로 조건 줄을 꺼내 날짜를 다시 만들 필요가 없어요.',
-        related: ['unit-07', 'abap-sql-guide', 'basic-session-review']
+        related: ['unit-07', 'bc405-02', 'abap-sql-guide', 'basic-session-review']
       },
       {
         id: 'radio',
         label: 'Radio Button을 DB 코드 조건으로 변환',
         branch: 'radio',
         keywords: ["CASE 'X'", 'WHEN', 'APPEND … TO', 'IN'],
+        inputOptions: ['RADIOBUTTON GROUP'],
         hint: "Selection Screen에서 선택한 Radio Button 변수에 X가 들어가요. CASE 'X'로 그 변수를 확인하고, DB 필드 GESCH와 비교할 조건 한 줄을 RS_GESCH에 작성해 RT_GESCH에 APPEND해요.",
         goal: "CASE 'X'로 고른 버튼을 찾아 RT_GESCH에 검색조건을 넣어요.",
         input: 'Selection Screen에서 PA_ALL(전체)·PA_MAN(남성)·PA_WON(여성) 중 하나를 선택해요. 선택한 변수의 값은 X이고, 이 과제의 DB 필드 GESCH에 저장된 값은 남성 1·여성 2예요.',
@@ -182,7 +189,7 @@ START-OF-SELECTION.
 
 * SELECT의 WHERE 조건에 연결: WHERE GESCH IN RT_GESCH`,
         placement: '주신 변수명을 유지한 검색조건 생성 부분이에요. 실제 SELECT에는 WHERE GESCH IN RT_GESCH를 넣으세요. TY_GESCH는 예제용 1자리 타입이며, 실제 과제에서는 GESCH Field의 타입을 사용하세요. Selection Texts는 PA_ALL=전체, PA_MAN=남성, PA_WON=여성으로 지정해요.',
-        related: ['unit-07', 'unit-05', 'abap-sql-guide']
+        related: ['unit-07', 'bc405-02', 'unit-05', 'abap-sql-guide']
       },
       {
         id: 'year',

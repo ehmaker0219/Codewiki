@@ -12,6 +12,7 @@
     ['page:mentoring', '멘토링', 'mentoring-hidden'],
     ['page:foundation', '파운데이션', 'foundation-hidden'],
     ['page:fi', 'FI 공부', 'fi-study-hidden'],
+    ['page:planner', '코드플래너', 'planner-hidden'],
     ['page:map', 'Report Program', 'map-hidden'],
     ['page:screen-map', 'Screen Program', 'map-hidden'],
     ['page:data-game', 'DATA 미니게임', 'object-game-hidden']
@@ -131,6 +132,7 @@
     if (h === '#mentoring') return { id: 'page:mentoring', label: '멘토링' };
     if (h === '#foundation') return { id: 'page:foundation', label: '파운데이션' };
     if (h === '#fi') return { id: 'page:fi', label: 'FI 공부' };
+    if (h === '#planner') return { id: 'page:planner', label: '코드플래너' };
     if (h === '#map') return { id: 'page:map', label: 'Report Program' };
     if (h === '#screen-map') return { id: 'page:screen-map', label: 'Screen Program' };
     if (h === '#data-game') return { id: 'page:data-game', label: 'DATA 미니게임' };
@@ -342,6 +344,7 @@
       window.CodeWikiMentoring?.leave?.();
       window.CodeWikiFoundation?.leave?.();
       window.CodeWikiFiStudy?.leave?.();
+      window.CodeWikiPlanner?.leave?.();
       window.CodeWikiObjectGame?.leave?.();
       window.CodeWikiKnowledgeMap?.leave?.();
       try { history.replaceState(null, '', '#doc/welcome-abap'); } catch {}
@@ -396,6 +399,7 @@
       window.CodeWikiMentoring?.leave?.();
       window.CodeWikiFoundation?.leave?.();
       window.CodeWikiFiStudy?.leave?.();
+      window.CodeWikiPlanner?.leave?.();
       window.CodeWikiObjectGame?.leave?.();
       window.CodeWikiKnowledgeMap?.leave?.();
       window.CodeWikiApp?.openDoc?.(sp.doc_id, null, null, sp.section_id || null);

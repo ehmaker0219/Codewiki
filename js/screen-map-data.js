@@ -4,13 +4,13 @@
 
   window.CodeWikiScreenMapData = {
     title: 'Screen Program',
-    subtitle: 'BC410 Module Pool (Screen Program)에서 지금 하려는 작업을 고르면, 알맞은 단계와 세부 문서로 바로 연결해 드려요.',
-    placeholder: '예: TOP Activate, OK_CODE, Status Icon, FIELD/CHAIN, AT EXIT-COMMAND, Subscreen, Tabstrip',
+    subtitle: '지금 하려는 작업을 고르면 해당 단계와 실습 문서로 이동합니다.',
+    placeholder: '예) 입력칸 배치, 버튼 동작, 커서 위치, 탭 전환',
     stages: [
       {
-        id: 'setup', step: '01', title: 'Module Pool Program과 Include·T-Code를 어떻게 시작해야 할까요?',
-        overviewLabel: 'Type M Main Program · Include 4종 · SE93 T-Code 뼈대부터 준비해야 해요',
-        prompt: 'Screen Program과 T-Code를 처음 만들어야 해요',
+        id: 'setup', step: '01', title: '처음에 무엇부터 준비할까요?',
+        overviewLabel: '프로그램을 만들고 실행 방법을 정해요',
+        prompt: '프로그램 만들기',
         keywords: ['생성', '시작', 'Module Pool', 'Type M', 'SE80', 'SE93', 'T-Code', 'Include', 'SAPMZSCREEN_F##'],
         link: link('screen-program-structure', 'build', 'Screen Program 생성 절차 (10단계)', 'Screen Program 생성 절차'),
         branches: [
@@ -35,9 +35,9 @@
         ]
       },
       {
-        id: 'top', step: '02', title: 'TOP Include에 어떤 변수와 OK_CODE를 먼저 선언해야 할까요?',
-        overviewLabel: 'TOP Include에 TABLES · Work Area · OK_CODE를 선언하고 먼저 Activate해야 해요',
-        prompt: '화면과 주고받을 변수·OK_CODE를 선언해야 해요',
+        id: 'top', step: '02', title: '어떤 값을 주고받아야 할까요?',
+        overviewLabel: '입력값과 버튼 코드를 담을 변수를 만들어요',
+        prompt: '변수 준비하기',
         keywords: ['TOP', 'TOP Include', '선언', 'TABLES', 'Work Area', 'OK_CODE', 'sy-ucomm', '변수'],
         link: link('screen-program-structure', 'structure', 'Include 4종 요약 & 꼭 기억할 기본 포인트', 'TOP Include 선언'),
         branches: [
@@ -55,16 +55,16 @@
           },
           {
             id: 'top-activate',
-            label: 'Screen 만들 때마다 반복하는 고정 루틴: Attributes · OK_CODE · Get from Dictionary → TOP Activate → Get from Program을 밟아야 해요',
+            label: '새 화면을 만들 때마다 확인할 8단계를 보고 싶어요',
             keywords: ['TOP 먼저 Activate', 'Activate', '활성화', 'F6', '선행 활성화', 'Get from Dictionary', 'Get from Program', '루틴', 'OK_CODE', '고정 루틴'],
             link: link('screen-program-structure', 'build', 'Screen 만들 때마다 반복하는 고정 루틴 (Attributes · OK_CODE · Layout · Flow Logic)', 'Screen 제작 8단계 고정 루틴')
           }
         ]
       },
       {
-        id: 'layout', step: '03', title: 'Screen 0100과 Layout Editor(F6)에서 화면 요소를 어떻게 배치해야 할까요?',
-        overviewLabel: 'Screen Attributes(Next Screen)와 Layout Editor(F6)로 입력 필드·버튼을 배치해야 해요',
-        prompt: 'Screen 0100을 만들고 화면 요소를 배치해야 해요',
+        id: 'layout', step: '03', title: '화면을 어떻게 구성할까요?',
+        overviewLabel: '화면의 종류를 정하고 입력칸과 버튼을 배치해요',
+        prompt: '화면 구성하기',
         keywords: ['Screen', 'Screen 0100', 'SE51', 'Layout', 'F6', 'Attributes', 'Element List', 'Pushbutton'],
         link: link('bc410-01', 'l2', 'Screen Attributes', 'Screen 기초 · Attributes'),
         branches: [
@@ -89,9 +89,9 @@
         ]
       },
       {
-        id: 'interface', step: '04', title: 'GUI Status와 GUI Title을 어떻게 만들어 PBO에 연결해야 할까요?',
-        overviewLabel: 'O01의 STATUS_0100에서 SET PF-STATUS와 SET TITLEBAR로 화면 인터페이스를 연결해야 해요',
-        prompt: '메뉴·툴바(GUI Status)와 제목(GUI Title)을 달아야 해요',
+        id: 'interface', step: '04', title: '메뉴와 제목은 어디서 정할까요?',
+        overviewLabel: '화면에 제목을 붙이고 메뉴와 도구 모음을 연결해요',
+        prompt: '제목과 메뉴 설정하기',
         keywords: ['GUI Status', 'GUI Title', 'SE41', 'SET PF-STATUS', 'SET TITLEBAR', 'BACK', 'EXIT', 'CANC', '툴바'],
         link: link('bc410-02', 'l2', 'SET PF-STATUS', 'GUI Title · GUI Status'),
         branches: [
@@ -116,9 +116,9 @@
         ]
       },
       {
-        id: 'pbo', step: '05', title: '화면이 열리기 직전(PBO · O01)에 어떤 준비와 동적 제어를 해야 할까요?',
-        overviewLabel: 'PBO(O01)에서 LOOP AT SCREEN · Modification Group · 커서 위치 · OK_CODE 초기화를 처리해야 해요',
-        prompt: '화면 뜨기 전(PBO)에 필드 속성·커서를 제어해야 해요',
+        id: 'pbo', step: '05', title: '화면이 열리기 전에 무엇을 정할까요?',
+        overviewLabel: '입력할 수 있는 칸과 커서 위치를 정해요',
+        prompt: '화면 표시 준비하기',
         keywords: ['PBO', 'O01', 'OUTPUT', 'LOOP AT SCREEN', 'MODIFY SCREEN', 'Group', '커서', '동적 제어'],
         link: link('bc410-01', 'l4', 'LOOP AT SCREEN', '런타임 동적 제어'),
         branches: [
@@ -143,16 +143,16 @@
         ]
       },
       {
-        id: 'pai', step: '06', title: '사용자 버튼 클릭과 입력값 처리(PAI · I01)를 어떻게 작성해야 할까요?',
-        overviewLabel: 'PAI(I01)에서 AT EXIT-COMMAND · FIELD/CHAIN 검증 · USER_COMMAND(OK_CODE)를 순서대로 처리해야 해요',
-        prompt: '버튼 클릭·입력 검증(PAI) 처리를 구현해야 해요',
+        id: 'pai', step: '06', title: '버튼을 누르면 무엇을 처리할까요?',
+        overviewLabel: '입력값을 확인하고 누른 버튼에 맞게 처리해요',
+        prompt: '입력값과 버튼 처리하기',
         keywords: ['PAI', 'I01', 'INPUT', 'USER_COMMAND', 'CASE', 'ok_code', 'FIELD', 'CHAIN', 'ON REQUEST', 'AT EXIT-COMMAND', 'POPUP_TO_CONFIRM'],
         link: link('screen-program-structure', 'structure', '실행 시 실제 동작 순서 · PBO ↔ PAI 흐름 보기', 'PBO ↔ PAI 흐름'),
         branches: [
           {
             id: 'ok-code-case',
             label: 'USER_COMMAND에서 ok_code를 CASE문으로 분기하고 반드시 CLEAR ok_code로 비워야 해요',
-            keywords: ['USER_COMMAND_0100', 'CASE', 'ok_code', 'CLEAR ok_code', 'save_ok', '버튼 분기'],
+            keywords: ['USER_COMMAND_0100', 'CASE', 'ok_code', 'CLEAR ok_code', 'save_ok', '버튼 분기', '버튼 동작'],
             link: link('bc410-02', 'l2', 'OK_CODE', 'OK_CODE 처리와 체크리스트')
           },
           {
@@ -170,9 +170,9 @@
         ]
       },
       {
-        id: 'navigation', step: '07', title: '다른 Screen 전환 · Dialog Box 팝업 · Subscreen/Tabstrip을 어떻게 구성해야 할까요?',
-        overviewLabel: 'SET/LEAVE TO SCREEN · Dialog Box 팝업 · Subscreen(CALL SUBSCREEN) · Tabstrip Control로 화면을 확장해야 해요',
-        prompt: 'Screen 전환·팝업·Subscreen·Tabstrip을 구성해야 해요',
+        id: 'navigation', step: '07', title: '여러 화면을 어떻게 연결할까요?',
+        overviewLabel: '다른 화면으로 이동하거나 팝업과 탭을 열어요',
+        prompt: '화면 전환과 탭 구성하기',
         keywords: ['화면 이동', 'Screen Sequence', 'SET SCREEN', 'LEAVE TO SCREEN', 'CALL SCREEN', '팝업', 'Modal Dialog Box', 'Subscreen', 'CALL SUBSCREEN', 'Tabstrip', 'CONTROLS'],
         link: link('bc410-01', 'l5', 'Screen Sequence', 'Screen Sequence'),
         branches: [
@@ -197,9 +197,9 @@
         ]
       },
       {
-        id: 'activate', step: '08', title: 'Screen Program을 어떻게 전체 Activate하고 막히는 오류를 잡아야 할까요?',
-        overviewLabel: 'SE80 최상위 Program에서 전체 동시 Activate 후 T-Code로 테스트하고 PBO/PAI 순환 오류를 점검해야 해요',
-        prompt: '전체 Activate·실행 테스트하고 오류를 잡아야 해요',
+        id: 'activate', step: '08', title: '제대로 동작하는지 어떻게 확인할까요?',
+        overviewLabel: '전체를 활성화하고 직접 실행해 오류를 확인해요',
+        prompt: '실행하고 오류 찾기',
         keywords: ['Activate', '전체 활성화', 'Inactive Objects', '테스트', '오류', '에러', '반복', '디버깅'],
         link: link('screen-program-structure', 'build', '전체 동시 Activate', '전체 Activate & 테스트'),
         branches: [

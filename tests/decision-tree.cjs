@@ -249,6 +249,11 @@ function assertCommandDestinations(markup) {
   for (const [, docId, term] of markup.matchAll(/data-doc="([^"]+)" data-doc-term="([^"]+)"/g)) {
     assert.ok(docs[docId], `command document exists: ${docId}`);
     assert.ok(JSON.stringify(docs[docId].sections).toLowerCase().includes(term.toLowerCase()), `command has a real explanation: ${docId} / ${term}`);
+    if (docId === 'bc405-02') {
+      const target = learning.resolveLinkTarget(index, docId, term);
+      assert.equal(target?.tabId, term.includes('F4') ? 'l3' : 'l1', `BC405 chip opens the relevant Lesson: ${term}`);
+      assert.equal(docs[docId].sections[Number(target.sectionId.slice(4)) - 1].title, term);
+    }
   }
 }
 for (const scenario of data.scenarios) {
@@ -279,6 +284,13 @@ for (const scenario of selectionData.scenarios) {
   const example = renderScenario(selectionTree, selectionData, scenario).querySelector('.dtree-example').innerHTML;
   assertCommandDestinations(example);
   if (scenario.id === 'parameter') assert.match(example, /data-doc="unit-06" data-doc-term="WHERE 조건과 NULL"[^>]*><code>=<\/code>/, 'selection equality opens SQL comparison, not ABAP assignment');
+  if (scenario.id === 'no-extension') {
+    assert.match(example, /data-doc="bc405-02" data-doc-term="SELECT-OPTIONS 속성 · 기본 범위와 입력칸"[^>]*><code>NO INTERVALS<\/code>/);
+    assert.match(example, /조건 추가 버튼.*NO-EXTENSION.*HIGH 입력칸.*NO INTERVALS/);
+    assert.ok(!scenario.keywords.includes('NO INTERVALS'), 'comparison chips must not change Planner matching');
+  }
+  if (scenario.id === 'parameter') assert.match(example, /data-doc="bc405-02" data-doc-term="Input Check와 F1 · F4 요청 구분"[^>]*><code>F4<\/code>/);
+  if (scenario.id === 'options') assert.ok(scenario.checks.some(c => c.includes("DEFAULT 'AA' TO 'LH'") && c.includes('두 줄')));
   if (scenario.id === 'year') assert.match(example, /<li><code>gv_begda · gv_endda<\/code><\/li>/, 'local variable names stay plain');
 }
 const unsafeKeyword = '<img src=x onerror="alert(1)">';

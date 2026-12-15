@@ -127,8 +127,8 @@ window.WIKI_DOCS = {
             ["Ctrl + N", "새 SAP GUI 세션 열기", "SAP GUI 창 기준 (`/o` 세션 목록에서도 생성 가능)"],
             ["Alt + F4", "현재 창 닫기", "현재 활성화된 창 기준 (`/i`와 동일 역할)"],
             ["F3", "뒤로 가기", "SAP GUI 화면"],
-            ["F1", "선택한 항목의 자세한 도움말", "필드 또는 ABAP 키워드를 클릭한 뒤 실행"],
-            ["F4", "Search Help · 가능한 값(Possible Entries) 표시", "Search Help가 제공되는 입력 필드를 클릭한 뒤 실행"],
+            ["F1", "선택한 항목의 자세한 도움말", "필드 또는 ABAP 키워드를 클릭한 뒤 실행 · [[bc405-02|ON HELP-REQUEST]]"],
+            ["F4", "Search Help · 가능한 값(Possible Entries) 표시", "입력 필드에 커서를 두고 실행 · [[bc405-02|ON VALUE-REQUEST]]"],
             ["Ctrl + Y", "마우스로 긁어서 복사 (영역 선택 모드)", "SAP GUI 화면에서 `Ctrl + Y` 후 드래그하여 `Ctrl + C`로 복사"],
             ["Shift + F12", "전체화면 전환", "수업에서 사용하는 ABAP Editor 기준"]
           ] }
@@ -162,14 +162,14 @@ window.WIKI_DOCS = {
   },
   "welcome-abap": {
     id: "welcome-abap", track: "abap", isHome: true, stepNum: "",
-    title: "코드위키: 대문", subtitle: "BC400 (Unit 1–7 · 13) · BC430 (Unit 1–9) · BC410 (Unit 1–9) · BC405 (Unit 1–10) 교재 중심 학습 위키",
+    title: "코드위키: 대문", subtitle: "BC400 (Unit 1–7 · 13) · BC430 (Unit 1–9) · BC410 (Unit 1–6) · BC405 (Unit 1–10) 교재 중심 학습 위키",
     categoryId: "", aliases: [], tcodes: [], specs: {},
-    summary: "SAP ABAP 네 교재(**BC400 Unit 1–7 · 13** · **BC430 ABAP Dictionary Unit 1–9** · **BC410 Screen Programming Unit 1–9** · **BC405 Programming ABAP Reports Unit 1–10**)의 Unit · Lesson · Exercise 순서로 수업 필기와 실습 예제를 정리한 학습 위키입니다.",
+    summary: "SAP ABAP 네 교재(**BC400 Unit 1–7 · 13** · **BC430 ABAP Dictionary Unit 1–9** · **BC410 Screen Programming Unit 1–6** · **BC405 Programming ABAP Reports Unit 1–10**)의 Unit · Lesson · Exercise 순서로 수업 필기와 실습 예제를 정리한 학습 위키입니다.",
     sections: [
       { title: "교재 Unit별 학습 목차", blocks: [] },
       { title: "자주 찾는 문서", blocks: [
         { type: "table", headers: ["문서", "내용"], rows: [
-          ["[[abap-textbook|교재 목차 (BC400 · BC430 · BC410 · BC405)]]", "BC400 (Unit 1–7 · 13) · BC430 (Unit 1–9) · BC410 (Unit 1–9) · BC405 (Unit 1–10) 교재별 탭 목차 및 페이지 색인"],
+          ["[[abap-textbook|교재 목차 (BC400 · BC430 · BC410 · BC405)]]", "BC400 (Unit 1–7 · 13) · BC430 (Unit 1–9) · BC410 (Unit 1–6) · BC405 (Unit 1–10) 교재별 탭 목차 및 페이지 색인"],
           ["[[abap-sql-guide|ABAP SQL 가이드]]", "Open SQL 구문법(Classic) · 신문법(7.40+) 분리 레퍼런스"],
           ["[[abap-thinking-flow|Report Program]]", "Internal Table 구조 · Internal Table 만들기 · 사고 흐름 · 데이터 삽입 · 검색조건 · 데이터 계산"],
           ["[[screen-program-structure|Screen Program]]", "Screen Program 구조 (Report 비유 · 전체 구조 · PBO/PAI 흐름 · Include 4종) · Screen Program 만들기 (10단계)"],
@@ -263,7 +263,7 @@ window.WIKI_DOC_REDIRECT_TABS = {
     ]],
     ["Program과 화면 개발", [
       ["SE38", "ABAP Editor", "ABAP Program 생성·소스 편집·검사·활성화·실행"],
-      ["SE37", "Function Builder", "Function Module 생성·유지보수·테스트 (예: ICON_CREATE · POPUP_TO_CONFIRM · [[bc410-03|BC410 Unit 3]] · [[bc410-04|BC410 Unit 4]])"],
+      ["SE37", "Function Builder", "Function Module 생성·유지보수·테스트 · [[bc410-03|ICON_CREATE]] · [[bc410-04|POPUP_TO_CONFIRM]] · [[bc405-02|F4IF_INT_TABLE_VALUE_REQUEST]] · [[bc405-02|F4IF_FIELD_VALUE_REQUEST]]"],
       ["BAPI", "BAPI Explorer", "BOR(Business Object Repository) 기준 표준 BAPI 목록·인터페이스·문서 탐색"],
       ["SE24", "Class Builder", "Global Class와 Interface 등 객체지향 개발 객체 관리"],
       ["SE91", "Message Maintenance", "Message Class 생성·메시지 번호(000~999)·문구 관리"],

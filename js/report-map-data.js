@@ -13,13 +13,13 @@
         link: link('selection-conditions', '검색조건 · Decision Tree', '검색조건'),
         branches: [
           {id: 'parameter', label: '값 하나만 입력받을 때는 PARAMETERS를 써야 해요',
-            keywords: ['PARAMETERS', '파라미터', '값 하나', '단일 값', 'LIKE', '이름 검색', '='],
+            keywords: ['PARAMETERS', '파라미터', '값 하나', '단일 값', 'LIKE', '이름 검색', '=', 'OBLIGATORY', 'F4', 'VALUE-REQUEST'],
             link: link('selection-conditions', '입력 코드와 DB 코드 비교', 'PARAMETERS 검색조건')},
-          {id: 'select-options', label: '범위나 여러 조건을 받을 때는 SELECT-OPTIONS를 써야 해요',
-            keywords: ['SELECT-OPTIONS', '범위', '기간', '날짜', '여러 값', 'IN', 'NO-EXTENSION', '포함', '제외'],
+          {id: 'select-options', label: '범위·여러 조건은 SELECT-OPTIONS로 받고 입력칸 수를 정해야 해요',
+            keywords: ['SELECT-OPTIONS', '범위', '기간', '날짜', '여러 값', 'IN', 'NO-EXTENSION', 'NO INTERVALS', 'LOW', 'HIGH', '포함', '제외'],
             link: link('selection-conditions', '입력한 조건 목록으로 DB 조회', 'SELECT-OPTIONS 검색조건')},
           {id: 'radio', label: '정해진 선택지 중 하나를 고르게 할 때는 Radio Button을 써야 해요',
-            keywords: ['Radio Button', '라디오', '선택지', '옵션', 'CASE', 'RANGE', '성별'],
+            keywords: ['Radio Button', 'RADIOBUTTON GROUP', '라디오', '선택지', '옵션', 'CASE', 'RANGE', '성별'],
             link: link('selection-conditions', 'Radio Button을 DB 코드 조건으로 변환', 'Radio Button 검색조건')}
         ]
       },

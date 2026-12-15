@@ -164,6 +164,7 @@ ENDIF.`),
         text('[[unit-05|행 추가·조회·수정·삭제]]와 [[abap-thinking-flow|Internal Table 구조]]에서 Table과 한 행의 관계를 확인하세요.')), aliases: ['Component · Internal Table 구분 오류', 'has no component called', 'is not an internal table'] },
 
       section('editor', 'Incorrect nesting · 마침표와 END 문 확인',
+        text('[[bc405-02|SELECTION-SCREEN BLOCK]]에서 `BEGIN OF BLOCK b1`은 `SELECTION-SCREEN END OF BLOCK b1.`으로, `BEGIN OF SCREEN 101 AS SUBSCREEN`은 `SELECTION-SCREEN END OF SCREEN 101.`로 닫습니다. `TABBED BLOCK`도 `END OF BLOCK`으로 닫습니다.'),
         note('대표 문구', '`Incorrect nesting` 또는 `ENDIF`·`ENDLOOP` 등이 없거나 맞지 않는다는 문구를 볼 수 있어요. 실제 원인이 표시된 줄보다 위에 있을 수 있어요.'),
         steps(
           ['한 문장의 끝에 마침표가 있는지 봐요', 'DATA 선언, IF 조건, 대입문도 끝에 마침표가 필요해요. 주석 때문에 마침표가 가려졌는지도 봐요.'],
@@ -536,6 +537,7 @@ ENDCASE.`),
     ['bc410-04', null, 'Screen Program 오류'],
     ['bc410-05', null, 'Screen Program 오류'],
     ['bc410-06', null, 'Screen Program 오류'],
+    ['bc405-02', 'SELECTION-SCREEN BLOCK · COMMENT FOR FIELD', 'Incorrect nesting'],
     ['screen-program-structure', null, 'Screen Program 오류']
   ];
   for (const [id, title, label] of connections) {

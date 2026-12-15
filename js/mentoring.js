@@ -631,7 +631,7 @@
       }
       return;
     }
-    window.CodeWikiBoard?.closeIfActive();window.CodeWikiFoundation?.leave?.();window.CodeWikiFiStudy?.leave?.();
+    window.CodeWikiBoard?.closeIfActive();window.CodeWikiFoundation?.leave?.();window.CodeWikiFiStudy?.leave?.();window.CodeWikiPlanner?.leave?.();
     window.CodeWikiApp?.clearDocumentSelection?.();
     if(!preview)window.CodeWikiApp?.setPageTitle?.('멘토링');
     document.getElementById('quizModeBtn')?.classList.add('hidden');

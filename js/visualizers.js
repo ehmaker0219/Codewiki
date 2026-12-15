@@ -9,7 +9,7 @@
           <span class="kmap-home-entry-eyebrow">${isHome ? 'ABAP THINKING MAPS' : 'REPORT PROGRAM MAP'}</span>
           <strong class="kmap-home-entry-title">${isHome ? 'Report · Screen Program 사고 흐름 지도' : 'Report Program'}</strong>
           <span class="kmap-home-entry-desc">${isHome
-            ? '지금 하려는 작업을 고르면 Report Program(검색조건 → 조회 → 계산 → ALV)과 Screen Program(TOP → Layout → GUI Status → PBO/PAI → 화면 이동)에서 알맞은 단계로 바로 안내해 드려요.'
+            ? 'Report는 검색조건부터 ALV 출력까지, Screen은 TOP 선언부터 화면 전환까지 순서대로 읽어 보세요. 지도에서 단계를 누르면 관련 문서를 열 수 있어요.'
             : '사용자에게 검색조건을 입력받는 단계부터 DB 조회·계산·ALV 출력까지, Report Program을 어떤 순서로 짜야 하는지 한눈에 따라가 보세요.'}</span>
         </div>
         <div class="kmap-home-entry-actions">
@@ -24,8 +24,8 @@
       <div class="kmap-home-entry">
         <div class="kmap-home-entry-copy">
           <span class="kmap-home-entry-eyebrow">SCREEN PROGRAM MAP</span>
-          <strong class="kmap-home-entry-title">Screen Program 행동별 사고 흐름 지도</strong>
-          <span class="kmap-home-entry-desc">Module Pool 시작부터 TOP 선행 Activate · Layout(F6) · GUI Status/Title · PBO 동적 제어 · PAI 분기 · 팝업 호출 · 전체 Activate까지 하려는 작업별로 바로 찾아가세요.</span>
+          <strong class="kmap-home-entry-title">Screen Program 사고 흐름 지도</strong>
+          <span class="kmap-home-entry-desc">Module Pool을 만들고 TOP, Layout, GUI Status, PBO와 PAI를 연결하는 순서를 살펴보세요.</span>
         </div>
         <a href="#screen-map" class="kmap-home-entry-btn">Screen Program 지도 열기 →</a>
       </div>

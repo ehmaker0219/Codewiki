@@ -31,7 +31,7 @@
     },
     BC410: {
       area: classic, title: 'Programming User Dialogs with Classical Screens (Dynpros)',
-      summary: 'Screen Painter로 Dynpro를 만들고 사용자 입력 검사, 화면 전환, Table Control을 구현합니다.',
+      summary: 'Screen Painter로 Dynpro를 만들고 사용자 입력과 화면 전환을 제어합니다. Subscreen과 Tabstrip Control로 화면을 구성합니다.',
       source: 'https://training.sap.com/course/bc410-programming-user-dialogs-with-classical-screens-dynpros-classroom-015-us-en', textbook: 'bc410'
     },
     BC414: {

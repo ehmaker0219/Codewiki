@@ -88,6 +88,7 @@
     window.CodeWikiMentoring?.leave();
     window.CodeWikiFoundation?.leave?.();
     window.CodeWikiFiStudy?.leave?.();
+    window.CodeWikiPlanner?.leave?.();
     window.CodeWikiKnowledgeMap?.leave?.();
     const version = ++viewVersion, token = window.CodeWikiAuth?.getSessionToken();
     const isCurrent = () => version === viewVersion && isBoardViewActive && token === window.CodeWikiAuth?.getSessionToken();

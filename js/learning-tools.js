@@ -11,7 +11,11 @@
     if (!block || typeof block !== 'object') return;
     for (const [key, value] of Object.entries(block)) {
       if (['type','style','id','widgetId','sourceDocId','example','src','alt'].includes(key)) continue;
-      if (key === 'code') pushEntry(String(value), { ...meta, entryKind: 'code' });
+      if (key === 'planner' && block.type === 'practice' && value && typeof value === 'object') {
+        const { phase, groupPrefix, ...searchable } = value;
+        indexBlockText(searchable, meta, pushEntry);
+      }
+      else if (key === 'code') pushEntry(String(value), { ...meta, entryKind: 'code' });
       else if (key === 'scenarios' && block.type === 'widget' && Array.isArray(value)) {
         value.forEach(scenario => indexBlockText(scenario, {
           ...meta, ...(typeof scenario?.id === 'string' ? { scenarioId: scenario.id } : {})

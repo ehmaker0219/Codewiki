@@ -261,7 +261,10 @@
             break;
           case "practice":
             values.push(block.title);
-            (block.steps || []).forEach(step => values.push(step.action, step.detail));
+            (block.steps || []).forEach(step => {
+              values.push(step.action, step.detail);
+              if (step.flow?.type === "flow") walk(step.flow);
+            });
             break;
           case "flow":
             values.push(block.caption);
@@ -534,7 +537,7 @@
 
   function renderEditorCode(raw, abap = true, numbered = true) {
     const escape = value => value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    const keywords = renderEditorCode._kw || (renderEditorCode._kw = new Set(('REPORT PROGRAM MESSAGE-ID DATA TYPES TYPE LIKE VALUE CONSTANTS CLEAR WRITE PARAMETERS MATCHCODE LISTBOX VISIBLE SELECT-OPTIONS RANGE FOR IN INITIALIZATION TABLES START-OF-SELECTION END-OF-SELECTION LOAD-OF-PROGRAM AT SELECTION-SCREEN OUTPUT INPUT PROCESS BEFORE AFTER MODULE ENDMODULE SCREEN SET GET PARAMETER ID CURSOR STARTING ENDING EXIT-COMMAND PF-STATUS EXCLUDING TITLEBAR LEAVE CASE WHEN OTHERS ENDCASE CHAIN ENDCHAIN FIELD REQUEST CHAIN-INPUT CHAIN-REQUEST CONTROLS TABSTRIP SUBSCREEN INCLUDING BEGIN OF END INCLUDE TABLE LINE STANDARD SORTED HASHED KEY UNIQUE NON-UNIQUE APPEND INSERT READ MODIFY TRANSPORTING ASSIGNING FIELD-SYMBOL DELETE SORT ASCENDING DESCENDING CORRESPONDING FIELDS GROUP AS COUNT SUM AVG MIN MAX ORDER HAVING JOIN LEFT OUTER INNER ON IF ELSE ELSEIF ENDIF DO TIMES ENDDO WHILE ENDWHILE LOOP AT ENDLOOP EXIT CONTINUE RETURN MOD DIV IS NOT INITIAL AND OR BETWEEN CA CS NE EQ CONCATENATE INTO SEPARATED BY FORM ENDFORM PERFORM USING CHANGING SELECT SINGLE BYPASSING BUFFER FROM WHERE ENDSELECT CALL FUNCTION METHOD CLASS DEFINITION IMPLEMENTATION PUBLIC PRIVATE PROTECTED SECTION METHODS CLASS-METHODS ENDMETHOD ENDCLASS CREATE OBJECT REF TO IMPORTING EXPORTING RETURNING EXCEPTIONS TRY CATCH ENDTRY MESSAGE WITH LENGTH DECIMALS DEFAULT MOVE TRANSLATE CONDENSE ULINE').split(' ')));
+    const keywords = renderEditorCode._kw || (renderEditorCode._kw = new Set(('REPORT PROGRAM MESSAGE-ID DATA TYPES TYPE LIKE VALUE CONSTANTS CLEAR WRITE COLOR COL_TOTAL RIGHT-JUSTIFIED EDIT MASK PARAMETERS MATCHCODE LISTBOX VISIBLE SELECT-OPTIONS OBLIGATORY MEMORY LOWER CHECK CHECKBOX RADIOBUTTON MODIF SIGN OPTION NO-EXTENSION NO INTERVALS BLOCK FRAME TITLE COMMENT TABBED LINES TAB USER-COMMAND HELP-REQUEST VALUE-REQUEST RANGE FOR IN INITIALIZATION TABLES START-OF-SELECTION END-OF-SELECTION LOAD-OF-PROGRAM AT SELECTION-SCREEN OUTPUT INPUT PROCESS BEFORE AFTER MODULE ENDMODULE SCREEN SET GET PARAMETER ID CURSOR STARTING ENDING EXIT-COMMAND PF-STATUS EXCLUDING TITLEBAR LEAVE CASE WHEN OTHERS ENDCASE CHAIN ENDCHAIN FIELD REQUEST CHAIN-INPUT CHAIN-REQUEST CONTROLS TABSTRIP SUBSCREEN INCLUDING BEGIN OF END INCLUDE TABLE LINE STANDARD SORTED HASHED KEY UNIQUE NON-UNIQUE APPEND INSERT READ MODIFY TRANSPORTING ASSIGNING FIELD-SYMBOL DELETE SORT ASCENDING DESCENDING CORRESPONDING FIELDS GROUP AS COUNT SUM AVG MIN MAX ORDER HAVING JOIN LEFT OUTER INNER ON IF ELSE ELSEIF ENDIF DO TIMES ENDDO WHILE ENDWHILE LOOP AT ENDLOOP EXIT CONTINUE RETURN MOD DIV IS NOT INITIAL AND OR BETWEEN CA CS NE EQ CONCATENATE INTO SEPARATED BY FORM ENDFORM PERFORM USING CHANGING SELECT SINGLE BYPASSING BUFFER FROM WHERE ENDSELECT CALL FUNCTION METHOD CLASS DEFINITION IMPLEMENTATION PUBLIC PRIVATE PROTECTED SECTION METHODS CLASS-METHODS ENDMETHOD ENDCLASS CREATE OBJECT REF TO IMPORTING EXPORTING RETURNING EXCEPTIONS TRY CATCH ENDTRY MESSAGE WITH LENGTH DECIMALS DEFAULT MOVE TRANSLATE CONDENSE ULINE').split(' ')));
     return String(raw).split('\n').map((line,i) => {
       let body = escape(line);
       if (abap) {
@@ -574,6 +577,7 @@
                   <div class="practice-step-body">
                     <div class="practice-step-action">${parseInline(st.action)}</div>
                     ${st.detail ? `<div class="practice-step-detail">${parseInline(st.detail)}</div>` : ""}
+                    ${st.flow?.type === "flow" ? renderBlock(st.flow, blockIdx) : ""}
                   </div>
                 </div>
               `
@@ -804,6 +808,7 @@
     window.CodeWikiKnowledgeMap?.leave?.();
     window.CodeWikiFoundation?.leave?.();
     window.CodeWikiFiStudy?.leave?.();
+    window.CodeWikiPlanner?.leave?.();
     if (window.WIKI_DOCS[docId]?.track === "ui5") {
       docId = "welcome-abap";
       history.replaceState(null, "", "#doc/welcome-abap");
@@ -1350,7 +1355,7 @@
     const redirectTab = window.WIKI_DOC_REDIRECT_TABS?.[rawId] || sidebarTab;
     return { rawId, docId, redirectTab, modeHint };
   }
-  const STUDENT_ONLY_HASHES = new Set(["#map", "#screen-map", "#study", "#mentoring", "#data-game", "#foundation", "#fi"]);
+  const STUDENT_ONLY_HASHES = new Set(["#map", "#screen-map", "#study", "#mentoring", "#data-game", "#foundation", "#fi", "#planner"]);
   function isDocAccessible(doc) {
     if (!doc || doc.track === "ui5") return false;
     const role = window.CodeWikiAuth?.getCurrentUser?.()?.role;
@@ -1372,7 +1377,7 @@
 
   function isDocumentViewHidden() {
     const shell = typeof appShell !== 'undefined' ? appShell : null;
-    return ['object-game-hidden', 'mentoring-hidden', 'foundation-hidden', 'fi-study-hidden', 'study-hidden', 'members-hidden', 'board-mode-shell', 'map-hidden']
+    return ['object-game-hidden', 'mentoring-hidden', 'foundation-hidden', 'fi-study-hidden', 'planner-hidden', 'study-hidden', 'members-hidden', 'board-mode-shell', 'map-hidden']
       .some(name => shell?.classList.contains(name));
   }
 
@@ -1380,6 +1385,46 @@
   let pendingSectionTarget = null;
   let sectionHighlightTimer = null;
   let renderedAdminRole = null;
+  let incomingPoint = null;
+
+  // A standalone planner opens a fresh wiki window. Resolve the reference
+  // against this wiki's index, then restore its normal document URL.
+  function incomingDocTarget(hash) {
+    const [path, hints] = hash.slice("#doc/".length).split("?", 2);
+    incomingPoint = null;
+    if (!hints) return path;
+    const { rawId, docId, modeHint, redirectTab } = parseDocHash(path);
+    const doc = window.WIKI_DOCS[docId];
+    if (!isDocAccessible(doc)) return path;
+    const params = new URLSearchParams(hints);
+    const requestedTab = doc.sidebarTabs ? modeHint : params.get("tab");
+    const tabId = doc.sectionTabs?.find(tab => tab.id === requestedTab)?.id || window.WIKI_DOC_REDIRECT_TABS?.[rawId];
+    const modeId = doc.syntaxModes?.find(mode => mode.id === modeHint)?.id;
+    const term = params.get("term")?.slice(0, 300);
+    const point = term && window.CodeWikiLearning.resolveLinkTarget(searchIndex, docId, term, { tabId, modeId });
+    const tab = point?.tabId || tabId || redirectTab;
+    if (tab) activeDocTabs.set(docId, tab);
+    const view = doc.sidebarTabs ? tab : (point?.modeId || modeId || doc.defaultSyntaxMode);
+    const target = view ? `${docId}/${view}` : docId;
+    const canonical = "#doc/" + target;
+    history.replaceState(null, "", canonical);
+
+    // The auth gate scrolls to the top when restoring the session. Wait for
+    // that reset and recheck access in case the user/route changed meanwhile.
+    if (point) {
+      incomingPoint = point;
+      const reveal = () => requestAnimationFrame(() => {
+        if (incomingPoint !== point) return;
+        incomingPoint = null;
+        if (window.location.hash !== canonical || currentDocId !== docId || isDocumentViewHidden() ||
+            !document.body.classList.contains("authenticated") || !isDocAccessible(doc)) return;
+        focusDocumentSection(point.sectionId, point.tabId, point.modeId, point);
+      });
+      if (document.body.classList.contains("authenticated")) reveal();
+      else window.addEventListener("cw-workspace-ready", reveal, { once: true });
+    }
+    return target;
+  }
 
   function findDocumentPoint(section, point) {
     if (!Number.isInteger(point?.blockIndex) || point.blockIndex < 0) return section;
@@ -1821,7 +1866,7 @@
       }
       const appHidden = isDocumentViewHidden();
       if (h.startsWith("#doc/")) {
-        const target = h.replace("#doc/", "");
+        const target = incomingDocTarget(h);
         const parsed = parseDocHash(target);
         const resolved = parsed.docId;
         const targetDoc = window.WIKI_DOCS[resolved];
@@ -1844,7 +1889,7 @@
           if (!consumePendingSection(resolved)) window.scrollTo({ top: 0, behavior: "smooth" });
           return;
         }
-        if (targetDoc && (resolved !== currentDocId || appHidden || requested === resolved || requested === target || Boolean(parsed.redirectTab) || Boolean(validMode))) {
+        if (targetDoc && (resolved !== currentDocId || appHidden || h.includes("?") || requested === resolved || requested === target || Boolean(parsed.redirectTab) || Boolean(validMode))) {
           if (window.CodeWikiBoard) window.CodeWikiBoard.closeIfActive();
           renderDocument(target);
           if (!consumePendingSection(resolved)) window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1926,7 +1971,7 @@
 
     const hash = window.location.hash;
     if (hash.startsWith("#doc/")) {
-      const target = hash.replace("#doc/", "");
+      const target = incomingDocTarget(hash);
       const parsed = parseDocHash(target);
       if (window.WIKI_DOCS[parsed.docId]) currentDocId = target;
     }

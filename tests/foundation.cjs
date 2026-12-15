@@ -222,6 +222,19 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   assert.match(h.copied[9], /PROCESS BEFORE OUTPUT\.[\s\S]*SET PF-STATUS 'STATUS_0100'[\s\S]*CASE save_ok\./);
   switchMode('report');
   assert.match(h.nodes.foundationPage.innerHTML, /전체 복사 코드/);
+  assert.doesNotMatch(fullCode, /TABBED BLOCK|F4IF_|VALUE-REQUEST/, 'optional Selection Screen snippets stay out of the starter');
+  await copy('selection-tabs-declarations');
+  const tabs = h.copied.at(-1);
+  for (const n of [1,2,3]) {
+    assert.ok(tabs.includes(`BEGIN OF SCREEN 10${n} AS SUBSCREEN.`));
+    assert.ok(tabs.includes(`tab${n} USER-COMMAND comm${n} DEFAULT SCREEN 10${n}.`));
+  }
+  await copy('selection-tabs');
+  assert.match(h.copied.at(-1), /tabs-activetab\s*= 'TAB2'\.[\s\S]*tabs-dynnr\s*= '0102'\./);
+  await copy('carrier-f4-declarations');
+  assert.match(h.copied.at(-1), /DATA gt_carr TYPE TABLE OF ts_carr\./);
+  await copy('carrier-f4');
+  assert.match(h.copied.at(-1), /ON VALUE-REQUEST FOR so_carr-low\.[\s\S]*F4IF_INT_TABLE_VALUE_REQUEST[\s\S]*dynprofield\s*= 'SO_CARR-LOW'[\s\S]*value_tab\s*= gt_carr/);
 
   // 4. Leave & logout cleanup
   h.api.leave();

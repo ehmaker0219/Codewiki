@@ -1,4 +1,4 @@
-/** 2026-11-11 ~ 12-14 수업 필기를 BC400 (Unit 1–7 · 13) · BC430 ABAP Dictionary (Unit 1–9) · BC410 Screen Program (Unit 1–9) · BC405 Programming ABAP Reports (Unit 1–10) 구조로 정리한 문서. */
+/** 2026-11-11 ~ 12-15 수업 필기를 BC400 (Unit 1–7 · 13) · BC430 ABAP Dictionary (Unit 1–9) · BC410 Screen Program (Unit 1–6) · BC405 Programming ABAP Reports (Unit 1–10) 구조로 정리한 문서. */
 (function () {
   const docs = window.WIKI_DOCS;
   const raw = {};
@@ -2782,11 +2782,11 @@ START-OF-SELECTION.
   );
 
   // ============================================================================
-  // BC410 · Programming User Dialogs with Classical Screens (Dynpros) (Unit 1–9)
+  // BC410 · Programming User Dialogs with Classical Screens (Dynpros) (Unit 1–6)
   // ============================================================================
   putBc410(1, 'Screen Programming 입문', 'Introduction to Screen Programming', 1,
     'BC410 Unit 1 — User Dialog Programming Model(ABAP Program Types 6종 · SAPM Z/Y · Include · SE93), Screen Painter(SE51) · Menu Painter(SE41) · Attributes, Layout Editor(F6) · Identical Name · SAP Memory(Parameter ID) · Push Button(CHG)/OK_CODE, SCREEN System Table 동적 제어, Screen Sequence(Static/Dynamic · CALL SCREEN 복귀 · SET CURSOR FIELD), Modal Dialog Box(STARTING AT / ENDING AT)와 Exercise 1–3을 정리합니다.',
-    ['Screen Programming 입문', 'Dynpro', 'Screens', 'User Dialog Programming Model', 'Static Attribute', 'Dynamic Attribute', 'LOOP AT SCREEN', 'MODIFY SCREEN', 'Modification Group', 'Identical Name', 'SAP Memory', 'Parameter ID', 'Push Button', 'Function Code', 'SET SCREEN', 'LEAVE TO SCREEN', 'CALL SCREEN', 'SET CURSOR FIELD', 'Dialog Box', 'Modal dialog box'],
+    ['Screen Programming 입문', 'Dynpro', 'Screens', 'User Dialog Programming Model', 'Static Attribute', 'Dynamic Attribute', 'LOOP AT SCREEN', 'MODIFY SCREEN', 'Modification Group', 'Identical Name', 'SAP Memory', 'Parameter ID', 'Push Button', 'Pushbuttons', 'Function Code', 'SET SCREEN', 'LEAVE TO SCREEN', 'CALL SCREEN', 'SET CURSOR FIELD', 'Dialog Box', 'Modal dialog box'],
     [
       { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 2', label: 'Dialog Model · Include', desc: 'Lesson: Explaining the User Dialog Programming Model (p. 2) — ABAP Program Types 6종, SAPM Z/Y · Include 명명 규칙, Flow Logic과 SE93 T-Code를 정리합니다.' },
       { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 15', label: 'Screen 기초 · Attributes', desc: 'Lesson: Introducing Screen Programming (p. 15) — SE51/SE41, Screen 번호 규칙(100/10 단위), Static/Dynamic Attribute와 Screen Attributes 5가지 영역을 정리합니다.' },
@@ -3148,13 +3148,11 @@ ENDMODULE.`),
   );
 
   putBc410(3, 'Simple Screen Elements', 'Simple Screen Elements', 97,
-    'Status Icon 동적 출력(ICON_CREATE), Input/Output Field, Checkbox · Radio Button Group(Identical Name · Function Code · CASE/IF 분기), Pushbutton과 Exercise 5를 정리합니다.',
-    ['Simple Screen Elements', 'Status Icon', 'ICON_CREATE', 'Checkboxes', 'Radio Button Groups', 'Pushbuttons'],
+    'Status Icon 동적 출력(ICON_CREATE), Checkbox · Radio Button Group(Identical Name · Function Code · CASE/IF 분기)과 Exercise 5를 정리합니다.',
+    ['Simple Screen Elements', 'Status Icon', 'ICON_CREATE', 'Checkboxes', 'Radio Button Groups'],
     [
       { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 99', label: 'Output Screen Elements · Status Icon', desc: 'Lesson: Creating Screen Elements for Output (p. 99) — PBO에서 Function Module ICON_CREATE로 Status Icon을 동적 출력하는 방법을 정리합니다.' },
-      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 107', pending: true, label: 'Input/Output Fields (준비 중)', desc: 'Lesson: Creating Input/Output Fields (p. 107) — 준비 중 (기본 Layout Editor · Parameter ID는 BC410 Unit 1 참고)' },
       { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 111', label: 'Checkbox · Radio Button Group', desc: 'Lesson: Defining Checkboxes and Radio Button Groups (p. 111) — TOP Identical Name 선언, 선택 시 \'X\' 할당, Radio Button Group 단일 Function Code와 CASE/IF 분기 패턴을 정리합니다.' },
-      { id: 'l4', kind: 'lesson', badge: 'L4', page: 'p. 123', pending: true, label: 'Pushbuttons (준비 중)', desc: 'Lesson: Creating Pushbuttons (p. 123) — 준비 중 (Push Button · Function Code · OK_CODE 기초는 BC410 Unit 1 참고)' },
       { id: 'ex', kind: 'exercise', badge: 'Ex 5', page: 'p. 117', label: 'Exercise 5', desc: 'Exercise 5: Create a Radio Button Group (p. 117) — SE51 Radio Button Group 정의, 단일 Function Code 부여, TOP 초기값과 PAI CASE 분기 실습 체크포인트를 정리합니다.' }
     ],
     [
@@ -3192,7 +3190,6 @@ MODULE set_status_icon OUTPUT.
 ENDMODULE.`)
         ]
       },
-      pendingSec('l2', 'Lesson 2', 'p. 107', 'Creating Input/Output Fields (준비 중)', '준비 중 · 기본 Input Field 배치와 `SAP Memory (Parameter ID)`는 [[bc410-01|BC410 Unit 1]]과 [[bc410-04|BC410 Unit 4]]를 함께 참고하세요.'),
       {
         tab: 'l3', badge: 'Lesson 3', page: 'p. 111', title: 'Checkbox와 Radio Button Group · Identical Name · Function Code',
         blocks: [
@@ -3251,7 +3248,6 @@ MODULE user_command_0100 INPUT.
 ENDMODULE.`)
         ]
       },
-      pendingSec('l4', 'Lesson 4', 'p. 123', 'Creating Pushbuttons (준비 중)', '준비 중 · Push Button의 `Function Code`와 `OK_CODE` 기본 연동은 [[bc410-01|BC410 Unit 1]]과 [[bc410-02|BC410 Unit 2]]를 함께 참고하세요.'),
       exSec('ex', 'Exercise 5', 'p. 117', 'Exercise 5: Create a Radio Button Group',
         text('`SE51` Layout Editor에서 여러 개의 Radio Button을 배치해 하나의 **Radio Button Group**으로 묶고, 그룹 전체에 단일 `Function Code`를 부여한 뒤 `PAI`에서 선택된 버튼에 따라 화면 동작(예: Display/Change)을 분기합니다.'),
         {
@@ -3697,93 +3693,297 @@ ENDMODULE.`)
     ],
     '12/14',
     [
-      ['`SAPMZSCREEN_F##`', '수업 기본 메인 Screen Program — `Tabstrip Control` (`CONTROLS ... TYPE TABSTRIP` · `Local` / `PAI Scrolling` · `MODULE fill_dynnr`)'],
+      ['[[sap-gui-programs|SAPMZSCREEN_F##]]', '수업 기본 Screen Program — PBO · PAI 흐름 복습'],
+      ['[[sap-gui-programs|SAPMZSCREEN_TAB1_F##]]', 'Tabstrip Control · Local Scrolling — 탭마다 별도의 Subscreen Area 사용'],
+      ['[[sap-gui-programs|SAPMZSCREEN_TAB2_F##]]', 'Tabstrip Control · PAI Scrolling — 공용 Subscreen Area에 표시할 Subscreen 변경'],
       ['`SAPMZBC410_SOLUTION_F##`', 'BC410 Exercise 8 — `Tabstrip Control` 생성 및 Subscreen 전환 실습']
     ],
     'ZBC410_F##'
   );
 
-  putBc410(7, 'Table Controls', 'Table Controls', 219,
-    'Table Control 생성, 런타임 수정·속성 변경과 Exercise 9–10을 다룹니다.',
-    ['Table Controls', 'Table Control'],
-    [
-      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 221', pending: true, label: 'Table Control 생성', desc: 'Lesson: Creating Table Controls (p. 221) — 준비 중' },
-      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 230', pending: true, label: '런타임 수정', desc: 'Lesson: Modifying Table Controls at Runtime (p. 230) — 준비 중' },
-      { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 253', pending: true, label: '런타임 속성 변경', desc: 'Lesson: Changing Table Controls at Runtime (p. 253) — 준비 중' },
-      { id: 'ex', kind: 'exercise', badge: 'Ex 9–10', page: 'p. 241 · 261', pending: true, label: 'Exercise 9–10', desc: 'Exercise 9–10 — 준비 중' }
-    ],
-    [
-      pendingSec('l1', 'Lesson 1', 'p. 221', 'Creating Table Controls (준비 중)'),
-      pendingSec('l2', 'Lesson 2', 'p. 230', 'Modifying Table Controls at Runtime (준비 중)'),
-      pendingSec('l3', 'Lesson 3', 'p. 253', 'Changing Table Controls at Runtime (준비 중)'),
-      pendingSec('ex', 'Exercise 9', 'p. 241', 'Exercise 9: Create and Fill a Table Control (준비 중)'),
-      pendingSec('ex', 'Exercise 10', 'p. 261', 'Exercise 10: Change the Attributes of a Table Control (준비 중)')
-    ]
-  );
-
-  putBc410(8, 'Context Menus', 'Context Menus', 283,
-    '우클릭 Context Menu 구현과 Exercise 11을 다룹니다.',
-    ['Context Menus', 'Context Menu'],
-    [
-      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 284', pending: true, label: 'Context Menu 구현', desc: 'Lesson: Implementing Context Menus (p. 284) — 준비 중' },
-      { id: 'ex', kind: 'exercise', badge: 'Ex 11', page: 'p. 291', pending: true, label: 'Exercise 11', desc: 'Exercise 11: Create a Context Menu (p. 291) — 준비 중' }
-    ],
-    [
-      pendingSec('l1', 'Lesson 1', 'p. 284', 'Implementing Context Menus (준비 중)'),
-      pendingSec('ex', 'Exercise 11', 'p. 291', 'Exercise 11: Create a Context Menu (준비 중)')
-    ]
-  );
-
-  putBc410(9, 'Splitter Control', 'Splitter Control', 307,
-    'Splitter Control 구현과 Exercise 12를 다룹니다.',
-    ['Splitter Control'],
-    [
-      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 308', pending: true, label: 'Splitter Control 구현', desc: 'Lesson: Implementing Splitter Control (p. 308) — 준비 중' },
-      { id: 'ex', kind: 'exercise', badge: 'Ex 12', page: 'p. 315', pending: true, label: 'Exercise 12', desc: 'Exercise 12: Create a Splitter Control (p. 315) — 준비 중' }
-    ],
-    [
-      pendingSec('l1', 'Lesson 1', 'p. 308', 'Implementing Splitter Control (준비 중)'),
-      pendingSec('ex', 'Exercise 12', 'p. 315', 'Exercise 12: Create a Splitter Control (준비 중)')
-    ]
-  );
-
   /* ===================== BC405 · Programming ABAP Reports (Unit 1–10) ===================== */
   putBc405(1, 'ABAP Reports 입문', 'Introduction to ABAP Reports', 1,
     'Standard Reports 활용, Simple List(WRITE) 구현, Include 기반 Executable Program 작성과 Exercise 1–2를 다룹니다.',
-    ['Introduction to ABAP Reports', 'Standard Reports'],
+    ['Introduction to ABAP Reports', 'Standard Reports', 'COLOR COL_TOTAL', 'COL_TOTAL', 'RIGHT-JUSTIFIED', 'USING EDIT MASK', 'WRITE 목록 서식'],
     [
       { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 3', pending: true, label: 'Standard Reports', desc: 'Lesson: Using Standard Reports (p. 3) — 준비 중' },
-      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 8', pending: true, label: 'Simple List 구현', desc: 'Lesson: Implementing a Simple List (p. 8) — 준비 중' },
+      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 8', label: 'Simple List 구현', desc: 'WRITE로 합계 강조, 오른쪽 정렬, 출발 시각 표시하기' },
       { id: 'ex', kind: 'exercise', badge: 'Ex 1–2', page: 'p. 13 · 19', pending: true, label: 'Exercise 1–2', desc: 'Exercise 1–2 (Executable Programs with Includes · WRITE List) — 준비 중' }
     ],
     [
       pendingSec('l1', 'Lesson 1', 'p. 3', 'Using Standard Reports (준비 중)'),
-      pendingSec('l2', 'Lesson 2', 'p. 8', 'Implementing a Simple List (준비 중)'),
+      { tab: 'l2', badge: 'Lesson 2', page: 'p. 8', title: 'WRITE 목록 서식 · COLOR COL_TOTAL · RIGHT-JUSTIFIED · USING EDIT MASK',
+        blocks: [
+          text('[[bc405-02|Selection Screen]]에서 입력을 받고 계산까지 마쳤다면, 이제 어떤 값을 어떻게 보여줄지 정합니다. [[unit-07|Classic ABAP Report]]에서 간단한 목록을 만들 때는 `WRITE`에 출력 옵션을 붙입니다.'),
+          table(['표시할 내용', 'WRITE 옵션', '실행 결과'], [
+            ['이미 계산한 예약 합계', '`COLOR COL_TOTAL`', '합계용 색으로 강조합니다. 합산은 출력 전에 해 둡니다.'],
+            ['항공사 코드', '`RIGHT-JUSTIFIED`', '지정한 출력 폭 안에서 오른쪽으로 정렬합니다. 폭이 값과 같으면 차이가 보이지 않습니다.'],
+            ['출발 시각', "`USING EDIT MASK '__:__:__'`", '`_` 한 칸에 원본 문자 하나를 넣어 `093000`을 `09:30:00`으로 표시합니다.']
+          ]),
+          code('WRITE · 항공사와 출발 시각, 예약 합계 표시', `REPORT zabap_f##_##.
+
+DATA: gv_carr TYPE scarr-carrid VALUE 'AA',
+      gv_time TYPE c LENGTH 6 VALUE '093000',
+      gv_cnt  TYPE i VALUE 12.
+
+START-OF-SELECTION.
+  WRITE: / (10) gv_carr RIGHT-JUSTIFIED,
+         / (8)  gv_time USING EDIT MASK '__:__:__',
+         / 'Total' COLOR COL_TOTAL, gv_cnt COLOR COL_TOTAL.`),
+          { type: 'callout', style: 'tip', title: '필기 보완 · EDIT MASK가 바꾸는 것',
+            body: '출력 모양만 바뀌고 변수에는 원래 값이 남습니다. 개인정보를 숨겨야 한다면 출력 전에 표시할 문자열을 따로 만들어야 합니다.' }
+        ]
+      },
       pendingSec('ex', 'Exercise 1', 'p. 13', 'Exercise 1: Create Executable Programs with Includes (준비 중)'),
       pendingSec('ex', 'Exercise 2', 'p. 19', 'Exercise 2: Generate a List Using the WRITE Statement (준비 중)')
-    ]
+    ], '12/15'
   );
 
   putBc405(2, 'Selection Screens', 'Selection Screens', 27,
-    'Selection Screen 구현, Multiple Selection Screens · Tabstrips, Input Checks · Variants, 런타임 Selection Screen 동적 변경과 Exercise 3–6을 다룹니다.',
-    ['BC405 Selection Screens', 'Multiple Selection Screens', 'Selection Screen Variants'],
+    '값 하나인지 범위인지 정하고, 입력칸을 Block과 탭에 배치합니다. F1·F4로 입력을 돕고 실행 전에 검사하는 시점을 구분합니다.',
+    ['BC405 Selection Screens', 'Multiple Selection Screens', 'Selection Screen Variants',
+      'SELECTION-SCREEN BEGIN OF BLOCK', 'COMMENT FOR FIELD', 'AS SUBSCREEN', 'TABBED BLOCK',
+      'SELECTION-SCREEN TAB', 'MODIF ID', 'OBLIGATORY', 'LOWER CASE', 'VALUE CHECK',
+      'ON HELP-REQUEST', 'ON VALUE-REQUEST', 'F4IF_INT_TABLE_VALUE_REQUEST', 'F4IF_FIELD_VALUE_REQUEST',
+      'Exclude Ranges', '범위 제외', 'Multiple Selection', 'F4IF_FIELD_TABLE_REQUEST'],
     [
-      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 29', pending: true, label: 'Selection Screen 구현', desc: 'Lesson: Implementing a Selection Screen (p. 29) — 준비 중' },
-      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 47', pending: true, label: 'Multiple Selection Screens', desc: 'Lesson: Implementing Multiple Selection Screens (p. 47) — 준비 중' },
-      { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 59', pending: true, label: 'Input Checks · Variants', desc: 'Lesson: Implementing Input Checks and Creating Variants (p. 59) — 준비 중' },
-      { id: 'l4', kind: 'lesson', badge: 'L4', page: 'p. 69', pending: true, label: '런타임 Selection Screen 변경', desc: 'Lesson: Modifying the Selection Screen at Runtime (p. 69) — 준비 중' },
+      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 29', label: 'Selection Screen 구현', desc: 'PARAMETERS · SELECT-OPTIONS 선택과 Block 배치' },
+      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 47', label: 'Multiple Selection Screens', desc: 'Subscreen 세 개를 탭에 연결하고 처음 열 탭 정하기' },
+      { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 59', label: 'Input Checks · Variants', desc: 'Input Check와 F1·F4 요청 구분 · Variants는 준비 중' },
+      { id: 'l4', kind: 'lesson', badge: 'L4', page: 'p. 69', label: '런타임 Selection Screen 변경', desc: 'MODIF ID로 묶은 입력칸 제어하기' },
       { id: 'ex', kind: 'exercise', badge: 'Ex 3–6', page: 'p. 41–73', pending: true, label: 'Exercise 3–6', desc: 'Exercise 3–6 (Selection Screen · Tabstrips · Input Checks/Variants · Runtime) — 준비 중' }
     ],
     [
-      pendingSec('l1', 'Lesson 1', 'p. 29', 'Implementing a Selection Screen (준비 중)'),
-      pendingSec('l2', 'Lesson 2', 'p. 47', 'Implementing Multiple Selection Screens (준비 중)'),
-      pendingSec('l3', 'Lesson 3', 'p. 59', 'Implementing Input Checks and Creating Variants (준비 중)'),
-      pendingSec('l4', 'Lesson 4', 'p. 69', 'Modifying the Selection Screen at Runtime (준비 중)'),
+      { tab: 'l1', badge: 'Lesson 1', page: 'p. 29', title: 'PARAMETERS 속성 · 입력 형식과 기본값',
+        blocks: [
+          text('항공사 **한 곳**을 고르면 `PARAMETERS`로 값 하나를 받습니다. **여러 곳이나 구간**을 고르면 `SELECT-OPTIONS`로 조건 목록을 받습니다. 조회할 때는 [[abap-thinking-flow|검색조건 · Decision Tree]]에서 `=`, `LIKE`, `IN` 중 어떤 비교가 필요한지 결정하세요.'),
+          table(['무엇을 정할까요?', 'PARAMETERS 옵션', '적용 기준'], [
+            ['타입', '`TYPE` / `LIKE`', '`TYPE spfli-carrid`는 타입을 참조하고, `LIKE gv_carr`는 먼저 선언한 변수의 타입을 따릅니다.'],
+            ['소수 자릿수', '`DECIMALS 2`', '`TYPE p`로 금액을 받을 때 소수점 아래 두 자리까지 사용합니다.'],
+            ['처음 보일 값', '`DEFAULT` / `MEMORY ID`', "항상 같은 초기값이면 `DEFAULT 'AA'`, SAP Memory에서 가져오려면 `MEMORY ID` 뒤에 해당 Parameter ID를 씁니다. [[bc410-04|Parameter ID 확인 방법]]"],
+            ['필수 입력', '`OBLIGATORY`', '값을 넣어야 실행할 수 있습니다. 유효한 항공사인지는 별도로 확인합니다.'],
+            ['소문자 유지', '`LOWER CASE`', '문자 입력을 대문자로 자동 변환하지 않습니다. ABAP Dictionary 필드를 직접 참조할 때는 해당 필드의 설정을 따릅니다.'],
+            ['허용된 값', '`VALUE CHECK`', '참조한 ABAP Dictionary 필드의 Check Table이나 Domain의 Fixed Values를 기준으로 검사합니다.'],
+            ['독립적인 선택', '`AS CHECKBOX`', "선택하면 `'X'`, 해제하면 공백입니다."],
+            ['여러 항목 중 하나', '`RADIOBUTTON GROUP`', '같은 Group 이름을 사용합니다. 처음 선택할 항목 하나에만 `DEFAULT \'X\'`를 줍니다.'],
+            ['화면 속성 함께 변경', '`MODIF ID`', '같이 제어할 필드에 같은 ID를 붙입니다. Lesson 4에서 `screen-group1`로 찾습니다.']
+          ]),
+          code('PARAMETERS · 항공사 필수 입력과 출력 방식 선택', `PARAMETERS: pa_carr TYPE spfli-carrid DEFAULT 'AA'
+                                     OBLIGATORY VALUE CHECK,
+            pa_amt  TYPE p DECIMALS 2,
+            pa_name(20) TYPE c LOWER CASE,
+            pa_more AS CHECKBOX,
+            pa_all  RADIOBUTTON GROUP r1 DEFAULT 'X',
+            pa_one  RADIOBUTTON GROUP r1.`)
+        ]
+      },
+      { tab: 'l1', badge: 'Lesson 1', page: 'p. 29', title: 'SELECT-OPTIONS 속성 · 기본 범위와 입력칸',
+        blocks: [
+          text('`FOR` 뒤에는 미리 선언한 변수를 씁니다. `DEFAULT`는 [[unit-07|Selection Table]]의 첫 행을 채웁니다. 시작값만 주면 기본 OPTION은 `EQ`, 끝값까지 주면 `BT`입니다.'),
+          code('SELECT-OPTIONS · 항공사 기본 범위 한 줄', `DATA gv_carr TYPE scarr-carrid.
+SELECT-OPTIONS so_carr FOR gv_carr
+  DEFAULT 'AA' TO 'LH' NO-EXTENSION.`),
+          table(['SIGN', 'OPTION', 'LOW', 'HIGH'], [['I · 포함', 'BT · 두 경계 포함', 'AA', 'LH']]),
+          text("`DEFAULT 'AA' TO 'LH'`는 AA부터 LH까지의 **구간**입니다. AA와 LH 두 곳만 원하면 `NO-EXTENSION`을 빼고 `I / EQ` 두 줄을 넣습니다. 기본 조건을 명시할 때는 `DEFAULT … [TO …] [OPTION …] [SIGN …]` 순서로 씁니다. `SIGN E`는 제외입니다."),
+          table(['원하는 입력 방식', '추가 옵션', '첫 화면', 'Multiple Selection'], [
+            ['여러 값이나 구간', '없음', 'LOW · HIGH', '가능'],
+            ['구간 한 줄', '`NO-EXTENSION`', 'LOW · HIGH', '불가'],
+            ['한 칸만 보이고 여러 조건 허용', '`NO INTERVALS`', 'LOW', '가능 · 별도 창에서 구간도 입력 가능'],
+            ['한 칸, 한 줄', '`NO INTERVALS NO-EXTENSION`', 'LOW', '불가']
+          ]),
+          text('`OBLIGATORY`는 시작값인 LOW를 필수로 만듭니다. `MEMORY ID`, `LOWER CASE`, `MODIF ID`도 사용할 수 있습니다. 입력칸을 줄여도 조건 목록이므로 [[abap-sql-guide|WHERE 절]]에서는 `carrid IN so_carr`를 사용합니다. 한 값과 정확히 일치해야 한다면 SIGN과 OPTION도 확인하세요.')
+        ]
+      },
+      { tab: 'l1', badge: 'Lesson 1', page: 'p. 29', title: 'Multiple Selection · Exclude Ranges에서 제외 범위 확인하기',
+        blocks: [
+          { type: 'callout', style: 'tip', title: 'Multiple Selection에서 NW부터 SA까지 제외한 조건은 어디에 보일까요?',
+            body: '아래는 별도 예제입니다. `NO-EXTENSION` 없이 실행하고 Multiple Selection의 **Exclude Ranges**에서 확인하세요. `E / BT`는 NW와 SA 사이의 코드까지 제외합니다. 두 코드만 빼려면 `E / EQ` 두 줄을 사용합니다.' },
+          table(['Multiple Selection', 'SIGN', 'OPTION', '예시'], [
+            ['Select Single Values', 'I', 'EQ', 'AA 한 곳 포함'],
+            ['Select Ranges', 'I', 'BT', 'AA부터 LH까지 포함'],
+            ['Exclude Single Values', 'E', 'EQ', 'NW 한 곳 제외'],
+            ['Exclude Ranges', 'E', 'BT', 'NW부터 SA까지 제외']
+          ]),
+          { type: 'practice', title: '항공사 제외 범위를 초기값으로 넣기',
+            planner: { phase: 'init', stage: 3, groupPrefix: 'INITIALIZATION', keywords: ['Exclude Ranges', 'Multiple Selection', '제외 범위', '범위 제외', '구간 제외'] },
+            steps: [
+            { step: '1', action: 'Multiple Selection 버튼 열어 두기', detail: 'SELECT-OPTIONS에 NO-EXTENSION이 붙어 있으면 뺍니다.' },
+            { step: '2', action: 'INITIALIZATION에서 E와 BT로 한 줄 추가하기', detail: 'LOW에 NW, HIGH에 SA를 넣고 APPEND so_car. 뒤에 so_car[]를 확인합니다.' },
+            { step: '3', action: 'Exclude Ranges에서 NW와 SA 확인하기', detail: '조건을 지우고 다시 실행하는 경우 초기 화면과 같은 조건인지 확인합니다.' }
+          ] },
+          code('Multiple Selection · NW부터 SA까지 제외', `REPORT zabap_f##_##.
+
+DATA gv_carr TYPE scarr-carrid.
+SELECT-OPTIONS so_car FOR gv_carr.
+
+INITIALIZATION.
+  so_car-sign   = 'E'.
+  so_car-option = 'BT'.
+  so_car-low    = 'NW'.
+  so_car-high   = 'SA'.
+  APPEND so_car.
+
+START-OF-SELECTION.
+  SELECT carrid FROM scarr INTO gv_carr
+    WHERE carrid IN so_car.
+    WRITE / gv_carr.
+  ENDSELECT.`),
+          text('화면을 처음 열 때 보여줄 행은 `INITIALIZATION`에서 추가하세요. `START-OF-SELECTION`은 실행 버튼을 누른 뒤입니다. `APPEND so_car.` 직후 Debugger에서 `so_car[]`를 펼쳐 네 값이 한 행에 있는지 봅니다. `so_car`는 Header Line이고 `so_car[]`는 실제 조건 목록입니다. 다른 예제의 AA~LH 포함 조건까지 넣으면 그 구간에 NW~SA가 겹치지 않아 조회 결과가 같을 수 있습니다.')
+        ]
+      },
+      { tab: 'l1', badge: 'Lesson 1', page: 'p. 29', title: 'SELECTION-SCREEN BLOCK · COMMENT FOR FIELD',
+        blocks: [
+          text('한 화면에서 함께 볼 조건은 Block으로 묶습니다. `WITH FRAME TITLE text-001`은 테두리와 제목을 표시합니다. `COMMENT`는 화면에 설명을 쓰고 `FOR FIELD`는 그 설명을 입력 필드와 연결합니다.'),
+          { type: 'practice', title: 'Block에 제목과 입력칸 설명 붙이기',
+            planner: { phase: 'declare', stage: 2, groupPrefix: 'SELECTION-SCREEN', keywords: ['BEGIN OF BLOCK', 'WITH FRAME TITLE', 'COMMENT FOR FIELD', 'SELECTION-SCREEN COMMENT', '입력칸 설명'] },
+            steps: [
+            { step: '1', action: 'Text Symbols 두 개 만들기', detail: 'Text Elements에서 001은 항공편 검색, C01은 항공사로 저장하고 Activate합니다.' },
+            { step: '2', action: 'BEGIN OF BLOCK과 END OF BLOCK 이름 맞추기', detail: '같은 줄에 놓을 설명과 필드는 BEGIN OF LINE과 END OF LINE 안에 둡니다.' },
+            { step: '3', action: 'COMMENT 위치와 FOR FIELD 대상 확인하기', detail: '1(12)는 1열에서 12칸을 쓰는 뜻입니다. 설명 옆의 입력칸이 PA_CARR인지 확인합니다.' }
+          ] },
+          code('Selection Screen · Block 제목과 항공사 설명', `SELECTION-SCREEN BEGIN OF BLOCK b1 WITH FRAME TITLE text-001.
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(12) text-c01 FOR FIELD pa_carr.
+    PARAMETERS pa_carr TYPE scarr-carrid.
+  SELECTION-SCREEN END OF LINE.
+SELECTION-SCREEN END OF BLOCK b1.`)
+        ]
+      },
+      { tab: 'l2', badge: 'Lesson 2', page: 'p. 47', title: 'Selection Screen을 나누는 Subscreen · TABBED BLOCK',
+        blocks: [
+          text('조건을 한꺼번에 보기 어렵다면 항공사·항공편·비행일을 탭으로 나눕니다. Report의 기본 Selection Screen 1000에 `TABBED BLOCK`을 놓고 각 탭에 `AS SUBSCREEN`으로 선언한 화면을 연결합니다.'),
+          { type: 'practice', title: 'Report에 탭 세 개 만들고 두 번째 탭부터 열기',
+            planner: { phase: 'declare', stage: 2, groupPrefix: 'SELECTION-SCREEN', keywords: ['TABBED BLOCK', 'SELECTION-SCREEN TAB', 'Selection Screen 탭', 'Report 탭', 'AS SUBSCREEN'] },
+            steps: [
+            { step: '1', action: '입력 항목을 Subscreen별로 나누기', detail: '101은 항공사, 102는 항공편, 103은 비행일입니다. 각 화면을 END OF SCREEN으로 닫습니다.' },
+            { step: '2', action: 'TABBED BLOCK에 세 탭을 선언하기', detail: 'FOR 5 LINES로 높이를 정하고 탭마다 USER-COMMAND와 DEFAULT SCREEN을 지정합니다.' },
+            { step: '3', action: 'INITIALIZATION에서 제목과 첫 화면 지정하기', detail: '두 번째 탭이면 ACTIVETAB은 TAB2, DYNNR는 0102, PROG는 SY-REPID입니다.' },
+            { step: '4', action: '다른 탭을 누른 뒤 입력값 확인하기', detail: '탭을 바꿨다가 돌아와도 앞서 입력한 값이 남고 선택한 탭이 열리는지 확인합니다.' }
+          ] },
+          code('Selection Screen · 탭 세 개와 기본 탭 지정', `REPORT zabap_f##_##.
+
+SELECTION-SCREEN BEGIN OF SCREEN 101 AS SUBSCREEN.
+  PARAMETERS pa_carr TYPE scarr-carrid.
+SELECTION-SCREEN END OF SCREEN 101.
+SELECTION-SCREEN BEGIN OF SCREEN 102 AS SUBSCREEN.
+  PARAMETERS pa_conn TYPE spfli-connid.
+SELECTION-SCREEN END OF SCREEN 102.
+SELECTION-SCREEN BEGIN OF SCREEN 103 AS SUBSCREEN.
+  PARAMETERS pa_date TYPE sflight-fldate.
+SELECTION-SCREEN END OF SCREEN 103.
+
+SELECTION-SCREEN BEGIN OF TABBED BLOCK tabs FOR 5 LINES.
+  SELECTION-SCREEN TAB (10) tab1 USER-COMMAND comm1 DEFAULT SCREEN 101.
+  SELECTION-SCREEN TAB (10) tab2 USER-COMMAND comm2 DEFAULT SCREEN 102.
+  SELECTION-SCREEN TAB (10) tab3 USER-COMMAND comm3 DEFAULT SCREEN 103.
+SELECTION-SCREEN END OF BLOCK tabs.
+
+INITIALIZATION.
+  tab1 = '항공사'.
+  tab2 = '항공편'.
+  tab3 = '비행일'.
+  tabs-prog      = sy-repid.
+  tabs-activetab = 'TAB2'.
+  tabs-dynnr     = '0102'.
+
+START-OF-SELECTION.
+  WRITE: / pa_carr, pa_conn, pa_date.`),
+          { type: 'callout', style: 'point', title: '필기 보완 · TAB2, COMM2, 0102는 어디에 쓸까요?',
+            body: "`TAB2`는 탭의 이름, `COMM2`는 클릭할 때의 Function Code, `0102`는 표시할 Subscreen 번호입니다. [[bc410-06|Module Pool의 Tabstrip]]과 구분하세요. Report에서 `WITH FRAME TITLE`은 Block에 붙이고 탭 안의 화면은 `AS SUBSCREEN`으로 선언합니다." }
+        ]
+      },
+      { tab: 'l3', badge: 'Lesson 3', page: 'p. 59', title: 'Input Check와 F1 · F4 요청 구분',
+        blocks: [
+          table(['사용자가 하는 일', '처리할 Event', 'Program에서 할 일'], [
+            ['필드 설명이 필요해 F1을 누름', '`AT SELECTION-SCREEN ON HELP-REQUEST FOR so_carr-low.`', '항공사 코드에 어떤 값을 입력하는지 설명합니다.'],
+            ['가능한 값을 보려고 F4를 누름', '`AT SELECTION-SCREEN ON VALUE-REQUEST FOR so_carr-low.`', '선택할 값을 보여주고 LOW에 돌려줍니다. HIGH에도 필요하면 `so_carr-high`용 Event를 따로 씁니다.'],
+            ['값을 입력하고 실행함', '`AT SELECTION-SCREEN`', '입력한 조건이 업무 규칙에 맞는지 검사합니다. 잘못된 입력이면 `MESSAGE ... TYPE \'E\'`로 수정을 요청합니다.']
+          ]),
+          text('`PARAMETERS`는 변수 이름을 바로 씁니다. `SELECT-OPTIONS`의 F1·F4는 `-low`와 `-high` 중 요청을 받을 칸을 지정합니다. [[bc430-09|ABAP Dictionary의 Search Help]]가 요구사항에 맞으면 기본 F4를 그대로 쓸 수 있습니다.'),
+          table(['값 목록은 어디서 오나요?', 'Function Module', '무엇을 넘기나요?'], [
+            ['ABAP Dictionary 필드에 연결된 입력 도움말', '`F4IF_FIELD_VALUE_REQUEST`', "`TABNAME = 'SPFLI'`, `FIELDNAME = 'CARRID'`로 참조할 필드를 지정합니다."],
+            ['Program에서 준비한 Internal Table', '`F4IF_INT_TABLE_VALUE_REQUEST`', "`VALUE_TAB`에 목록, `RETFIELD`에 돌려줄 필드 이름을 지정합니다. 행이 Structure라면 `VALUE_ORG = 'S'`를 사용합니다."]
+          ]),
+          { type: 'practice', title: 'F4로 항공사 목록을 열고 선택한 칸에 돌려주기',
+            planner: { phase: 'check', stage: 4, groupPrefix: 'ON VALUE-REQUEST', keywords: ['F4', 'F4IF_INT_TABLE_VALUE_REQUEST', 'F4IF_FIELD_VALUE_REQUEST', 'VALUE-REQUEST', 'HELP-REQUEST', 'F1'] },
+            steps: [
+            { step: '1', action: 'LOW와 HIGH에 각각 ON VALUE-REQUEST 연결하기', detail: '어느 칸에서 F4를 눌렀는지에 따라 다른 필드 이름으로 같은 FORM을 호출합니다.' },
+            { step: '2', action: '목록에서 돌려줄 필드 고르기', detail: 'SCARR에서 CARRID와 CARRNAME을 읽고 선택한 항공사의 CARRID만 돌려줍니다.' },
+            { step: '3', action: 'DYNPROFIELD에 대문자로 대상 지정하기', detail: 'SO_CARR-LOW와 SO_CARR-HIGH에서 하나씩 선택해 반대쪽 값이 바뀌지 않는지 확인합니다.' }
+          ] },
+          code('F1 설명과 F4 항공사 목록 · LOW와 HIGH에 연결', `REPORT zabap_f##_##.
+
+TYPES: BEGIN OF ts_carr,
+         carrid   TYPE scarr-carrid,
+         carrname TYPE scarr-carrname,
+       END OF ts_carr.
+DATA: gt_carr TYPE TABLE OF ts_carr,
+      gv_carr TYPE scarr-carrid.
+SELECT-OPTIONS so_carr FOR gv_carr.
+
+AT SELECTION-SCREEN ON HELP-REQUEST FOR so_carr-low.
+  MESSAGE '항공사 코드의 시작값을 입력하세요.' TYPE 'I'.
+
+AT SELECTION-SCREEN ON VALUE-REQUEST FOR so_carr-low.
+  PERFORM show_carr USING 'SO_CARR-LOW'.
+
+AT SELECTION-SCREEN ON VALUE-REQUEST FOR so_carr-high.
+  PERFORM show_carr USING 'SO_CARR-HIGH'.
+
+FORM show_carr USING pv_field TYPE c.
+  SELECT carrid carrname FROM scarr INTO TABLE gt_carr.
+  CALL FUNCTION 'F4IF_INT_TABLE_VALUE_REQUEST'
+    EXPORTING
+      retfield    = 'CARRID'
+      dynpprog    = sy-repid
+      dynpnr      = sy-dynnr
+      dynprofield = pv_field
+      value_org   = 'S'
+    TABLES
+      value_tab   = gt_carr
+    EXCEPTIONS
+      parameter_error = 1
+      no_values_found = 2
+      OTHERS          = 3.
+  IF sy-subrc <> 0.
+    MESSAGE '항공사 목록을 표시할 수 없습니다.' TYPE 'I'.
+  ENDIF.
+ENDFORM.`),
+          text('필기 보완 · 필드에 연결된 표준 도움말을 찾을 때는 [[sap-tcode-reference|SE37]]에서 `F4IF_FIELD_VALUE_REQUEST`를 검색합니다. Pattern으로 불러온 뒤 Interface의 필드명과 타입을 확인하세요. [[sap-gui-shortcuts|F1 · F4 단축키]]')
+        ]
+      },
+      { tab: 'l4', badge: 'Lesson 4', page: 'p. 69', title: 'MODIF ID와 AT SELECTION-SCREEN OUTPUT',
+        blocks: [
+          text('`MODIF ID`는 입력칸을 같은 그룹으로 표시합니다. 필기 보완 예제로 항공편 상세 조건을 체크했을 때만 항공편 번호를 입력할 수 있게 해 봅니다.'),
+          { type: 'practice', title: 'MODIF ID로 항공편 입력칸 켜고 끄기',
+            planner: { phase: 'check', stage: 4, groupPrefix: 'AT SELECTION-SCREEN OUTPUT', keywords: ['MODIF ID', 'AT SELECTION-SCREEN OUTPUT', '입력칸 켜기', '입력칸 끄기', 'LOOP AT SCREEN', 'MODIFY SCREEN'] },
+            steps: [
+            { step: '1', action: '제어할 입력칸에 MODIF ID 연결하기', detail: '항공편 번호에 FLT를 지정하고 제어용 Checkbox는 그룹 밖에 둡니다.' },
+            { step: '2', action: 'Checkbox에 USER-COMMAND 붙이기', detail: '선택을 바꿀 때 화면을 다시 그려야 입력 가능 여부도 바로 바뀝니다.' },
+            { step: '3', action: 'AT SELECTION-SCREEN OUTPUT에서 그룹 찾아 변경하기', detail: 'SCREEN-GROUP1이 FLT인 항목만 SCREEN-INPUT을 바꾸고 MODIFY SCREEN으로 반영합니다.' }
+          ] },
+          code('MODIF ID · Checkbox로 항공편 입력 허용', `PARAMETERS: pa_more AS CHECKBOX USER-COMMAND more,
+            pa_conn TYPE spfli-connid MODIF ID flt.
+
+AT SELECTION-SCREEN OUTPUT.
+  LOOP AT SCREEN.
+    IF screen-group1 = 'FLT'.
+      IF pa_more = 'X'.
+        screen-input = '1'.
+      ELSE.
+        screen-input = '0'.
+      ENDIF.
+      MODIFY SCREEN.
+    ENDIF.
+  ENDLOOP.`),
+          text('`screen-input = \'0\'`은 편집만 막습니다. 이미 입력된 값은 남을 수 있으므로 체크를 해제하면 조회 조건에서도 항공편 번호를 제외할지 정하세요. [[bc410-01|Module Pool에서 SCREEN 제어하기]]와 비교해 보세요.')
+        ]
+      },
       pendingSec('ex', 'Exercise 3', 'p. 41', 'Exercise 3: Implement a Selection Screen (준비 중)'),
       pendingSec('ex', 'Exercise 4', 'p. 53', 'Exercise 4: Define Tabstrips on a Selection Screen (준비 중)'),
       pendingSec('ex', 'Exercise 5', 'p. 65', 'Exercise 5: Implement Input Checks and Create Variants (준비 중)'),
       pendingSec('ex', 'Exercise 6', 'p. 73', 'Exercise 6: Change a Selection Screen at Runtime (준비 중)')
-    ]
+    ], '12/15'
   );
 
   putBc405(3, 'SAP List Viewer (ALV) 생성', 'SAP List Viewer (ALV) Creation', 85,
@@ -3932,7 +4132,7 @@ ENDMODULE.`)
   const unitOrder = [
     ...[1, 2, 3, 4, 5, 6, 7, 13].map(n => `unit-${String(n).padStart(2, '0')}`),
     ...Array.from({ length: 9 }, (_, i) => `bc430-${String(i + 1).padStart(2, '0')}`),
-    ...Array.from({ length: 9 }, (_, i) => `bc410-${String(i + 1).padStart(2, '0')}`),
+    ...Array.from({ length: 6 }, (_, i) => `bc410-${String(i + 1).padStart(2, '0')}`),
     ...Array.from({ length: 10 }, (_, i) => `bc405-${String(i + 1).padStart(2, '0')}`)
   ];
   const connections = {
@@ -3942,7 +4142,7 @@ ENDMODULE.`)
     'unit-04': ['unit-03', 'unit-05', 'sap-tcode-reference'],
     'unit-05': ['unit-03', 'unit-06', 'unit-07', 'bc430-02'],
     'unit-06': ['unit-05', 'unit-07', 'bc430-01', 'bc430-03', 'bc430-04'],
-    'unit-07': ['unit-05', 'unit-06', 'bc430-09'],
+    'unit-07': ['unit-05', 'unit-06', 'bc430-09', 'bc405-01', 'bc405-02'],
     'unit-13': ['bc430-07', 'sap-tcode-reference'],
     'bc430-01': ['bc430-02', 'bc430-03', 'unit-06', 'sap-tcode-reference'],
     'bc430-02': ['bc430-01', 'bc430-03', 'unit-03', 'unit-05'],
@@ -3952,21 +4152,18 @@ ENDMODULE.`)
     'bc430-06': ['bc430-02', 'bc430-07', 'sap-tcode-reference'],
     'bc430-07': ['bc430-03', 'bc430-06', 'unit-13', 'sap-tcode-reference'],
     'bc430-08': ['bc430-01', 'bc430-05', 'bc430-09', 'sap-tcode-reference'],
-    'bc430-09': ['bc430-02', 'bc430-05', 'bc430-08', 'unit-07', 'sap-tcode-reference'],
+    'bc430-09': ['bc430-02', 'bc430-05', 'bc430-08', 'unit-07', 'bc405-02', 'sap-tcode-reference'],
     'bc410-01': ['bc410-02', 'bc410-03', 'unit-01', 'unit-02', 'bc430-03', 'sap-tcode-reference', 'sap-gui-shortcuts'],
     'bc410-02': ['bc410-01', 'bc410-03', 'sap-tcode-reference', 'sap-gui-shortcuts'],
     'bc410-03': ['bc410-01', 'bc410-02', 'bc410-04', 'unit-04', 'sap-tcode-reference'],
     'bc410-04': ['bc410-02', 'bc410-03', 'bc410-05', 'unit-03', 'bc430-05', 'bc430-09', 'sap-tcode-reference'],
     'bc410-05': ['bc410-01', 'bc410-04', 'bc410-06', 'sap-tcode-reference'],
-    'bc410-06': ['bc410-01', 'bc410-05', 'bc410-07', 'sap-tcode-reference'],
-    'bc410-07': ['bc410-06', 'bc410-08', 'unit-05'],
-    'bc410-08': ['bc410-02', 'bc410-07', 'bc410-09', 'bc405-05'],
-    'bc410-09': ['bc410-07', 'bc410-08'],
+    'bc410-06': ['bc410-01', 'bc410-05', 'bc405-02', 'sap-tcode-reference'],
     'bc405-01': ['unit-07', 'bc405-02', 'sap-tcode-reference'],
-    'bc405-02': ['unit-07', 'bc405-01', 'bc405-03', 'bc410-06'],
+    'bc405-02': ['unit-07', 'bc405-01', 'bc405-03', 'bc410-06', 'bc430-09', 'sap-tcode-reference', 'sap-gui-shortcuts'],
     'bc405-03': ['bc405-02', 'bc405-04', 'bc410-01', 'bc405-10'],
     'bc405-04': ['bc405-03', 'bc405-05', 'bc405-10'],
-    'bc405-05': ['bc405-04', 'bc410-08', 'bc405-10'],
+    'bc405-05': ['bc405-04', 'bc405-10'],
     'bc405-06': ['bc405-07', 'unit-06'],
     'bc405-07': ['bc405-06', 'unit-06'],
     'bc405-08': ['bc405-01', 'bc405-09', 'unit-02'],
@@ -3975,7 +4172,6 @@ ENDMODULE.`)
   };
   for (const [id, targets] of Object.entries(connections)) docs[id].sections.push(related(targets));
 
-  docs['welcome-abap'].topWidgetId = 'knowledge-map-entry';
   docs['abap-thinking-flow'] = {
     id: 'abap-thinking-flow',
     track: 'abap',
@@ -4446,6 +4642,8 @@ END-OF-SELECTION.
         text('BC410 Screen Program 수업은 전반적으로 **`SAPMZSCREEN_F##`**을 기반으로 진행하며, 이름에 **`BC410`**이 들어간 Program은 교재 Exercise 실습용, **`NAVI_SCREEN`**은 강사님이 Screen 내비게이팅을 시연하기 위해 만든 예제, **`QUIZ`**는 수업 퀴즈 실습 Program입니다. 전체 구조와 `Include` · `PBO` · `PAI` 동작 원리는 [[screen-program-structure|Screen Program 구조]]에서 확인할 수 있습니다.'),
         table(['Program 이름', '용도 · 구분', '핵심 내용'], [
           ['`SAPMZSCREEN_F##`', '**수업 기본 메인**', '전반적인 Screen Program 수업의 기준 Program — `TOP`(`sdyn_conn` · `ok_code`) · `O01`(`status_0100` · `modify_screen` · `SET CURSOR FIELD`) · `I01`(`user_command_0100` · `CASE ok_code` · `CLEAR ok_code`) · `SE41` GUI Status/Title'],
+          ['`SAPMZSCREEN_TAB1_F##`', '**Tabstrip · Local Scrolling**', '탭마다 Subscreen Area를 하나씩 둡니다. `FctType = P`로 설정하면 탭을 눌러도 PAI가 실행되지 않고 SAP GUI에서 바로 전환됩니다. [[bc410-06|Local Tabstrip 만드는 방법]]'],
+          ['`SAPMZSCREEN_TAB2_F##`', '**Tabstrip · PAI Scrolling**', '모든 탭이 Subscreen Area 하나를 공유합니다. `FctType`을 공백으로 두고, 탭을 누르면 PAI에서 `activetab`을 바꾼 뒤 PBO에서 해당 Subscreen을 표시합니다. [[bc410-06|PAI Tabstrip 만드는 방법]]'],
           ['`SAPMZBC410_SOLUTION_F##`', '**교재 Exercise 용**', 'BC410 교재 Exercise 풀이 Program — `PAI` `CHECK_SFLIGHT`(`SDYN_CONN` 키로 `SFLIGHT` `SELECT SINGLE`, 미조회 시 `CLEAR wa_sflight.` + `MESSAGE i007(bc410).`) · `USER_COMMAND_0100`/`0150` · Modal Dialog Box `CALL SCREEN 150 STARTING AT`'],
           ['`SAPMZNAVI_SCREEN_F##`', '**Screen 내비게이팅 시연**', '강사님이 Screen 간 내비게이팅(Static `Next Screen`, Dynamic `SET SCREEN` / `LEAVE TO SCREEN`, `CALL SCREEN` 후 `LEAVE TO SCREEN 0.` 복귀 스택)을 보여 주기 위해 만든 시연용 Program'],
           ['`SAPMZQUIZM1_F##`', '**수업 퀴즈**', 'Screen Program 퀴즈 실습 — `PAI` `GET_DATA`(`YT1001_F00` 사번 `pernr` 기준 `SELECT SINGLE`, 미조회 시 `CLEAR yt1001_f00.`, 성별 `gesch` `\'1\'`/`\'2\'`에 따라 `gv_male`/`gv_female` Radio Button 매핑) · `USER_COMMAND_0100`(`LEAVE TO SCREEN 0.`)']
@@ -4466,7 +4664,7 @@ END-OF-SELECTION.
     filterTocByTab: true,
     hideSectionNumbers: true,
     title: 'Screen Program',
-    subtitle: 'Screen Program 구조 (Report Program 비유 · 전체 구조 · PBO/PAI 흐름 · Include 4종) · Screen Program 만들기 (10단계)',
+    subtitle: 'Screen Program 구조 (Report Program 비유 · 전체 구조 · PBO/PAI 흐름 · Include 4종) · Screen Program 만들기 (전체 생성 절차 10단계 · 화면별 고정 루틴 8단계)',
     aliases: ['Screen Program 사고 흐름', 'Screen Program 사고흐름', 'Screen Program 사고 흐름 한눈에 보기', 'Screen Program 지도', 'Screen Program 구조', 'Screen Program 만들기', 'Screen Program', 'Module Pool Program', 'SAPMZSCREEN_F##', 'SDYN_CONN', 'PBO', 'PAI', 'Process Before Output', 'Process After Input', 'Flow Logic', 'TOP Include', 'O01 Include', 'I01 Include', 'F01 Include', 'OK_CODE', 'BC410'],
     tcodes: ['SE80', 'SE51', 'SE41', 'SE93'],
     specs: {
@@ -4477,9 +4675,9 @@ END-OF-SELECTION.
     },
     sectionTabs: [
       { id: 'structure', label: 'Screen Program 구조', hideCount: true, desc: 'Report Program 비유 · Module Pool (SAPMZSCREEN_F##) 전체 구조 · PBO/PAI 실행 흐름 뼈대 · Include 4종 역할을 정리합니다.' },
-      { id: 'build', label: 'Screen Program 만들기', hideCount: true, desc: 'Main Program 생성 10단계와 Screen을 새로 만들 때마다 반복하는 세세한 고정 루틴(Attributes · OK_CODE · Get from Dictionary/Program · Flow Logic · O01/I01 · 전체 Activate)을 정리합니다.' }
+      { id: 'build', label: 'Screen Program 만들기', hideCount: true, desc: '먼저 Program을 만드는 전체 과정 10단계를 살펴보세요. 화면을 하나씩 만들 때는 이어지는 8단계 고정 루틴을 따라가세요.' }
     ],
-    summary: '좌측 사이드바의 **Screen Program 구조**(Report Program 비유 · 전체 중첩 구조 · PBO ↔ PAI 실행 흐름 · Include 4종)와 **Screen Program 만들기**(10단계 생성 절차) 하위 탭으로 나누어 정리했습니다. 세부 `Screen Attributes`와 `SCREEN` System Table · 3글자 `Group`은 [[bc410-01|BC410 Unit 1]]에서 확인하세요.',
+    summary: '좌측 사이드바의 **Screen Program 구조**(Report Program 비유 · 전체 중첩 구조 · PBO ↔ PAI 실행 흐름 · Include 4종)와 **Screen Program 만들기**(전체 생성 절차 10단계 · 화면별 고정 루틴 8단계) 하위 탭으로 나누어 정리했습니다. 세부 `Screen Attributes`와 `SCREEN` System Table · 3글자 `Group`은 [[bc410-01|BC410 Unit 1]]에서 확인하세요.',
     sections: [
       screenSec('structure', 'Report Program이랑 비유해서 이해하기',
         {
@@ -4747,34 +4945,33 @@ ENDFORM.`
             { step: '5', action: 'Flow Logic에서 STATUS_0100 · USER_COMMAND_0100 생성', detail: 'Screen 0100 Flow Logic에서 MODULE status_0100.과 MODULE user_command_0100. 주석을 해제한 뒤 둘 다 더블클릭으로 생성합니다(O01 · I01).' },
             { step: '6', action: 'O01 STATUS_0100에서 GUI Status · GUI Title 생성 및 설정', detail: 'O01의 STATUS_0100에 SET PF-STATUS와 SET TITLEBAR를 작성하고, 각각 더블클릭해 GUI Status(BACK, EXIT, CANC 등)와 GUI Title을 생성·설정합니다(All Titles Activate).' },
             { step: '7', action: 'I01 USER_COMMAND_0100에 CASE ok_code. · CLEAR ok_code. 작성', detail: 'I01의 USER_COMMAND_0100에 버튼 클릭 시 동작할 CASE ok_code. 문(BACK → LEAVE TO SCREEN 0. 등)을 작성하고 CLEAR ok_code. 처리합니다(필요 시 PBO에 clear_ok_code 모듈 추가).' },
-            { step: '8', action: 'Layout 루틴: Dictionary 먼저 세팅 → TOP 선언·Activate → Get from Program 마무리', detail: 'Layout Editor (F6)에서 ABAP Dictionary로 바로 따올 수 있는 필드부터 먼저 세팅한 뒤, 추가로 필요한 Layout 요소와 이름을 정리해 TOP Include에 선언·선행 Activate하고, 다시 Layout으로 돌아와 Get from Program으로 마무리하며 속성(Input/Output, Parameter ID, Radio Button Group 등)을 설정합니다.' },
+            { step: '8', action: 'Layout에서 입력칸과 버튼 배치하기', detail: '기존 필드를 먼저 배치하고, 추가 변수는 TOP Include에 선언해 Activate한 뒤 Get from Program으로 불러옵니다. 자세한 배치 순서는 아래 **화면별 고정 루틴의 3~5단계**에서 확인하세요.' },
             { step: '9', action: 'PAI get_data (SELECT) · 필요 시 PBO modify_screen 작성', detail: 'Flow Logic PAI에 get_data 모듈을 추가하고 I01에 SELECT문을 작성합니다(BACK 처리를 get_data보다 위에 두거나 AT EXIT-COMMAND로 분리). 필요 시 PBO에 modify_screen (LOOP AT SCREEN)을 작성합니다.' },
             { step: '10', action: 'SE80 최상위 Program 우클릭 → 전체 동시 Activate 후 실행 테스트', detail: 'SE80에서 최상위 Program을 우클릭해 Inactive Objects를 한꺼번에 동시 Activate한 뒤, SE93에서 만든 T-Code로 실행 테스트합니다.' }
           ]
-        },
-        text('세부 `Screen Attributes` 5가지 영역, `SCREEN` System Table 속성, 자주 쓰는 3글자 `Modification Group` (`ADM` · `SEL` · `TRA` 등)과 `SAP Memory` (`Parameter ID`)는 [[bc410-01|BC410 Unit 1]], `GUI Status` · `Function Type` 6가지는 [[bc410-02|BC410 Unit 2]], `Status Icon` · `Checkbox` · `Radio Button Group`은 [[bc410-03|BC410 Unit 3]], `FIELD`/`CHAIN` · `AT EXIT-COMMAND`는 [[bc410-04|BC410 Unit 4]], `Subscreen` · `Tabstrip Control`은 [[bc410-05|BC410 Unit 5]] · [[bc410-06|BC410 Unit 6]]에서 이어서 확인하세요.'),
-        { type: 'widget', widgetId: 'screen-map-entry', title: 'Screen Program 사고 흐름 한눈에 보기', summary: 'Module Pool 시작부터 TOP · Layout · GUI Status · PBO · PAI · 화면 이동 · 전체 Activate까지 행동별 지도로 바로 이동합니다.' }
+        }
       ),
       screenSec('build', 'Screen 만들 때마다 반복하는 고정 루틴 (Attributes · OK_CODE · Layout · Flow Logic)',
-        text('`Screen 0100`이든 팝업(`0110`)이든 `Subscreen`이든 **새 Screen을 하나 추가할 때마다 빼먹기 쉬운 세세한 작업**을 8단계 루틴으로 고정해 두었습니다. 위에서 아래로 그대로 밟으면 `OK_CODE` 누락, `TOP` 미활성화, `All Titles` 미활성화, `PAI CALL SUBSCREEN` 누락 같은 실수를 한 번에 막을 수 있어요.'),
-        {
-          type: 'flow',
-          caption: 'Layout 제작 핵심 3단계 루틴 — Get from Dictionary → TOP 선언 · Activate → Get from Program',
-          steps: [
-            { badge: '1', title: 'Get from Dictionary 먼저 세팅', desc: '`F6`에서 `ABAP Dictionary` (`SDYN_CONN` · `SFLIGHT` · `SPFLI` 등)로 바로 따올 수 있는 필드부터 화면에 먼저 배치' },
-            { badge: '2', title: '필요한 Layout·이름 정리 → TOP 선언', desc: 'Dictionary에 없는 요소(`Status Icon` · `Checkbox` · `Radio Button` · `Tabstrip` · `gv_*` 등)와 변수 이름을 한 번에 정리해 `TOP Include`에 선언 후 **먼저 Activate**' },
-            { badge: '3', title: 'Layout 복귀 → Get from Program 마무리', desc: '`SE51 Layout Editor (F6)`로 다시 돌아와 **`Get from Program`**으로 `TOP` 변수들을 끌어와 배치하고 속성·`FctCode`·`Group1` 마무리' }
-          ]
-        },
         {
           type: 'practice',
-          title: '새 Screen 만들 때마다 무조건 밟는 세세한 8단계 루틴',
+          title: '새 Screen을 만들 때마다 확인하는 8단계',
           steps: [
-            { step: '1', action: 'Attributes 탭 — Short Description · Screen Type · Next Screen 세팅', detail: 'Screen 생성 직후 Short Description을 적고 Screen Type(Normal = 100 단위 / Modal dialog box = 10 단위 / Subscreen)과 Next Screen(일반은 자기 번호 0100 등, 팝업·종료는 0)을 먼저 확정합니다.' },
-            { step: '2', action: 'Element List 맨 아래 OK 칸에 OK_CODE 입력 (Subscreen은 비워 두기!)', detail: '새 Normal / Modal Screen마다 가장 자주 빼먹는 필수 작업입니다. Element List 탭 맨 아래 Type OK 행에 OK_CODE를 적어야 TOP의 DATA ok_code TYPE sy-ucomm.과 Identical Name으로 연결됩니다. (Subscreen은 자체 OK_CODE 불가)' },
-            { step: '3', action: 'Layout (F6) — Get from Dictionary로 따올 필드부터 먼저 배치', detail: 'SE51 Layout Editor에서 F6(Dictionary/Program Fields) → Get from Dictionary로 SDYN_CONN · SFLIGHT · SPFLI 등 바로 따올 수 있는 필드부터 화면 뼈대로 먼저 세팅하고, 필요한 TABLES 선언 대상을 확인합니다.' },
-            { step: '4', action: '필요한 Layout 요소·이름 한꺼번에 정리 → TOP 선언 후 선행 Activate', detail: 'Dictionary에 없는 요소(Status Icon · Checkbox · Radio Button Group · Tabstrip · dynnr · gv_* 등)의 이름을 모두 정리해 TOP Include에 Identical Name으로 선언(Radio Button 초기값 \'X\'는 그룹당 1개만!)하고 반드시 TOP부터 먼저 Activate(Ctrl+F3)합니다.' },
-            { step: '5', action: 'Layout 복귀 → Get from Program 마무리 + 세부 속성 일괄 점검', detail: 'Layout Editor(F6)로 돌아와 Get from Program으로 TOP 변수를 끌어와 마무리합니다. 동시에 ① Input/Output · Required · Dict SET/GET Parameter ID, ② 3글자 Group1(ADM/SEL/TRA 등), ③ Push Button 대문자 Function Code, ④ Radio Button Group Define + 그룹당 Function Code 1개, ⑤ Tabstrip FctCode/FctType(P vs 공백) · Subscreen Area Reference Field를 점검합니다.' },
+            { step: '1', action: 'Attributes에서 화면 종류와 다음 화면 정하기', detail: 'Short Description을 적고 Screen Type을 고릅니다. 같은 화면을 반복해서 보여 줄 때는 Next Screen에 자기 번호(예: 0100)를 입력합니다.' },
+            { step: '2', action: 'Element List에서 OK_CODE 연결하기', detail: 'Normal Screen과 Modal Dialog Box는 맨 아래 OK 칸에 `OK_CODE`를 입력합니다. TOP의 `DATA ok_code TYPE sy-ucomm.`과 이름을 맞추세요. Subscreen은 이 칸을 비워 둡니다.' },
+            {
+              step: '3', action: 'Layout에서 필요한 입력칸과 버튼 정하기',
+              detail: '먼저 화면에 표시할 값과 직접 입력받을 값을 구분합니다. `SE51`에서 Layout을 열고 `F6`을 눌러 Dictionary/Program Fields를 엽니다.',
+              flow: {
+                type: 'flow', caption: 'Layout 작업 순서 · 3~5단계',
+                steps: [
+                  { title: 'Get from Dictionary', desc: '`SDYN_CONN` 같은 기존 이름으로 조회하고 필요한 필드를 골라 배치해요.' },
+                  { title: 'TOP 선언 · Activate', desc: '추가로 필요한 변수는 `TOP Include`에 선언하고 `Ctrl+F3`으로 활성화해요.' },
+                  { title: 'Get from Program', desc: 'Layout으로 돌아와 `F6`을 누르고 방금 선언한 변수를 불러와 배치해요.' }
+                ]
+              }
+            },
+            { step: '4', action: '화면에 쓸 이름을 TOP Include에 선언하기', detail: '이미 배치한 필드에 필요한 `TABLES` 선언을 확인하세요. Status Icon, Checkbox, Radio Button 등에 쓸 변수는 화면과 이름을 맞춥니다. Radio Button의 초기값 `X`는 그룹마다 하나만 지정합니다.' },
+            { step: '5', action: 'Layout으로 돌아와 배치를 마치고 속성 확인하기', detail: '입력칸은 Input/Output, Required, Parameter ID, Group1을 확인하세요. Push Button은 Function Code를 대문자로 지정하고, Radio Button은 그룹별로 Function Code를 하나씩 지정합니다. Tabstrip은 [[bc410-06|Local Scrolling]]이면 FctType을 `P`로, [[bc410-06|PAI Scrolling]]이면 공백으로 두고 Reference Field를 확인합니다.' },
             { step: '6', action: 'Flow Logic (PBO · PAI) 뼈대 작성 및 MODULE 더블클릭 생성', detail: 'PBO에 MODULE status_0xxx.(+ 필요 시 clear_ok_code · modify_screen · set_cursor · fill_dynnr + CALL SUBSCREEN INCLUDING)을, PAI에 MODULE exit AT EXIT-COMMAND. · CALL SUBSCREEN(복식부기!) · FIELD/CHAIN · MODULE user_command_0xxx.을 적고 더블클릭해 O01/I01에 생성합니다.' },
             { step: '7', action: 'O01 (SE41 Status/Title) · I01 (CASE ok_code + CLEAR ok_code) 채우기', detail: 'O01에서 SET PF-STATUS(EXIT/CANC는 Function Type = E)와 SET TITLEBAR(All Titles에서 반드시 Activate!)를 연결합니다(Subscreen은 금지). I01에서는 SE41/SE51과 대소문자를 맞춘 CASE ok_code.(BACK → LEAVE TO SCREEN 0., EXIT → LEAVE PROGRAM., Tabstrip → activetab = ok_code.)와 필수 CLEAR ok_code.를 작성합니다.' },
             { step: '8', action: 'SE80 최상위 Program 우클릭 → 전체 동시 Activate & T-Code 테스트', detail: 'Main + TOP + O01 + I01 + Screen + GUI Status + Title이 서로 참조하므로 최상위 Program 우클릭 → Activate로 Inactive Objects를 한꺼번에 활성화합니다. 첫 Screen이라면 SE93(Start object 1번 Dialog Transaction)을 연결해 T-Code로 실행 테스트합니다.' }
@@ -4792,7 +4989,9 @@ ENDFORM.`
           style: 'warning',
           title: '실행이 안 되거나 버튼이 안 먹을 때 10초 자가 점검 5가지',
           body: '1) **`TOP Include` 선행 Activate** 했는가? (`F6` `Get from Program`에 변수가 안 보일 때)\n2) 새로 만든 Screen마다 **`Element List` 맨 아래 `OK` 칸에 `OK_CODE`** 넣었는가?\n3) `SE41`/`SE51`의 **`Function Code` 대소문자**와 `I01` `CASE ok_code.`가 일치하며 **`CLEAR ok_code.`**를 넣었는가?\n4) `GUI Title`은 **`All Titles`에서 Activate**했고, 최상위 Program에서 **`Inactive Objects` 전체 동시 Activate** 했는가?\n5) `Subscreen` 사용 시 Main Screen **`PAI`에도 `CALL SUBSCREEN <subarea>.`**를 복식부기로 넣었는가?'
-        }
+        },
+        text('세부 `Screen Attributes` 5가지 영역, `SCREEN` System Table 속성, 자주 쓰는 3글자 `Modification Group` (`ADM` · `SEL` · `TRA` 등)과 `SAP Memory` (`Parameter ID`)는 [[bc410-01|BC410 Unit 1]], `GUI Status` · `Function Type` 6가지는 [[bc410-02|BC410 Unit 2]], `Status Icon` · `Checkbox` · `Radio Button Group`은 [[bc410-03|BC410 Unit 3]], `FIELD`/`CHAIN` · `AT EXIT-COMMAND`는 [[bc410-04|BC410 Unit 4]], `Subscreen` · `Tabstrip Control`은 [[bc410-05|BC410 Unit 5]] · [[bc410-06|BC410 Unit 6]]에서 이어서 확인하세요.'),
+        { type: 'widget', widgetId: 'screen-map-entry', title: 'Screen Program 사고 흐름 한눈에 보기', summary: 'Module Pool 시작부터 TOP · Layout · GUI Status · PBO · PAI · 화면 이동 · 전체 Activate까지 행동별 지도로 바로 이동합니다.' }
       )
     ]
   };

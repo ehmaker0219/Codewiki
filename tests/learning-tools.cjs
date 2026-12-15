@@ -3,6 +3,16 @@ const ctx={window:{}};
 for(const name of ['data','ui5-data','class-notes','exam-reviews', 'error-guide', 'lesson-days','textbook','example-notes','learning-tools']) vm.runInNewContext(fs.readFileSync(`js/${name}.js`,'utf8'),ctx);
 const docs=ctx.window.WIKI_DOCS, tools=ctx.window.CodeWikiLearning;
 const index=tools.indexDocuments(Object.values(docs));
+const practiceIndex=tools.indexDocuments([{id:'practice-search',title:'실습',sections:[{title:'과제',blocks:[
+  {type:'practice',planner:{phase:'declare',groupPrefix:'group-internal',keywords:['입력칸 켜기']}},
+  {type:'text',phase:'학습 단계'}
+]}]}]);
+for(const term of ['declare','group-internal']){
+  assert.equal(tools.search(practiceIndex,term).length,0,'planner metadata must not appear in search results');
+  assert.equal(tools.resolveLinkTarget(practiceIndex,'practice-search',term),null);
+}
+assert.equal(tools.resolveLinkTarget(practiceIndex,'practice-search','입력칸 켜기').blockIndex,0,'planner keywords still locate the practice block');
+assert.equal(tools.search(practiceIndex,'학습 단계').length,1,'fields outside practice.planner remain searchable');
 const errorGuide=docs['abap-error-guide'];
 assert.equal(errorGuide.studentOnly,true);
 assert.deepEqual(Array.from(errorGuide.sectionTabs,t=>t.id),['editor','dump']);
@@ -132,8 +142,11 @@ assert.ok(!JSON.stringify(dec09).includes('codewiki-table-v1'));
 assert.ok(!JSON.stringify(dec09).includes('studyImage'));
 assert.ok(!JSON.stringify(dec09).toLowerCase().includes('f22'));
 assert.ok(JSON.stringify(docs['bc410-02']).includes('assets/guides/se41-standard-function-keys.webp'));
-assert.ok(docs['bc410-01'].sectionTabs.every(t=>!t.pending),'BC410 Unit 1 has no remaining pending tabs');
-assert.ok(docs['bc410-02'].sectionTabs.every(t=>!t.pending),'BC410 Unit 2 has no remaining pending tabs');
+const taughtBc410 = Object.values(docs).filter(doc => doc.course === 'BC410');
+assert.deepEqual(taughtBc410.map(doc => doc.unitNum), [1,2,3,4,5,6]);
+assert.ok(taughtBc410.every(doc => doc.sectionTabs.every(tab => !tab.pending) && doc.sections.every(section => !section.pendingNote)));
+assert.deepEqual(Array.from(docs['bc410-03'].sectionTabs, tab => tab.id), ['l1','l3','ex']);
+assert.equal(docs['bc410-03'].unitMeta.lessonCount, 2);
 assert.ok(tools.search(index,'Identical Name').some(r=>r.doc.id==='bc410-01'));
 assert.ok(tools.search(index,'SAP Memory').some(r=>r.doc.id==='bc410-01'));
 assert.ok(!JSON.stringify(docs['bc410-01']).includes('gv_gubun'));
@@ -144,7 +157,8 @@ assert.ok(tools.search(index,'STARTING AT').some(r=>r.doc.id==='bc410-01'));
 assert.ok(tools.search(index,'SET TITLEBAR').some(r=>r.doc.id==='bc410-02'));
 assert.ok(tools.search(index,'SET PF-STATUS').some(r=>r.doc.id==='bc410-02'));
 assert.ok(tools.search(index,'Function Type').some(r=>r.doc.id==='bc410-02'));
-assert.ok(tools.search(index,'Splitter Control').some(r=>r.doc.id==='bc410-09'));
+assert.ok(tools.search(index,'Pushbuttons').some(r=>r.doc.id==='bc410-01'));
+assert.ok(!tools.search(index,'Splitter Control').some(r=>r.doc.id.startsWith('bc410-')));
 assert.ok(tools.search(index,'Dictionary/Program Fields').some(r=>r.doc.id==='sap-gui-shortcuts'));
 assert.equal(daily('20').sourceFile,'261120 금요일 (1).md');
 assert.equal(daily('20').title,'2026-11-20 (금)');
@@ -218,7 +232,11 @@ assert.ok(JSON.stringify(docs['welcome-abap']).includes('[[bc410-01|Unit 1]]'));
 assert.ok(JSON.stringify(docs['welcome-abap']).includes('[[bc405-01|Unit 1]]'));
 assert.ok(JSON.stringify(docs['abap-textbook']).includes('[[unit-13|'));
 assert.ok(JSON.stringify(docs['abap-textbook']).includes('[[bc430-08|'));
-assert.ok(JSON.stringify(docs['abap-textbook']).includes('[[bc410-09|'));
+const bc410Contents = docs['abap-textbook'].sections.filter(section => section.tab === 'bc410');
+assert.equal(bc410Contents.length, 7);
+assert.ok(JSON.stringify(bc410Contents).includes('[[bc410-06|'));
+assert.doesNotMatch(JSON.stringify(bc410Contents), /준비 중|Creating Input\/Output Fields|Creating Pushbuttons/);
+assert.doesNotMatch(JSON.stringify(docs), /bc410-0[789]/);
 assert.ok(JSON.stringify(docs['abap-textbook']).includes('[[bc405-10|'));
 assert.equal(docs['abap-textbook'].hideAllTab, true);
 assert.equal(docs['abap-textbook'].defaultTab, 'bc400');
@@ -345,6 +363,19 @@ assert.equal(docs['sap-gui-programs'].defaultTab,'zbc400');
 assert.ok(docs['sap-gui-programs'].sections.every(s=>['zbc400','zbc410'].includes(s.tab)),'every program catalog section belongs to a Package tab');
 assert.ok(tools.search(index,'ZABAP_F##_19').some(r=>r.doc.id==='sap-gui-programs'));
 assert.ok(tools.search(index,'ZBC410_F##').some(r=>r.doc.id==='sap-gui-programs'));
+for(const [tab,mode] of [['TAB1','Local'],['TAB2','PAI']]){
+  const program='SAPMZSCREEN_'+tab+'_F##';
+  const target=tools.resolveLinkTarget(index,'sap-gui-programs',program);
+  assert.equal(target?.tabId,'zbc410');
+  const rows=docs['sap-gui-programs'].sections.filter(s=>s.tab==='zbc410')
+    .flatMap(s=>s.blocks.flatMap(b=>b.rows||[])).filter(row=>row[0].includes(program));
+  assert.equal(rows.length,1);
+  assert.ok(rows[0][1].includes(mode+' Scrolling'));
+  const label=mode+' Tabstrip 만드는 방법';
+  assert.ok(rows[0][2].includes('[[bc410-06|'+label+']]'));
+  assert.equal(tools.resolveLinkTarget(index,'bc410-06',label)?.tabId,'l2');
+  assert.ok(tools.search(index,program).some(r=>r.doc.id==='bc410-06'));
+}
 for(const prog of ['SAPMZSCREEN_F##','SAPMZBC410_SOLUTION_F##','SAPMZNAVI_SCREEN_F##','SAPMZQUIZM1_F##']){
   const hits=tools.search(index,prog).map(r=>r.doc.id);
   assert.ok(hits.includes('sap-gui-programs'),`${prog} must appear in sap-gui-programs`);
@@ -413,6 +444,29 @@ assert.ok(JSON.stringify(docs['abap-useful-syntax']).includes(`[[unit-07|${input
 const dec10 = docs['lesson-2026-12-10'];
 const dec11 = docs['lesson-2026-12-11'];
 const dec14 = docs['lesson-2026-12-14'];
+const dec15 = docs['lesson-2026-12-15'];
+assert.equal(dec15.title, '2026-12-15 (화)');
+assert.equal(dec15.sourceFile, '261215 화요일.md');
+assert.deepEqual(Array.from(dec15.sourceTopics), ['bc405-01', 'bc405-02']);
+assert.deepEqual(Array.from(dec15.sections, s => s.tab), ['l2','l1','l1','l1','l1','l2','l3','l4']);
+const excludedCarriers = dec15.sections.find(s => s.title.includes('Exclude Ranges')).blocks.find(b => b.type === 'code').code;
+assert.match(excludedCarriers, /INITIALIZATION\.[\s\S]*'E'[\s\S]*'BT'[\s\S]*'NW'[\s\S]*'SA'[\s\S]*APPEND so_car\.[\s\S]*START-OF-SELECTION\.[\s\S]*IN so_car/);
+assert.doesNotMatch(excludedCarriers, /NO-EXTENSION/);
+for (const section of dec15.sections) {
+  const unit = docs[section.sourceDocId];
+  assert.ok(unit.lessonDates.includes('2026-12-15'));
+  assert.ok(unit.sectionTabs.some(t => t.id === section.tab && !t.pending));
+  assert.ok(section.blocks.length && !section.pendingNote);
+}
+for (const [term, unit] of [
+  ['USING EDIT MASK', 'bc405-01'], ['NO INTERVALS', 'bc405-02'], ['NO-EXTENSION', 'bc405-02'],
+  ['OBLIGATORY', 'bc405-02'], ['COMMENT FOR FIELD', 'bc405-02'], ['TABBED BLOCK', 'bc405-02'],
+  ['F4IF_INT_TABLE_VALUE_REQUEST', 'bc405-02'], ['F4IF_FIELD_VALUE_REQUEST', 'bc405-02'], ['MODIF ID', 'bc405-02']
+]) {
+  const hits = tools.search(index, term);
+  for (const docId of [unit, dec15.id]) assert.ok(hits.some(r => r.doc.id === docId && r.sectionId), term + ' in ' + docId);
+}
+assert.ok(!JSON.stringify(dec15).includes('studyImage'));
 assert.equal(dec10.title, '2026-12-10 (목)');
 assert.equal(dec11.title, '2026-12-11 (금)');
 assert.equal(dec14.title, '2026-12-14 (월)');
@@ -422,7 +476,7 @@ assert.ok(dec11.sections.some(s => s.title === 'FIELD · CHAIN 입력 검증 · 
 assert.ok(dec11.sections.some(s => s.title === 'AT EXIT-COMMAND (검증 무시 탈출) · Navigation · POPUP_TO_CONFIRM'));
 assert.ok(dec14.sections.some(s => s.title === 'Subscreen 개념과 CALL SUBSCREEN (PBO · PAI 복식부기 · SY-CPROG)'));
 assert.ok(dec14.sections.some(s => s.title === 'Local Tabstrip · PAI Tabstrip 만드는 절차와 MODULE fill_dynnr'));
-for (const d of [dec10, dec11, dec14, docs['bc410-03'], docs['bc410-04'], docs['bc410-05'], docs['bc410-06']]) {
+for (const d of [dec10, dec11, dec14, dec15, docs['bc405-01'], docs['bc405-02'], docs['bc410-03'], docs['bc410-04'], docs['bc410-05'], docs['bc410-06']]) {
   const s = JSON.stringify(d);
   assert.ok(!s.includes('codewiki-rich-v1') && !s.includes('codewiki-table-v1'), `${d.id}: no raw editor tokens`);
   assert.ok(!/f16|f22/i.test(s) && !s.includes('gv_gubun'), `${d.id}: generalized F## and no gv_gubun`);

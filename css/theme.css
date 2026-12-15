@@ -65,6 +65,56 @@
   gap: 12px;
 }
 
+.brand-app-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.brand-logo {
+  padding: 3px 6px 3px 2px;
+  border-radius: 6px;
+  transition: opacity 0.16s, background 0.16s;
+}
+
+.brand-logo:hover {
+  background: #ffffff10;
+}
+
+.brand-logo.is-inactive {
+  opacity: 0.72;
+}
+
+.brand-logo.is-inactive:hover {
+  opacity: 1;
+}
+
+.brand-planner-link {
+  color: #e4eefc;
+  background: #ffffff14;
+  border: 1px solid #ffffff24;
+  border-radius: 7px;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.brand-planner-link:hover {
+  color: #ffffff;
+  background: #ffffff24;
+  border-color: #ffffff40;
+}
+
+.brand-planner-link.active {
+  color: #0f2242;
+  background: #b6cff9;
+  border-color: #b6cff9;
+  font-weight: 800;
+  box-shadow: 0 2px 8px #0002;
+}
+
 .brand-symbol {
   width: 30px;
   height: 30px;

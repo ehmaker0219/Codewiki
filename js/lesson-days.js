@@ -195,6 +195,18 @@
       from('bc410-05', 'Subscreen 개념과 CALL SUBSCREEN (PBO · PAI 복식부기 · SY-CPROG)'),
       from('bc410-06', 'Tabstrip Control 선언과 2가지 방식 비교 (Local Scrolling vs PAI Scrolling)'),
       from('bc410-06', 'Local Tabstrip · PAI Tabstrip 만드는 절차와 MODULE fill_dynnr')
+    ]},
+    {date: '2026-12-15', source: '261215 화요일.md',
+     scheduleSummary: 'BC405 Unit 1–2 · WRITE 목록 서식 · PARAMETERS와 SELECT-OPTIONS · Selection Screen 구성 (BLOCK · TABBED BLOCK) · Input Check · F1/F4 · MODIF ID',
+     sections: [
+      from('bc405-01', 'WRITE 목록 서식 · COLOR COL_TOTAL · RIGHT-JUSTIFIED · USING EDIT MASK'),
+      from('bc405-02', 'PARAMETERS 속성 · 입력 형식과 기본값'),
+      from('bc405-02', 'SELECT-OPTIONS 속성 · 기본 범위와 입력칸'),
+      from('bc405-02', 'Multiple Selection · Exclude Ranges에서 제외 범위 확인하기'),
+      from('bc405-02', 'SELECTION-SCREEN BLOCK · COMMENT FOR FIELD'),
+      from('bc405-02', 'Selection Screen을 나누는 Subscreen · TABBED BLOCK'),
+      from('bc405-02', 'Input Check와 F1 · F4 요청 구분'),
+      from('bc405-02', 'MODIF ID와 AT SELECTION-SCREEN OUTPUT')
     ]}
   ];
   // Dates are rebuilt from explicit source associations, including split topics.

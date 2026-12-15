@@ -46,9 +46,10 @@ function stampUpdatedTime(html, now = new Date()) {
   const label = `${parts.year}.${parts.month}.${parts.day} ${parts.hour}:${parts.minute} (KST)`;
   return html.replace(updatedTime, `<time id="siteUpdatedAt" datetime="${now.toISOString()}" data-version="${version}">${label}</time>`);
 }
-function updateAssets(check = false) {
-  const indexPath = path.join(root,'index.html');
-  const html = fs.readFileSync(indexPath,'utf8');
+function updateEntry(entryName, check = false) {
+  const entryPath = path.join(root, entryName);
+  if (!fs.existsSync(entryPath)) return;
+  const html = fs.readFileSync(entryPath,'utf8');
   validateAssets(html);
   const versioned = html.replace(/((?:data-src|src|href)=")(js\/[^"?]+\.js|css\/[^"?]+\.css|assets\/[^"?]+\.svg)(?:\?v=[^"&]*)?(")/g, (_,prefix,file,quote) => {
     const content = fs.readFileSync(path.join(root,file),'utf8').replace(/\r\n/g,'\n');
@@ -56,8 +57,11 @@ function updateAssets(check = false) {
     return `${prefix}${file}?v=${hash}${quote}`;
   });
   const updated = stampUpdatedTime(versioned);
-  if (check && updated !== html) throw new Error('Asset versions are stale. Run: node scripts/update-assets.cjs');
-  if (!check && updated !== html) fs.writeFileSync(indexPath,updated);
+  if (check && updated !== html) throw new Error(`Asset versions are stale in ${entryName}. Run: node scripts/update-assets.cjs`);
+  if (!check && updated !== html) fs.writeFileSync(entryPath,updated);
+}
+function updateAssets(check = false) {
+  for (const entryName of ['index.html', 'planner.html']) updateEntry(entryName, check);
 }
 if (require.main === module) { updateAssets(process.argv.includes('--check')); console.log('Asset versions are current.'); }
 module.exports = {updateAssets, stampUpdatedTime, validateAssets};

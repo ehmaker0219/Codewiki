@@ -206,6 +206,10 @@ for(const day of lessonCtx.window.WIKI_LESSON_DAYS){
   if(!lessonsByMonth.has(ym))lessonsByMonth.set(ym,[]);
   lessonsByMonth.get(ym).push(day);
 }
+const dec15=lessonsByMonth.get('2026-12').find(day=>day.date==='2026-12-15');
+assert.match(dec15.scheduleSummary,/BC405.*WRITE.*SELECT-OPTIONS.*TABBED BLOCK.*F1\/F4.*MODIF ID/);
+assert.ok(dec15.topics.some(title=>title.includes('COMMENT FOR FIELD')));
+assert.ok(dec15.topics.some(title=>title.includes('AT SELECTION-SCREEN OUTPUT')));
 for(const [ym,monthDays] of lessonsByMonth){
   lessonListeners['#scheduleMonth:change']({target:{value:ym}});
   lessonListeners['view-calendar:click']();

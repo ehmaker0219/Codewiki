@@ -141,7 +141,11 @@ function legacyBlockText(block) {
   if (Array.isArray(block)) return block.flatMap(legacyBlockText);
   if (!block || typeof block !== 'object') return [];
   return Object.entries(block).filter(([key]) => !['type', 'style', 'id', 'widgetId', 'sourceDocId', 'example', 'src', 'alt'].includes(key))
-    .flatMap(([key, value]) => key === 'code' ? [String(value)] : legacyBlockText(value));
+    .flatMap(([key, value]) => {
+      // Practice metadata contributes search terms, not internal stage IDs or group names.
+      if (block.type === 'practice' && key === 'planner') return legacyBlockText(value?.keywords);
+      return key === 'code' ? [String(value)] : legacyBlockText(value);
+    });
 }
 for (const indexed of index) {
   const doc = indexed.doc;

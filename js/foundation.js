@@ -71,6 +71,38 @@ APPEND so_carr.`
       gv_endda TYPE sy-datum.`,
         code: `CONCATENATE sy-datum(4) '0101' INTO gv_begda.
 CONCATENATE sy-datum(4) '1231' INTO gv_endda.`
+      },
+      {
+        id: "selection-tabs",
+        title: "Selection Screen 탭 3개 · 두 번째 탭부터 열기",
+        optional: true,
+        note: "선언부에 Subscreen과 탭을 만들고 INITIALIZATION에서 제목과 첫 화면을 정하세요. 두 번째 탭의 ACTIVETAB에는 제목 변수명 TAB2를 쓰고 DYNNR에는 화면 번호 0102를 넣어요.",
+        doc: "bc405-02",
+        tab: "l2",
+        term: "Selection Screen을 나누는 Subscreen · TABBED BLOCK",
+        declarations: `SELECTION-SCREEN BEGIN OF SCREEN 101 AS SUBSCREEN.
+  PARAMETERS pa_carr TYPE scarr-carrid.
+SELECTION-SCREEN END OF SCREEN 101.
+
+SELECTION-SCREEN BEGIN OF SCREEN 102 AS SUBSCREEN.
+  PARAMETERS pa_conn TYPE spfli-connid.
+SELECTION-SCREEN END OF SCREEN 102.
+
+SELECTION-SCREEN BEGIN OF SCREEN 103 AS SUBSCREEN.
+  PARAMETERS pa_date TYPE sflight-fldate.
+SELECTION-SCREEN END OF SCREEN 103.
+
+SELECTION-SCREEN BEGIN OF TABBED BLOCK tabs FOR 5 LINES.
+  SELECTION-SCREEN TAB (10) tab1 USER-COMMAND comm1 DEFAULT SCREEN 101.
+  SELECTION-SCREEN TAB (10) tab2 USER-COMMAND comm2 DEFAULT SCREEN 102.
+  SELECTION-SCREEN TAB (10) tab3 USER-COMMAND comm3 DEFAULT SCREEN 103.
+SELECTION-SCREEN END OF BLOCK tabs.`,
+        code: `tab1 = '항공사'.
+tab2 = '항공편'.
+tab3 = '비행일'.
+tabs-prog      = sy-repid.
+tabs-activetab = 'TAB2'.
+tabs-dynnr     = '0102'.`
       }
     ]
   },
@@ -89,6 +121,45 @@ CONCATENATE sy-datum(4) '1231' INTO gv_endda.`
         code: `IF so_carr[] IS INITIAL AND so_date[] IS INITIAL.
   MESSAGE '검색조건을 하나 이상 입력하세요.' TYPE 'E'.
 ENDIF.`
+      }
+    ]
+  },
+  {
+    id: "value-request",
+    title: "AT SELECTION-SCREEN ON VALUE-REQUEST",
+    note: "직접 만든 목록에서 값을 고르게 할 때만 사용하세요. F4를 누를 때 실행할 Event까지 포함되어 있어요.",
+    features: [
+      {
+        id: "carrier-f4",
+        title: "항공사 F4 목록을 SO_CARR-LOW에 연결",
+        optional: true,
+        note: "기본 검색조건의 so_carr를 사용합니다. HIGH에도 연결하려면 별도 Event를 만들고 FOR와 DYNPROFIELD의 LOW를 모두 HIGH로 바꾸세요.",
+        doc: "bc405-02",
+        tab: "l3",
+        term: "Input Check와 F1 · F4 요청 구분",
+        declarations: `TYPES: BEGIN OF ts_carr,
+         carrid   TYPE scarr-carrid,
+         carrname TYPE scarr-carrname,
+       END OF ts_carr.
+DATA gt_carr TYPE TABLE OF ts_carr.`,
+        code: `AT SELECTION-SCREEN ON VALUE-REQUEST FOR so_carr-low.
+  SELECT carrid carrname FROM scarr INTO TABLE gt_carr.
+  CALL FUNCTION 'F4IF_INT_TABLE_VALUE_REQUEST'
+    EXPORTING
+      retfield    = 'CARRID'
+      dynpprog    = sy-repid
+      dynpnr      = sy-dynnr
+      dynprofield = 'SO_CARR-LOW'
+      value_org   = 'S'
+    TABLES
+      value_tab   = gt_carr
+    EXCEPTIONS
+      parameter_error = 1
+      no_values_found = 2
+      OTHERS          = 3.
+  IF sy-subrc <> 0.
+    MESSAGE '항공사 목록을 표시할 수 없습니다.' TYPE 'S' DISPLAY LIKE 'E'.
+  ENDIF.`
       }
     ]
   },
@@ -616,6 +687,7 @@ ENDIF.`
     window.CodeWikiMentoring?.leave?.();
     window.CodeWikiObjectGame?.leave?.();
     window.CodeWikiFiStudy?.leave?.();
+    window.CodeWikiPlanner?.leave?.();
     window.CodeWikiKnowledgeMap?.leave?.();
     window.CodeWikiApp?.clearDocumentSelection?.();
     window.CodeWikiApp?.setPageTitle?.('파운데이션');

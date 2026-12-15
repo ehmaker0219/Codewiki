@@ -11,7 +11,7 @@
     parameter:['입력 코드와 DB 코드가 같은 행을 찾아요','코드 완전 일치 → WHERE의 ='],
     'parameter-like':['입력한 글자가 이름에 들어 있는지 찾아요','PARAMETERS → %검색어% 만들기 → LIKE'],
     options:['DB 필드와 같은 형식으로 받았어요','포함·제외·범위 조건 전체 → WHERE ... IN'],
-    'no-extension':['NO-EXTENSION을 붙였나요?','한 줄만 받아도 조건 목록 → WHERE ... IN'],
+    'no-extension':['조건 한 줄과 입력칸 하나는 어떻게 다를까요?','NO-EXTENSION · NO INTERVALS → IN'],
     radio:['선택한 Radio Button을 DB 코드로 바꿔요',"CASE 'X' → Range에 조건 APPEND → IN"],
     year:['연도를 받았는데 DB에는 날짜가 있나요?','조건 한 줄 확인 → 날짜 범위로 변환 → BETWEEN'],
     ranges:['Program에서 DB 조회 조건을 정해요','RANGES에 조건 작성 → IN']
@@ -20,6 +20,13 @@
   // Here '=' is a WHERE comparison, not an assignment to a Work Area.
   const keywordTargets = new Map([
     ['PARAMETERS', ['unit-07', 'PARAMETERS']],
+    ['OBLIGATORY', ['bc405-02', 'PARAMETERS 속성 · 입력 형식과 기본값']],
+    ['RADIOBUTTON GROUP', ['bc405-02', 'PARAMETERS 속성 · 입력 형식과 기본값']],
+    ['F4', ['bc405-02', 'Input Check와 F1 · F4 요청 구분']],
+    ['DEFAULT', ['bc405-02', 'SELECT-OPTIONS 속성 · 기본 범위와 입력칸']],
+    ['Exclude Ranges', ['bc405-02', 'Multiple Selection · Exclude Ranges에서 제외 범위 확인하기']],
+    ['NO-EXTENSION', ['bc405-02', 'SELECT-OPTIONS 속성 · 기본 범위와 입력칸']],
+    ['NO INTERVALS', ['bc405-02', 'SELECT-OPTIONS 속성 · 기본 범위와 입력칸']],
     ['LIKE', ['unit-06', 'LIKE']],
     ['% · _', ['unit-06', 'LIKE']],
     ['CONCATENATE', ['abap-useful-syntax', 'CONCATENATE']],
@@ -95,7 +102,9 @@
         button.querySelector('.dtree-choice-label').textContent = active ? '선택한 예제' : '예제 보기';
       });
       slot.querySelector('.dtree-announcement').textContent = `${scenario.label} 선택. 아래에 설명과 코드가 나와요.`;
-      slot.querySelector('.dtree-example').innerHTML = `<div class="dtree-first-thought"><span>이럴 때 쓰는 명령어</span><ul>${scenario.keywords.map(keyword=>`<li>${renderKeywordLink(keyword)}</li>`).join('')}</ul><p>${escape(scenario.hint)}</p></div><div class="dtree-example-title"><span>예제로 보기</span><h3>${escape(scenario.goal)}</h3></div><dl><div><dt>Selection Screen 입력·Program 규칙</dt><dd>${escape(scenario.input)}</dd></div><div><dt>WHERE 조건·DB 조회 결과</dt><dd>${escape(scenario.output)}</dd></div></dl>`;
+      // Related options aid navigation without broadening CodePlanner's keyword matches.
+      const commands = scenario.keywords.concat(scenario.inputOptions || []);
+      slot.querySelector('.dtree-example').innerHTML = `<div class="dtree-first-thought"><span>이럴 때 쓰는 명령어</span><ul>${commands.map(keyword=>`<li>${renderKeywordLink(keyword)}</li>`).join('')}</ul><p>${escape(scenario.hint)}</p></div><div class="dtree-example-title"><span>예제로 보기</span><h3>${escape(scenario.goal)}</h3></div><dl><div><dt>Selection Screen 입력·Program 규칙</dt><dd>${escape(scenario.input)}</dd></div><div><dt>WHERE 조건·DB 조회 결과</dt><dd>${escape(scenario.output)}</dd></div></dl>`;
       const code = window.CodeWikiApp?.renderEditorCode ? window.CodeWikiApp.renderEditorCode(scenario.code,true,false) : escape(scenario.code);
       slot.querySelector('.dtree-detail').innerHTML = `<div class="dtree-reasoning"><h3>코드 짜는 순서</h3><ol>${scenario.reasoning.map(item=>`<li>${escape(item)}</li>`).join('')}</ol></div><div class="dtree-code"><div class="dtree-code-bar"><span>구문법 · 검색조건 예제</span><button type="button" class="dtree-copy" aria-label="검색조건 예제 코드 복사">코드 복사</button></div><pre><code>${code}</code></pre><p>${escape(scenario.placement)}</p></div><div class="dtree-checks"><h3>여기서 헷갈리지 마세요</h3><ul>${scenario.checks.map(item=>`<li>${escape(item)}</li>`).join('')}</ul><p class="dtree-verification">SAP에서 직접 실행해 보지는 않았어요. 사용하는 필드와 타입을 확인해 주세요.</p></div>`;
     }

@@ -92,6 +92,7 @@ const expectedWiring = [
   ['js/mentoring.js', /setPageTitle\?\.\('멘토링'\)/],
   ['js/foundation.js', /setPageTitle\?\.\('파운데이션'\)/],
   ['js/fi-study.js', /setPageTitle\?\.\('FI 공부'\)/],
+  ['js/planner.js', /setPageTitle\?\.\('코드플래너'\)/],
   ['js/admin-members.js', /setPageTitle\?\.\(ADMIN_TAB_TITLES\[tab\]/],
   ['js/auth.js', /restorePageTitle\?\.\(\)/],
   ['js/telemetry.js', /setPageTitle\?\.\('점검 중'/]

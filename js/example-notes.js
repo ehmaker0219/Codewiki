@@ -5,6 +5,50 @@
   const sqlExample = (input, expected) => ({input, expected, requirements:sqlRequirements});
   const classicSqlExample = (input, expected) => ({input, expected, requirements:classicSqlRequirements});
   const notes = {
+    'WRITE · 항공사와 출발 시각, 예약 합계 표시': {
+      input: 'AA, 093000, 예약 12건을 예시 값으로 사용합니다.',
+      expected: 'AA는 10칸 안에서 오른쪽에, 출발 시각은 09:30:00으로 표시됩니다. Total과 12는 합계 색으로 강조됩니다.',
+      requirements: 'Classic List를 지원하는 SAP GUI와 SCARR 타입이 필요합니다. DB 조회 없이 실행하며 색상은 테마에 따라 다릅니다.'
+    },
+    'PARAMETERS · 항공사 필수 입력과 출력 방식 선택': {
+      input: 'AA를 지우거나 다른 항공사를 입력합니다. pa_name에는 Abc를 넣고 Radio Button을 바꿉니다.',
+      expected: '필수값이 비면 실행이 멈춥니다. pa_name에는 소문자가 유지되고 r1 중 한 항목만 선택됩니다.',
+      placement: 'Report 선언부에 넣습니다. 결과 목록을 출력하는 코드는 생략했습니다.',
+      requirements: 'SPFLI-CARRID의 Check Table 설정과 현재 Client의 SCARR 데이터를 확인하세요.'
+    },
+    'SELECT-OPTIONS · 항공사 기본 범위 한 줄': {
+      input: '처음 열 때 AA부터 LH까지 자동으로 채웁니다.',
+      expected: 'LOW와 HIGH가 보이고 Multiple Selection 버튼은 숨겨집니다. 첫 행은 I / BT / AA / LH입니다.',
+      placement: 'Report 선언부에서 gv_carr를 먼저 선언합니다.',
+      requirements: 'SCARR-CARRID 타입을 사용합니다. 저장된 Variant 없이 처음 실행하세요.'
+    },
+    'Multiple Selection · NW부터 SA까지 제외': {
+      input: '처음 실행해 Multiple Selection의 Exclude Ranges를 열고 NW와 SA를 확인합니다.',
+      expected: '조건을 그대로 실행하면 SCARR에서 NW 이상 SA 이하인 코드를 제외한 나머지만 출력합니다.',
+      requirements: 'SCARR에 항공사가 있어야 합니다. 다른 포함 조건이나 Variant 없이 시험하세요.'
+    },
+    'Selection Screen · Block 제목과 항공사 설명': {
+      input: '항공사 코드 AA를 입력합니다.',
+      expected: '테두리 위에 제목이 표시되고 항공사 설명 옆에 입력칸이 나타납니다.',
+      placement: 'Report 선언부에 넣습니다.',
+      requirements: 'Text Elements에서 Text Symbols 001과 C01을 작성하고 Activate하세요. SCARR가 필요합니다.'
+    },
+    'Selection Screen · 탭 세 개와 기본 탭 지정': {
+      input: '두 번째 탭에서 항공편 번호를 넣고 첫 번째와 세 번째 탭에서 항공사와 날짜를 입력합니다.',
+      expected: '처음에는 0102가 열립니다. 탭마다 다른 입력칸이 나타나고 실행하면 입력한 세 값이 한 줄로 출력됩니다.',
+      requirements: 'SCARR, SPFLI, SFLIGHT 타입과 비어 있는 Screen 번호 101~103이 필요합니다. 이 예제에서는 SE51로 화면을 따로 만들지 않습니다.'
+    },
+    'F1 설명과 F4 항공사 목록 · LOW와 HIGH에 연결': {
+      input: 'LOW에 커서를 두고 F1을 누릅니다. 이어서 LOW와 HIGH에서 각각 F4로 다른 항공사를 선택합니다.',
+      expected: 'F1은 설명을 보여주고 F4는 선택한 항공사 코드를 요청한 칸에 채웁니다. 별도 결과 목록은 없습니다.',
+      requirements: 'SCARR 데이터와 F4IF_INT_TABLE_VALUE_REQUEST가 필요합니다. SE37에서 대상 시스템의 Interface를 확인하세요.'
+    },
+    'MODIF ID · Checkbox로 항공편 입력 허용': {
+      input: 'pa_more를 체크하고 항공편 번호를 입력한 뒤 다시 해제합니다.',
+      expected: '체크할 때만 항공편 번호를 편집할 수 있습니다. 해제해도 입력한 값은 자동으로 삭제되지 않습니다.',
+      placement: 'PARAMETERS는 선언부, LOOP AT SCREEN은 AT SELECTION-SCREEN OUTPUT에 둡니다.',
+      requirements: 'SPFLI-CONNID 타입을 사용합니다. 다른 예시와 합칠 때 pa_more와 pa_conn의 중복 선언에 주의하세요.'
+    },
     'GS_DATA Case 1 · 출력 Work Area로 계산값 전달': {
       input: '현재 예약을 gs_data로 읽고, 단위 변환이 성공해 gv_miles에 이번 예약의 MI 값이 들어 있는 상태입니다.',
       expected: 'gs_output을 비운 뒤 이름이 같은 필드와 이번 예약의 MI 값이 들어갑니다. distid는 MI로 맞춥니다. gt_data는 바뀌지 않으며, 이 부분 코드만으로 gt_output에 행이 추가되지는 않습니다.',

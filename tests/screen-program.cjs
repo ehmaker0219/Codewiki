@@ -23,21 +23,27 @@ assert.deepEqual(Array.from(doc.sectionTabs, t => ({ id: t.id, label: t.label })
   { id: 'build', label: 'Screen Program 만들기' }
 ]);
 assert.deepEqual(Array.from(doc.sections.slice(0, 4), s => s.tab), ['structure', 'structure', 'structure', 'structure'], 'first four sections belong to structure tab');
-assert.equal(doc.sections[4].tab, 'build', '10-step creation procedure belongs to build tab');
+const [creation, routine] = doc.sections.filter(s => s.tab === 'build');
+assert.ok(creation.title.includes('10단계') && routine.title.includes('고정 루틴'), 'overall Program setup precedes the per-Screen routine');
+assert.match(doc.subtitle, /10단계.*8단계/);
+const steps = routine.blocks[0].steps;
+assert.equal(routine.blocks[0].type, 'practice');
+assert.deepEqual(Array.from(steps, s => s.step), ['1','2','3','4','5','6','7','8']);
+assert.match(steps[2].action, /Layout/);
+assert.deepEqual(Array.from(steps[2].flow.steps, s => s.title), ['Get from Dictionary','TOP 선언 · Activate','Get from Program']);
 
 // 1. Top-down conceptual reading flow (pure structure & order only — detailed Screen Attributes live in BC410 Unit 1):
-//    Report Program analogy -> Nested overview -> PBO/PAI flow -> Include roles -> 10-step creation procedure.
+//    Report Program analogy -> Nested overview -> PBO/PAI flow -> Include roles -> Program setup -> Screen routine.
 assert.ok(doc.sections[0].title.includes('Report Program'), 'first section introduces Screen Program by analogy to Report Program');
 const nestedBlock = doc.sections[1].blocks.find(b => b.type === 'nested');
 assert.ok(nestedBlock, 'second section includes the nested visual diagram');
 assert.ok(doc.sections[2].blocks.some(b => b.type === 'widget' && b.widgetId === 'screen-program-flow'), 'third section explains runtime PBO <-> PAI flow');
 assert.ok(doc.sections[3].title.includes('Include 4종'), 'fourth section summarizes Include 4 roles and caller hierarchy');
-const fifthPractice = doc.sections[4].blocks.find(b => b.type === 'practice');
-assert.ok(fifthPractice && fifthPractice.steps.length === 10, 'fifth section presents the 10-step Screen Program creation procedure');
-assert.ok(JSON.stringify(fifthPractice).includes('STATUS_0100') && JSON.stringify(fifthPractice).includes('USER_COMMAND_0100') && JSON.stringify(fifthPractice).includes('AT EXIT-COMMAND') && JSON.stringify(fifthPractice).includes('clear_ok_code'), '10-step guide includes STATUS/USER_COMMAND, clear_ok_code, and AT EXIT-COMMAND guidance');
-assert.equal(doc.sections[5].tab, 'build', 'Screen creation routine belongs to build tab');
-const routineText = JSON.stringify(doc.sections[5]);
-assert.ok(doc.sections[5].title.includes('고정 루틴') && routineText.includes('Get from Dictionary') && routineText.includes('Get from Program') && routineText.includes('OK_CODE') && routineText.includes('All Titles') && routineText.includes('CALL SUBSCREEN'), 'build tab includes the full 8-step Screen creation routine covering Attributes, OK_CODE, Layout/TOP, Flow Logic, O01/I01, and Activate');
+const creationPractice = creation.blocks.find(b => b.type === 'practice');
+assert.ok(creationPractice && creationPractice.steps.length === 10, 'build tab retains the 10-step Screen Program creation procedure');
+assert.ok(JSON.stringify(creationPractice).includes('STATUS_0100') && JSON.stringify(creationPractice).includes('USER_COMMAND_0100') && JSON.stringify(creationPractice).includes('AT EXIT-COMMAND') && JSON.stringify(creationPractice).includes('clear_ok_code'), '10-step guide includes STATUS/USER_COMMAND, clear_ok_code, and AT EXIT-COMMAND guidance');
+const routineText = JSON.stringify(routine);
+assert.ok(routine.title.includes('고정 루틴') && routineText.includes('Get from Dictionary') && routineText.includes('Get from Program') && routineText.includes('OK_CODE') && routineText.includes('All Titles') && routineText.includes('CALL SUBSCREEN'), 'build tab includes the full 8-step Screen creation routine covering Attributes, OK_CODE, Layout/TOP, Flow Logic, O01/I01, and Activate');
 assert.ok(!doc.sections.some(s => s.title.includes('Screen Attributes')), 'detailed Screen Attributes moved out of structure tab into BC410 main content');
 assert.equal(nestedBlock.root.title, 'MODULE POOL PROGRAM');
 assert.equal(nestedBlock.root.code, 'SAPMZSCREEN_F##');

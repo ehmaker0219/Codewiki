@@ -22,12 +22,12 @@
     ['approvals','openAdminModalBtn'], ['logins','openLoginHistoryBtn'],
     ['notices','openAdminNoticesBtn'], ['dashboard','openAdminDashboardBtn'],
     ['controls','openAdminControlsBtn'], ['insights','openAdminInsightsBtn'],
-    ['security','openAdminSecurityBtn']
+    ['planner-searches','openAdminPlannerSearchesBtn'], ['security','openAdminSecurityBtn']
   ];
   const ADMIN_TAB_TITLES={
     students:'학생 정보', accounts:'계정 관리', approvals:'학생 승인 관리',
     logins:'로그인 내역', notices:'공지 · 1:1 알림', dashboard:'출석부',
-    controls:'원격 제어', insights:'학습 분석', security:'보안 검사'
+    controls:'원격 제어', insights:'학습 분석', 'planner-searches':'코드플래너 검색', security:'보안 검사'
   };
   const ADMIN_TAB_HASHES=Object.fromEntries(ADMIN_TABS.map(([tab])=>[tab,'#admin/'+tab]));
   const TABS_BY_HASH=new Map(ADMIN_TABS.map(([tab])=>[ADMIN_TAB_HASHES[tab],tab]));
@@ -235,12 +235,22 @@
     }finally{clearTimeout(timer);}
   }
   function render(){
+    const tab=currentTab();
+    if(tab==='planner-searches'){
+      // Keep search text separate from the directory and live presence panel.
+      const s=session;
+      window.CodeWikiAdminPlannerSearches.mount({
+        host,title:ADMIN_TAB_TITLES[tab],formatTimestamp,
+        isCurrent:()=>active&&session===s&&currentTab()===tab&&s.token===window.CodeWikiAuth?.getSessionToken()&&!window.CodeWikiAuth?.isAdminPreviewMode?.(),
+        fetchPage:args=>call('cw_admin_planner_searches',args,s)
+      });
+      return;
+    }
     const activeEl=document.activeElement;
     const focusedVisit=activeEl?.dataset?.loginVisits;
     const keepSearch=activeEl?.id==='membersSearch'&&host.contains?.(activeEl);
     const selStart=keepSearch&&typeof activeEl.selectionStart==='number'?activeEl.selectionStart:null;
     const selEnd=keepSearch&&typeof activeEl.selectionEnd==='number'?activeEl.selectionEnd:null;
-    const tab=currentTab();
     const isDirectoryTab=tab==='students'||tab==='accounts';
     const isTableTab=isDirectoryTab||tab==='logins';
     const source=tab==='logins'?logins:rows;
@@ -500,6 +510,7 @@
       window.CodeWikiMentoring?.leave();
       window.CodeWikiFoundation?.leave?.();
       window.CodeWikiFiStudy?.leave?.();
+      window.CodeWikiPlanner?.leave?.();
       window.CodeWikiObjectGame?.leave();
       window.CodeWikiKnowledgeMap?.leave?.();
       document.getElementById('quizModeBtn')?.classList.add('hidden');
@@ -524,6 +535,8 @@
     }else if(tab==='approvals'){
       render();
       void getApprovalCtrl()?.ensureLoaded();
+    }else if(tab==='planner-searches'){
+      render();
     }else{
       render();
       getInsightsCtrl()?.ensureLoaded(tab);
@@ -695,6 +708,7 @@
       if(tab==='logins')void loadLogins(selectedUserId,true);
       else if(tab==='students'||tab==='accounts')void load(true);
       else if(tab==='approvals'){if(!options?.skipApprovals)void getApprovalCtrl()?.ensureLoaded(true);}
+      else if(tab==='planner-searches')render();
       else getInsightsCtrl()?.ensureLoaded(tab);
     }
   }

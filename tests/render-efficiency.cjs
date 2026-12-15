@@ -37,7 +37,7 @@ vm.runInNewContext(app.slice(app.indexOf('  function clearDocumentSelection()'),
 featureNav.clearDocumentSelection();
 assert.ok(selected.every(node=>!node.active&&node.current===null));
 assert.equal(featureNav.isDocumentViewHidden(),false);
-for (const name of ['study-hidden','mentoring-hidden','foundation-hidden','members-hidden','board-mode-shell','map-hidden','object-game-hidden']) {
+for (const name of ['study-hidden','mentoring-hidden','foundation-hidden','fi-study-hidden','planner-hidden','members-hidden','board-mode-shell','map-hidden','object-game-hidden']) {
   hiddenClasses.add(name);
   assert.equal(featureNav.isDocumentViewHidden(),true,`${name}: returning to a document must render it again`);
   hiddenClasses.delete(name);

@@ -17,6 +17,7 @@
     "jose": "6.2.18",
     "markdown-it": "15.0.3",
     "markdown-it-mark": "4.0.0",
+    "pdfjs-dist": "6.5.438",
     "prosemirror-markdown": "1.13.9"
   },
   "devDependencies": {

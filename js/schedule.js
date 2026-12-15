@@ -260,7 +260,7 @@
     const isScheduleVisible=()=>{
       if(typeof document!=='undefined'&&typeof document.getElementById==='function'){
         const shell=document.getElementById('appShell');
-        if(shell&&['study-hidden','map-hidden','mentoring-hidden','object-game-hidden','members-hidden','foundation-hidden','fi-study-hidden','board-mode-shell'].some(cls=>shell.classList?.contains?.(cls)))return false;
+        if(shell&&['study-hidden','map-hidden','mentoring-hidden','object-game-hidden','members-hidden','foundation-hidden','fi-study-hidden','planner-hidden','board-mode-shell'].some(cls=>shell.classList?.contains?.(cls)))return false;
       }
       const hash=typeof window!=='undefined'?window.location?.hash:'';
       if(hash&&hash!=='#doc/education-schedule'&&hash!=='#education-schedule')return false;
