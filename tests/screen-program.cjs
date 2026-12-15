@@ -35,6 +35,9 @@ assert.ok(doc.sections[3].title.includes('Include 4종'), 'fourth section summar
 const fifthPractice = doc.sections[4].blocks.find(b => b.type === 'practice');
 assert.ok(fifthPractice && fifthPractice.steps.length === 10, 'fifth section presents the 10-step Screen Program creation procedure');
 assert.ok(JSON.stringify(fifthPractice).includes('STATUS_0100') && JSON.stringify(fifthPractice).includes('USER_COMMAND_0100') && JSON.stringify(fifthPractice).includes('AT EXIT-COMMAND') && JSON.stringify(fifthPractice).includes('clear_ok_code'), '10-step guide includes STATUS/USER_COMMAND, clear_ok_code, and AT EXIT-COMMAND guidance');
+assert.equal(doc.sections[5].tab, 'build', 'Screen creation routine belongs to build tab');
+const routineText = JSON.stringify(doc.sections[5]);
+assert.ok(doc.sections[5].title.includes('고정 루틴') && routineText.includes('Get from Dictionary') && routineText.includes('Get from Program') && routineText.includes('OK_CODE') && routineText.includes('All Titles') && routineText.includes('CALL SUBSCREEN'), 'build tab includes the full 8-step Screen creation routine covering Attributes, OK_CODE, Layout/TOP, Flow Logic, O01/I01, and Activate');
 assert.ok(!doc.sections.some(s => s.title.includes('Screen Attributes')), 'detailed Screen Attributes moved out of structure tab into BC410 main content');
 assert.equal(nestedBlock.root.title, 'MODULE POOL PROGRAM');
 assert.equal(nestedBlock.root.code, 'SAPMZSCREEN_F##');

@@ -140,16 +140,28 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   assert.match(h.nodes.fiStudyPage.innerHTML, /Step 1/);
   assert.match(h.nodes.fiStudyPage.innerHTML, /Step 6/);
   assert.match(h.nodes.fiStudyPage.innerHTML, /정리 예정/);
+  for (const stepId of ['step1', 'step2', 'step3', 'step4', 'step5', 'step6']) {
+    assert.ok(h.nodes.fiStudyPage.innerHTML.includes(`data-fi-copy="${stepId}"`), `${stepId} renders AI study prompt copy button`);
+  }
 
-  // Filter to a single Step tab and verify only that step's topics render.
+  // Filter to a single Step tab and verify only that step's topics and AI prompt render + copy works.
   h.nodes.fiStudyPage.events.click({ target: { closest: sel => sel === '[data-fi-tab]' ? { dataset: { fiTab: 'step4' } } : null } });
   assert.match(h.nodes.fiStudyPage.innerHTML, /Document Principle/);
   assert.match(h.nodes.fiStudyPage.innerHTML, /4-4/);
+  assert.match(h.nodes.fiStudyPage.innerHTML, /AI 공부 프롬프트/);
   assert.ok(!h.nodes.fiStudyPage.innerHTML.includes('data-fi-step="step1"'), 'step4 tab filters out other steps');
+  const copyBtn = { dataset: { fiCopy: 'step4' }, textContent: '프롬프트 복사', classList: { add() {}, remove() {} } };
+  h.nodes.fiStudyPage.events.click({ target: { closest: sel => sel === '[data-fi-copy]' ? copyBtn : null } });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.copied.length, 1);
+  assert.match(h.copied[0], /Step 4\. 전표\(Document\)/);
+  assert.match(h.copied[0], /Posting Key/);
+  assert.match(h.statusEl.textContent, /Step 4 AI 공부 프롬프트를 복사했습니다/);
 
   h.nodes.fiStudyPage.events.click({ target: { closest: sel => sel === '[data-fi-tab]' ? { dataset: { fiTab: 'step6' } } : null } });
   assert.match(h.nodes.fiStudyPage.innerHTML, /ACDOCA/);
   assert.match(h.nodes.fiStudyPage.innerHTML, /BAPI_ACC_DOCUMENT_POST/);
+  assert.match(h.nodes.fiStudyPage.innerHTML, /Classic Open SQL/);
 
   // Logout clears DOM and resets #fi route immediately.
   h.api.setUser(null);

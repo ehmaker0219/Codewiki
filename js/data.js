@@ -6,6 +6,7 @@
 
 // 사이드바 교재 카테고리는 최신 과정이 위로 오도록 역순(새 교재 추가 시 맨 위로 누적)으로 배치한다.
 window.WIKI_CATEGORIES = [
+  { id: "abap-bc405", track: "abap", name: "BC405 · ABAP Reports (ALV)" },
   { id: "abap-bc410", track: "abap", name: "BC410 · Screen Programming" },
   { id: "abap-bc430", track: "abap", name: "BC430 · ABAP Dictionary" },
   { id: "abap-curriculum", track: "abap", name: "BC400 · ABAP 기초" },
@@ -161,14 +162,14 @@ window.WIKI_DOCS = {
   },
   "welcome-abap": {
     id: "welcome-abap", track: "abap", isHome: true, stepNum: "",
-    title: "코드위키: 대문", subtitle: "BC400 (Unit 1–7 · 13) · BC430 (Unit 1–9) · BC410 (Unit 1–9) 교재 중심 학습 위키",
+    title: "코드위키: 대문", subtitle: "BC400 (Unit 1–7 · 13) · BC430 (Unit 1–9) · BC410 (Unit 1–9) · BC405 (Unit 1–10) 교재 중심 학습 위키",
     categoryId: "", aliases: [], tcodes: [], specs: {},
-    summary: "SAP ABAP 세 교재(**BC400 Unit 1–7 · 13** · **BC430 ABAP Dictionary Unit 1–9** · **BC410 Screen Programming Unit 1–9**)의 Unit · Lesson · Exercise 순서로 수업 필기와 실습 예제를 정리한 학습 위키입니다.",
+    summary: "SAP ABAP 네 교재(**BC400 Unit 1–7 · 13** · **BC430 ABAP Dictionary Unit 1–9** · **BC410 Screen Programming Unit 1–9** · **BC405 Programming ABAP Reports Unit 1–10**)의 Unit · Lesson · Exercise 순서로 수업 필기와 실습 예제를 정리한 학습 위키입니다.",
     sections: [
       { title: "교재 Unit별 학습 목차", blocks: [] },
       { title: "자주 찾는 문서", blocks: [
         { type: "table", headers: ["문서", "내용"], rows: [
-          ["[[abap-textbook|교재 목차 (BC400 · BC430 · BC410)]]", "BC400 (Unit 1–7 · 13) · BC430 (Unit 1–9) · BC410 (Unit 1–9) 교재별 탭 목차 및 페이지 색인"],
+          ["[[abap-textbook|교재 목차 (BC400 · BC430 · BC410 · BC405)]]", "BC400 (Unit 1–7 · 13) · BC430 (Unit 1–9) · BC410 (Unit 1–9) · BC405 (Unit 1–10) 교재별 탭 목차 및 페이지 색인"],
           ["[[abap-sql-guide|ABAP SQL 가이드]]", "Open SQL 구문법(Classic) · 신문법(7.40+) 분리 레퍼런스"],
           ["[[abap-thinking-flow|Report Program]]", "Internal Table 구조 · Internal Table 만들기 · 사고 흐름 · 데이터 삽입 · 검색조건 · 데이터 계산"],
           ["[[screen-program-structure|Screen Program]]", "Screen Program 구조 (Report 비유 · 전체 구조 · PBO/PAI 흐름 · Include 4종) · Screen Program 만들기 (10단계)"],
@@ -223,6 +224,7 @@ window.WIKI_DOC_REDIRECTS = {
   "bc400-textbook": "abap-textbook",
   "bc430-textbook": "abap-textbook",
   "bc410-textbook": "abap-textbook",
+  "bc405-textbook": "abap-textbook",
   "learning-roadmap": "abap-textbook",
   "erp-fi": "abap-textbook",
   "erp-co": "abap-textbook",
@@ -238,7 +240,8 @@ window.WIKI_DOC_REDIRECT_TABS = {
   "unit-12": "bc400",
   "bc400-textbook": "bc400",
   "bc430-textbook": "bc430",
-  "bc410-textbook": "bc410"
+  "bc410-textbook": "bc410",
+  "bc405-textbook": "bc405"
 };
 
 
@@ -260,12 +263,12 @@ window.WIKI_DOC_REDIRECT_TABS = {
     ]],
     ["Program과 화면 개발", [
       ["SE38", "ABAP Editor", "ABAP Program 생성·소스 편집·검사·활성화·실행"],
-      ["SE37", "Function Builder", "Function Module 생성·유지보수·테스트"],
+      ["SE37", "Function Builder", "Function Module 생성·유지보수·테스트 (예: ICON_CREATE · POPUP_TO_CONFIRM · [[bc410-03|BC410 Unit 3]] · [[bc410-04|BC410 Unit 4]])"],
       ["BAPI", "BAPI Explorer", "BOR(Business Object Repository) 기준 표준 BAPI 목록·인터페이스·문서 탐색"],
       ["SE24", "Class Builder", "Global Class와 Interface 등 객체지향 개발 객체 관리"],
       ["SE91", "Message Maintenance", "Message Class 생성·메시지 번호(000~999)·문구 관리"],
-      ["SE41", "Menu Painter", "메뉴·툴바·기능 키를 구성하는 GUI Status와 GUI Title 관리 ([[bc410-01|BC410 Unit 1]] · [[bc410-02|BC410 Unit 2]])"],
-      ["SE51", "Screen Painter", "Dynpro Screen의 Attributes · Layout(F6) · Element List(OK_CODE) · Flow Logic 편집 ([[bc410-01|BC410 Unit 1]] · [[screen-program-structure|Screen Program 구조]])"]
+      ["SE41", "Menu Painter", "메뉴·툴바·기능 키를 구성하는 GUI Status(Function Type E 등)와 GUI Title 관리 ([[bc410-01|BC410 Unit 1]] · [[bc410-02|BC410 Unit 2]] · [[bc410-04|BC410 Unit 4]])"],
+      ["SE51", "Screen Painter", "Dynpro Screen의 Attributes · Layout(F6) · Element List(OK_CODE) · Flow Logic · Subscreen · Tabstrip 편집 ([[bc410-01|BC410 Unit 1]] · [[bc410-05|BC410 Unit 5]] · [[bc410-06|BC410 Unit 6]] · [[screen-program-structure|Screen Program 구조]])"]
     ]],
     ["Change Request와 실행 코드 관리", [
       ["SE09", "Transport Organizer", "Change Request와 Task 생성·조회·관리·Release"],
@@ -297,7 +300,7 @@ window.WIKI_DOC_REDIRECT_TABS = {
   const connections = {
     "abap-useful-syntax": [[], ["unit-03", "unit-05", "unit-06", "unit-07", "abap-sql-guide", "abap-thinking-flow", "sap-gui-shortcuts"]],
     "sap-gui-shortcuts": [["명령 필드", "Pretty Printer", "Activate", "Ctrl + Shift + F9"], ["sap-tcode-reference", "unit-01", "unit-02", "bc430-03", "bc410-01", "bc410-02", "abap-useful-syntax"]],
-    "sap-tcode-reference": [["T-Code", "ABAP Editor", "Function Builder", "Class Builder", "Message Maintenance", "Transaction Maintenance", "Transport Organizer", "Data Browser", "Transport Management System", "BAPI Explorer"], ["unit-02", "unit-03", "unit-04", "unit-06", "bc430-01", "bc430-08", "bc410-01", "bc410-02", "sap-gui-shortcuts"]]
+    "sap-tcode-reference": [["T-Code", "ABAP Editor", "Function Builder", "Class Builder", "Message Maintenance", "Transaction Maintenance", "Transport Organizer", "Data Browser", "Transport Management System", "BAPI Explorer"], ["unit-02", "unit-03", "unit-04", "unit-06", "bc430-01", "bc430-08", "bc410-01", "bc410-02", "bc410-03", "bc410-04", "bc410-05", "bc410-06", "sap-gui-shortcuts"]]
   };
   for (const [id, [aliases, related]] of Object.entries(connections)) {
     const doc = window.WIKI_DOCS[id];

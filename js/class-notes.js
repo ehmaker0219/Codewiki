@@ -1,4 +1,4 @@
-/** 2026-11-11 ~ 12-09 수업 필기를 BC400 (Unit 1–7 · 13) · BC430 ABAP Dictionary (Unit 1–9) · BC410 Screen Program 구조로 정리한 문서. */
+/** 2026-11-11 ~ 12-14 수업 필기를 BC400 (Unit 1–7 · 13) · BC430 ABAP Dictionary (Unit 1–9) · BC410 Screen Program (Unit 1–9) · BC405 Programming ABAP Reports (Unit 1–10) 구조로 정리한 문서. */
 (function () {
   const docs = window.WIKI_DOCS;
   const raw = {};
@@ -1758,6 +1758,7 @@ START-OF-SELECTION.
   const putUnit = (...args) => putCourseUnit('BC400', 'unit', 'abap-curriculum', 'U', ...args);
   const putBc430 = (...args) => putCourseUnit('BC430', 'bc430', 'abap-bc430', 'D', ...args);
   const putBc410 = (...args) => putCourseUnit('BC410', 'bc410', 'abap-bc410', 'S', ...args);
+  const putBc405 = (...args) => putCourseUnit('BC405', 'bc405', 'abap-bc405', 'R', ...args);
 
   putUnit(1, 'ABAP 프로그램의 흐름', 'Flow of an ABAP Program', 1,
     'SAP GUI 요청이 Dispatcher와 Work Process를 거쳐 처리되는 아키텍처 흐름과 ABAP Program 유형·Include 저장소 객체를 정리합니다.',
@@ -3147,65 +3148,559 @@ ENDMODULE.`),
   );
 
   putBc410(3, 'Simple Screen Elements', 'Simple Screen Elements', 97,
-    '출력 전용 Screen Element, Input/Output Field, Checkbox · Radio Button Group, Pushbutton 생성과 Exercise 5를 다룹니다.',
-    ['Simple Screen Elements', 'Checkboxes', 'Radio Button Groups', 'Pushbuttons'],
+    'Status Icon 동적 출력(ICON_CREATE), Input/Output Field, Checkbox · Radio Button Group(Identical Name · Function Code · CASE/IF 분기), Pushbutton과 Exercise 5를 정리합니다.',
+    ['Simple Screen Elements', 'Status Icon', 'ICON_CREATE', 'Checkboxes', 'Radio Button Groups', 'Pushbuttons'],
     [
-      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 99', pending: true, label: 'Output Screen Elements', desc: 'Lesson: Creating Screen Elements for Output (p. 99) — 준비 중' },
-      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 107', pending: true, label: 'Input/Output Fields', desc: 'Lesson: Creating Input/Output Fields (p. 107) — 준비 중' },
-      { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 111', pending: true, label: 'Checkbox · Radio Button', desc: 'Lesson: Defining Checkboxes and Radio Button Groups (p. 111) — 준비 중' },
-      { id: 'l4', kind: 'lesson', badge: 'L4', page: 'p. 123', pending: true, label: 'Pushbuttons', desc: 'Lesson: Creating Pushbuttons (p. 123) — 준비 중' },
-      { id: 'ex', kind: 'exercise', badge: 'Ex 5', page: 'p. 117', pending: true, label: 'Exercise 5', desc: 'Exercise 5: Create a Radio Button Group (p. 117) — 준비 중' }
+      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 99', label: 'Output Screen Elements · Status Icon', desc: 'Lesson: Creating Screen Elements for Output (p. 99) — PBO에서 Function Module ICON_CREATE로 Status Icon을 동적 출력하는 방법을 정리합니다.' },
+      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 107', pending: true, label: 'Input/Output Fields (준비 중)', desc: 'Lesson: Creating Input/Output Fields (p. 107) — 준비 중 (기본 Layout Editor · Parameter ID는 BC410 Unit 1 참고)' },
+      { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 111', label: 'Checkbox · Radio Button Group', desc: 'Lesson: Defining Checkboxes and Radio Button Groups (p. 111) — TOP Identical Name 선언, 선택 시 \'X\' 할당, Radio Button Group 단일 Function Code와 CASE/IF 분기 패턴을 정리합니다.' },
+      { id: 'l4', kind: 'lesson', badge: 'L4', page: 'p. 123', pending: true, label: 'Pushbuttons (준비 중)', desc: 'Lesson: Creating Pushbuttons (p. 123) — 준비 중 (Push Button · Function Code · OK_CODE 기초는 BC410 Unit 1 참고)' },
+      { id: 'ex', kind: 'exercise', badge: 'Ex 5', page: 'p. 117', label: 'Exercise 5', desc: 'Exercise 5: Create a Radio Button Group (p. 117) — SE51 Radio Button Group 정의, 단일 Function Code 부여, TOP 초기값과 PAI CASE 분기 실습 체크포인트를 정리합니다.' }
     ],
     [
-      pendingSec('l1', 'Lesson 1', 'p. 99', 'Creating Screen Elements for Output (준비 중)'),
-      pendingSec('l2', 'Lesson 2', 'p. 107', 'Creating Input/Output Fields (준비 중)'),
-      pendingSec('l3', 'Lesson 3', 'p. 111', 'Defining Checkboxes and Radio Button Groups (준비 중)'),
-      pendingSec('l4', 'Lesson 4', 'p. 123', 'Creating Pushbuttons (준비 중)'),
-      pendingSec('ex', 'Exercise 5', 'p. 117', 'Exercise 5: Create a Radio Button Group (준비 중)')
-    ]
+      {
+        tab: 'l1', badge: 'Lesson 1', page: 'p. 99', title: 'Status Icon 동적 출력 · ICON_CREATE',
+        blocks: [
+          text('Screen에 상태 신호등·완료 아이콘 같은 **Status Icon**을 동적으로 출력하려면, `SE51` Layout Editor에서 `Status Icon` Output Field(예: `ICON_STATUS1`)를 배치하고 `TOP Include`에 **`Identical Name`**으로 변수(`DATA icon_status1 TYPE icons-text.`)를 선언한 뒤 `PBO`에서 표준 Function Module **`ICON_CREATE`**([[sap-tcode-reference|SE37]])를 호출해 결과 문자열을 할당합니다.'),
+          table(['`ICON_CREATE` Parameter', '역할', '예시 / 주의사항'], [
+            ['`EXPORTING name`', '표시할 아이콘 이름 (어떤 아이콘으로?)', '`\'ICON_GREEN_LIGHT\'`, `\'ICON_RED_LIGHT\'`, `\'ICON_YELLOW_LIGHT\'` 등'],
+            ['`EXPORTING text`', '아이콘 옆에 함께 표시할 짧은 텍스트', '`\'Complete\'` 등 (출력 필드 길이가 부족하면 `OUTPUTFIELD_TOO_SHORT`)'],
+            ['`EXPORTING info`', '마우스 오버 시 표시할 Quick Info 툴팁', '선택 입력 (`* info = \' \'`)'],
+            ['`EXPORTING add_stdinf`', 'SAP 표준 Quick Info 자동 추가 여부', '`\'X\'` 지정 시 기본 설명 표시'],
+            ['`IMPORTING result`', '아이콘이 출력될 Screen 필드 (어느 아이콘?)', '`icon_status1` — Screen Layout의 Status Icon 필드와 `Identical Name` 일치 필수']
+          ]),
+          code('PBO · ICON_CREATE로 Status Icon 동적 출력', `" [TOP Include: MZSCREEN_F##TOP]
+DATA: icon_status1 TYPE icons-text.
+
+" [O01 Include: MZSCREEN_F##O01 — PBO]
+MODULE set_status_icon OUTPUT.
+  CALL FUNCTION 'ICON_CREATE'
+    EXPORTING
+      name                  = 'ICON_GREEN_LIGHT'  " 어떤 아이콘으로?
+      text                  = 'Complete'
+*     info                  = ' '
+*     add_stdinf            = 'X'
+    IMPORTING
+      result                = icon_status1        " 어느 Status Icon 필드에?
+    EXCEPTIONS
+      icon_not_found        = 1
+      outputfield_too_short = 2
+      others                = 3.
+  IF sy-subrc <> 0.
+    " 아이콘 생성 실패 시 예외 처리
+  ENDIF.
+ENDMODULE.`)
+        ]
+      },
+      pendingSec('l2', 'Lesson 2', 'p. 107', 'Creating Input/Output Fields (준비 중)', '준비 중 · 기본 Input Field 배치와 `SAP Memory (Parameter ID)`는 [[bc410-01|BC410 Unit 1]]과 [[bc410-04|BC410 Unit 4]]를 함께 참고하세요.'),
+      {
+        tab: 'l3', badge: 'Lesson 3', page: 'p. 111', title: 'Checkbox와 Radio Button Group · Identical Name · Function Code',
+        blocks: [
+          text('**`Checkbox`**와 **`Radio Button (Group)`**은 둘 다 `TOP Include`에 Screen Element 이름과 완전히 같은 **`Identical Name`**으로 변수(`TYPE c LENGTH 1`)를 선언해 주어야 하며, 사용자가 화면에서 선택하면 해당 변수에 **`\'X\'`** 값이 할당되는 형식입니다.'),
+          {
+            type: 'compare',
+            items: [
+              {
+                tag: '단일 선택 · 그룹 묶음',
+                title: 'Radio Button Group',
+                points: [
+                  '같은 그룹 안에서 **항상 1개만** 선택(`\'X\'`) 가능',
+                  '**`Function Code`는 그룹 전체에 딱 한 개로만 부여**해야 함 (버튼마다 따로 부여 X)',
+                  '배타적 선택이므로 **`CASE \'X\'.`** 구문으로 선택된 버튼 변수별 로직 구현'
+                ]
+              },
+              {
+                tag: '다중 선택 · 개별 독립',
+                title: 'Checkbox',
+                points: [
+                  '여러 개를 동시에 켜거나(`\'X\'`) 끌 수 있음(공백)',
+                  '각 Checkbox마다 `TOP Include`에 `Identical Name` 변수 선언',
+                  '여러 조합이 가능하므로 **`IF` 문**으로 각각의 경우의 수별로 독립 로직 구현'
+                ]
+              }
+            ]
+          },
+          {
+            type: 'callout', style: 'warning', title: 'Radio Button Group 실수 주의 — WHEN 변수명 & Short Dump',
+            body: '1) **`CASE \'X\'.`의 `WHEN` 절에는 문자열 리터럴이 아니라 `TOP Include`에 선언한 Radio Button 변수명**을 적어야 합니다(예: `WHEN gv_display.`). 리터럴 `\'DISPLAY\'`를 적으면 `\'X\' = \'DISPLAY\'` 비교가 항상 거짓이 됩니다.\n2) 같은 Radio Button Group 변수에 동시에 2개 이상 `\'X\'`가 들어가면 런타임에 [[abap-error-guide|DYNP_TOO_MANY_RADIOBUTTONS_ON]] Short Dump가 발생하므로, 코드에서 값을 바꿀 때는 기존 버튼 변수를 먼저 `CLEAR` 하세요.'
+          },
+          code('Radio Button Group(CASE)과 Checkbox(IF) 분기 처리', `" [TOP Include: MZSCREEN_F##TOP]
+" Screen Element 이름과 Identical Name으로 선언 (선택 시 'X' 할당)
+DATA: gv_display TYPE c LENGTH 1 VALUE 'X', " Radio Button 1 (초기 선택 1개만 'X')
+      gv_change  TYPE c LENGTH 1,           " Radio Button 2
+      gv_chk_air TYPE c LENGTH 1,           " Checkbox 1
+      gv_chk_con TYPE c LENGTH 1.           " Checkbox 2
+
+" [I01 Include: MZSCREEN_F##I01 — PAI]
+MODULE user_command_0100 INPUT.
+  " 1) Radio Button Group: 그룹 Function Code는 1개만 부여하고 CASE 'X'로 분기
+  CASE 'X'.
+    WHEN gv_display.
+      " Display 모드 로직 처리
+    WHEN gv_change.
+      " Change 모드 로직 처리
+  ENDCASE.
+
+  " 2) Checkbox: 다중 선택이 가능하므로 각각의 경우의 수별로 IF 문 구현
+  IF gv_chk_air = 'X'.
+    " 항공사 옵션 선택 시 로직
+  ENDIF.
+  IF gv_chk_con = 'X'.
+    " 노선 옵션 선택 시 로직
+  ENDIF.
+ENDMODULE.`)
+        ]
+      },
+      pendingSec('l4', 'Lesson 4', 'p. 123', 'Creating Pushbuttons (준비 중)', '준비 중 · Push Button의 `Function Code`와 `OK_CODE` 기본 연동은 [[bc410-01|BC410 Unit 1]]과 [[bc410-02|BC410 Unit 2]]를 함께 참고하세요.'),
+      exSec('ex', 'Exercise 5', 'p. 117', 'Exercise 5: Create a Radio Button Group',
+        text('`SE51` Layout Editor에서 여러 개의 Radio Button을 배치해 하나의 **Radio Button Group**으로 묶고, 그룹 전체에 단일 `Function Code`를 부여한 뒤 `PAI`에서 선택된 버튼에 따라 화면 동작(예: Display/Change)을 분기합니다.'),
+        {
+          type: 'practice',
+          title: 'Exercise 5 Radio Button Group 구성 체크포인트',
+          steps: [
+            { step: '1', action: 'TOP Include에 Identical Name 변수 선언 및 선행 Activate', detail: 'Radio Button별 변수를 TYPE c LENGTH 1로 선언하고, 초기값 VALUE \'X\'는 그룹 중 반드시 1개만 부여한 뒤 TOP을 먼저 Activate합니다.' },
+            { step: '2', action: 'SE51에서 Radio Button 전체 선택 → Radio Button Group → Define', detail: 'Layout Editor에서 같은 그룹으로 묶을 Radio Button들을 드래그해 선택한 뒤 우클릭 메뉴에서 Radio Button Group → Define을 실행합니다.' },
+            { step: '3', action: '그룹 대표 Function Code 1개만 부여', detail: 'Radio Button Group의 Function Code는 1개만 지정합니다. 버튼 클릭 시 PAI가 트리거되어 CASE \'X\'.로 현재 선택된 변수를 판별합니다.' },
+            { step: '4', action: 'DYNP_TOO_MANY_RADIOBUTTONS_ON 방지 점검', detail: '코드에서 Radio Button 값을 전환할 때는 먼저 그룹 변수 전체를 CLEAR한 뒤 1개만 \'X\'로 세팅하세요.' }
+          ]
+        })
+    ],
+    '12/10',
+    [
+      ['`SAPMZSCREEN_F##`', '수업 기본 메인 Screen Program — `Status Icon` (`ICON_CREATE`) · `Checkbox` · `Radio Button Group` (`CASE \'X\'` / `IF`)'],
+      ['`SAPMZBC410_SOLUTION_F##`', 'BC410 교재 Exercise 실습용 — Exercise 5 `Radio Button Group`'],
+      ['`SAPMZQUIZM1_F##`', 'Screen Program 퀴즈 실습 — 성별 `gv_male`/`gv_female` Radio Button 매핑']
+    ],
+    'ZBC410_F##'
   );
 
   putBc410(4, 'Screen Error Handling', 'Screen Error Handling', 133,
-    'Dialog Message와 Field Input Check, Navigation · Input Help를 활용한 Screen 오류 처리와 Exercise 6을 다룹니다.',
-    ['Screen Error Handling', 'Dialog Messages', 'Field Input Checks'],
+    'Dialog Message Type 6종, Automatic Input Check 4종, FIELD · CHAIN(PAI 데이터 전달 시점 · ON INPUT/REQUEST/CHAIN-INPUT/CHAIN-REQUEST), AT EXIT-COMMAND, POPUP_TO_CONFIRM, Default Value(SAP Memory · Parameter ID)와 Exercise 6(E01 · LOAD-OF-PROGRAM · EXCLUDING)을 정리합니다.',
+    ['Screen Error Handling', 'Dialog Messages', 'Field Input Checks', 'Automatic Input Check', 'ON INPUT', 'ON REQUEST', 'ON CHAIN-INPUT', 'ON CHAIN-REQUEST', 'AT EXIT-COMMAND', 'POPUP_TO_CONFIRM', 'LOAD-OF-PROGRAM', 'SET PF-STATUS EXCLUDING'],
     [
-      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 135', pending: true, label: 'Dialog Message · Input Check', desc: 'Lesson: Handling Errors Using Dialog Messages and Field Input Checks (p. 135) — 준비 중' },
-      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 146', pending: true, label: 'Navigation · Input Help', desc: 'Lesson: Handling Errors Using Navigation and Input Help (p. 146) — 준비 중' },
-      { id: 'ex', kind: 'exercise', badge: 'Ex 6', page: 'p. 151', pending: true, label: 'Exercise 6', desc: 'Exercise 6: Check Input Values (p. 151) — 준비 중' }
+      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 135', label: 'Dialog Message · FIELD / CHAIN', desc: 'Lesson: Handling Errors Using Dialog Messages and Field Input Checks (p. 135) — Dialog Message Type, Automatic Input Check 4종, FIELD/CHAIN 검증, PAI 데이터 전달 시점과 ON 조건 4종을 정리합니다.' },
+      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 146', label: 'AT EXIT-COMMAND · Navigation · Default Value', desc: 'Lesson: Handling Errors Using Navigation and Input Help (p. 146) — 검증 무시 탈출(AT EXIT-COMMAND), 확인 팝업(POPUP_TO_CONFIRM), Default Value(SAP Memory · Parameter ID)를 정리합니다.' },
+      { id: 'ex', kind: 'exercise', badge: 'Ex 6', page: 'p. 151', label: 'Exercise 6', desc: 'Exercise 6: Check Input Values (p. 151) — E01 Include · LOAD-OF-PROGRAM, check_sflight/check_planetype/exit, SET PF-STATUS EXCLUDING · SET TITLEBAR WITH 실습 핵심을 정리합니다.' }
     ],
     [
-      pendingSec('l1', 'Lesson 1', 'p. 135', 'Handling Errors Using Dialog Messages and Field Input Checks (준비 중)'),
-      pendingSec('l2', 'Lesson 2', 'p. 146', 'Handling Errors Using Navigation and Input Help (준비 중)'),
-      pendingSec('ex', 'Exercise 6', 'p. 151', 'Exercise 6: Check Input Values (준비 중)')
-    ]
+      {
+        tab: 'l1', badge: 'Lesson 1', page: 'p. 135', title: 'Screen Error Handling 전체 흐름 · Dialog Message Type · Automatic Input Check',
+        blocks: [
+          text('Screen Program에서 사용자가 잘못된 값을 입력했을 때 오류를 막고 재입력을 유도하는 전체 흐름은 아래 4단계 뼈대로 이해하면 명확합니다.'),
+          {
+            type: 'flow',
+            caption: 'BC410 Unit 4 · Screen Error Handling 전체 처리 순서',
+            steps: [
+              { badge: '1', title: 'AT EXIT-COMMAND', desc: '검증 무시 탈출 (`Function Type = E`)' },
+              { badge: '2', title: 'Automatic Input Check', desc: '코드 없이 시스템 자동 검증 4종' },
+              { badge: '3', title: 'FIELD / CHAIN', desc: '업무 규칙·조합 커스텀 검증' },
+              { badge: '4', title: 'Error(E) 잠금', desc: '**해당 필드만 입력 가능**, 나머지 Output 잠금' }
+            ]
+          },
+          text('**`Dialog Message Type` 6가지**: `PAI` 검증에서 오류를 띄울 때 사용하는 [[unit-03|메시지 유형]]의 Screen 동작 기준입니다.'),
+          table(['Type', '명칭', 'Screen Program 동작'], [
+            ['`A`', 'Termination', 'Program 종료 후 호출 위치로 복귀'],
+            ['`X`', 'Exit', 'Program 강제 종료 + [[abap-error-guide|Short Dump]] 발생'],
+            ['`E`', 'Error', 'PAI 중단 → 오류 난 화면으로 복귀 (**값 수정 필수**)'],
+            ['`W`', 'Warning', '경고 표시 → 수정 가능, 수정 안 하고 Enter 쳐도 계속 진행 가능'],
+            ['`I`', 'Information', '팝업 표시 → 확인 후 계속 진행'],
+            ['`S`', 'Success', '중단 없이 하단 상태 표시줄에 출력']
+          ]),
+          {
+            type: 'callout', style: 'point', title: 'PAI에서 Error(E) vs Warning(W) 핵심 차이',
+            body: '둘 다 오류 화면에 멈추지만, **`E`(Error)**는 값을 올바르게 고치지 않으면 절대 다음 단계로 넘어갈 수 없고, **`W`(Warning)**는 경고 확인 후 값을 수정하지 않고 그대로 Enter를 쳐도 다음으로 통과할 수 있습니다.'
+          },
+          text('**`Automatic Input Check` 4가지**: 별도 ABAP 코드 없이 `Screen Attribute`와 [[bc430-01|ABAP Dictionary]] 정의를 기준으로 **일반 PAI 모듈 실행 전에** 시스템이 자동으로 검증합니다.'),
+          table(['Automatic Input Check 유형', '기준 위치', '자동 검증 내용'], [
+            ['`Mandatory Field Check`', 'Layout `Required` 속성', '필수 입력값 존재 여부 확인'],
+            ['`Field Format Check`', '`Data Type`', '숫자·날짜 등 자료형 형식 검증'],
+            ['`Fixed Value Check`', '[[bc430-05|Domain - Fixed Values]]', 'Domain에 허용된 고정값/구간인지 검증'],
+            ['`Foreign Key Check`', '[[bc430-05|Check Table]]', '참조 테이블 존재 여부 검증 *(화면 Attribute의 Foreign Key Check 설정 필요)*']
+          ])
+        ]
+      },
+      {
+        tab: 'l1', badge: 'Lesson 1', page: 'p. 135', title: 'FIELD · CHAIN 입력 검증 · PAI 데이터 전달 시점 · ON 조건 4종',
+        blocks: [
+          text('`Automatic Input Check`로 잡을 수 없는 업무 규칙이나 여러 필드의 조합(예: 시작일/종료일, `CARRID` + `CONNID` + `FLDATE` 조합 조회)을 검증할 때는 Screen `Flow Logic`의 **`FIELD`**와 **`CHAIN ... ENDCHAIN`**을 사용합니다.'),
+          {
+            type: 'compare',
+            items: [
+              {
+                tag: '단일 필드 검증',
+                title: 'FIELD <필드> MODULE <모듈>.',
+                points: [
+                  '필드 1개의 업무 규칙을 검증할 때 사용',
+                  '검증 모듈에서 `Error(E)` 발생 시 **해당 필드 1개만** 입력 가능 상태 유지',
+                  '나머지 화면 필드는 전부 Output(회색)으로 잠김'
+                ]
+              },
+              {
+                tag: '여러 필드 묶음 검증',
+                title: 'CHAIN. FIELD: ... MODULE ... ENDCHAIN.',
+                points: [
+                  '시작일/종료일, `CARRID`+`CONNID`+`FLDATE` 같은 복합 키 검증에 사용',
+                  '검증 모듈에서 `Error(E)` 발생 시 **CHAIN으로 묶인 필드 전부** 입력 가능 유지',
+                  'CHAIN 바깥의 나머지 필드는 Output(회색)으로 잠김'
+                ]
+              }
+            ]
+          },
+          text('**PAI 데이터 전달 시점 (중요!)**: 원래 PAI가 시작될 때 화면 입력값이 ABAP 변수로 한꺼번에 넘어오지만, **`FIELD` 문에 적은 필드는 그 `FIELD` 줄이 실행되는 시점에 ABAP으로 넘어옵니다.** 예를 들어 Screen 필드가 `A, B, C, D, E, F`이고 `Flow Logic`이 `MODULE first. → FIELD a MODULE check_a. → FIELD b MODULE check_b. → MODULE last.` 순서라면 아래 순서로 데이터가 전달됩니다.'),
+          table(['실행 단계', 'PAI 동작과 데이터 전달 상태'], [
+            ['1단계', '`FIELD`에 없는 `C, D, E, F`가 먼저 ABAP으로 전달됨'],
+            ['2단계', '`MODULE first` 실행 *(이 시점에 `A`, `B`의 새 입력값은 아직 ABAP으로 안 넘어온 상태!)*'],
+            ['3단계', '`A` 전달 → `MODULE check_a` 실행'],
+            ['4단계', '`B` 전달 → `MODULE check_b` 실행'],
+            ['5단계', '`MODULE last` 실행 *(모든 필드 전달 완료 상태)*']
+          ]),
+          text('**불필요한 Input Check 방지 조건 4종**: 검증 모듈이 매 Enter마다 불필요하게 반복 실행되지 않도록 `ON` 조건을 붙입니다.'),
+          table(['실행 조건', '단일 필드 (`FIELD`)', '여러 필드 (`CHAIN`)', '동작 기준 주의사항'], [
+            ['항상 실행', '조건 생략', '조건 생략', '매 PAI마다 무조건 모듈 실행'],
+            ['Initial Value가 아닐 때 (`IS NOT INITIAL`)', '`ON INPUT`', '`ON CHAIN-INPUT`', '기존 값 비교 X, 현재 값이 Initial이 아니면 실행 (`CHAIN`은 중 **하나라도** Initial이 아닐 때)'],
+            ['사용자가 값을 입력·수정했을 때', '`ON REQUEST`', '`ON CHAIN-REQUEST`', '사용자 입력 이벤트 기준 — 기존과 같은 값을 다시 치거나 지워도 실행될 수 있음 (`CHAIN`은 중 **하나라도** 입력·수정될 때)']
+          ]),
+          code('PAI · FIELD와 CHAIN 입력 검증 (ON REQUEST · ON CHAIN-REQUEST)', `" [Screen 0100 Flow Logic — PAI]
+* PROCESS AFTER INPUT.
+*   " 1) 단일 필드 검증 (출발 공항)
+*   FIELD sdyn_conn-airpfrom
+*     MODULE check_airpfrom ON REQUEST.
+*
+*   " 2) 여러 필드 조합 검증 (CARRID + CONNID + FLDATE)
+*   CHAIN.
+*     FIELD: sdyn_conn-carrid,
+*            sdyn_conn-connid,
+*            sdyn_conn-fldate.
+*     MODULE check_sflight ON CHAIN-REQUEST.
+*   ENDCHAIN.
+
+" [I01 Include: MZSCREEN_F##I01]
+MODULE check_airpfrom INPUT.
+  PERFORM check_airport USING    sdyn_conn-airpfrom
+                        CHANGING gv_subrc.
+  IF gv_subrc <> 0.
+    " Error(E) 발생 시 sdyn_conn-airpfrom 1개만 입력 가능, 나머지 Output 잠금
+    MESSAGE e020(zmessage_f##) WITH '출발'.
+  ENDIF.
+ENDMODULE.
+
+MODULE check_sflight INPUT.
+  SELECT SINGLE *
+    INTO wa_sflight
+    FROM sflight
+    WHERE carrid = sdyn_conn-carrid
+      AND connid = sdyn_conn-connid
+      AND fldate = sdyn_conn-fldate.
+  IF sy-subrc <> 0.
+    CLEAR wa_sflight.
+    " Error(E) 발생 시 CHAIN 안 3개 필드(carrid/connid/fldate)만 입력 가능 유지
+    MESSAGE e007(bc410).
+  ENDIF.
+ENDMODULE.`)
+        ]
+      },
+      {
+        tab: 'l2', badge: 'Lesson 2', page: 'p. 146', title: 'AT EXIT-COMMAND (검증 무시 탈출) · Navigation · POPUP_TO_CONFIRM',
+        blocks: [
+          text('**`AT EXIT-COMMAND` (검증 없이 빠져나가기)**: 화면의 필수 입력 필드가 비어 있거나 잘못 입력된 상태에서는 `Automatic Input Check`에 걸려 `BACK` · `CANCEL` · `EXIT` 버튼조차 먹히지 않습니다. 이때 입력 검증을 건너뛰고 즉시 화면을 탈출하기 위해 `AT EXIT-COMMAND`를 사용합니다.'),
+          {
+            type: 'practice',
+            title: 'AT EXIT-COMMAND 설정 2단계',
+            steps: [
+              { step: '1', action: 'SE41 GUI Status에서 Function Type = E (Exit Command) 지정', detail: 'BACK / CANCEL / EXIT 등 검증 없이 빠져나가야 할 Function의 Function Type을 E로 설정하고 Activate합니다.' },
+              { step: '2', action: 'Screen Flow Logic PAI에 MODULE exit AT EXIT-COMMAND. 추가', detail: 'PAI에 AT EXIT-COMMAND 모듈을 연결하고 I01 Include에서 CASE ok_code.로 이탈 로직을 작성합니다.' }
+            ]
+          },
+          {
+            type: 'callout', style: 'point', title: 'AT EXIT-COMMAND 핵심 포인트 3가지',
+            body: '1) PAI 어디에 적든 **`Automatic Input Check`보다 먼저 최우선 실행**됩니다.\n2) 일반 화면 필드 데이터는 아직 ABAP으로 넘어오지 않고 **`OK_CODE`만 전달**됩니다.\n3) `AT EXIT-COMMAND` 모듈 안에서 화면을 빠져나가지(`LEAVE TO SCREEN 0.` / `LEAVE PROGRAM.`) 않으면 이후 일반 PAI가 계속 실행될 수 있습니다.'
+          },
+          text('**Navigation & Confirmation Dialog (`POPUP_TO_CONFIRM`)**: 화면을 이동하거나 종료하기 전에 저장되지 않은 데이터 유실 여부를 묻는 확인 팝업을 띄울 때는 [[sap-tcode-reference|SE37]] 표준 Function Module **`POPUP_TO_CONFIRM`**을 사용합니다. 반환값 `answer`는 `TYPE c LENGTH 1`이며, 첫 번째 버튼(**Yes**)을 누르면 **`\'1\'`**이 반환됩니다.'),
+          code('AT EXIT-COMMAND와 POPUP_TO_CONFIRM 이탈 처리', `" [TOP Include: MZSCREEN_F##TOP]
+DATA: ok_code   TYPE sy-ucomm,
+      gv_answer TYPE c LENGTH 1.
+
+" [Screen 0100 Flow Logic — PAI]
+* PROCESS AFTER INPUT.
+*   MODULE exit AT EXIT-COMMAND.
+
+" [I01 Include: MZSCREEN_F##I01]
+MODULE exit INPUT.
+  CASE ok_code.
+    WHEN 'CANCEL'.
+      CALL FUNCTION 'POPUP_TO_CONFIRM'
+        EXPORTING
+          text_question         = 'Unsaved data will be lost. Cancel?'
+          text_button_1         = 'Yes'(001)
+          text_button_2         = 'No'(002)
+          display_cancel_button = 'X'
+        IMPORTING
+          answer                = gv_answer
+        EXCEPTIONS
+          text_not_found        = 1
+          others                = 2.
+
+      IF gv_answer = '1'.          " Yes 선택 시에만 화면 탈출
+        CLEAR ok_code.
+        LEAVE TO SCREEN 0.
+      ENDIF.
+    WHEN 'EXIT'.
+      CLEAR ok_code.
+      LEAVE PROGRAM.
+  ENDCASE.
+ENDMODULE.`)
+        ]
+      },
+      {
+        tab: 'l2', badge: 'Lesson 2', page: 'p. 146', title: 'Default Value (SAP Memory · Parameter ID) 설정',
+        blocks: [
+          text('사용자의 이전 입력값을 **`SAP Memory`**에 저장해 두고 화면이 열릴 때 기본값(`Default Value`)으로 자동 세팅하려면 **`Parameter ID`**를 활용합니다. 코드로 직접 읽고 쓰는 방식과, 코드 없이 `SE11` + `SE51` 속성 체크만으로 연결하는 방식 두 가지가 있습니다. *(화면 입력 도움말(F4) 연동은 [[bc430-09|BC430 Unit 9 · Search Help]] 참고)*'),
+          table(['설정 방식', '방법 / 구문', '동작 설명'], [
+            ['ABAP 코드 (`SET` / `GET`)', '`SET PARAMETER ID <parameter_id> FIELD <variable>.`<br>`GET PARAMETER ID <parameter_id> FIELD <variable>.`', '원하는 시점(`LOAD-OF-PROGRAM`, `PAI` 등)에 `SAP Memory`로 저장하거나 가져오기'],
+            ['속성 연결 1단계 (`SE11`)', '`SE11` → `Data Element` → `Further Characteristics` → `Parameter ID` 확인/지정', '예: `S_CARR_ID` = `\'CAR\'`, `S_CONN_ID` = `\'CON\'`, `S_DATE` = `\'DAY\'`'],
+            ['속성 연결 2단계 (`SE51`)', '`SE51` Layout Editor → 해당 필드 `Attributes`에서 `SET Parameter` / `GET Parameter` 체크', '`SET Parameter` = 화면 입력값을 `SAP Memory`에 저장 / `GET Parameter` = `SAP Memory` 값을 화면 필드에 자동 표시 ([[bc410-01|SE51 속성 화면 가이드]])']
+          ])
+        ]
+      },
+      exSec('ex', 'Exercise 6', 'p. 151', 'Exercise 6: Check Input Values (E01 · LOAD-OF-PROGRAM · EXCLUDING)',
+        text('`SAPMZBC410_SOLUTION_F##` 기준 Exercise 6에서는 **`E01 Include` (`LOAD-OF-PROGRAM`)**, **`PAI` 검증·이탈 모듈 (`check_sflight` · `check_planetype` · `exit`)**, 그리고 **`PBO` 동적 `GUI Status` / `Title Bar`**를 함께 조합합니다.'),
+        table(['Exercise 6 핵심 구성', '역할과 구현 포인트'], [
+          ['1. `E01 Include` + `LOAD-OF-PROGRAM`', 'Main Program에 `INCLUDE mzbc410_solution_f##e01.` 추가. `LOAD-OF-PROGRAM`은 Program이 세션에 올라올 때 최초 PBO 전에 **딱 1번만** 실행(매번 도는 PBO와 다름 → `GET PARAMETER ID` + 초기 데이터 로딩용)'],
+          ['2. `check_sflight` (`PAI`)', '`SFLIGHT` 단건 조회 실패 시 `CLEAR wa_sflight.` + `MESSAGE e007(bc410).`'],
+          ['3. `check_planetype` (`PAI`)', '`SAPLANE`에서 `seatsmax`를 읽어 `wa_sflight-seatsocc > sdyn_conn-seatsmax`이면 `MESSAGE e109(bc410).`'],
+          ['4. `exit` (`AT EXIT-COMMAND`)', '`CANCEL` 시 `CLEAR wa_sflight.` + `SET PARAMETER ID`로 메모리도 비우고 `LEAVE TO SCREEN 100.`'],
+          ['5. PBO 동적 GUI Status · Title Bar', '`SET PF-STATUS \'STATUS_0100\' EXCLUDING gt_fcode.`로 특정 `Function Code` 버튼만 숨기기/비활성화 · `SET TITLEBAR \'TITLE_0100\' WITH text-vie.`로 조회/수정 모드별 제목 동적 치환']
+        ]),
+        code('Exercise 6 · LOAD-OF-PROGRAM (E01)과 SET PF-STATUS EXCLUDING', `" [E01 Include: MZBC410_SOLUTION_F##E01 — 세션 로드 시 최초 PBO 전 1회 실행]
+LOAD-OF-PROGRAM.
+  GET PARAMETER ID:
+    'CAR' FIELD sdyn_conn-carrid,
+    'CON' FIELD sdyn_conn-connid,
+    'DAY' FIELD sdyn_conn-fldate.
+
+  SELECT SINGLE *
+    INTO CORRESPONDING FIELDS OF wa_sflight
+    FROM sflight
+    WHERE carrid = sdyn_conn-carrid
+      AND connid = sdyn_conn-connid
+      AND fldate = sdyn_conn-fldate.
+
+" [O01 Include: MZBC410_SOLUTION_F##O01 — PBO 동적 GUI Status / Title Bar]
+MODULE status_0100 OUTPUT.
+  " gt_fcode(TYPE TABLE OF sy-ucomm)에 숨길 Function Code를 담아 제외
+  SET PF-STATUS 'STATUS_0100' EXCLUDING gt_fcode.
+  SET TITLEBAR  'TITLE_0100'  WITH text-vie.
+ENDMODULE.`))
+    ],
+    '12/11',
+    [
+      ['`SAPMZBC410_SOLUTION_F##`', 'BC410 Exercise 6 (`MZBC410_SOLUTION_F##E01` `LOAD-OF-PROGRAM` · `check_sflight` · `check_planetype` · `exit` · `SET PF-STATUS EXCLUDING` · `SET TITLEBAR WITH`)'],
+      ['`SAPMZSCREEN_F##`', '수업 기본 메인 Screen Program — `FIELD`/`CHAIN` · `ON REQUEST`/`ON CHAIN-REQUEST` · `AT EXIT-COMMAND` · `POPUP_TO_CONFIRM`']
+    ],
+    'ZBC410_F##'
   );
 
   putBc410(5, 'Subscreens', 'Subscreens', 165,
-    'Subscreen 생성 및 Main Screen 내 임베드 구성과 Exercise 7을 다룹니다.',
-    ['Subscreens', 'Subscreen'],
+    'Screen의 Modularization과 재사용을 위한 Subscreen 개념, PBO/PAI 복식부기 CALL SUBSCREEN 문법, SY-CPROG, Subscreen 제약사항과 Exercise 7을 정리합니다.',
+    ['Subscreens', 'Subscreen', 'CALL SUBSCREEN', 'SY-CPROG', 'Subscreen Area'],
     [
-      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 166', pending: true, label: 'Subscreen 생성', desc: 'Lesson: Creating Subscreens (p. 166) — 준비 중' },
-      { id: 'ex', kind: 'exercise', badge: 'Ex 7', page: 'p. 177', pending: true, label: 'Exercise 7', desc: 'Exercise 7: Embed Subscreens (p. 177) — 준비 중' }
+      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 166', label: 'Subscreen 생성 · CALL SUBSCREEN', desc: 'Lesson: Creating Subscreens (p. 166) — Modularization·재사용 목적, PBO(MODULE fill_dynnr + CALL SUBSCREEN INCLUDING sy-cprog gv_dynnr)와 PAI(CALL SUBSCREEN) 복식부기 구조 및 제약사항을 정리합니다.' },
+      { id: 'ex', kind: 'exercise', badge: 'Ex 7', page: 'p. 177', label: 'Exercise 7', desc: 'Exercise 7: Embed Subscreens (p. 177) — Subscreen 생성, Main Screen Subscreen Area 배치, Flow Logic PBO/PAI 복식부기 연결 절차를 정리합니다.' }
     ],
     [
-      pendingSec('l1', 'Lesson 1', 'p. 166', 'Creating Subscreens (준비 중)'),
-      pendingSec('ex', 'Exercise 7', 'p. 177', 'Exercise 7: Embed Subscreens (준비 중)')
-    ]
+      {
+        tab: 'l1', badge: 'Lesson 1', page: 'p. 166', title: 'Subscreen 개념과 CALL SUBSCREEN (PBO · PAI 복식부기 · SY-CPROG)',
+        blocks: [
+          text('**`Subscreen`**은 Screen을 **Modularization(모듈화)**하거나 여러 화면에서 **재사용**하기 위해 다른 Main Screen 안의 `Subscreen Area`에 끼워 넣는 화면(`Screen Type = Subscreen`)입니다.'),
+          text('Main Screen의 `Flow Logic`에서는 **`PBO`와 `PAI` 양쪽 모두에 반드시 `CALL SUBSCREEN`을 작성(복식부기)**해야 합니다. `PBO`에서는 먼저 `MODULE fill_dynnr.`로 `gv_dynnr` 변수에 띄울 Subscreen 번호를 할당한 뒤 **`CALL SUBSCREEN <subarea 이름> INCLUDING sy-cprog gv_dynnr.`**으로 동적 제어하고, `PAI`에서는 **`CALL SUBSCREEN <subarea 이름>.`**으로 짝을 맞춰 Subscreen의 PAI와 데이터 전송을 실행합니다. 여기서 **`SY-CPROG`**는 현재 실행 중인 Program 이름(System Field)을 뜻합니다.'),
+          table(['`Flow Logic` 위치', '구문', '역할 (복식부기 구조)'], [
+            ['`PBO`', '`MODULE fill_dynnr.`<br>`CALL SUBSCREEN <subarea> INCLUDING sy-cprog gv_dynnr.`', '`gv_dynnr`에 표시할 Subscreen 번호 할당 후, 현재 Program(`sy-cprog`)의 해당 Subscreen을 지정 `Subscreen Area`에 로드'],
+            ['`PAI`', '`CALL SUBSCREEN <subarea>.`', 'Subscreen 내부 입력 필드의 `Screen → ABAP` 데이터 전송 및 Subscreen PAI 실행 *(생략하면 Subscreen 입력값이 반영되지 않음!)*']
+          ]),
+          {
+            type: 'callout', style: 'warning', title: 'Subscreen 작성 시 반드시 지켜야 할 제약사항',
+            body: 'Subscreen은 Main Screen 안에 종속되어 실행되므로 **자체 `OK_CODE` 필드**, **`SET PF-STATUS` / `SET TITLEBAR`**, **`SET SCREEN` / `LEAVE TO SCREEN` / `CALL SCREEN`**, **`AT EXIT-COMMAND`**를 가질 수 없습니다. 메뉴·버튼 `OK_CODE`와 화면 이동은 항상 **Main Screen**에서 일괄 처리하세요.'
+          },
+          code('Subscreen 동적 호출 · PBO INCLUDING과 PAI 복식부기', `" [TOP Include: MZSCREEN_F##TOP]
+DATA: gv_dynnr TYPE sy-dynnr.
+
+" [Main Screen 0100 Flow Logic]
+* PROCESS BEFORE OUTPUT.
+*   MODULE status_0100.
+*   MODULE fill_dynnr.                            " gv_dynnr에 Subscreen 번호 할당
+*   CALL SUBSCREEN sub_area INCLUDING sy-cprog gv_dynnr.
+*
+* PROCESS AFTER INPUT.
+*   CALL SUBSCREEN sub_area.                      " 복식부기: PAI에도 반드시 짝으로 작성
+*   MODULE user_command_0100.
+
+" [O01 Include: MZSCREEN_F##O01 — PBO]
+MODULE fill_dynnr OUTPUT.
+  IF gv_dynnr IS INITIAL.
+    gv_dynnr = '0110'.                            " 기본으로 띄울 Subscreen 번호
+  ENDIF.
+ENDMODULE.`)
+        ]
+      },
+      exSec('ex', 'Exercise 7', 'p. 177', 'Exercise 7: Embed Subscreens',
+        text('`SE51`에서 `Screen Type = Subscreen`인 화면(`0110` 등)을 만들고, Main Screen(`0100`) 안에 `Subscreen Area`를 배치해 `PBO`/`PAI` 복식부기 `CALL SUBSCREEN`으로 임베드합니다.'),
+        {
+          type: 'practice',
+          title: 'Exercise 7 Subscreen 임베드 5단계 체크포인트',
+          steps: [
+            { step: '1', action: 'Subscreen 생성 (Screen Type = Subscreen)', detail: 'SE51에서 0110 등 Subscreen을 생성하고 Attributes의 Screen Type을 Subscreen으로 설정합니다(OK_CODE 칸은 비워 둡니다).' },
+            { step: '2', action: 'Main Screen Layout에 Subscreen Area 배치', detail: 'Main Screen(0100) Layout Editor에서 Subscreen Area를 그린 뒤 고유 Name(예: SUB_AREA)을 지정합니다.' },
+            { step: '3', action: 'TOP Include에 gv_dynnr TYPE sy-dynnr 선언', detail: '동적으로 전환할 Subscreen 번호를 담을 변수 gv_dynnr을 TOP Include에 선언하고 Activate합니다.' },
+            { step: '4', action: 'Main Screen Flow Logic에 PBO/PAI 복식부기 CALL SUBSCREEN 작성', detail: 'PBO에 MODULE fill_dynnr. + CALL SUBSCREEN sub_area INCLUDING sy-cprog gv_dynnr., PAI에 CALL SUBSCREEN sub_area.를 반드시 짝으로 넣습니다.' },
+            { step: '5', action: '최상위 Program에서 전체 동시 Activate 후 테스트', detail: 'Main Screen, Subscreen, TOP, O01, I01을 한꺼번에 Activate하고 T-Code로 실행해 Subscreen 영역이 정상 표시·입력되는지 확인합니다.' }
+          ]
+        })
+    ],
+    '12/14',
+    [
+      ['`SAPMZSCREEN_F##`', '수업 기본 메인 Screen Program — `Subscreen` (`MODULE fill_dynnr` · `CALL SUBSCREEN ... INCLUDING sy-cprog gv_dynnr` · `PAI` 복식부기)'],
+      ['`SAPMZBC410_SOLUTION_F##`', 'BC410 Exercise 7 — `Subscreen` 임베드 실습']
+    ],
+    'ZBC410_F##'
   );
 
   putBc410(6, 'Tabstrip Controls', 'Tabstrip Controls', 191,
-    'Tabstrip Control 생성·프로그래밍과 Exercise 8을 다룹니다.',
-    ['Tabstrip Controls', 'Tabstrip Control', 'Tabstrip'],
+    'Tabstrip Control 선언(CONTROLS ... TYPE TABSTRIP), Local Scrolling(FctType P · Subscreen Area N개) vs PAI Scrolling(FctType 공백 · 공용 Subscreen Area 1개), 5단계 생성 절차, MODULE fill_dynnr과 Exercise 8을 정리합니다.',
+    ['Tabstrip Controls', 'Tabstrip Control', 'Tabstrip', 'Tapstrip', 'CONTROLS TYPE TABSTRIP', 'Local Scrolling', 'PAI Scrolling', 'activetab'],
     [
-      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 193', pending: true, label: 'Tabstrip Control 생성', desc: 'Lesson: Creating Tabstrip Controls (p. 193) — 준비 중' },
-      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 199', pending: true, label: 'Tabstrip Control 프로그래밍', desc: 'Lesson: Programming Tabstrip Controls (p. 199) — 준비 중' },
-      { id: 'ex', kind: 'exercise', badge: 'Ex 8', page: 'p. 205', pending: true, label: 'Exercise 8', desc: 'Exercise 8: Create Tabstrip Controls (p. 205) — 준비 중' }
+      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 193', label: 'Local vs PAI Scrolling 비교', desc: 'Lesson: Creating Tabstrip Controls (p. 193) — CONTROLS 선언과 Local Scrolling(FctType P) vs PAI Scrolling(FctType 공백) 2가지 구현 방식을 비교 정리합니다.' },
+      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 199', label: 'Tabstrip 만드는 절차 · fill_dynnr', desc: 'Lesson: Programming Tabstrip Controls (p. 199) — Local Tabstrip(5단계) · PAI Tabstrip(7단계) 생성 절차와 MODULE fill_dynnr(activetab · dynnr) · USER_COMMAND 구현 코드를 정리합니다.' },
+      { id: 'ex', kind: 'exercise', badge: 'Ex 8', page: 'p. 205', label: 'Exercise 8', desc: 'Exercise 8: Create Tabstrip Controls (p. 205) — Tabstrip Control 생성·Subscreen Area 매핑·activetab 전환 실습 체크포인트를 정리합니다.' }
     ],
     [
-      pendingSec('l1', 'Lesson 1', 'p. 193', 'Creating Tabstrip Controls (준비 중)'),
-      pendingSec('l2', 'Lesson 2', 'p. 199', 'Programming Tabstrip Controls (준비 중)'),
-      pendingSec('ex', 'Exercise 8', 'p. 205', 'Exercise 8: Create Tabstrip Controls (준비 중)')
-    ]
+      {
+        tab: 'l1', badge: 'Lesson 1', page: 'p. 193', title: 'Tabstrip Control 선언과 2가지 방식 비교 (Local Scrolling vs PAI Scrolling)',
+        blocks: [
+          text('**`Tabstrip Control`**은 하나의 Main Screen 안에서 여러 탭(Tab)을 클릭해 서로 다른 [[bc410-05|Subscreen]]을 전환하며 보여 주는 화면 컨트롤입니다. `TOP Include`에 **`CONTROLS: <tabstrip 이름> TYPE TABSTRIP.`**으로 선언하며, Layout에 그린 Tabstrip 이름과 **`Identical Name`**으로 일치시켜야 합니다.'),
+          {
+            type: 'compare',
+            items: [
+              {
+                tag: 'FctType = P · 프론트엔드 전환',
+                title: 'Local Scrolling (로컬 스크롤링)',
+                points: [
+                  '각 탭 버튼의 **`FctType`을 `P`**(Tabstrip ctrl)로 설정',
+                  '탭 개수만큼 **`Subscreen`과 `Subscreen Area`가 N개** 필요',
+                  '탭을 누를 때 `PAI`를 타지 않고 SAP GUI에서 즉시 탭 전환',
+                  'Main Screen `Flow Logic`에서 **모든 Subscreen Area를 각각 `CALL SUBSCREEN`**으로 호출'
+                ]
+              },
+              {
+                tag: 'FctType = _ (Normal) · 서버(PAI) 전환',
+                title: 'PAI Scrolling (PAI 스크롤링)',
+                points: [
+                  '각 탭 버튼의 **`FctType`을 `_` (공백 / Normal)**로 설정',
+                  '**`Subscreen Area`를 1개로 고정**하고 모든 탭의 `Reference Field`에 같은 Area 연결',
+                  '탭을 누르면 `PAI`가 실행되어 `FctCode`(`ok_code`)를 받아 **`my_tab_strip-activetab`** 갱신',
+                  '`PBO`의 `MODULE fill_dynnr`에서 `activetab`에 따라 `dynnr`를 바꿔 `CALL SUBSCREEN` 1회만 호출'
+                ]
+              }
+            ]
+          },
+          table(['비교 항목', 'Local Scrolling (`FctType = P`)', 'PAI Scrolling (`FctType = _` / Normal)'], [
+            ['`Function Type` (`SE51`)', '`P` (Local GUI Function)', '`_` (공백 · Normal)'],
+            ['필요한 `Subscreen Area` 개수', '탭 개수만큼 **N개**', '**1개**로 고정 (모든 탭이 공유)'],
+            ['`Flow Logic` `CALL SUBSCREEN`', '각 Subscreen Area마다 N번 작성 (PBO · PAI)', '공용 Subscreen Area 1개만 작성 (`INCLUDING sy-cprog dynnr`)'],
+            ['탭 클릭 시 `PAI` 실행', '실행되지 않음 (SAP GUI 로컬 전환)', '실행됨 (`FctCode`로 `activetab` 전환 + 검증·조회 가능)']
+          ])
+        ]
+      },
+      {
+        tab: 'l2', badge: 'Lesson 2', page: 'p. 199', title: 'Local Tabstrip · PAI Tabstrip 만드는 절차와 MODULE fill_dynnr',
+        blocks: [
+          {
+            type: 'practice',
+            title: 'Local Tabstrip 만드는 방법 (5단계 · FctType = P)',
+            steps: [
+              { step: '1', action: 'SE51 Layout에 Tabstrip 그리기', detail: 'Main Screen Layout Editor에서 Tabstrip Control 영역을 배치하고 고유 Name(예: MY_TAB)을 부여합니다.' },
+              { step: '2', action: '각 탭의 Name · Text · FctCode · FctType = P 설정', detail: '탭 제목마다 Name, Text, FctCode(예: FC1, FC2)를 입력하고 Function Type을 P로 지정합니다.' },
+              { step: '3', action: 'TOP Include에 CONTROLS: my_tab TYPE TABSTRIP. 선언', detail: 'Layout의 Tabstrip 이름과 Identical Name으로 TOP에 선언하고 선행 Activate합니다.' },
+              { step: '4', action: '각 탭마다 Subscreen Area 넣고 Name 설정', detail: '탭 개수만큼 각각의 Subscreen Area를 배치하고 각 탭의 Reference Field에 대응하는 Subscreen Area 이름을 연결합니다.' },
+              { step: '5', action: 'Flow Logic에서 각 Subscreen Area마다 CALL SUBSCREEN 작성', detail: 'PBO와 PAI 모두에 탭별 Subscreen Area에 대한 CALL SUBSCREEN 구문을 복식부기로 각각 작성합니다.' }
+            ]
+          },
+          {
+            type: 'flow',
+            caption: 'PAI Scrolling 런타임 동작 뼈대 (탭 클릭 시 화면 전환 순서)',
+            steps: [
+              { badge: '1', title: '탭 클릭 (`FctCode`)', desc: '`FctType = Normal`이므로 `PAI` 실행' },
+              { badge: '2', title: '`PAI` `CALL SUBSCREEN`', desc: '현재 열린 Subscreen 입력값 ABAP 전달' },
+              { badge: '3', title: '`user_command`', desc: '`my_tab_strip-activetab = ok_code.` + `CLEAR ok_code.`' },
+              { badge: '4', title: '`PBO` `fill_dynnr`', desc: '`activetab`에 맞춰 `dynnr` 변경 (`0110`/`0120`)' },
+              { badge: '5', title: '`PBO` `CALL SUBSCREEN`', desc: '공용 Area에 새 `dynnr` Subscreen 로드' }
+            ]
+          },
+          {
+            type: 'practice',
+            title: 'PAI Tabstrip 만드는 방법 (7단계 · FctType = Normal / 공백)',
+            steps: [
+              { step: '1', action: 'SE51 Layout에 Tabstrip 그리기', detail: 'Main Screen(0100) Layout Editor에서 Tabstrip Control을 배치하고 고유 Name(예: MY_TAB_STRIP)을 지정합니다.' },
+              { step: '2', action: '각 탭의 Name · Text · FctCode 지정 · FctType = Normal(공백)', detail: '탭마다 Name, Text, FctCode(예: FC1, FC2)를 입력하고 Function Type은 P가 아닌 Normal(공백)로 둡니다.' },
+              { step: '3', action: '공용 Subscreen Area 1개 배치 및 모든 탭 Reference Field 연결', detail: '탭 영역 안에 Subscreen Area를 1개만 배치해 Name(예: SUB_AREA)을 주고, 모든 탭의 Reference Field에 동일한 SUB_AREA 이름을 지정합니다.' },
+              { step: '4', action: 'TOP Include에 CONTROLS · dynnr · ok_code 선언 후 선행 Activate', detail: 'CONTROLS: my_tab_strip TYPE TABSTRIP. (Layout과 Identical Name)과 DATA: dynnr TYPE sy-dynnr, ok_code TYPE sy-ucomm.을 선언하고 TOP을 먼저 Activate합니다.' },
+              { step: '5', action: 'Main Screen Flow Logic 작성 (공용 Area 1개 · PBO/PAI 복식부기)', detail: 'PBO에 MODULE fill_dynnr. + CALL SUBSCREEN sub_area INCLUDING sy-cprog dynnr., PAI에 CALL SUBSCREEN sub_area. + MODULE user_command_0100.을 작성합니다.' },
+              { step: '6', action: 'O01 Include에 MODULE fill_dynnr OUTPUT 작성', detail: 'CASE my_tab_strip-activetab.으로 탭별 dynnr(0110/0120)를 할당하고, WHEN OTHERS.에 최초 기본 dynnr과 activetab을 함께 지정합니다.' },
+              { step: '7', action: 'I01 Include에 MODULE user_command_0100 INPUT 작성 후 전체 동시 Activate', detail: 'CASE ok_code.에서 탭 FctCode(FC1/FC2)를 my_tab_strip-activetab에 대입하고 CLEAR ok_code.를 처리한 뒤, Main Screen·Subscreen·TOP·O01·I01을 한꺼번에 Activate해 테스트합니다.' }
+            ]
+          },
+          code('PAI Tabstrip · CONTROLS 선언 · MODULE fill_dynnr · Flow Logic', `" [TOP Include: MZSCREEN_F##TOP]
+CONTROLS: my_tab_strip TYPE TABSTRIP.
+DATA: dynnr   TYPE sy-dynnr,
+      ok_code TYPE sy-ucomm.
+
+" [Main Screen 0100 Flow Logic]
+* PROCESS BEFORE OUTPUT.
+*   MODULE status_0100.
+*   MODULE fill_dynnr.
+*   CALL SUBSCREEN sub_area INCLUDING sy-cprog dynnr.
+*
+* PROCESS AFTER INPUT.
+*   CALL SUBSCREEN sub_area.
+*   MODULE user_command_0100.
+
+" [O01 Include: MZSCREEN_F##O01 — PBO: 활성 탭에 따라 Subscreen 번호 지정]
+MODULE fill_dynnr OUTPUT.
+  CASE my_tab_strip-activetab.
+    WHEN 'FC1'.
+      dynnr = '0110'.
+    WHEN 'FC2'.
+      dynnr = '0120'.
+    WHEN OTHERS.
+      dynnr = '0110'.                  " 기본 Screen 번호 지정
+      my_tab_strip-activetab = 'FC1'.  " 최초 실행할 기본 탭 지정
+  ENDCASE.
+ENDMODULE.
+
+" [I01 Include: MZSCREEN_F##I01 — PAI: 탭 클릭 시 activetab 전환]
+MODULE user_command_0100 INPUT.
+  CASE ok_code.
+    WHEN 'FC1' OR 'FC2'.
+      my_tab_strip-activetab = ok_code.
+    WHEN 'BACK'.
+      LEAVE TO SCREEN 0.
+  ENDCASE.
+  CLEAR ok_code.
+ENDMODULE.`)
+        ]
+      },
+      exSec('ex', 'Exercise 8', 'p. 205', 'Exercise 8: Create Tabstrip Controls',
+        text('`CONTROLS: my_tab_strip TYPE TABSTRIP.` 선언과 `Subscreen`(`0110`, `0120` 등)을 연결해 `Local Scrolling` 또는 `PAI Scrolling` 방식의 Tabstrip 화면을 구현합니다.'),
+        {
+          type: 'callout', style: 'tip', title: 'Exercise 8 자주 놓치는 체크리스트 4가지',
+          body: '1) **`Identical Name` 일치**: `TOP Include`의 `CONTROLS` 이름과 `SE51` Tabstrip 이름이 완전히 같은지 확인하세요.\n2) **`Reference Field` 연결**: 모든 탭 제목의 `Reference Field`에 대상 `Subscreen Area` 이름이 들어 있어야 합니다.\n3) **`WHEN OTHERS` 초기값**: `MODULE fill_dynnr`에서 최초 진입 시 `dynnr`와 `my_tab_strip-activetab`을 함께 지정해야 첫 화면이 정상 표시됩니다.\n4) **`PAI` 복식부기**: `PAI`의 `CALL SUBSCREEN`을 빼먹으면 Subscreen 입력값이 ABAP 변수로 넘어오지 않습니다.'
+        })
+    ],
+    '12/14',
+    [
+      ['`SAPMZSCREEN_F##`', '수업 기본 메인 Screen Program — `Tabstrip Control` (`CONTROLS ... TYPE TABSTRIP` · `Local` / `PAI Scrolling` · `MODULE fill_dynnr`)'],
+      ['`SAPMZBC410_SOLUTION_F##`', 'BC410 Exercise 8 — `Tabstrip Control` 생성 및 Subscreen 전환 실습']
+    ],
+    'ZBC410_F##'
   );
 
   putBc410(7, 'Table Controls', 'Table Controls', 219,
@@ -3252,10 +3747,193 @@ ENDMODULE.`),
     ]
   );
 
+  /* ===================== BC405 · Programming ABAP Reports (Unit 1–10) ===================== */
+  putBc405(1, 'ABAP Reports 입문', 'Introduction to ABAP Reports', 1,
+    'Standard Reports 활용, Simple List(WRITE) 구현, Include 기반 Executable Program 작성과 Exercise 1–2를 다룹니다.',
+    ['Introduction to ABAP Reports', 'Standard Reports'],
+    [
+      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 3', pending: true, label: 'Standard Reports', desc: 'Lesson: Using Standard Reports (p. 3) — 준비 중' },
+      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 8', pending: true, label: 'Simple List 구현', desc: 'Lesson: Implementing a Simple List (p. 8) — 준비 중' },
+      { id: 'ex', kind: 'exercise', badge: 'Ex 1–2', page: 'p. 13 · 19', pending: true, label: 'Exercise 1–2', desc: 'Exercise 1–2 (Executable Programs with Includes · WRITE List) — 준비 중' }
+    ],
+    [
+      pendingSec('l1', 'Lesson 1', 'p. 3', 'Using Standard Reports (준비 중)'),
+      pendingSec('l2', 'Lesson 2', 'p. 8', 'Implementing a Simple List (준비 중)'),
+      pendingSec('ex', 'Exercise 1', 'p. 13', 'Exercise 1: Create Executable Programs with Includes (준비 중)'),
+      pendingSec('ex', 'Exercise 2', 'p. 19', 'Exercise 2: Generate a List Using the WRITE Statement (준비 중)')
+    ]
+  );
+
+  putBc405(2, 'Selection Screens', 'Selection Screens', 27,
+    'Selection Screen 구현, Multiple Selection Screens · Tabstrips, Input Checks · Variants, 런타임 Selection Screen 동적 변경과 Exercise 3–6을 다룹니다.',
+    ['BC405 Selection Screens', 'Multiple Selection Screens', 'Selection Screen Variants'],
+    [
+      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 29', pending: true, label: 'Selection Screen 구현', desc: 'Lesson: Implementing a Selection Screen (p. 29) — 준비 중' },
+      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 47', pending: true, label: 'Multiple Selection Screens', desc: 'Lesson: Implementing Multiple Selection Screens (p. 47) — 준비 중' },
+      { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 59', pending: true, label: 'Input Checks · Variants', desc: 'Lesson: Implementing Input Checks and Creating Variants (p. 59) — 준비 중' },
+      { id: 'l4', kind: 'lesson', badge: 'L4', page: 'p. 69', pending: true, label: '런타임 Selection Screen 변경', desc: 'Lesson: Modifying the Selection Screen at Runtime (p. 69) — 준비 중' },
+      { id: 'ex', kind: 'exercise', badge: 'Ex 3–6', page: 'p. 41–73', pending: true, label: 'Exercise 3–6', desc: 'Exercise 3–6 (Selection Screen · Tabstrips · Input Checks/Variants · Runtime) — 준비 중' }
+    ],
+    [
+      pendingSec('l1', 'Lesson 1', 'p. 29', 'Implementing a Selection Screen (준비 중)'),
+      pendingSec('l2', 'Lesson 2', 'p. 47', 'Implementing Multiple Selection Screens (준비 중)'),
+      pendingSec('l3', 'Lesson 3', 'p. 59', 'Implementing Input Checks and Creating Variants (준비 중)'),
+      pendingSec('l4', 'Lesson 4', 'p. 69', 'Modifying the Selection Screen at Runtime (준비 중)'),
+      pendingSec('ex', 'Exercise 3', 'p. 41', 'Exercise 3: Implement a Selection Screen (준비 중)'),
+      pendingSec('ex', 'Exercise 4', 'p. 53', 'Exercise 4: Define Tabstrips on a Selection Screen (준비 중)'),
+      pendingSec('ex', 'Exercise 5', 'p. 65', 'Exercise 5: Implement Input Checks and Create Variants (준비 중)'),
+      pendingSec('ex', 'Exercise 6', 'p. 73', 'Exercise 6: Change a Selection Screen at Runtime (준비 중)')
+    ]
+  );
+
+  putBc405(3, 'SAP List Viewer (ALV) 생성', 'SAP List Viewer (ALV) Creation', 85,
+    'SAP List Viewer (ALV) 기능, ALV Grid Control용 Container Screen 준비, ALV Grid 데이터 출력과 Exercise 7–8을 다룹니다.',
+    ['SAP List Viewer (ALV) Creation', 'ALV Grid Control', 'Container Screen'],
+    [
+      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 87', pending: true, label: 'ALV 기능 이해', desc: 'Lesson: Using ALV Functionality (p. 87) — 준비 중' },
+      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 94', pending: true, label: 'Container Screen 준비', desc: 'Lesson: Preparing the Container Screen for an ALV Grid Control (p. 94) — 준비 중' },
+      { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 115', pending: true, label: 'ALV Grid 출력', desc: 'Lesson: Displaying Data using an ALV Grid (p. 115) — 준비 중' },
+      { id: 'ex', kind: 'exercise', badge: 'Ex 7–8', page: 'p. 107 · 133', pending: true, label: 'Exercise 7–8', desc: 'Exercise 7–8 (Container Screen · Display Data in ALV Grid Control) — 준비 중' }
+    ],
+    [
+      pendingSec('l1', 'Lesson 1', 'p. 87', 'Using ALV Functionality (준비 중)'),
+      pendingSec('l2', 'Lesson 2', 'p. 94', 'Preparing the Container Screen for an ALV Grid Control (준비 중)'),
+      pendingSec('l3', 'Lesson 3', 'p. 115', 'Displaying Data using an ALV Grid (준비 중)'),
+      pendingSec('ex', 'Exercise 7', 'p. 107', 'Exercise 7: Prepare the Container Screen for the ALV Grid Control (준비 중)'),
+      pendingSec('ex', 'Exercise 8', 'p. 133', 'Exercise 8: Display Data in the ALV Grid Control (준비 중)')
+    ]
+  );
+
+  putBc405(4, 'ALV Design', 'ALV Design', 143,
+    'ALV Grid Layout Variant 프로그래밍, Layout · Appearance 조정, Field Catalog를 이용한 컬럼 속성 제어와 Exercise 9–11을 다룹니다.',
+    ['ALV Design', 'ALV Layout Variant', 'Field Catalog'],
+    [
+      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 144', pending: true, label: 'Layout Variant', desc: 'Lesson: Programming Layout Variant Functionality in the ALV Grid (p. 144) — 준비 중' },
+      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 153', pending: true, label: 'ALV Layout 변경', desc: 'Lesson: Changing the Layout of the ALV Grid (p. 153) — 준비 중' },
+      { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 158', pending: true, label: 'ALV Appearance 조정', desc: 'Lesson: Adapting the Appearance of the ALV Grid (p. 158) — 준비 중' },
+      { id: 'l4', kind: 'lesson', badge: 'L4', page: 'p. 173', pending: true, label: 'Field Catalog 제어', desc: 'Lesson: Adapting the ALV Grid Control using the Field Catalog (p. 173) — 준비 중' },
+      { id: 'ex', kind: 'exercise', badge: 'Ex 9–11', page: 'p. 147–187', pending: true, label: 'Exercise 9–11', desc: 'Exercise 9–11 (Layout Variants · Control Layout · Field Catalog) — 준비 중' }
+    ],
+    [
+      pendingSec('l1', 'Lesson 1', 'p. 144', 'Programming Layout Variant Functionality in the ALV Grid (준비 중)'),
+      pendingSec('l2', 'Lesson 2', 'p. 153', 'Changing the Layout of the ALV Grid (준비 중)'),
+      pendingSec('l3', 'Lesson 3', 'p. 158', 'Adapting the Appearance of the ALV Grid (준비 중)'),
+      pendingSec('l4', 'Lesson 4', 'p. 173', 'Adapting the ALV Grid Control using the Field Catalog (준비 중)'),
+      pendingSec('ex', 'Exercise 9', 'p. 147', 'Exercise 9: Provide Layout Variants in an ALV Grid (준비 중)'),
+      pendingSec('ex', 'Exercise 10', 'p. 165', 'Exercise 10: Control the Layout of an ALV Grid (준비 중)'),
+      pendingSec('ex', 'Exercise 11', 'p. 187', 'Exercise 11: Change the Properties of Columns Using the Field Catalog (준비 중)')
+    ]
+  );
+
+  putBc405(5, 'ALV Events and Methods', 'ALV Events and Methods', 199,
+    'ALV Grid Control 이벤트 처리(Double-Click · Print List Header), 추가 Method · Custom Toolbar 함수, ALV Context Menu 구현과 Exercise 12–15를 다룹니다.',
+    ['ALV Events and Methods', 'ALV Double-Click Event', 'ALV Toolbar'],
+    [
+      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 200', pending: true, label: 'ALV Grid Events', desc: 'Lesson: Handling Events of the ALV Grid Control (p. 200) — 준비 중' },
+      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 216', pending: true, label: 'Additional Events', desc: 'Lesson: Handling Additional Events of the ALV Grid (p. 216) — 준비 중' },
+      { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 231', pending: true, label: 'Additional Methods', desc: 'Lesson: Calling Additional Methods of the ALV Grid (p. 231) — 준비 중' },
+      { id: 'l4', kind: 'lesson', badge: 'L4', page: 'p. 243', pending: true, label: 'ALV Context Menus', desc: 'Lesson: Implementing Context Menus for the ALV Grid (p. 243) — 준비 중' },
+      { id: 'ex', kind: 'exercise', badge: 'Ex 12–15', page: 'p. 211–251', pending: true, label: 'Exercise 12–15', desc: 'Exercise 12–15 (Double-Click · Page Headers · Custom Toolbar · Context Menu) — 준비 중' }
+    ],
+    [
+      pendingSec('l1', 'Lesson 1', 'p. 200', 'Handling Events of the ALV Grid Control (준비 중)'),
+      pendingSec('l2', 'Lesson 2', 'p. 216', 'Handling Additional Events of the ALV Grid (준비 중)'),
+      pendingSec('l3', 'Lesson 3', 'p. 231', 'Calling Additional Methods of the ALV Grid (준비 중)'),
+      pendingSec('l4', 'Lesson 4', 'p. 243', 'Implementing Context Menus for the ALV Grid (준비 중)'),
+      pendingSec('ex', 'Exercise 12', 'p. 211', 'Exercise 12: Handle the Double-Click Event in the ALV Grid (준비 중)'),
+      pendingSec('ex', 'Exercise 13', 'p. 225', 'Exercise 13: Output Page Headers in Print Lists (준비 중)'),
+      pendingSec('ex', 'Exercise 14', 'p. 235', 'Exercise 14: Add Custom Functions to the ALV Toolbar (준비 중)'),
+      pendingSec('ex', 'Exercise 15', 'p. 251', 'Exercise 15: Implement a Context Menu for the ALV Grid Control (준비 중)')
+    ]
+  );
+
+  putBc405(6, 'Logical Databases 데이터 조회', 'Data Retrieval With Logical Databases', 265,
+    'Logical Database 구조와 데이터 조회, GET LATE 이벤트 · Selection Screen 확장과 Exercise 16–17을 다룹니다.',
+    ['Logical Databases', 'Logical Database', 'GET LATE'],
+    [
+      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 267', pending: true, label: 'Logical Database 개요', desc: 'Lesson: Explaining the Functionality of Logical Databases (p. 267) — 준비 중' },
+      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 271', pending: true, label: 'Logical Database 조회', desc: 'Lesson: Retrieving Data using Logical Databases (p. 271) — 준비 중' },
+      { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 287', pending: true, label: 'Advanced LDB 기능', desc: 'Lesson: Using Advanced Functionality of Logical Databases (p. 287) — 준비 중' },
+      { id: 'ex', kind: 'exercise', badge: 'Ex 16–17', page: 'p. 281 · 291', pending: true, label: 'Exercise 16–17', desc: 'Exercise 16–17 (Read From Logical Database · GET LATE) — 준비 중' }
+    ],
+    [
+      pendingSec('l1', 'Lesson 1', 'p. 267', 'Explaining the Functionality of Logical Databases (준비 중)'),
+      pendingSec('l2', 'Lesson 2', 'p. 271', 'Retrieving Data using Logical Databases (준비 중)'),
+      pendingSec('l3', 'Lesson 3', 'p. 287', 'Using Advanced Functionality of Logical Databases (준비 중)'),
+      pendingSec('ex', 'Exercise 16', 'p. 281', 'Exercise 16: Implement a List Whose Data Is Read From a Logical Database (준비 중)'),
+      pendingSec('ex', 'Exercise 17', 'p. 291', 'Exercise 17: Use GET LATE events and add to the Selection Screen of a Logical Database (준비 중)')
+    ]
+  );
+
+  putBc405(7, 'Non-LDB 데이터 조회 (JOIN · 집계)', 'Data Retrieval without Logical Databases', 301,
+    '다중 Database Table 조회(Inner Join), Aggregate Function · GROUP BY, HAVING · ORDER BY와 Exercise 18–20을 다룹니다.',
+    ['Data Retrieval without Logical Databases'],
+    [
+      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 302', pending: true, label: '다중 Table 조회 (JOIN)', desc: 'Lesson: Reading Data from Multiple Database Tables (p. 302) — 준비 중' },
+      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 316', pending: true, label: 'Aggregate · GROUP BY', desc: 'Lesson: Implementing Aggregate Functions and Grouping in a SELECT Statement (p. 316) — 준비 중' },
+      { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 325', pending: true, label: 'HAVING · ORDER BY', desc: 'Lesson: Implementing HAVING and ORDER BY Clauses in SELECT Statements (p. 325) — 준비 중' },
+      { id: 'ex', kind: 'exercise', badge: 'Ex 18–20', page: 'p. 311–327', pending: true, label: 'Exercise 18–20', desc: 'Exercise 18–20 (Inner Join · GROUP BY · HAVING · ORDER BY) — 준비 중' }
+    ],
+    [
+      pendingSec('l1', 'Lesson 1', 'p. 302', 'Reading Data from Multiple Database Tables (준비 중)'),
+      pendingSec('l2', 'Lesson 2', 'p. 316', 'Implementing Aggregate Functions and Grouping in a SELECT Statement (준비 중)'),
+      pendingSec('l3', 'Lesson 3', 'p. 325', 'Implementing HAVING and ORDER BY Clauses in SELECT Statements (준비 중)'),
+      pendingSec('ex', 'Exercise 18', 'p. 311', 'Exercise 18: Use an Inner Join for Data Retrieval (준비 중)'),
+      pendingSec('ex', 'Exercise 19', 'p. 321', 'Exercise 19: Implement Aggregations and GROUP BY in a SELECT Statement (준비 중)'),
+      pendingSec('ex', 'Exercise 20', 'p. 327', 'Exercise 20: Implement GROUP BY, HAVING, and ORDER BY in a SELECT Statement (준비 중)')
+    ]
+  );
+
+  putBc405(8, 'ABAP Report에서 타 Program 호출', 'The Call of Other Programs from ABAP Reports', 339,
+    'ABAP Report에서 다른 Program을 호출하고 데이터를 전달하는 방법과 Exercise 21을 다룹니다.',
+    ['The Call of Other Programs from ABAP Reports', 'Calling Programs and Passing Data'],
+    [
+      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 340', pending: true, label: 'Program 호출 · 데이터 전달', desc: 'Lesson: Calling Programs and Passing Data (p. 340) — 준비 중' },
+      { id: 'ex', kind: 'exercise', badge: 'Ex 21', page: 'p. 359', pending: true, label: 'Exercise 21', desc: 'Exercise 21: Call other programs from an ABAP Report (p. 359) — 준비 중' }
+    ],
+    [
+      pendingSec('l1', 'Lesson 1', 'p. 340', 'Calling Programs and Passing Data (준비 중)'),
+      pendingSec('ex', 'Exercise 21', 'p. 359', 'Exercise 21: Call other programs from an ABAP Report (준비 중)')
+    ]
+  );
+
+  putBc405(9, 'Background Processing', 'Background Processing', 371,
+    'ABAP Report의 Background Processing(배치 작업) 수행과 Exercise 22를 다룹니다.',
+    ['Background Processing'],
+    [
+      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 372', pending: true, label: 'Background Processing', desc: 'Lesson: Performing Background Processing (p. 372) — 준비 중' },
+      { id: 'ex', kind: 'exercise', badge: 'Ex 22', page: 'p. 375', pending: true, label: 'Exercise 22', desc: 'Exercise 22: Perform Background Processing (p. 375) — 준비 중' }
+    ],
+    [
+      pendingSec('l1', 'Lesson 1', 'p. 372', 'Performing Background Processing (준비 중)'),
+      pendingSec('ex', 'Exercise 22', 'p. 375', 'Exercise 22: Perform Background Processing (준비 중)')
+    ]
+  );
+
+  putBc405(10, 'ALV Object Model', 'ALV Object Model', 383,
+    'ALV Object Model(CL_SALV_TABLE) 기반 Full Screen ALV · Classic List ALV 출력, 속성 제어와 Exercise 23–25를 다룹니다.',
+    ['ALV Object Model', 'Full Screen ALV', 'Classic List ALV'],
+    [
+      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 384', pending: true, label: 'ALV Object Model 출력', desc: 'Lesson: Displaying Data with the ALV Object Model (p. 384) — 준비 중' },
+      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 395', pending: true, label: 'Output 조정', desc: 'Lesson: Adapting the ALV Object Model Output (p. 395) — 준비 중' },
+      { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 401', pending: true, label: 'ALV Properties 조정', desc: 'Lesson: Adapting the Properties of an ALV (p. 401) — 준비 중' },
+      { id: 'ex', kind: 'exercise', badge: 'Ex 23–25', page: 'p. 391–407', pending: true, label: 'Exercise 23–25', desc: 'Exercise 23–25 (Full Screen ALV · Classic List ALV · Adapt Properties) — 준비 중' }
+    ],
+    [
+      pendingSec('l1', 'Lesson 1', 'p. 384', 'Displaying Data with the ALV Object Model (준비 중)'),
+      pendingSec('l2', 'Lesson 2', 'p. 395', 'Adapting the ALV Object Model Output (준비 중)'),
+      pendingSec('l3', 'Lesson 3', 'p. 401', 'Adapting the Properties of an ALV (준비 중)'),
+      pendingSec('ex', 'Exercise 23', 'p. 391', 'Exercise 23: Create a Full Screen ALV using the ALV Object Model (준비 중)'),
+      pendingSec('ex', 'Exercise 24', 'p. 397', 'Exercise 24: Create a Classic List ALV using the ALV Object Model (준비 중)'),
+      pendingSec('ex', 'Exercise 25', 'p. 407', 'Exercise 25: Adapt Properties of an ALV created using the ALV Object Model (준비 중)')
+    ]
+  );
+
   const unitOrder = [
     ...[1, 2, 3, 4, 5, 6, 7, 13].map(n => `unit-${String(n).padStart(2, '0')}`),
     ...Array.from({ length: 9 }, (_, i) => `bc430-${String(i + 1).padStart(2, '0')}`),
-    ...Array.from({ length: 9 }, (_, i) => `bc410-${String(i + 1).padStart(2, '0')}`)
+    ...Array.from({ length: 9 }, (_, i) => `bc410-${String(i + 1).padStart(2, '0')}`),
+    ...Array.from({ length: 10 }, (_, i) => `bc405-${String(i + 1).padStart(2, '0')}`)
   ];
   const connections = {
     'unit-01': ['unit-02', 'bc410-01', 'sap-tcode-reference', 'sap-gui-shortcuts'],
@@ -3277,13 +3955,23 @@ ENDMODULE.`),
     'bc430-09': ['bc430-02', 'bc430-05', 'bc430-08', 'unit-07', 'sap-tcode-reference'],
     'bc410-01': ['bc410-02', 'bc410-03', 'unit-01', 'unit-02', 'bc430-03', 'sap-tcode-reference', 'sap-gui-shortcuts'],
     'bc410-02': ['bc410-01', 'bc410-03', 'sap-tcode-reference', 'sap-gui-shortcuts'],
-    'bc410-03': ['bc410-01', 'bc410-02', 'bc410-04'],
-    'bc410-04': ['bc410-03', 'bc410-05', 'unit-03', 'bc430-09'],
-    'bc410-05': ['bc410-01', 'bc410-06'],
-    'bc410-06': ['bc410-05', 'bc410-07'],
+    'bc410-03': ['bc410-01', 'bc410-02', 'bc410-04', 'unit-04', 'sap-tcode-reference'],
+    'bc410-04': ['bc410-02', 'bc410-03', 'bc410-05', 'unit-03', 'bc430-05', 'bc430-09', 'sap-tcode-reference'],
+    'bc410-05': ['bc410-01', 'bc410-04', 'bc410-06', 'sap-tcode-reference'],
+    'bc410-06': ['bc410-01', 'bc410-05', 'bc410-07', 'sap-tcode-reference'],
     'bc410-07': ['bc410-06', 'bc410-08', 'unit-05'],
-    'bc410-08': ['bc410-02', 'bc410-07', 'bc410-09'],
-    'bc410-09': ['bc410-07', 'bc410-08']
+    'bc410-08': ['bc410-02', 'bc410-07', 'bc410-09', 'bc405-05'],
+    'bc410-09': ['bc410-07', 'bc410-08'],
+    'bc405-01': ['unit-07', 'bc405-02', 'sap-tcode-reference'],
+    'bc405-02': ['unit-07', 'bc405-01', 'bc405-03', 'bc410-06'],
+    'bc405-03': ['bc405-02', 'bc405-04', 'bc410-01', 'bc405-10'],
+    'bc405-04': ['bc405-03', 'bc405-05', 'bc405-10'],
+    'bc405-05': ['bc405-04', 'bc410-08', 'bc405-10'],
+    'bc405-06': ['bc405-07', 'unit-06'],
+    'bc405-07': ['bc405-06', 'unit-06'],
+    'bc405-08': ['bc405-01', 'bc405-09', 'unit-02'],
+    'bc405-09': ['bc405-08', 'unit-01', 'sap-tcode-reference'],
+    'bc405-10': ['bc405-03', 'bc405-04', 'bc405-05']
   };
   for (const [id, targets] of Object.entries(connections)) docs[id].sections.push(related(targets));
 
@@ -3789,7 +4477,7 @@ END-OF-SELECTION.
     },
     sectionTabs: [
       { id: 'structure', label: 'Screen Program 구조', hideCount: true, desc: 'Report Program 비유 · Module Pool (SAPMZSCREEN_F##) 전체 구조 · PBO/PAI 실행 흐름 뼈대 · Include 4종 역할을 정리합니다.' },
-      { id: 'build', label: 'Screen Program 만들기', hideCount: true, desc: 'Main Program 생성부터 TOP 선행 Activate · Screen 0100 · SE93 · GUI Status/Title · PAI get_data · 전체 동시 Activate까지 10단계 생성 절차입니다.' }
+      { id: 'build', label: 'Screen Program 만들기', hideCount: true, desc: 'Main Program 생성 10단계와 Screen을 새로 만들 때마다 반복하는 세세한 고정 루틴(Attributes · OK_CODE · Get from Dictionary/Program · Flow Logic · O01/I01 · 전체 Activate)을 정리합니다.' }
     ],
     summary: '좌측 사이드바의 **Screen Program 구조**(Report Program 비유 · 전체 중첩 구조 · PBO ↔ PAI 실행 흐름 · Include 4종)와 **Screen Program 만들기**(10단계 생성 절차) 하위 탭으로 나누어 정리했습니다. 세부 `Screen Attributes`와 `SCREEN` System Table · 3글자 `Group`은 [[bc410-01|BC410 Unit 1]]에서 확인하세요.',
     sections: [
@@ -4059,13 +4747,52 @@ ENDFORM.`
             { step: '5', action: 'Flow Logic에서 STATUS_0100 · USER_COMMAND_0100 생성', detail: 'Screen 0100 Flow Logic에서 MODULE status_0100.과 MODULE user_command_0100. 주석을 해제한 뒤 둘 다 더블클릭으로 생성합니다(O01 · I01).' },
             { step: '6', action: 'O01 STATUS_0100에서 GUI Status · GUI Title 생성 및 설정', detail: 'O01의 STATUS_0100에 SET PF-STATUS와 SET TITLEBAR를 작성하고, 각각 더블클릭해 GUI Status(BACK, EXIT, CANC 등)와 GUI Title을 생성·설정합니다(All Titles Activate).' },
             { step: '7', action: 'I01 USER_COMMAND_0100에 CASE ok_code. · CLEAR ok_code. 작성', detail: 'I01의 USER_COMMAND_0100에 버튼 클릭 시 동작할 CASE ok_code. 문(BACK → LEAVE TO SCREEN 0. 등)을 작성하고 CLEAR ok_code. 처리합니다(필요 시 PBO에 clear_ok_code 모듈 추가).' },
-            { step: '8', action: '추가 변수 TOP 선행 Activate → Layout Editor (F6) 배치 및 속성 설정', detail: '화면에 추가로 필요한 변수가 있으면 TOP Include에 선언 후 먼저 Activate하고, Layout Editor (F6)에서 필드·버튼을 배치한 뒤 속성(Input/Output, Parameter ID, Radio Button Group 등)을 설정합니다.' },
+            { step: '8', action: 'Layout 루틴: Dictionary 먼저 세팅 → TOP 선언·Activate → Get from Program 마무리', detail: 'Layout Editor (F6)에서 ABAP Dictionary로 바로 따올 수 있는 필드부터 먼저 세팅한 뒤, 추가로 필요한 Layout 요소와 이름을 정리해 TOP Include에 선언·선행 Activate하고, 다시 Layout으로 돌아와 Get from Program으로 마무리하며 속성(Input/Output, Parameter ID, Radio Button Group 등)을 설정합니다.' },
             { step: '9', action: 'PAI get_data (SELECT) · 필요 시 PBO modify_screen 작성', detail: 'Flow Logic PAI에 get_data 모듈을 추가하고 I01에 SELECT문을 작성합니다(BACK 처리를 get_data보다 위에 두거나 AT EXIT-COMMAND로 분리). 필요 시 PBO에 modify_screen (LOOP AT SCREEN)을 작성합니다.' },
             { step: '10', action: 'SE80 최상위 Program 우클릭 → 전체 동시 Activate 후 실행 테스트', detail: 'SE80에서 최상위 Program을 우클릭해 Inactive Objects를 한꺼번에 동시 Activate한 뒤, SE93에서 만든 T-Code로 실행 테스트합니다.' }
           ]
         },
-        text('세부 `Screen Attributes` 5가지 영역, `SCREEN` System Table 속성, 자주 쓰는 3글자 `Modification Group` (`ADM` · `SEL` · `TRA` 등)과 `SAP Memory` (`Parameter ID`)는 [[bc410-01|BC410 Unit 1]], `GUI Status` · `Function Type` 6가지는 [[bc410-02|BC410 Unit 2]]에서 이어서 확인하세요.'),
+        text('세부 `Screen Attributes` 5가지 영역, `SCREEN` System Table 속성, 자주 쓰는 3글자 `Modification Group` (`ADM` · `SEL` · `TRA` 등)과 `SAP Memory` (`Parameter ID`)는 [[bc410-01|BC410 Unit 1]], `GUI Status` · `Function Type` 6가지는 [[bc410-02|BC410 Unit 2]], `Status Icon` · `Checkbox` · `Radio Button Group`은 [[bc410-03|BC410 Unit 3]], `FIELD`/`CHAIN` · `AT EXIT-COMMAND`는 [[bc410-04|BC410 Unit 4]], `Subscreen` · `Tabstrip Control`은 [[bc410-05|BC410 Unit 5]] · [[bc410-06|BC410 Unit 6]]에서 이어서 확인하세요.'),
         { type: 'widget', widgetId: 'screen-map-entry', title: 'Screen Program 사고 흐름 한눈에 보기', summary: 'Module Pool 시작부터 TOP · Layout · GUI Status · PBO · PAI · 화면 이동 · 전체 Activate까지 행동별 지도로 바로 이동합니다.' }
+      ),
+      screenSec('build', 'Screen 만들 때마다 반복하는 고정 루틴 (Attributes · OK_CODE · Layout · Flow Logic)',
+        text('`Screen 0100`이든 팝업(`0110`)이든 `Subscreen`이든 **새 Screen을 하나 추가할 때마다 빼먹기 쉬운 세세한 작업**을 8단계 루틴으로 고정해 두었습니다. 위에서 아래로 그대로 밟으면 `OK_CODE` 누락, `TOP` 미활성화, `All Titles` 미활성화, `PAI CALL SUBSCREEN` 누락 같은 실수를 한 번에 막을 수 있어요.'),
+        {
+          type: 'flow',
+          caption: 'Layout 제작 핵심 3단계 루틴 — Get from Dictionary → TOP 선언 · Activate → Get from Program',
+          steps: [
+            { badge: '1', title: 'Get from Dictionary 먼저 세팅', desc: '`F6`에서 `ABAP Dictionary` (`SDYN_CONN` · `SFLIGHT` · `SPFLI` 등)로 바로 따올 수 있는 필드부터 화면에 먼저 배치' },
+            { badge: '2', title: '필요한 Layout·이름 정리 → TOP 선언', desc: 'Dictionary에 없는 요소(`Status Icon` · `Checkbox` · `Radio Button` · `Tabstrip` · `gv_*` 등)와 변수 이름을 한 번에 정리해 `TOP Include`에 선언 후 **먼저 Activate**' },
+            { badge: '3', title: 'Layout 복귀 → Get from Program 마무리', desc: '`SE51 Layout Editor (F6)`로 다시 돌아와 **`Get from Program`**으로 `TOP` 변수들을 끌어와 배치하고 속성·`FctCode`·`Group1` 마무리' }
+          ]
+        },
+        {
+          type: 'practice',
+          title: '새 Screen 만들 때마다 무조건 밟는 세세한 8단계 루틴',
+          steps: [
+            { step: '1', action: 'Attributes 탭 — Short Description · Screen Type · Next Screen 세팅', detail: 'Screen 생성 직후 Short Description을 적고 Screen Type(Normal = 100 단위 / Modal dialog box = 10 단위 / Subscreen)과 Next Screen(일반은 자기 번호 0100 등, 팝업·종료는 0)을 먼저 확정합니다.' },
+            { step: '2', action: 'Element List 맨 아래 OK 칸에 OK_CODE 입력 (Subscreen은 비워 두기!)', detail: '새 Normal / Modal Screen마다 가장 자주 빼먹는 필수 작업입니다. Element List 탭 맨 아래 Type OK 행에 OK_CODE를 적어야 TOP의 DATA ok_code TYPE sy-ucomm.과 Identical Name으로 연결됩니다. (Subscreen은 자체 OK_CODE 불가)' },
+            { step: '3', action: 'Layout (F6) — Get from Dictionary로 따올 필드부터 먼저 배치', detail: 'SE51 Layout Editor에서 F6(Dictionary/Program Fields) → Get from Dictionary로 SDYN_CONN · SFLIGHT · SPFLI 등 바로 따올 수 있는 필드부터 화면 뼈대로 먼저 세팅하고, 필요한 TABLES 선언 대상을 확인합니다.' },
+            { step: '4', action: '필요한 Layout 요소·이름 한꺼번에 정리 → TOP 선언 후 선행 Activate', detail: 'Dictionary에 없는 요소(Status Icon · Checkbox · Radio Button Group · Tabstrip · dynnr · gv_* 등)의 이름을 모두 정리해 TOP Include에 Identical Name으로 선언(Radio Button 초기값 \'X\'는 그룹당 1개만!)하고 반드시 TOP부터 먼저 Activate(Ctrl+F3)합니다.' },
+            { step: '5', action: 'Layout 복귀 → Get from Program 마무리 + 세부 속성 일괄 점검', detail: 'Layout Editor(F6)로 돌아와 Get from Program으로 TOP 변수를 끌어와 마무리합니다. 동시에 ① Input/Output · Required · Dict SET/GET Parameter ID, ② 3글자 Group1(ADM/SEL/TRA 등), ③ Push Button 대문자 Function Code, ④ Radio Button Group Define + 그룹당 Function Code 1개, ⑤ Tabstrip FctCode/FctType(P vs 공백) · Subscreen Area Reference Field를 점검합니다.' },
+            { step: '6', action: 'Flow Logic (PBO · PAI) 뼈대 작성 및 MODULE 더블클릭 생성', detail: 'PBO에 MODULE status_0xxx.(+ 필요 시 clear_ok_code · modify_screen · set_cursor · fill_dynnr + CALL SUBSCREEN INCLUDING)을, PAI에 MODULE exit AT EXIT-COMMAND. · CALL SUBSCREEN(복식부기!) · FIELD/CHAIN · MODULE user_command_0xxx.을 적고 더블클릭해 O01/I01에 생성합니다.' },
+            { step: '7', action: 'O01 (SE41 Status/Title) · I01 (CASE ok_code + CLEAR ok_code) 채우기', detail: 'O01에서 SET PF-STATUS(EXIT/CANC는 Function Type = E)와 SET TITLEBAR(All Titles에서 반드시 Activate!)를 연결합니다(Subscreen은 금지). I01에서는 SE41/SE51과 대소문자를 맞춘 CASE ok_code.(BACK → LEAVE TO SCREEN 0., EXIT → LEAVE PROGRAM., Tabstrip → activetab = ok_code.)와 필수 CLEAR ok_code.를 작성합니다.' },
+            { step: '8', action: 'SE80 최상위 Program 우클릭 → 전체 동시 Activate & T-Code 테스트', detail: 'Main + TOP + O01 + I01 + Screen + GUI Status + Title이 서로 참조하므로 최상위 Program 우클릭 → Activate로 Inactive Objects를 한꺼번에 활성화합니다. 첫 Screen이라면 SE93(Start object 1번 Dialog Transaction)을 연결해 T-Code로 실행 테스트합니다.' }
+          ]
+        },
+        table(['체크 항목', 'Normal Screen (`0100`)', 'Modal Dialog Box (`0110`)', 'Subscreen (`0110` / `0120`)'], [
+          ['`Element List` `OK_CODE`', '**필수 입력**', '**필수 입력**', '**입력 금지** (Main Screen이 처리)'],
+          ['`SET PF-STATUS` · `SET TITLEBAR`', 'O01에서 설정 (`All Titles` Activate)', 'Modal 전용 Status/Title 설정 가능', '**사용 금지** (Main Screen이 처리)'],
+          ['화면 호출 · 임베드 방식', '`SE93` / `SET SCREEN` / `LEAVE TO SCREEN` / `CALL SCREEN`', '`CALL SCREEN 110 STARTING AT ... ENDING AT ...`', 'Main `Flow Logic` PBO/PAI **`CALL SUBSCREEN` 복식부기**'],
+          ['화면 종료 · 복귀', '`LEAVE TO SCREEN 0.` / `LEAVE PROGRAM.`', '`LEAVE TO SCREEN 0.` (호출 다음 줄 복귀)', '`SET/LEAVE/CALL SCREEN` **사용 금지**'],
+          ['`AT EXIT-COMMAND` (`Type E`)', 'PAI 최상단 배치 가능', 'PAI 최상단 배치 가능', '**사용 금지** (Main Screen에서 처리)']
+        ]),
+        {
+          type: 'callout',
+          style: 'warning',
+          title: '실행이 안 되거나 버튼이 안 먹을 때 10초 자가 점검 5가지',
+          body: '1) **`TOP Include` 선행 Activate** 했는가? (`F6` `Get from Program`에 변수가 안 보일 때)\n2) 새로 만든 Screen마다 **`Element List` 맨 아래 `OK` 칸에 `OK_CODE`** 넣었는가?\n3) `SE41`/`SE51`의 **`Function Code` 대소문자**와 `I01` `CASE ok_code.`가 일치하며 **`CLEAR ok_code.`**를 넣었는가?\n4) `GUI Title`은 **`All Titles`에서 Activate**했고, 최상위 Program에서 **`Inactive Objects` 전체 동시 Activate** 했는가?\n5) `Subscreen` 사용 시 Main Screen **`PAI`에도 `CALL SUBSCREEN <subarea>.`**를 복식부기로 넣었는가?'
+        }
       )
     ]
   };
@@ -5874,13 +6601,13 @@ DELETE gt_output WHERE book_cnt < pa_cnt.
   methodRelated.blocks[0].paragraphs.push('[[abap-thinking-flow|Report Program 사고 흐름]]의 Decision Tree에서 Function Module·Method를 불러오고, 값을 보내고 받는 순서를 볼 수 있어요.');
   docs['sap-gui-programs'].sections.push(
     { tab: 'zbc400', ...related(['unit-02', 'unit-04', 'unit-05', 'unit-07', 'bc430-02', 'bc430-03', 'bc430-09', 'basic-session-review', 'abap-thinking-flow', 'abap-sql-guide', 'sap-tcode-reference']) },
-    { tab: 'zbc410', ...related(['bc410-01', 'bc410-02', 'screen-program-structure', 'unit-02', 'unit-07', 'abap-thinking-flow', 'sap-tcode-reference', 'sap-gui-shortcuts']) }
+    { tab: 'zbc410', ...related(['bc410-01', 'bc410-02', 'bc410-03', 'bc410-04', 'bc410-05', 'bc410-06', 'screen-program-structure', 'unit-02', 'unit-07', 'abap-thinking-flow', 'sap-tcode-reference', 'sap-gui-shortcuts']) }
   );
   docs['screen-program-structure'].sections.push(
-    { tab: 'structure', ...related(['bc410-01', 'bc410-02', 'unit-02', 'sap-gui-programs', 'abap-thinking-flow', 'sap-tcode-reference', 'sap-gui-shortcuts']) },
-    { tab: 'build', ...related(['bc410-01', 'bc410-02', 'unit-02', 'sap-gui-programs', 'abap-thinking-flow', 'sap-tcode-reference', 'sap-gui-shortcuts']) }
+    { tab: 'structure', ...related(['bc410-01', 'bc410-02', 'bc410-03', 'bc410-04', 'bc410-05', 'bc410-06', 'unit-02', 'sap-gui-programs', 'abap-thinking-flow', 'sap-tcode-reference', 'sap-gui-shortcuts']) },
+    { tab: 'build', ...related(['bc410-01', 'bc410-02', 'bc410-03', 'bc410-04', 'bc410-05', 'bc410-06', 'unit-02', 'sap-gui-programs', 'abap-thinking-flow', 'sap-tcode-reference', 'sap-gui-shortcuts']) }
   );
-  for (const screenDocId of ['bc410-01', 'bc410-02']) {
+  for (const screenDocId of ['bc410-01', 'bc410-02', 'bc410-03', 'bc410-04', 'bc410-05', 'bc410-06']) {
     const rel = docs[screenDocId]?.sections?.find(s => s.title === '관련 문서');
     if (rel?.blocks?.[0]?.paragraphs?.[0]) {
       rel.blocks[0].paragraphs[0] += ' · [[screen-program-structure|Screen Program 구조]]';
@@ -5892,6 +6619,16 @@ DELETE gt_output WHERE book_cnt < pa_cnt.
   const unit06Rel = docs['unit-06']?.sections?.find(s => s.title === '관련 문서');
   if (unit06Rel?.blocks?.[0]?.paragraphs?.[0]) {
     unit06Rel.blocks[0].paragraphs[0] += ' · [[abap-sql-guide|ABAP SQL 가이드]]';
+  }
+  const bc40507Rel = docs['bc405-07']?.sections?.find(s => s.title === '관련 문서');
+  if (bc40507Rel?.blocks?.[0]?.paragraphs?.[0]) {
+    bc40507Rel.blocks[0].paragraphs[0] += ' · [[abap-sql-guide|ABAP SQL 가이드]]';
+  }
+  for (const reportDocId of ['bc405-01', 'bc405-02', 'bc405-10']) {
+    const rel = docs[reportDocId]?.sections?.find(s => s.title === '관련 문서');
+    if (rel?.blocks?.[0]?.paragraphs?.[0]) {
+      rel.blocks[0].paragraphs[0] += ' · [[abap-thinking-flow|Report Program]]';
+    }
   }
   for (const unitId of ['unit-02', 'unit-03', 'unit-04', 'unit-05', 'unit-06', 'unit-07', 'bc430-02']) {
     const rel = docs[unitId]?.sections?.find(s => s.title === '관련 문서');

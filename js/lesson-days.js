@@ -173,6 +173,28 @@
       from('bc410-01', 'Modal Dialog Box 동적 호출 · CALL SCREEN STARTING AT / ENDING AT'),
       from('bc410-02', 'GUI Title과 GUI Status — Program Interface 구성'),
       from('bc410-02', 'GUI Title (SET TITLEBAR) · GUI Status (SET PF-STATUS) 생성 절차와 체크리스트')
+    ]},
+    {date: '2026-12-10', source: '261210 목요일.md',
+     scheduleSummary: 'BC410 Unit 3 · Status Icon (ICON_CREATE) · Checkbox · Radio Button Group (Identical Name · Function Code · CASE/IF)',
+     sections: [
+      from('bc410-03', 'Status Icon 동적 출력 · ICON_CREATE'),
+      from('bc410-03', 'Checkbox와 Radio Button Group · Identical Name · Function Code')
+    ]},
+    {date: '2026-12-11', source: '261211 금요일.md',
+     scheduleSummary: 'BC410 Unit 4 · Dialog Message Type · Automatic Input Check · FIELD/CHAIN · ON 조건 · AT EXIT-COMMAND · POPUP_TO_CONFIRM · Default Value · E01 LOAD-OF-PROGRAM · EXCLUDING',
+     sections: [
+      from('bc410-04', 'Screen Error Handling 전체 흐름 · Dialog Message Type · Automatic Input Check'),
+      from('bc410-04', 'FIELD · CHAIN 입력 검증 · PAI 데이터 전달 시점 · ON 조건 4종'),
+      from('bc410-04', 'AT EXIT-COMMAND (검증 무시 탈출) · Navigation · POPUP_TO_CONFIRM'),
+      from('bc410-04', 'Default Value (SAP Memory · Parameter ID) 설정'),
+      from('bc410-04', 'Exercise 6: Check Input Values (E01 · LOAD-OF-PROGRAM · EXCLUDING)')
+    ]},
+    {date: '2026-12-14', source: '261214 월요일.md',
+     scheduleSummary: 'BC410 Unit 5–6 · Subscreen (CALL SUBSCREEN · PBO/PAI 복식부기 · SY-CPROG) · Tabstrip Control (CONTROLS · Local Scrolling FctType P vs PAI Scrolling · fill_dynnr)',
+     sections: [
+      from('bc410-05', 'Subscreen 개념과 CALL SUBSCREEN (PBO · PAI 복식부기 · SY-CPROG)'),
+      from('bc410-06', 'Tabstrip Control 선언과 2가지 방식 비교 (Local Scrolling vs PAI Scrolling)'),
+      from('bc410-06', 'Local Tabstrip · PAI Tabstrip 만드는 절차와 MODULE fill_dynnr')
     ]}
   ];
   // Dates are rebuilt from explicit source associations, including split topics.

@@ -245,13 +245,14 @@ START-OF-SELECTION.
         text('위 예제의 DATA·TYPES·WRITE에 쓰인 콜론과 쉼표는 정상 문법이에요. **SELECT 칼럼 목록만 공백으로 구분**하고, WHERE에서 비교할 `pa_carr`와 결과를 받는 `gt_output`은 미리 선언했어요. [[unit-06|SELECT 기본 구조와 호스트 변수]] · [[unit-05|Internal Table 타입과 변수 선언]]', refs.sqlInto)), aliases: ['INTO 위치', 'INTO 위치 오류', 'Inline DATA 오류'] },
 
       { ...section('editor', 'Screen Program · TOP 미활성화 · OK_CODE 미초기화 · Inactive Objects 오류',
-        note('보이는 상황', 'SE51 Layout Editor에서 F6으로 Program 변수가 안 보이거나, 버튼을 한 번 눌렀는데 다음 동작에서도 이전 Function Code가 계속 실행되거나, SE80에서 F8로 실행되지 않고 활성화 오류가 남아요.'),
+        note('보이는 상황', 'SE51 Layout Editor에서 F6으로 Program 변수가 안 보이거나, 버튼을 한 번 눌렀는데 다음 동작에서도 이전 Function Code가 계속 실행되거나, 필수 입력 때문에 BACK/CANCEL이 안 먹히거나, Subscreen 입력값이 ABAP으로 넘어오지 않아요.'),
         steps(
           ['TOP Include를 먼저 Activate했는지 확인해요', 'SE51 Layout Editor에서 F6(Dictionary/Program Fields)으로 TOP 변수를 끌어오려면 MZSCREEN_F##TOP을 먼저 Activate해야 해요. 저장만 된 상태에서는 목록에 보이지 않아요.'],
           ['OK_CODE 이름 일치(Identical Name)와 체크리스트 3가지를 확인해요', '① Function Code 대소문자가 SE41/SE51과 CASE ok_code.에서 일치하는지, ② 새로 만든 Screen마다 Element List 맨 아래 OK 칸에 OK_CODE를 넣었는지, ③ TOP Include에 DATA ok_code TYPE sy-ucomm.을 선언했는지 확인해요. PAI 처리 후에는 반드시 CLEAR ok_code.로 비워 다음 입력·Enter에 이전 Function Code가 남지 않게 해요.'],
-          ['Inactive Objects · All Titles 동시 Activate 후 SE93으로 실행해요', 'Main Program + TOP + O01 + I01 + Screen 0100 + GUI Status는 서로 참조하므로 최상위 Program 우클릭 → Activate로 한꺼번에 활성화하고, GUI Title은 All Titles에서 Activate하세요. Module Pool(Type M)은 F8 실행이 안 되므로 SE93에서 Start object 1번(Screen/Dialog Transaction)으로 T-Code를 만들어 실행해요.']
+          ['Inactive Objects · All Titles 동시 Activate 후 SE93으로 실행해요', 'Main Program + TOP + O01 + I01 + Screen 0100 + GUI Status는 서로 참조하므로 최상위 Program 우클릭 → Activate로 한꺼번에 활성화하고, GUI Title은 All Titles에서 Activate하세요. Module Pool(Type M)은 F8 실행이 안 되므로 SE93에서 Start object 1번(Screen/Dialog Transaction)으로 T-Code를 만들어 실행해요.'],
+          ['AT EXIT-COMMAND와 Subscreen 제약·복식부기를 점검해요', '필수 입력 오류 때문에 BACK/CANCEL/EXIT가 먹히지 않으면 SE41 Function Type = E와 PAI MODULE ... AT EXIT-COMMAND.를 설정하세요. Subscreen은 자체 OK_CODE · SET PF-STATUS · LEAVE TO SCREEN을 가질 수 없으며, Main Screen PAI에 CALL SUBSCREEN <area>.를 빠뜨리면 Subscreen 입력값이 ABAP으로 전달되지 않습니다.']
         ),
-        text('[[bc410-01|BC410 Unit 1]] · [[bc410-02|BC410 Unit 2]] · [[screen-program-structure|Screen Program 구조]]에서 생성 절차 10단계, `CALL SCREEN` 복귀, `SET PF-STATUS` / `SET TITLEBAR` 체크리스트를 이어서 볼 수 있어요.')), aliases: ['Screen Program 오류', 'OK_CODE 오류'] },
+        text('[[bc410-01|BC410 Unit 1]] · [[bc410-02|BC410 Unit 2]] · [[bc410-04|BC410 Unit 4]] · [[bc410-05|BC410 Unit 5]] · [[bc410-06|BC410 Unit 6]] · [[screen-program-structure|Screen Program 구조]]에서 생성 절차 10단계, `FIELD`/`CHAIN`, `AT EXIT-COMMAND`, `CALL SUBSCREEN` 복식부기 체크리스트를 이어서 볼 수 있어요.')), aliases: ['Screen Program 오류', 'OK_CODE 오류'] },
 
       { ...section('editor', 'Editor · 관련 문서와 공식 참고',
         text('[[unit-02|ABAP Workbench]] · [[unit-03|ABAP 기본 언어 요소]] · [[unit-05|복합 데이터 객체]] · [[bc430-02|ABAP Dictionary Data Types]] · [[abap-sql-guide|ABAP SQL 가이드]] · [[sap-gui-programs|SAP GUI 프로그램 정리표]] · [[sap-gui-shortcuts|단축키 모음]]', refs.syntax + ' · ' + refs.activation,
@@ -531,6 +532,10 @@ ENDCASE.`),
     ['sap-gui-shortcuts', null, 'Incorrect nesting'],
     ['bc410-01', null, 'Screen Program 오류'],
     ['bc410-02', null, 'Screen Program 오류'],
+    ['bc410-03', 'Checkbox와 Radio Button Group · Identical Name · Function Code', 'DYNP_TOO_MANY_RADIOBUTTONS_ON'],
+    ['bc410-04', null, 'Screen Program 오류'],
+    ['bc410-05', null, 'Screen Program 오류'],
+    ['bc410-06', null, 'Screen Program 오류'],
     ['screen-program-structure', null, 'Screen Program 오류']
   ];
   for (const [id, title, label] of connections) {

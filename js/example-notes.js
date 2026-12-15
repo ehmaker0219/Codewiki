@@ -193,6 +193,55 @@
       expected: 'PBO(status_0100)가 상단 제목과 Menu Bar·Application Toolbar·Function Keys를 연결합니다. EXIT/CANC 클릭 시 필수 입력 검증을 건너뛰고 AT EXIT-COMMAND 모듈로 즉시 탈출하며, BACK 클릭 시 LEAVE TO SCREEN 0.으로 복귀합니다.',
       placement: 'Screen 0100 Flow Logic에서 MODULE status_0100(PBO)과 MODULE exit_command_0100 AT EXIT-COMMAND / MODULE user_command_0100(PAI)을 선언하고 O01·I01 Include에 구현하세요.',
       requirements: 'TOP Include에 DATA ok_code TYPE sy-ucomm. 선언, Screen별 Element List OK_CODE 등록, Function Code 대소문자 일치, GUI Status 및 All Titles Activate가 모두 필요합니다.'
+    },
+    'PBO · ICON_CREATE로 Status Icon 동적 출력': {
+      kind: 'Module Pool TOP · PBO(O01) 코드',
+      input: 'SE51 Screen 0100 Layout에 Status Icon Output Field(ICON_STATUS1)를 배치하고 TOP Include에 DATA icon_status1 TYPE icons-text.를 선언·Activate한 상태입니다.',
+      expected: '화면이 뜨기 직전(PBO)에 Function Module ICON_CREATE가 실행되어 ICON_STATUS1 자리에 초록 신호등 아이콘과 Complete 텍스트가 동적으로 표시됩니다.',
+      placement: '선언은 MZSCREEN_F##TOP, MODULE set_status_icon OUTPUT은 MZSCREEN_F##O01에 작성하고 Screen 0100 Flow Logic PBO에서 호출하세요.',
+      requirements: 'Status Icon Output Field의 출력 길이가 부족하면 OUTPUTFIELD_TOO_SHORT 예외가 발생하므로 충분한 Vis.Length를 지정하세요.'
+    },
+    'Radio Button Group(CASE)과 Checkbox(IF) 분기 처리': {
+      kind: 'Module Pool TOP · PAI(I01) 코드',
+      input: 'SE51에서 Radio Button들을 하나의 Radio Button Group으로 Define하고 단일 Function Code를 지정했으며, Checkbox와 함께 TOP Include에 Identical Name 변수를 선언했습니다.',
+      expected: 'Radio Button 클릭 시 PAI에서 CASE \'X\'.가 선택된 변수(gv_display 또는 gv_change) 분기를 실행하고, Checkbox는 선택된 각 변수별로 독립된 IF 문 로직을 실행합니다.',
+      placement: '변수 선언은 MZSCREEN_F##TOP, MODULE user_command_0100 INPUT은 MZSCREEN_F##I01에 작성하세요.',
+      requirements: 'Radio Button Group 변수 중 초기값 VALUE \'X\'는 반드시 1개만 지정해야 DYNP_TOO_MANY_RADIOBUTTONS_ON Short Dump를 예방할 수 있습니다.'
+    },
+    'PAI · FIELD와 CHAIN 입력 검증 (ON REQUEST · ON CHAIN-REQUEST)': {
+      kind: 'Module Pool Flow Logic · PAI(I01) 검증 코드',
+      input: 'Screen 0100에서 출발 공항(airpfrom) 또는 항공편 키(carrid/connid/fldate)에 존재하지 않는 값을 입력하고 Enter를 누릅니다.',
+      expected: 'check_airpfrom에서 Error(E) 발생 시 airpfrom 필드 1개만 입력 가능 상태로 남고 나머지가 잠기며, check_sflight에서 Error(E) 발생 시 CHAIN으로 묶인 3개 필드만 입력 가능 상태로 유지됩니다.',
+      placement: 'FIELD/CHAIN 구문은 Screen 0100 Flow Logic의 PROCESS AFTER INPUT에, MODULE check_airpfrom / check_sflight INPUT은 I01 Include에 작성하세요.',
+      requirements: 'Message Class(BC410 또는 ZMESSAGE_F##)가 존재해야 하며, FIELD에 선언된 필드는 해당 FIELD 줄 실행 시점에 ABAP으로 전달됩니다.'
+    },
+    'AT EXIT-COMMAND와 POPUP_TO_CONFIRM 이탈 처리': {
+      kind: 'Module Pool Flow Logic · PAI(I01) Exit Command 코드',
+      input: 'SE41 GUI Status에서 CANCEL과 EXIT의 Function Type을 E(Exit Command)로 지정한 뒤, 필수 필드가 비어 있는 상태에서 CANCEL 버튼을 클릭합니다.',
+      expected: 'Automatic Input Check를 건너뛰고 MODULE exit가 최우선 실행되어 POPUP_TO_CONFIRM 확인 팝업을 띄우며, Yes(gv_answer = \'1\') 선택 시 LEAVE TO SCREEN 0.으로 탈출합니다.',
+      placement: 'Screen 0100 Flow Logic PAI에 MODULE exit AT EXIT-COMMAND.을 선언하고 I01 Include에 MODULE exit INPUT.을 작성하세요.',
+      requirements: 'AT EXIT-COMMAND 시점에는 OK_CODE만 전달되며 일반 화면 필드는 아직 ABAP으로 넘어오지 않습니다. SE41에서 Function Type = E 설정 후 Activate해야 합니다.'
+    },
+    'Exercise 6 · LOAD-OF-PROGRAM (E01)과 SET PF-STATUS EXCLUDING': {
+      kind: 'Module Pool E01(LOAD-OF-PROGRAM) · PBO(O01) 코드',
+      input: 'SAP Memory(CAR/CON/DAY)에 이전 항공편 키가 저장된 상태로 T-Code를 실행하고, gt_fcode에 숨길 Function Code를 담은 뒤 Screen 0100을 엽니다.',
+      expected: '최초 PBO 전 LOAD-OF-PROGRAM이 1회 실행되어 SAP Memory 값으로 SFLIGHT 초기 데이터를 불러오고, PBO에서 gt_fcode에 담긴 버튼이 제외된 GUI Status와 동적 Title Bar가 표시됩니다.',
+      placement: 'Main Program에 INCLUDE mzbc410_solution_f##e01.을 추가해 LOAD-OF-PROGRAM을 작성하고, MODULE status_0100 OUTPUT은 O01 Include에 작성하세요.',
+      requirements: 'TOP Include에 sdyn_conn, wa_sflight, gt_fcode TYPE TABLE OF sy-ucomm 선언 및 Text Symbol(text-vie) 등록이 필요합니다.'
+    },
+    'Subscreen 동적 호출 · PBO INCLUDING과 PAI 복식부기': {
+      kind: 'Module Pool TOP · Flow Logic · PBO(O01) Subscreen 코드',
+      input: 'SE51에서 Screen Type = Subscreen인 0110을 만들고, Main Screen 0100 Layout에 SUB_AREA(Subscreen Area)를 배치한 뒤 실행합니다.',
+      expected: 'PBO의 fill_dynnr가 gv_dynnr = \'0110\'을 할당하고 CALL SUBSCREEN이 현재 Program(sy-cprog)의 0110 Subscreen을 SUB_AREA에 표시하며, PAI의 CALL SUBSCREEN으로 입력값이 정상 전달됩니다.',
+      placement: 'gv_dynnr은 TOP Include, CALL SUBSCREEN 구문은 Main Screen 0100 Flow Logic PBO/PAI 양쪽, MODULE fill_dynnr OUTPUT은 O01 Include에 작성하세요.',
+      requirements: 'Subscreen에는 OK_CODE · SET PF-STATUS · SET TITLEBAR · LEAVE TO SCREEN을 넣을 수 없으며, Main Screen PAI에 CALL SUBSCREEN을 반드시 복식부기로 작성해야 합니다.'
+    },
+    'PAI Tabstrip · CONTROLS 선언 · MODULE fill_dynnr · Flow Logic': {
+      kind: 'Module Pool TOP · Flow Logic · PBO(O01) · PAI(I01) Tabstrip 코드',
+      input: 'SE51 Main Screen 0100에 Tabstrip(MY_TAB_STRIP, 탭 FctCode FC1/FC2 · FctType 공백)과 공용 Subscreen Area(SUB_AREA)를 배치하고 Subscreen 0110/0120을 생성한 뒤 탭을 클릭합니다.',
+      expected: '최초 진입 시 WHEN OTHERS에서 기본 탭 FC1과 0110 Subscreen이 열리고, FC2 탭 클릭 시 PAI에서 activetab이 FC2로 바뀌어 다음 PBO에서 0120 Subscreen으로 전환됩니다.',
+      placement: 'CONTROLS/DATA는 TOP Include, CALL SUBSCREEN은 Screen 0100 Flow Logic, fill_dynnr은 O01 Include, user_command_0100은 I01 Include에 작성하세요.',
+      requirements: 'TOP의 CONTROLS 이름과 Layout Tabstrip 이름이 Identical Name으로 일치해야 하며, 모든 탭의 Reference Field에 SUB_AREA를 연결하고 전체 동시 Activate해야 합니다.'
     }
   };
   for (const doc of Object.values(window.WIKI_DOCS)) {

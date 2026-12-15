@@ -10,7 +10,7 @@
   let currentDocId = "welcome-abap";
   let navigationView = 'topic';
   try { navigationView = localStorage.getItem('codewiki_nav_view') === 'date' ? 'date' : 'topic'; } catch {}
-  const expandedCategories = new Set(["abap-curriculum", "abap-bc430", "abap-bc410"]);
+  const expandedCategories = new Set(["abap-bc405", "abap-bc410", "abap-bc430", "abap-curriculum"]);
   // 문서 데이터는 data.js 등에서 앱 시작 전에 로드됩니다. UI5 트랙(ui5-data.js)은
   // 준비 중이라 시작 시 로드하지 않습니다.
   const documents = Object.values(window.WIKI_DOCS || {});
@@ -350,8 +350,8 @@
     const m = doc.unitMeta;
     const pending = isDocumentPending(doc);
     const coursePrefix = m.course ? `${m.course} · ` : '';
-    const unitPillClass = m.course === 'BC430' ? 'is-bc430' : m.course === 'BC410' ? 'is-bc410' : 'is-unit';
-    const textbookTab = m.course === 'BC430' ? 'bc430' : m.course === 'BC410' ? 'bc410' : 'bc400';
+    const unitPillClass = m.course === 'BC430' ? 'is-bc430' : m.course === 'BC410' ? 'is-bc410' : m.course === 'BC405' ? 'is-bc405' : 'is-unit';
+    const textbookTab = m.course === 'BC430' ? 'bc430' : m.course === 'BC410' ? 'bc410' : m.course === 'BC405' ? 'bc405' : 'bc400';
     const textbookLinkLabel = `${m.course || 'BC400'} 교재 목차 →`;
     return `<div class="unit-meta-banner">
       <div class="unit-meta-pills">
@@ -369,7 +369,7 @@
     const esc = window.CodeWikiLearning.escape;
     const courses = [...new Set(doc.textbookParts.map(part => part.course || 'BC400'))];
     const textbookLinks = courses.map(course => {
-      const tab = course === 'BC430' ? 'bc430' : course === 'BC410' ? 'bc410' : 'bc400';
+      const tab = course === 'BC430' ? 'bc430' : course === 'BC410' ? 'bc410' : course === 'BC405' ? 'bc405' : 'bc400';
       return `<a href="#doc/abap-textbook" class="wiki-link" data-doc="abap-textbook" data-doc-tab="${tab}">${esc(course)} 교재 목차 보기</a>`;
     }).join(' · ');
     return `<details class="textbook-references">
@@ -464,13 +464,13 @@
       };
     });
     categoryNav.innerHTML = (navigationView === 'date' ? renderDateNavigation() : '') + trackCategories
-      .filter(cat => navigationView !== 'date' || (cat.id !== `${currentTrack}-curriculum` && cat.id !== 'abap-bc430' && cat.id !== 'abap-bc410'))
+      .filter(cat => navigationView !== 'date' || (cat.id !== `${currentTrack}-curriculum` && cat.id !== 'abap-bc430' && cat.id !== 'abap-bc410' && cat.id !== 'abap-bc405'))
       .map(cat => {
         const docsInCat = allDocs.filter(d => d.categoryId === cat.id);
         const renderNavRow = d => {
           const pending = isDocumentPending(d);
           const labelTitle = d.unitMeta ? d.unitMeta.koTitle : d.title;
-          const badgeClass = d.unitMeta?.course === "BC430" ? " is-bc430" : d.unitMeta?.course === "BC410" ? " is-bc410" : "";
+          const badgeClass = d.unitMeta?.course === "BC430" ? " is-bc430" : d.unitMeta?.course === "BC410" ? " is-bc410" : d.unitMeta?.course === "BC405" ? " is-bc405" : "";
           const tooltip = d.unitMeta ? `${d.title} (${d.unitMeta.enTitle})` : d.title;
           const unitDetail = d.unitMeta
             ? `p. ${d.unitMeta.page}${d.unitMeta.exerciseRange ? ` · ${d.unitMeta.exerciseRange}` : (d.unitMeta.lessonCount ? ` · Lesson ${d.unitMeta.lessonCount}개` : "")}`
@@ -534,7 +534,7 @@
 
   function renderEditorCode(raw, abap = true, numbered = true) {
     const escape = value => value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    const keywords = renderEditorCode._kw || (renderEditorCode._kw = new Set(('REPORT PROGRAM MESSAGE-ID DATA TYPES TYPE LIKE VALUE CONSTANTS CLEAR WRITE PARAMETERS MATCHCODE LISTBOX VISIBLE SELECT-OPTIONS RANGE FOR IN INITIALIZATION TABLES START-OF-SELECTION END-OF-SELECTION AT SELECTION-SCREEN OUTPUT INPUT PROCESS BEFORE AFTER MODULE ENDMODULE SCREEN SET CURSOR STARTING ENDING EXIT-COMMAND PF-STATUS TITLEBAR LEAVE CASE WHEN ENDCASE CHAIN ENDCHAIN FIELD BEGIN OF END INCLUDE TABLE LINE STANDARD SORTED HASHED KEY UNIQUE NON-UNIQUE APPEND INSERT READ MODIFY TRANSPORTING ASSIGNING FIELD-SYMBOL DELETE SORT ASCENDING DESCENDING CORRESPONDING FIELDS GROUP AS COUNT SUM AVG MIN MAX ORDER HAVING JOIN LEFT OUTER INNER ON IF ELSE ELSEIF ENDIF DO TIMES ENDDO WHILE ENDWHILE LOOP AT ENDLOOP EXIT CONTINUE RETURN MOD DIV IS NOT INITIAL AND OR BETWEEN CA CS NE EQ CONCATENATE INTO SEPARATED BY FORM ENDFORM PERFORM USING CHANGING SELECT SINGLE BYPASSING BUFFER FROM WHERE ENDSELECT CALL FUNCTION METHOD CLASS DEFINITION IMPLEMENTATION PUBLIC PRIVATE PROTECTED SECTION METHODS CLASS-METHODS ENDMETHOD ENDCLASS CREATE OBJECT REF TO IMPORTING EXPORTING RETURNING EXCEPTIONS TRY CATCH ENDTRY MESSAGE WITH LENGTH DECIMALS DEFAULT MOVE TRANSLATE CONDENSE ULINE').split(' ')));
+    const keywords = renderEditorCode._kw || (renderEditorCode._kw = new Set(('REPORT PROGRAM MESSAGE-ID DATA TYPES TYPE LIKE VALUE CONSTANTS CLEAR WRITE PARAMETERS MATCHCODE LISTBOX VISIBLE SELECT-OPTIONS RANGE FOR IN INITIALIZATION TABLES START-OF-SELECTION END-OF-SELECTION LOAD-OF-PROGRAM AT SELECTION-SCREEN OUTPUT INPUT PROCESS BEFORE AFTER MODULE ENDMODULE SCREEN SET GET PARAMETER ID CURSOR STARTING ENDING EXIT-COMMAND PF-STATUS EXCLUDING TITLEBAR LEAVE CASE WHEN OTHERS ENDCASE CHAIN ENDCHAIN FIELD REQUEST CHAIN-INPUT CHAIN-REQUEST CONTROLS TABSTRIP SUBSCREEN INCLUDING BEGIN OF END INCLUDE TABLE LINE STANDARD SORTED HASHED KEY UNIQUE NON-UNIQUE APPEND INSERT READ MODIFY TRANSPORTING ASSIGNING FIELD-SYMBOL DELETE SORT ASCENDING DESCENDING CORRESPONDING FIELDS GROUP AS COUNT SUM AVG MIN MAX ORDER HAVING JOIN LEFT OUTER INNER ON IF ELSE ELSEIF ENDIF DO TIMES ENDDO WHILE ENDWHILE LOOP AT ENDLOOP EXIT CONTINUE RETURN MOD DIV IS NOT INITIAL AND OR BETWEEN CA CS NE EQ CONCATENATE INTO SEPARATED BY FORM ENDFORM PERFORM USING CHANGING SELECT SINGLE BYPASSING BUFFER FROM WHERE ENDSELECT CALL FUNCTION METHOD CLASS DEFINITION IMPLEMENTATION PUBLIC PRIVATE PROTECTED SECTION METHODS CLASS-METHODS ENDMETHOD ENDCLASS CREATE OBJECT REF TO IMPORTING EXPORTING RETURNING EXCEPTIONS TRY CATCH ENDTRY MESSAGE WITH LENGTH DECIMALS DEFAULT MOVE TRANSLATE CONDENSE ULINE').split(' ')));
     return String(raw).split('\n').map((line,i) => {
       let body = escape(line);
       if (abap) {

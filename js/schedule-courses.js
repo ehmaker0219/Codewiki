@@ -27,7 +27,7 @@
     BC405: {
       area: classic, title: 'Programming ABAP Reports',
       summary: 'Selection Screen에서 조회 조건을 받고 여러 Table에서 읽은 데이터를 SAP List Viewer (ALV)로 표시합니다.',
-      source: classicCatalog
+      source: classicCatalog, textbook: 'bc405'
     },
     BC410: {
       area: classic, title: 'Programming User Dialogs with Classical Screens (Dynpros)',

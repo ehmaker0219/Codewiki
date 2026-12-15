@@ -5,7 +5,7 @@
   window.CodeWikiScreenMapData = {
     title: 'Screen Program',
     subtitle: 'BC410 Module Pool (Screen Program)에서 지금 하려는 작업을 고르면, 알맞은 단계와 세부 문서로 바로 연결해 드려요.',
-    placeholder: '예: TOP Activate, OK_CODE, Layout F6, GUI Status, LOOP AT SCREEN, AT EXIT-COMMAND, 팝업',
+    placeholder: '예: TOP Activate, OK_CODE, Status Icon, FIELD/CHAIN, AT EXIT-COMMAND, Subscreen, Tabstrip',
     stages: [
       {
         id: 'setup', step: '01', title: 'Module Pool Program과 Include·T-Code를 어떻게 시작해야 할까요?',
@@ -55,9 +55,9 @@
           },
           {
             id: 'top-activate',
-            label: 'Layout Editor(F6)에서 필드를 끌어오려면 반드시 TOP Include를 먼저 Activate해야 해요',
-            keywords: ['TOP 먼저 Activate', 'Activate', '활성화', 'F6', '선행 활성화'],
-            link: link('screen-program-structure', 'build', 'TOP Include 기본 선언 후 먼저 Activate', 'TOP 선행 Activate')
+            label: 'Screen 만들 때마다 반복하는 고정 루틴: Attributes · OK_CODE · Get from Dictionary → TOP Activate → Get from Program을 밟아야 해요',
+            keywords: ['TOP 먼저 Activate', 'Activate', '활성화', 'F6', '선행 활성화', 'Get from Dictionary', 'Get from Program', '루틴', 'OK_CODE', '고정 루틴'],
+            link: link('screen-program-structure', 'build', 'Screen 만들 때마다 반복하는 고정 루틴 (Attributes · OK_CODE · Layout · Flow Logic)', 'Screen 제작 8단계 고정 루틴')
           }
         ]
       },
@@ -76,15 +76,15 @@
           },
           {
             id: 'layout-fields',
-            label: 'Layout Editor(F6)에서 Dictionary/Program Fields로 입력·출력 필드와 버튼을 배치해야 해요',
-            keywords: ['Layout Editor', 'F6', 'Dictionary/Program Fields', 'Pushbutton', 'Radio Button', 'Checkbox', '배치'],
-            link: link('bc410-01', 'l3', 'Layout Editor', 'Layout Editor 필드 배치')
+            label: 'Layout Editor(F6)에서 Input/Output · Status Icon(ICON_CREATE) · Checkbox · Radio Button Group을 배치해야 해요',
+            keywords: ['Layout Editor', 'F6', 'Dictionary/Program Fields', 'Status Icon', 'ICON_CREATE', 'Pushbutton', 'Radio Button', 'Radio Button Group', 'Checkbox', '배치'],
+            link: link('bc410-03', 'l3', 'Radio Button Group', 'Checkbox · Radio Button · Status Icon')
           },
           {
             id: 'param-id',
-            label: 'SAP Memory(SET/GET Parameter ID)로 이전 입력값을 화면 필드에 자동 기억하게 해야 해요',
-            keywords: ['SAP Memory', 'Parameter ID', 'SET Parameter', 'GET Parameter', '자동 입력', '기억'],
-            link: link('bc410-01', 'l3', 'SAP Memory', 'SAP Memory와 Parameter ID')
+            label: 'SAP Memory(SET/GET Parameter ID)로 이전 입력값을 화면 기본값(Default Value)으로 자동 기억하게 해야 해요',
+            keywords: ['SAP Memory', 'Parameter ID', 'Default Value', 'SET Parameter', 'GET Parameter', '자동 입력', '기억'],
+            link: link('bc410-04', 'l2', 'Parameter ID', 'Default Value · SAP Memory')
           }
         ]
       },
@@ -144,9 +144,9 @@
       },
       {
         id: 'pai', step: '06', title: '사용자 버튼 클릭과 입력값 처리(PAI · I01)를 어떻게 작성해야 할까요?',
-        overviewLabel: 'PAI(I01)에서 AT EXIT-COMMAND · USER_COMMAND(OK_CODE) · SELECT 조회를 순서대로 처리해야 해요',
-        prompt: '버튼 클릭·입력 후(PAI) 처리를 구현해야 해요',
-        keywords: ['PAI', 'I01', 'INPUT', 'USER_COMMAND', 'CASE', 'ok_code', 'get_data', 'SELECT', 'AT EXIT-COMMAND'],
+        overviewLabel: 'PAI(I01)에서 AT EXIT-COMMAND · FIELD/CHAIN 검증 · USER_COMMAND(OK_CODE)를 순서대로 처리해야 해요',
+        prompt: '버튼 클릭·입력 검증(PAI) 처리를 구현해야 해요',
+        keywords: ['PAI', 'I01', 'INPUT', 'USER_COMMAND', 'CASE', 'ok_code', 'FIELD', 'CHAIN', 'ON REQUEST', 'AT EXIT-COMMAND', 'POPUP_TO_CONFIRM'],
         link: link('screen-program-structure', 'structure', '실행 시 실제 동작 순서 · PBO ↔ PAI 흐름 보기', 'PBO ↔ PAI 흐름'),
         branches: [
           {
@@ -157,23 +157,23 @@
           },
           {
             id: 'exit-command',
-            label: '필수 입력 오류를 건너뛰고 즉시 종료하려면 PAI에 MODULE ... AT EXIT-COMMAND를 분리해야 해요',
-            keywords: ['AT EXIT-COMMAND', 'EXIT', 'CANC', '즉시 종료', '필수 입력', 'Type E'],
-            link: link('bc410-02', 'l1', 'Function Type', 'AT EXIT-COMMAND와 Type E')
+            label: '필수 입력 오류를 건너뛰고 즉시 탈출하거나 확인 팝업(POPUP_TO_CONFIRM)을 띄우려면 AT EXIT-COMMAND를 써야 해요',
+            keywords: ['AT EXIT-COMMAND', 'POPUP_TO_CONFIRM', 'EXIT', 'CANCEL', 'CANC', '즉시 종료', '필수 입력', 'Type E'],
+            link: link('bc410-04', 'l2', 'AT EXIT-COMMAND', 'AT EXIT-COMMAND · POPUP_TO_CONFIRM')
           },
           {
-            id: 'get-data',
-            label: '입력 키로 DB를 조회하는 get_data 모듈을 I01에 작성하고, BACK 처리는 get_data보다 위에 둬야 해요',
-            keywords: ['get_data', 'SELECT', '조회', 'BACK', 'I01', 'Flow Logic 순서'],
-            link: link('screen-program-structure', 'build', 'get_data', 'PAI get_data와 모듈 순서')
+            id: 'field-check',
+            label: '단일·복합 필드 업무 검증과 Error(E) 시 해당 필드만 열어 두려면 FIELD · CHAIN · ON 조건과 SELECT 검증을 써야 해요',
+            keywords: ['FIELD', 'CHAIN', 'ENDCHAIN', 'ON INPUT', 'ON REQUEST', 'ON CHAIN-INPUT', 'ON CHAIN-REQUEST', 'Automatic Input Check', 'get_data', 'SELECT', 'check_sflight', '검증'],
+            link: link('bc410-04', 'l1', 'FIELD', 'FIELD · CHAIN 입력 검증')
           }
         ]
       },
       {
-        id: 'navigation', step: '07', title: '다른 Screen 전환과 Modal Dialog Box 팝업을 어떻게 제어해야 할까요?',
-        overviewLabel: 'SET SCREEN · LEAVE TO SCREEN · CALL SCREEN STARTING AT으로 화면 이동과 팝업을 제어해야 해요',
-        prompt: '다른 Screen이나 팝업(Dialog Box)으로 이동해야 해요',
-        keywords: ['화면 이동', 'Screen Sequence', 'SET SCREEN', 'LEAVE TO SCREEN', 'CALL SCREEN', '팝업', 'Modal Dialog Box'],
+        id: 'navigation', step: '07', title: '다른 Screen 전환 · Dialog Box 팝업 · Subscreen/Tabstrip을 어떻게 구성해야 할까요?',
+        overviewLabel: 'SET/LEAVE TO SCREEN · Dialog Box 팝업 · Subscreen(CALL SUBSCREEN) · Tabstrip Control로 화면을 확장해야 해요',
+        prompt: 'Screen 전환·팝업·Subscreen·Tabstrip을 구성해야 해요',
+        keywords: ['화면 이동', 'Screen Sequence', 'SET SCREEN', 'LEAVE TO SCREEN', 'CALL SCREEN', '팝업', 'Modal Dialog Box', 'Subscreen', 'CALL SUBSCREEN', 'Tabstrip', 'CONTROLS'],
         link: link('bc410-01', 'l5', 'Screen Sequence', 'Screen Sequence'),
         branches: [
           {
@@ -183,16 +183,16 @@
             link: link('bc410-01', 'l5', 'LEAVE TO SCREEN', 'SET SCREEN vs LEAVE TO SCREEN')
           },
           {
-            id: 'call-return',
-            label: '서브 화면에 다녀온 뒤 원래 위치로 돌아오려면 CALL SCREEN을 쓰고 복귀 시 LEAVE TO SCREEN 0을 써야 해요',
-            keywords: ['CALL SCREEN', '복귀', '호출 스택', 'LEAVE TO SCREEN 0', 'Screen Sequence'],
-            link: link('bc410-01', 'l5', 'CALL SCREEN', 'CALL SCREEN과 복귀')
+            id: 'modal-dialog',
+            label: '서브 화면·팝업창에 다녀온 뒤 복귀하려면 CALL SCREEN (STARTING AT / ENDING AT)과 LEAVE TO SCREEN 0을 써야 해요',
+            keywords: ['CALL SCREEN', '복귀', 'Modal Dialog Box', 'Dialog Box', '팝업', 'STARTING AT', 'ENDING AT', '좌표'],
+            link: link('bc410-01', 'l6', 'STARTING AT', 'CALL SCREEN · Modal Dialog Box')
           },
           {
-            id: 'modal-dialog',
-            label: '팝업창으로 띄우려면 Modal dialog box로 만들고 CALL SCREEN ... STARTING AT / ENDING AT으로 호출해야 해요',
-            keywords: ['Modal Dialog Box', 'Dialog Box', '팝업', 'STARTING AT', 'ENDING AT', '좌표'],
-            link: link('bc410-01', 'l6', 'STARTING AT', 'Modal Dialog Box 동적 호출')
+            id: 'subscreen-tabstrip',
+            label: '화면을 모듈화해 끼워 넣거나 탭으로 전환하려면 Subscreen(CALL SUBSCREEN 복식부기)과 Tabstrip(Local/PAI Scrolling)을 써야 해요',
+            keywords: ['Subscreen', 'CALL SUBSCREEN', 'SY-CPROG', 'Subscreen Area', 'Tabstrip', 'Tabstrip Control', 'CONTROLS', 'Local Scrolling', 'PAI Scrolling', 'fill_dynnr', 'activetab'],
+            link: link('bc410-06', 'l1', 'Tabstrip Control', 'Subscreen · Tabstrip Control')
           }
         ]
       },

@@ -271,6 +271,27 @@ ENDMODULE.`
     ENDIF.
   ENDLOOP.
 ENDMODULE.`
+      },
+      {
+        id: "screen-tabstrip",
+        title: "Tabstrip · Subscreen (CONTROLS · fill_dynnr)",
+        optional: true,
+        note: "PAI Scrolling 기준. Flow Logic PBO(CALL SUBSCREEN sub_area INCLUDING sy-cprog dynnr.)와 PAI(CALL SUBSCREEN sub_area.)를 복식부기로 작성하세요.",
+        doc: "bc410-06",
+        term: "Tabstrip Control",
+        declarations: `CONTROLS: my_tab_strip TYPE TABSTRIP.
+DATA: dynnr TYPE sy-dynnr.`,
+        code: `MODULE fill_dynnr OUTPUT.
+  CASE my_tab_strip-activetab.
+    WHEN 'FC1'.
+      dynnr = '0110'.
+    WHEN 'FC2'.
+      dynnr = '0120'.
+    WHEN OTHERS.
+      dynnr = '0110'.
+      my_tab_strip-activetab = 'FC1'.
+  ENDCASE.
+ENDMODULE.`
       }
     ]
   },
@@ -342,6 +363,43 @@ ENDMODULE.`
         code: `CALL SCREEN 110
   STARTING AT 10 5
   ENDING   AT 70 18.`
+      },
+      {
+        id: "screen-field-chain",
+        title: "FIELD / CHAIN (PAI 묶음 검증 · Flow Logic)",
+        optional: true,
+        note: "Screen Flow Logic PAI에 넣으세요. Error(E) 발생 시 CHAIN으로 묶인 필드만 입력 가능으로 남고 나머지는 잠깁니다.",
+        doc: "bc410-04",
+        term: "FIELD",
+        code: `CHAIN.
+  FIELD: sdyn_conn-carrid,
+         sdyn_conn-connid,
+         sdyn_conn-fldate.
+  MODULE check_sflight ON CHAIN-REQUEST.
+ENDCHAIN.`
+      },
+      {
+        id: "screen-popup-confirm",
+        title: "POPUP_TO_CONFIRM (이탈 전 확인 팝업)",
+        optional: true,
+        note: "AT EXIT-COMMAND 모듈의 CANCEL 분기에서 사용하세요. Yes 클릭 시 gv_answer = '1'이 반환됩니다.",
+        doc: "bc410-04",
+        term: "POPUP_TO_CONFIRM",
+        declarations: `DATA gv_answer TYPE c LENGTH 1.`,
+        code: `CALL FUNCTION 'POPUP_TO_CONFIRM'
+  EXPORTING
+    text_question         = 'Unsaved data will be lost. Cancel?'
+    text_button_1         = 'Yes'(001)
+    text_button_2         = 'No'(002)
+    display_cancel_button = 'X'
+  IMPORTING
+    answer                = gv_answer
+  EXCEPTIONS
+    text_not_found        = 1
+    others                = 2.
+IF gv_answer = '1'.
+  LEAVE TO SCREEN 0.
+ENDIF.`
       }
     ]
   }

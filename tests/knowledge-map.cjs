@@ -82,7 +82,7 @@ const screenStageIds = ['setup', 'top', 'layout', 'interface', 'pbo', 'pai', 'na
 assert.equal(screenData.title, 'Screen Program');
 assert.deepEqual(Array.from(screenData.stages, stage => stage.id), screenStageIds,
   'the Screen Program map covers all 8 action stages from setup through activate/errors');
-const allowedScreenDocs = new Set(['screen-program-structure', 'bc410-01', 'bc410-02', 'abap-error-guide']);
+const allowedScreenDocs = new Set(['screen-program-structure', 'bc410-01', 'bc410-02', 'bc410-03', 'bc410-04', 'bc410-05', 'bc410-06', 'abap-error-guide']);
 let screenLinkCount = 0;
 for (const stage of screenData.stages) {
   assert.ok(stage.title && stage.step && stage.prompt, `${stage.id}: short identifiable Screen stage`);

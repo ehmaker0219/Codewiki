@@ -2533,6 +2533,16 @@ body:not(.authenticated) .app-layout {
   background: var(--toss-amber-soft);
 }
 
+.step-num-badge.is-bc405 {
+  color: #7c3aed;
+  background: rgba(124, 58, 237, 0.12);
+}
+
+:root[data-theme="dark"] .step-num-badge.is-bc405 {
+  color: #c4b5fd;
+  background: rgba(167, 139, 250, 0.16);
+}
+
 .unit-meta-pill.is-unit {
   background: var(--toss-blue-soft);
   border-color: transparent;
@@ -2549,6 +2559,17 @@ body:not(.authenticated) .app-layout {
   background: var(--toss-amber-soft);
   border-color: transparent;
   color: var(--toss-amber);
+}
+
+.unit-meta-pill.is-bc405 {
+  background: rgba(124, 58, 237, 0.12);
+  border-color: transparent;
+  color: #7c3aed;
+}
+
+:root[data-theme="dark"] .unit-meta-pill.is-bc405 {
+  background: rgba(167, 139, 250, 0.16);
+  color: #c4b5fd;
 }
 
 .unit-meta-pill.is-exercise {
@@ -4512,6 +4533,74 @@ body.guide-lightbox-open {
   font-family: var(--font-mono);
   font-size: 11.5px;
   font-weight: 600;
+}
+.fi-prompt-box {
+  margin-top: 2px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+}
+.fi-prompt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-hairline);
+  background: var(--bg-card);
+}
+.fi-prompt-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fi-prompt-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--toss-blue-soft);
+  color: var(--toss-blue);
+  font-size: 11.5px;
+  font-weight: 750;
+}
+.fi-prompt-hint {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+.fi-prompt-copy-btn {
+  padding: 6px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--text-strong);
+  font: 700 12px/1.3 var(--font-sans);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color .14s ease, background-color .14s ease, color .14s ease;
+}
+.fi-prompt-copy-btn:hover {
+  border-color: var(--toss-blue);
+  color: var(--toss-blue);
+}
+.fi-prompt-copy-btn.is-copied {
+  border-color: var(--toss-blue);
+  background: var(--toss-blue);
+  color: var(--on-accent, #fff);
+}
+.fi-prompt-text {
+  margin: 0;
+  padding: 13px 15px;
+  color: var(--text-body);
+  font: 500 12.5px/1.7 var(--font-sans);
+  white-space: pre-wrap;
+  word-break: keep-all;
+  overflow-x: auto;
 }
 @media (max-width: 680px) {
   .fi-study-page { padding: 18px 14px 48px; }
