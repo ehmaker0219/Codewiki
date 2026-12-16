@@ -743,6 +743,89 @@ async function checkWorkspaces() {
   storage.clear();
 }
 
+async function checkPopup() {
+  let loads = 0, preview = false;
+  const {api, nodes:n, document, window, emit} = mount(() => { loads++; });
+  n.examReader.classList.toggle = (name, active) => { if (name === 'exam-preview') preview = active; };
+  const windows = [];
+  const root = () => ({dataset:{theme:'dark'}, hasAttribute:() => false});
+  document.documentElement = root();
+  document.querySelectorAll = () => [];
+  document.createComment = () => ({
+    replaceWith(...nodes) { for (const node of nodes) node.ownerDocument = document; }
+  });
+  n.examPanel.before = () => {};
+  window.screen = {availWidth:1400, availHeight:950};
+  window.MutationObserver = class { observe() {} disconnect() {} };
+  window.CodeWikiPlanner = {renderPanel: (_, plan) => plan.items};
+  window.open = (url, target, features) => {
+    assert.equal(url, '');
+    assert.match(features, /popup=yes/);
+    const doc = {
+      documentElement:root(), open() {}, write() {}, close() {}, addEventListener() {},
+      getElementById:document.getElementById,
+      body:{append(...nodes) { for (const node of nodes) node.ownerDocument = doc; }}
+    };
+    const events = {};
+    const child = {
+      document:doc, closed:false, focusCount:0, setInterval() {},
+      focus() { this.focusCount++; },
+      close() { this.closed = true; events.pagehide?.(); },
+      addEventListener(type, callback) { events[type] = callback; }
+    };
+    windows.push(child);
+    return child;
+  };
+  api.switchWorkspace(true);
+  await api.addPapers([Object.assign(new Blob(['%PDF-']), {name:'one.pdf'})]);
+  n.examToggle.onclick();
+  const child = windows[0];
+  assert.equal(n.examReader.ownerDocument, child.document);
+  assert.equal(child.document.documentElement.dataset.theme, 'dark');
+  assert.ok(api.openPaper(0, true) && preview);
+  api.chooseProgram('report');
+  api.startChecklist();
+  assert.ok(n.examReader.open && !preview && !n.examPanel.hidden && !n.examPlan.hidden,
+    'starting from a popup preview reveals the guided checklist next to the same paper');
+  n.examResume.onclick();
+  assert.ok(api.openPaper(0, true) && preview);
+  n.examToggle.onclick();
+  assert.ok(n.examReader.open && !preview && !n.examPanel.hidden, 'the header also exits preview mode');
+  assert.equal(loads, 1, 'switching views does not reload the PDF');
+  api.switchWorkspace(false);
+  assert.ok(n.examReader.open && !child.closed, 'switching to the wiki leaves the paper and checklist alone');
+  api.switchWorkspace(true);
+  n.examToggle.onclick();
+  api.startChecklist();
+  assert.equal(windows.length, 1);
+  assert.equal(child.focusCount, 5);
+  const link = {dataset:{doc:'unit-02'}};
+  let openedDoc;
+  window.focus = () => {};
+  window.CodeWikiApp = {openDocLink: el => { openedDoc = el; }};
+  n.examPanel.onclick({target:{closest: () => link}, preventDefault() {}});
+  assert.equal(openedDoc, link);
+  assert.ok(!n.examReader.open && !n.examPanel.hidden && !child.closed);
+  child.close();
+  assert.ok(n.examPanel.hidden && n.examPanel.ownerDocument === document);
+  n.examToggle.onclick();
+  assert.ok(n.examReader.open && windows.length === 2);
+  api.setMaintenance(true);
+  assert.ok(windows[1].closed && n.examPanel.hidden);
+  api.setMaintenance(false);
+  api.startChecklist();
+  emit('pagehide');
+  assert.ok(windows[2].closed && !n.examReader.open);
+  window.open = () => null;
+  api.startChecklist();
+  assert.ok(n.examReader.open && !n.examPanel.hidden);
+  assert.match(n.examAlert.textContent, /팝업/);
+  n.examClose.onclick();
+  assert.ok(n.examAlert.hidden);
+  api.setUser(null);
+  storage.clear();
+}
+
 async function checkCloseDuringAdd() {
   const file = name => Object.assign(new Blob(['%PDF-'], {type:'application/pdf'}), {name});
   for (const persistent of [true, false]) {
@@ -933,6 +1016,7 @@ async function checkPapers() {
   await checkPaperRecovery();
   await checkPaperViewAcrossTabs();
   await checkWorkspaces();
+  await checkPopup();
   let { api, nodes: n, submit } = mount();
   n.examToggle.onclick();
   n.examText.value = '검색조건\n\n <img src=x> \nSALV 출력';

@@ -327,6 +327,7 @@ for(const doc of Object.values(docs).filter(d=>d.track==='abap')){
 assert.ok(sqlClassicAt>sqlAt&&sqlNewAt>sqlClassicAt&&sqlPracticeAt>sqlNewAt&&sqlPracticeAt<sqlEndAt,'ABAP SQL sidebar group must contain classic, new, and practice sub-links');
 assert.ok(textbookSiteAt>toolsAt&&textbookSiteAt<toolsEndAt,'external textbook site link must live inside learningToolsGroup');
 assert.ok(indexHtml.includes('id="openTextbookSiteLink" href="https://abapsharebyreza.blogspot.com/" target="_blank" rel="noopener noreferrer"'),'external textbook site link must preserve exact URL and safe target attributes');
+assert.ok(indexHtml.slice(textbookSiteAt,toolsEndAt).includes('id="openAlvTextbookSiteLink" href="https://engineering-student.tistory.com/131" target="_blank" rel="noopener noreferrer"'),'ALV textbook link must follow the original site in learningToolsGroup and open safely in a new tab');
 assert.equal(docs['abap-sql-guide'].studentOnly,true);
 assert.equal(docs['abap-sql-guide'].sectionTabs.length,5);
 assert.deepEqual(Array.from(docs['abap-sql-guide'].syntaxModes,m=>m.id),['classic','new','practice']);

@@ -1,10 +1,13 @@
 (() => {
   'use strict';
-  const el = name => document.getElementById('exam' + name);
-  const panel = el('Panel'), toggle = el('Toggle'), reader = el('Reader');
+  const reader = document.getElementById('examReader');
+  const el = name => (reader.ownerDocument || document).getElementById('exam' + name);
+  const panel = el('Panel'), toggle = el('Toggle');
   const lists = el('Lists'), text = el('Text'), items = el('Items'), pending = el('Pending');
   const nameForm = el('NameForm'), name = el('Name');
   const steps = el('Plan');
+  let popup = null, themeObserver = null;
+  const ask = prompt => popup ? popup.confirm(prompt) : confirm(prompt);
   let editingItems = false, maintenance = false;
   const guide = window.CodeWikiExamGuidance;
   const topics = guide.byId;
@@ -387,7 +390,7 @@
     }
   };
   el('Delete').onclick = () => {
-    if (!confirm('‘' + current().title + '’ 목록과 모든 항목을 삭제할까요?')) return;
+    if (!ask('‘' + current().title + '’ 목록과 모든 항목을 삭제할까요?')) return;
     // A shifted list or the new blank list can reuse the same index and Program.
     const nextGeneration = (state.listGeneration ?? 0) + 1;
     state.lists.splice(state.active, 1);
@@ -428,20 +431,24 @@
     text.focus();
   };
 
+  function selectionWindow() {
+    return reader.open && popup ? popup : window;
+  }
   function selection() {
-    const selected = window.getSelection();
+    const selected = selectionWindow().getSelection();
     const source = reader.open ? el('Sheet') : document.getElementById('articleContainer');
     if (!selected || selected.isCollapsed || !source?.contains(selected.anchorNode) || !source.contains(selected.focusNode)) return '';
     return selected.toString().replace(/\s+/g, ' ').trim();
   }
-  document.addEventListener('selectionchange', () => {
+  function updateSelection() {
     if (!panel.hidden) el('Selection').hidden = !steps.hidden || !selection();
-  });
+  }
+  document.addEventListener('selectionchange', updateSelection);
   el('Selection').onmousedown = event => event.preventDefault();
   el('Selection').onclick = () => {
     const line = selection();
     if (line) append([line]);
-    window.getSelection().removeAllRanges();
+    selectionWindow().getSelection().removeAllRanges();
   };
 
   pending.onchange = () => { renderItems(); remember(); };
@@ -680,7 +687,17 @@
   const coversArticle = () => window.matchMedia?.('(max-width: 1119px)').matches;
   panel.onclick = e => {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-    if (!e.target.closest('a[data-doc]') && !e.target.closest('button[data-snippet]')) return;
+    const link = e.target.closest('a[data-doc]');
+    if (!link && !e.target.closest('button[data-snippet]')) return;
+    if (popup) {
+      closeReference();
+      if (link && !link.target) {
+        e.preventDefault();
+        window.CodeWikiApp?.openDocLink?.(link);
+      }
+      if (!link?.target) window.focus();
+      return;
+    }
     // On the planner route switchWorkspace captures the selected paper first.
     // A wiki link can point inside the current article without a hash change.
     if (plannerWorkspace) return;
@@ -695,7 +712,7 @@
     const item = current().items[index];
     if (button.closest('.exam-extra')) return;
     if (button.dataset.removeTask) {
-      if (!confirm('이 세부 작업을 삭제할까요?')) return;
+      if (!ask('이 세부 작업을 삭제할까요?')) return;
       item.extra = item.extra.filter(t => t.key !== button.dataset.removeTask);
       const topic = topicOf(item);
       guide.updateWork(item, topic, { restore: true });
@@ -709,7 +726,7 @@
       return;
     }
     if (button.classList.contains('exam-remove')) {
-      if (!confirm('이 항목을 삭제할까요?\n' + item.text)) return;
+      if (!ask('이 항목을 삭제할까요?\n' + item.text)) return;
       removeAt(index);
       return;
     }
@@ -842,10 +859,11 @@
     // The basket editor is local to the input screen. Sync only checklist positions.
     const mode = reader.open ? (previewOnlyOpen ? 'preview' : 'reader') : !panel.hidden && !editingItems ? 'panel' : null;
     const scroll = panel.hidden || previewOnlyOpen || editingItems ? savedScroll() : items.parentElement.scrollTop;
-    return { mode, pending: pending.checked, scroll };
+    // Restore the position without launching a window on page load.
+    return { mode: popup ? null : mode, pending: pending.checked, scroll };
   }
   function restorePanel(view) {
-    if (!key || maintenance || !view || !inPlanner() || reader.open) return;
+    if (!key || maintenance || !view || !inPlanner() || reader.open || popup) return;
     pending.checked = !!view.pending;
     editingItems = false;
     renderItems();
@@ -858,6 +876,10 @@
   // space differ between a wiki article and the planner.
   function switchWorkspace(planner) {
     if (!key || !!plannerWorkspace === planner) return;
+    if (popup) {
+      plannerWorkspace = planner;
+      return;
+    }
     const target = otherPanel;
     const source = panelState();
     otherPanel = { mode: source.mode, ...listContext(),
@@ -884,7 +906,7 @@
   }
   if (items.parentElement) {
     items.parentElement.onscroll = () => {
-      if (!panel.hidden && !document.hidden && !previewOnlyOpen) remember();
+      if (!panel.hidden && !(panel.ownerDocument || document).hidden && !previewOnlyOpen) remember();
     };
   }
   function applyPapers(snapshot) {
@@ -996,6 +1018,11 @@
     syncPapers();
   }
 
+  function setReaderPreview(only) {
+    previewOnlyOpen = only;
+    reader.classList.toggle('exam-preview', only);
+  }
+
   function openPaper(index, previewOnly = false) {
     if (index === undefined) {
       const selected = shown?.fileId || resume?.get('selected');
@@ -1007,12 +1034,12 @@
     if (!reader.open) {
       endItemEdit();
       const scroll = items.parentElement.scrollTop;
-      restoreHidden = panel.hidden;
-      previewOnlyOpen = previewOnly;
+      restoreHidden = panel.hidden && !popup;
+      if (popup && popup.innerWidth < 801) resizePopup(true);
+      setReaderPreview(previewOnly);
       panel.hidden = false;
       reader.append(panel);
       el('Open').hidden = true;
-      reader.classList.toggle('exam-preview', previewOnly);
       reader.showModal();
       items.parentElement.scrollTop = scroll;
       if (!previewOnly && steps.hidden) text.focus();
@@ -1039,8 +1066,9 @@
     saveView();
     const scroll = items.parentElement.scrollTop;
     reader.close();
-    previewOnlyOpen = false;
+    setReaderPreview(false);
     reader.before(panel);
+    if (popup && popup.innerWidth >= 801) resizePopup(false);
     el('Open').hidden = false;
     if (restoreHidden) panel.hidden = true;
     else {
@@ -1090,7 +1118,7 @@
   function removePaper(index) {
     if (!key || !Number.isInteger(index) || !papers[index]) return false;
     if (resume) {
-      if (!confirm('‘' + papers[index].name + '’을 참고 자료에서 삭제할까요? 동기화된 모든 기기에 적용돼요.')) return false;
+      if (!ask('‘' + papers[index].name + '’을 참고 자료에서 삭제할까요? 동기화된 모든 기기에 적용돼요.')) return false;
       return deleteSavedPapers([papers[index]]);
     }
     const [removed] = papers.splice(index, 1);
@@ -1129,8 +1157,9 @@
     if (version !== readVersion) return 0;
     if (resume) {
       try {
+        // Files chosen in a popup must enter storage as Blobs of the owning window.
         const added = found.filter(Boolean).map(({ name, file }) =>
-          ({ id: crypto.randomUUID(), name, file: file.slice(0, file.size, file.type) }));
+          ({ id: crypto.randomUUID(), name, file: new Blob([file], { type: file.type }) }));
         if (added.length) {
           const snapshot = await resume.commit(added);
           if (version !== readVersion) return 0;
@@ -1169,7 +1198,7 @@
   el('Resume').onclick = closeReference;
   el('Back').onclick = () => {
     if (!resume) return closePapers();
-    if (confirm('참고 자료 ' + papers.length + '개를 모두 삭제할까요? 동기화된 모든 기기에 적용되며 체크리스트는 유지돼요.')) {
+    if (ask('참고 자료 ' + papers.length + '개를 모두 삭제할까요? 동기화된 모든 기기에 적용되며 체크리스트는 유지돼요.')) {
       return deleteSavedPapers(papers);
     }
   };
@@ -1180,12 +1209,117 @@
     return addPapers(batch, true);
   };
 
+  // One checklist, one account session. Move the live controls to a blank
+  // same-origin window rather than starting a second copy of the sync client.
+  const popupWidth = wide => Math.min(wide ? 1160 : 460, window.screen.availWidth);
+  const popupWarning = '팝업을 열 수 없어 이 화면에 체크리스트를 열었어요.';
+  let popupAnchor;
+  function resizePopup(wide) {
+    // Browsers that open a tab or prohibit resizing use the responsive layout.
+    try { popup.resizeTo(popupWidth(wide), popup.outerHeight); } catch {}
+  }
+  function releasePopup() {
+    if (el('Alert').textContent === popupWarning) message();
+    if (!popup) return;
+    const child = popup;
+    popup = null;
+    themeObserver?.disconnect();
+    themeObserver = null;
+    popupAnchor.replaceWith(panel, reader);
+    popupAnchor = null;
+    if (!child.closed) child.close();
+  }
+  function focusPopup() {
+    if (!popup) return false;
+    if (popup.closed) {
+      open(false);
+      return false;
+    }
+    // A file-picker preview may still be open when the planner starts.
+    // Reveal the checklist in place without reloading the PDF or losing zoom.
+    if (previewOnlyOpen) {
+      setReaderPreview(false);
+      items.parentElement.scrollTop = savedScroll();
+      remember();
+    }
+    popup.focus();
+    return true;
+  }
+  function launchPopup(wide) {
+    if (typeof window.open !== 'function' || popup || reader.open || document.documentElement.hasAttribute('data-planner-locked')) return;
+    const width = popupWidth(wide);
+    const height = Math.min(860, window.screen.availHeight - 72);
+    const left = Math.max(0, window.screenX + window.outerWidth - width - 16);
+    const top = Math.max(0, window.screenY + 12);
+    let child;
+    try {
+      child = window.open('', '_blank', `popup=yes,resizable=yes,width=${width},height=${height},left=${left},top=${top}`);
+    } catch { /* Use the in-page checklist when the browser denies popup access. */ }
+    if (!child || child.closed) {
+      message(popupWarning);
+      return;
+    }
+    popup = child;
+    popupAnchor = document.createComment('checklist');
+    panel.before(popupAnchor);
+    try {
+      const doc = child.document;
+      doc.open();
+      doc.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body></body></html>');
+      doc.close();
+      doc.title = '체크리스트 · 코드플래너';
+      doc.documentElement.className = 'exam-popup';
+      const syncTheme = () => {
+        doc.documentElement.dataset.theme = document.documentElement.dataset.theme || 'light';
+        if (document.documentElement.hasAttribute('data-planner-locked')) open(false);
+      };
+      syncTheme();
+      themeObserver = new window.MutationObserver(syncTheme);
+      themeObserver.observe(document.documentElement, { attributes:true, attributeFilter:['data-theme', 'data-planner-locked'] });
+      for (const link of document.querySelectorAll('link[rel="stylesheet"]')) {
+        // Size the reader before the first PDF render, including offline.
+        if (/\/css\/(?:style|theme|exam-checklist|planner)\.css$/.test(new URL(link.href).pathname)) {
+          try {
+            const style = doc.createElement('style');
+            style.textContent = Array.from(link.sheet.cssRules, rule => rule.cssText).join('\n');
+            doc.head.append(style);
+            continue;
+          } catch { /* A file:// sheet can be opaque. Load it by URL below. */ }
+        } else if (link.getAttribute('href').startsWith('css/')) continue;
+        const copy = doc.importNode(link, false);
+        copy.href = link.href;
+        doc.head.append(copy);
+      }
+      child.opener = null;
+      doc.body.append(panel, reader);
+      otherPanel = null;
+      doc.addEventListener('selectionchange', updateSelection);
+      child.addEventListener('pagehide', () => { if (popup === child) open(false); }, { once:true });
+      child.addEventListener('resize', () => window.CodeWikiExamPdf.fitViewport?.());
+      child.addEventListener('focus', () => {
+        refreshLists();
+        refreshPapers();
+        if (!restoring && !maintenance) cloud?.schedule(true);
+        if (document.hidden) void window.CodeWikiTelemetry?.syncNow?.(true);
+      });
+      // The original tab may be behind SAP or another browser tab.
+      child.setInterval(() => {
+        if (document.hidden && !doc.hidden) void window.CodeWikiTelemetry?.syncNow?.(true);
+      }, 60000);
+      child.focus();
+    } catch {
+      releasePopup();
+      message(popupWarning);
+    }
+  }
+  window.addEventListener('pagehide', () => { if (popup) open(false); });
+
   function setDocked(visible) {
     visible = visible && !maintenance;
     if (!visible) endItemEdit();
     panel.hidden = !visible;
     el('Selection').hidden = true;
-    document.getElementById('appLayout').classList.toggle('exam-docked', visible);
+    document.getElementById('appLayout').classList.toggle('exam-docked', visible && !popup);
     toggle.setAttribute('aria-expanded', String(visible));
   }
   function setMaintenance(locked) {
@@ -1195,8 +1329,7 @@
     if (locked) {
       showSyncNotice('');
       // Move the checklist out of the modal before the site closes other dialogs.
-      returnToWiki();
-      setDocked(false);
+      open(false);
     }
   }
   function open(visible) {
@@ -1206,23 +1339,36 @@
     if (restore) items.parentElement.scrollTop = savedScroll();
     if (visible && steps.hidden) text.focus();
     else if (visible) lists.focus();
-    else if (!toggle.hidden) toggle.focus();
+    else {
+      releasePopup();
+      if (!toggle.hidden && inPlanner() && !maintenance) toggle.focus();
+    }
     remember();
   }
   function startChecklist() {
-    if (!key || maintenance || restoring) return;
+    if (!key || maintenance || restoring || window.CodeWikiTelemetry?.isMenuEnabled?.('page:planner') === false) return;
+    if (focusPopup() && !editingItems) {
+      // The header can open the checklist before a file is chosen.
+      if (!reader.open && !shown && papers.length && !steps.hidden) openPaper();
+      return;
+    }
     editingItems = false;
     progress();
+    launchPopup(papers.length && !steps.hidden);
+    if (popup) setDocked(true);
     if (papers.length && !steps.hidden) openPaper();
     else open(true);
-    items.parentElement.scrollTop = 0;
+    items.parentElement.scrollTop = savedScroll();
     if (!steps.hidden) steps.querySelector('.cp-step.is-open .cp-step-toggle, .cp-finished')?.focus?.();
     remember();
   }
   toggle.onclick = () => {
-    if (!key || restoring) return;
+    if (!key || restoring || maintenance || window.CodeWikiTelemetry?.isMenuEnabled?.('page:planner') === false || focusPopup()) return;
     if (panel.hidden && inPlanner() && programOf(current())) startChecklist();
-    else open(panel.hidden);
+    else {
+      if (panel.hidden && inPlanner()) launchPopup(false);
+      open(panel.hidden);
+    }
   };
   el('Close').onclick = () => open(false);
   panel.onkeydown = e => {
@@ -1250,14 +1396,14 @@
       }
       return;
     }
-    const editing = document.activeElement;
+    const editing = (panel.ownerDocument || document).activeElement;
     if (!nameForm.hidden || text.value !== current().draft || (editing === text && text.value.trim()) ||
         (panel.contains(editing) && editing?.matches?.('input[type="text"]'))) {
       storageStatus(editingWarning);
       notifyPlan();
       return;
     }
-    const searching = !!(editing?.classList?.contains?.('dp-search-input') && editing.value);
+    const searching = !!(document.activeElement?.classList?.contains?.('dp-search-input') && document.activeElement.value);
     const before = listContext();
     const scroll = items.parentElement.scrollTop;
     const loaded = load(raw, searching);
@@ -1413,7 +1559,7 @@
         // A wiki edit changes the shared step, not the planner's search or reader.
         const previous = resume.get('screen');
         const saved = sameList(previous) ? previous : {};
-        panel.mode = saved.panel?.mode ?? null;
+        if (!popup) panel.mode = saved.panel?.mode ?? null;
         view = { ...saved, openPart: view.openPart, openTask: view.openTask };
       }
       resume.put('screen', { ...view, panel, ...listContext() });
@@ -1426,6 +1572,10 @@
       return true;
     },
     showGoal(index) {
+      if (popup && key && !maintenance) {
+        focusPopup();
+        closeReference();
+      }
       if (!key || maintenance || reader.open || (index !== undefined && !goalAt(index))) return false;
       editingItems = index !== undefined && !!programOf(current());
       progress();
@@ -1477,7 +1627,8 @@
           validate: lists => readLists(JSON.stringify(lists)),
           changed: importAccount,
           canImport: () => !maintenance && !unsaved && (restoring || (!readingFiles && nameForm.hidden &&
-            !document.activeElement?.matches?.('#examPanel input[type="text"], #examText, .dp-search-input:focus')))
+            !(panel.ownerDocument || document).activeElement?.matches?.('#examPanel input[type="text"], #examText') &&
+            !document.activeElement?.matches?.('.dp-search-input:focus')))
         });
         restoreChecklistPosition();
         render();

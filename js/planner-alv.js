@@ -37,7 +37,7 @@
     ['0.3', check('reportSave', 'Package와 Request 확인', 'Save', 'Package와 Change Request를 확인하고 저장하세요.')]
   ]);
   section('events', '1', 0.1, 'report', 'Event Block 작성', 'Main Program', [
-    ['1.1', check('reportName', 'Event Block 작성', main + ' · REPORT 아래', '자동 생성된 REPORT 문 아래에 두 Event Block을 순서대로 작성하세요.', 'INITIALIZATION.\n\nSTART-OF-SELECTION.')],
+    ['1.1', check('reportName', 'Event Block 작성', main + ' · REPORT 아래', 'REPORT 문 아래에 Event Block 4개를 순서대로 작성하세요. 지금 쓰지 않는 Event Block도 본문만 비워 두세요.', 'INITIALIZATION.\n\nAT SELECTION-SCREEN OUTPUT.\n\nAT SELECTION-SCREEN.\n\nSTART-OF-SELECTION.')],
     ['1.2', check('callScreen', 'CALL SCREEN 100 작성', main + ' · START-OF-SELECTION', '지금은 Screen만 호출하세요. 데이터 조회는 틀을 확인한 뒤 추가합니다.', 'CALL SCREEN 100.')]
   ]);
   section('includes', '2', 0.2, 'prep', 'INCLUDE 4개 작성', 'INITIALIZATION 앞', [

@@ -1615,6 +1615,7 @@
   window.CodeWikiApp = {
     syncMenuLocks,
     openDoc: navigateTo,
+    openDocLink,
     getSearchIndex: () => searchIndex,
     clearDocumentSelection,
     renderEditorCode,
@@ -1738,23 +1739,7 @@
       e.preventDefault();
       hoverPreviewCard.classList.add('hidden');
       if (link.hasAttribute('data-missing-doc')) window.CodeWikiBoard?.openWriteModal('', link.getAttribute('data-missing-doc') || '');
-      else {
-        const docId = link.getAttribute('data-doc');
-        const tabId = link.getAttribute('data-doc-tab');
-        const modeId = link.getAttribute('data-doc-mode');
-        // Navigation labels still open the document. Content links point at the explanation.
-        const term = link.classList?.contains('wiki-link') ? (link.getAttribute('data-doc-term') || link.textContent) : null;
-        const parsed = typeof parseDocHash === 'function' ? parseDocHash(docId) : { docId };
-        const targetDoc = window.WIKI_DOCS?.[parsed.docId];
-        const explicitTab = tabId || window.WIKI_DOC_REDIRECT_TABS?.[parsed.rawId] ||
-          (targetDoc?.sidebarTabs && parsed.modeHint ? targetDoc.sectionTabs.find(tab => tab.id === parsed.modeHint)?.id : null);
-        const explicitMode = modeId || (targetDoc?.syntaxModes?.some(mode => mode.id === parsed.modeHint) ? parsed.modeHint : null);
-        const point = term && window.CodeWikiLearning?.resolveLinkTarget?.(
-          typeof searchIndex !== 'undefined' ? searchIndex : [], parsed.docId, term,
-          { tabId: explicitTab, modeId: explicitMode, sectionId: link.getAttribute('data-doc-section') }
-        );
-        navigateTo(docId, point?.tabId || tabId, point?.modeId || modeId, point?.sectionId || null, point || null);
-      }
+      else openDocLink(link);
     });
     document.addEventListener('mouseover', e => {
       const link = e.target.closest?.('.wiki-link[data-doc]');
@@ -1780,6 +1765,24 @@
       const link = e.target.closest?.('.wiki-link[data-doc]');
       if (link && !link.contains(e.relatedTarget)) hoverPreviewCard.classList.add('hidden');
     });
+  }
+
+  function openDocLink(link) {
+    const docId = link.getAttribute('data-doc');
+    const tabId = link.getAttribute('data-doc-tab');
+    const modeId = link.getAttribute('data-doc-mode');
+    // Navigation labels still open the document. Content links point at the explanation.
+    const term = link.classList?.contains('wiki-link') ? (link.getAttribute('data-doc-term') || link.textContent) : null;
+    const parsed = typeof parseDocHash === 'function' ? parseDocHash(docId) : { docId };
+    const targetDoc = window.WIKI_DOCS?.[parsed.docId];
+    const explicitTab = tabId || window.WIKI_DOC_REDIRECT_TABS?.[parsed.rawId] ||
+      (targetDoc?.sidebarTabs && parsed.modeHint ? targetDoc.sectionTabs.find(tab => tab.id === parsed.modeHint)?.id : null);
+    const explicitMode = modeId || (targetDoc?.syntaxModes?.some(mode => mode.id === parsed.modeHint) ? parsed.modeHint : null);
+    const point = term && window.CodeWikiLearning?.resolveLinkTarget?.(
+      typeof searchIndex !== 'undefined' ? searchIndex : [], parsed.docId, term,
+      { tabId: explicitTab, modeId: explicitMode, sectionId: link.getAttribute('data-doc-section') }
+    );
+    navigateTo(docId, point?.tabId || tabId, point?.modeId || modeId, point?.sectionId || null, point || null);
   }
 
   function movePreviewCard(e) {

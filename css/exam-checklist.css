@@ -1,5 +1,7 @@
 /* Keep the checklist within reach while reading a document or a local exam. */
 :root { --exam-width: clamp(350px, 28vw, 440px); }
+#appLayout.app-layout:not(.planner-active) #examToggle { display: none; }
+:root.exam-popup body > #examPanel { width: 100%; border-left: 0; box-shadow: none; }
 #examToggle[hidden], #examPanel[hidden], #examPanel [hidden], #examReader:not([open]) { display: none; }
 #examToggle, #examPanel button:where(:not(#examPlan *)), #examReader button:where(:not(#examPlan *)) {
   display: inline-flex;

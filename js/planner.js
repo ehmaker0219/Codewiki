@@ -1346,7 +1346,7 @@
     const el = slot.querySelector(target);
     el?.focus?.({ preventScroll: true });
     const card = el?.closest?.('.cp-step.is-open');
-    if (card && card.getBoundingClientRect().bottom > window.innerHeight) {
+    if (card && card.getBoundingClientRect().bottom > (slot.ownerDocument?.defaultView || window).innerHeight) {
       el.scrollIntoView({ block: 'start' });
     } else {
       el?.scrollIntoView?.({ block: 'nearest' });

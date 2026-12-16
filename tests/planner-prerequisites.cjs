@@ -102,6 +102,8 @@ const set = (id, key, value) => assert.ok(api.setGoalTask(api.plan().items.find(
   assert.deepEqual(Array.from(api.plan().items, i => [i.topic, i.setup]), [['report-start', true], ['screen-report', true]]);
   const defaults = tasks();
   const hint = key => hints()[defaults.findIndex(t => t.key === key)];
+  assert.match(hint('reportName').instruction, /Event Block 4개/);
+  assert.equal(hint('reportName').syntax, 'INITIALIZATION.\n\nAT SELECTION-SCREEN OUTPUT.\n\nAT SELECTION-SCREEN.\n\nSTART-OF-SELECTION.');
   assert.equal(hint('command').syntax, 'DATA ok_code TYPE sy-ucomm.');
   assert.match(hint('ok').title, /OK_CODE/);
   assert.equal(hint('callScreen').syntax, 'CALL SCREEN 100.');

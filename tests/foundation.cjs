@@ -249,6 +249,7 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   assert.match(alvHtml, /6 · F8 · 빈 ALV Grid 확인[\s\S]*7 · 데이터 조회 연결/);
   assert.match(alvHtml, /&lt;DDIC Structure&gt;/);
   assert.doesNotMatch(alvHtml, /<DDIC Structure>|data-copy-target="(?:screen-full|full)"/);
+  const eventBlocks = 'INITIALIZATION.\n\nAT SELECTION-SCREEN OUTPUT.\n\nAT SELECTION-SCREEN.\n\nSTART-OF-SELECTION.';
   for (const suffix of ['events','includes','data','control','flow','status','buttons','clear','init','perform','select','full']) {
     const target = 'planner-alv-' + suffix;
     assert.ok(alvHtml.includes('data-copy-target="' + target + '"'), target);
@@ -256,7 +257,7 @@ function createHarness(initialHash = '#doc/welcome-abap') {
     await copy(target);
     assert.equal(h.copied.length, count + 1);
     const code = h.copied.at(-1);
-    if (suffix === 'events') assert.match(code, /INITIALIZATION\.\s+START-OF-SELECTION\.\s+CALL SCREEN 100\./);
+    if (suffix === 'events') assert.equal(code, eventBlocks + '\n  CALL SCREEN 100.');
     if (suffix === 'includes') assert.equal(code.match(/^INCLUDE /gm).length, 4);
     if (['status','buttons','clear','init','select'].includes(suffix)) {
       assert.doesNotMatch(code, /\b(?:MODULE|ENDMODULE|FORM|ENDFORM)\b/i, 'only copy the body of auto-created blocks');
@@ -268,7 +269,7 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   assert.match(assembled, /go_alv_grid\s+TYPE REF TO cl_gui_alv_grid/);
   assert.match(assembled, /IF go_container IS INITIAL\.\s+CREATE OBJECT go_container[\s\S]*?CREATE OBJECT go_alv_grid[\s\S]*?go_alv_grid->set_table_for_first_display[\s\S]*?ELSE\.\s+go_alv_grid->refresh_table_display/);
   assert.doesNotMatch(assembled, /\bgo_grid\b/i);
-  assert.match(assembled, /START-OF-SELECTION\.\s+PERFORM get_data\.\s+CALL SCREEN 100\./);
+  assert.ok(assembled.includes(eventBlocks + '\n  PERFORM get_data.\n  CALL SCREEN 100.'));
   assert.match(assembled, /PROCESS BEFORE OUTPUT\.\s+MODULE status_0100\.\s+MODULE clear_ok_code\.\s+MODULE init_alv\.\s+PROCESS AFTER INPUT\.\s+MODULE user_command_0100\./);
   assert.match(assembled, /O01 Include · PBO[\s\S]*SET PF-STATUS 'S100'\.\s+SET TITLEBAR 'T100'\.[\s\S]*MODULE clear_ok_code OUTPUT\.\s+CLEAR ok_code\.[\s\S]*MODULE init_alv OUTPUT\.[\s\S]*'MY_CONTROL_AREA'[\s\S]*set_table_for_first_display[\s\S]*I01 Include · PAI[\s\S]*MODULE user_command_0100 INPUT\.[\s\S]*'BACK'[\s\S]*'EXIT' OR 'CANCEL'/);
   assert.match(assembled, /F01 Include[\s\S]*FORM get_data\.\s+SELECT <필드 목록>[\s\S]*TABLE gt_output[\s\S]*ENDFORM\./);

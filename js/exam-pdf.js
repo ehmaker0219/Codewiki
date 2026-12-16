@@ -1,7 +1,8 @@
 (() => {
   'use strict';
-  const el = id => document.getElementById('exam' + id);
-  const viewport = el('Pdf'), sheet = el('Sheet'), status = el('PdfStatus');
+  const viewport = document.getElementById('examPdf');
+  const el = id => (viewport.ownerDocument || document).getElementById('exam' + id);
+  const sheet = el('Sheet'), status = el('PdfStatus');
   const number = el('Page');
   let pdfjs, pdfReady, loading, doc, rendering, layer, page = 1, zoom = 1;
   let photo = null, photoUrl = '';
@@ -336,8 +337,9 @@
       notifyView();
     }
   });
-  new ResizeObserver(() => {
+  function fitViewport() {
     if (width !== viewport.clientWidth || height !== viewport.clientHeight) draw();
-  }).observe(viewport);
-  window.CodeWikiExamPdf = { load, close, thumbnail, view };
+  }
+  new ResizeObserver(fitViewport).observe(viewport);
+  window.CodeWikiExamPdf = { load, close, thumbnail, view, fitViewport };
 })();

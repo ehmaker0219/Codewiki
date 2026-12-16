@@ -251,6 +251,10 @@ ENDTRY.`
   const ALV_CONTROL = 'MY_CONTROL_AREA';
   const alvEvents = withData => `INITIALIZATION.
 
+AT SELECTION-SCREEN OUTPUT.
+
+AT SELECTION-SCREEN.
+
 START-OF-SELECTION.
 ${withData ? '  ' + ALV_PERFORM + '\n' : ''}  CALL SCREEN 100.`;
   const ALV_GROUPS = [
@@ -267,8 +271,8 @@ ${withData ? '  ' + ALV_PERFORM + '\n' : ''}  CALL SCREEN 100.`;
     features: [
       {
         id: "planner-alv-events",
-        title: "INITIALIZATION과 START-OF-SELECTION",
-        note: "CALL SCREEN 100.으로 Screen 0100을 호출합니다.",
+        title: "Event Block 4개와 CALL SCREEN 100",
+        note: "연습을 위해 Event Block 4개를 모두 작성하세요. START-OF-SELECTION에서 Screen 0100을 호출하세요.",
         doc: "abap-thinking-flow",
         tab: "flow",
         term: "START-OF-SELECTION",
