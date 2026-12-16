@@ -194,8 +194,8 @@ code, pre {
   transform: translateX(calc(100% + var(--brand-gap)));
 }
 @media (prefers-reduced-motion: no-preference) {
-  .brand-app-bar .cp-brand-selection { transition: transform .24s cubic-bezier(.22,.75,.24,1); }
-  .brand-app-bar > a { transition: color .16s; }
+  .brand-app-bar .cp-brand-selection { transition: transform .34s cubic-bezier(.32,.02,.19,1); }
+  .brand-app-bar > a { transition: color .12s ease .04s; }
 }
 
 .brand-track-toggle {

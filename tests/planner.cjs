@@ -69,6 +69,13 @@ const clickOn = (host, dataset, expanded = false) => host.onclick({
   target: { closest: selector => selector === 'button' ? { dataset, getAttribute: () => String(expanded) } : null }
 });
 const click = dataset => clickOn(slot, dataset);
+async function changeProgram() {
+  assert.match(slot.innerHTML, /<button\b(?=[^>]*type="button")(?=[^>]*data-action="change-program")[^>]*>/);
+  await click({ action: 'change-program' });
+  assert.match(slot.innerHTML, /cp-program-picker[\s\S]*data-scope="report"[\s\S]*data-scope="screen"/);
+  assert.doesNotMatch(slot.innerHTML, /data-action="cancel-program"|돌아가기/);
+  assert.doesNotMatch(slot.innerHTML, /dp-search-input|cp-paper-picker/);
+}
 const panelClick = (dataset, expanded) => clickOn(panel, dataset, expanded);
 const tick = (row, checked) => panel.onchange({ target: {
   matches: selector => selector === 'input[data-key]', checked,
@@ -135,6 +142,7 @@ async function visit(node) {
   await click({ action: 'close-catalog' });
   await click({ scope: 'screen' });
   assert.match(slot.innerHTML, /class="dp-wrap cp-wrap cp-landing"/);
+  assert.match(slot.innerHTML, /data-action="change-program"/);
   assert.doesNotMatch(slot.innerHTML, /cp-brand|cpSearchNotice|<h1|data-filled|data-remove/);
   assert.match(slot.innerHTML, /Screen Program 만들기/);
   assert.equal((slot.innerHTML.match(/<input\b/g) || []).length, 1);
@@ -214,9 +222,10 @@ async function visit(node) {
   assert.equal(calculation.at(-1).goal.topic,'condition');
   assert.match(slot.innerHTML, /data-add-topic="report-start" disabled/);
   await click({ action: 'close-catalog' });
-  elements.get('examEdit').onclick();
-  elements.get('examProgram').onclick();
+  await changeProgram();
   await click({ scope: 'screen' });
+  assert.equal(lists.plan().active, 0, 'correcting a fresh Program choice reuses the empty list');
+  assert.deepEqual(addedGoals(), ['screen-start']);
   await click({ sample: multi });
   assert.match(slot.innerHTML, /data-action="find"/);
   await click({ action: 'find' });
@@ -314,6 +323,27 @@ async function visit(node) {
   assert.match(panel.innerHTML, /data-step="0" aria-expanded="true"/);
   assert.ok(window.CodeWikiPlanner.stageMeta.length === 17 && window.CodeWikiPlanner.stageMeta.every(s => s.title && s.where && s.tcode && s.when), 'every stage declares WHAT/WHERE/WHEN metadata');
 
+  // Returning to the picker from the input must not submit the typed query.
+  elements.get('examClose').onclick();
+  const savedLists = () => JSON.parse(storage.get('cw.exam.v1:planner-test'));
+  const previous = savedLists();
+  slot.oninput({target: {classList: {contains: c => c === 'dp-search-input'}, value: 'OK_CODE'}});
+  await changeProgram();
+  assert.match(slot.innerHTML, /새 목록으로 시작/);
+  assert.match(slot.innerHTML, /data-scope="screen"[^>]*aria-current="true"[\s\S]*이어서 하기/);
+  await click({scope: 'screen'});
+  assert.match(slot.innerHTML, /cp-landing[\s\S]*dp-search-input" value="OK_CODE"/);
+  assert.equal(lists.plan().program, 'screen');
+  assert.equal(rows().filter(row => !row.done).length, 1);
+  assert.deepEqual(savedLists(), previous, 'choosing the current Program resumes the same work');
+  await changeProgram();
+  await click({scope: 'report'});
+  assert.equal(lists.plan().program, 'report');
+  assert.deepEqual(addedGoals(), ['report-start']);
+  assert.match(slot.innerHTML, /cp-landing[\s\S]*dp-search-input" value=""/);
+  assert.equal(lists.plan().active, 1);
+  assert.deepEqual(savedLists().lists[0], previous.lists[0], 'a different Program preserves the existing work');
+
   // Dedicated full-page #planner route, access gating, and peer view transitions.
   function createPageHarness(initialHash = '#doc/welcome-abap') {
     let hash = initialHash;
@@ -350,6 +380,7 @@ async function visit(node) {
     };
     const nodes = {
       appLayout: makeEl('appLayout'),
+      wikiSidebar: makeEl('wikiSidebar'),
       plannerPage: makeEl('plannerPage'),
       openPlannerBtn: makeEl('openPlannerBtn'),
       brandHomeLink: makeEl('brandHomeLink'),
@@ -357,6 +388,7 @@ async function visit(node) {
       appShell: makeEl('appShell'),
       quizModeBtn: makeEl('quizModeBtn')
     };
+    nodes.appLayout.querySelector = selector => selector === '.docked-sidebar' ? nodes.wikiSidebar : null;
     const pageWin = {
       WIKI_WIDGETS: {},
       scrollY: 0,
@@ -485,9 +517,11 @@ async function visit(node) {
   assert.equal(tabs.nodes.cpUserChip.textContent, '기존 이름');
   assert.equal(tabs.nodes.brandHomeLink.getAttribute('href'), '#doc/abap-sql-guide/classic');
   assert.equal(tabs.nodes.appLayout.classList.contains('planner-active'), true);
+  assert.equal(tabs.nodes.wikiSidebar.inert, true, 'the departing menu cannot receive focus');
   assert.equal(tabs.pageWin.scrollY, 0);
   tabs.pageWin.scrollY = 145;
   tabs.setHash(tabs.nodes.brandHomeLink.getAttribute('href'));
+  assert.equal(tabs.nodes.wikiSidebar.inert, false, 'wiki navigation is available again on return');
   assert.equal(tabs.pageWin.scrollY, 517);
   assert.equal(tabs.titles.at(-1), '읽던 문서');
   assert.equal(tabs.nodes.brandHomeLink.getAttribute('aria-current'), 'page');
@@ -501,6 +535,7 @@ async function visit(node) {
   assert.equal(tabs.nodes.cpUserChip.textContent, '');
   assert.equal(tabs.nodes.cpUserChip.hidden, true);
   assert.equal(tabs.nodes.appLayout.classList.contains('planner-active'), false);
+  assert.equal(tabs.nodes.wikiSidebar.inert, false, 'logout clears the planner menu lock');
   assert.equal(tabs.nodes.brandHomeLink.getAttribute('href'), '#doc/welcome-abap');
 
   // 5. Static HTML/CSS/JS hierarchy & wiring check: #openPlannerBtn sits beside 코드위키 in .brand-app-bar, NOT inside #primaryNavSection.

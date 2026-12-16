@@ -121,10 +121,9 @@ async function testPresenceSessionReplacedWakeup() {
             topic,
             cb: null,
             on(type, filter, cb) { if (type === 'broadcast' && filter?.event === 'session_check') this.cb = cb; return this; },
-            subscribe() { return this; },
+            subscribe() { channelsByTopic.set(topic, this); return this; },
             async httpSend(event, payload) { sentBroadcasts.push({ topic, event, payload }); return { success: true }; }
           };
-          channelsByTopic.set(topic, ch);
           return ch;
         },
         removeChannel: ch => removedChannels.push(ch.topic)
@@ -143,18 +142,18 @@ async function testPresenceSessionReplacedWakeup() {
   const api = window.CodeWikiPresence;
   const userId = '11111111-2222-4333-8444-555555555555';
   api.setUser({ id: userId, role: 'student', status: 'approved' });
-  await flush();
-  await flush();
   assert.equal(requests.length, 1);
   requests.shift().resolve({ data: null });
   await flush();
 
+  // This call awaits the active account's asynchronous Web Crypto setup.
+  // Only subscribe() registers a channel, so a send-only fallback cannot pass.
+  const sent = await api.notifyAccountSessionCheck(userId);
   const acctTopic = [...channelsByTopic.keys()].find(t => t.startsWith('cw:acct:'));
   assert.ok(acctTopic, 'subscribes to opaque per-account wakeup channel');
   assert.ok(!acctTopic.includes(userId), 'channel topic must not expose raw user UUID');
 
   // Sending notifyAccountSessionCheck reuses the active account channel (no removeChannel collision) and suppresses self-echo.
-  const sent = await api.notifyAccountSessionCheck(userId);
   assert.equal(sent, true);
   assert.equal(sentBroadcasts.length, 1);
   assert.equal(sentBroadcasts[0].topic, acctTopic);

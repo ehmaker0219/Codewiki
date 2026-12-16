@@ -496,4 +496,43 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   assert.match(slot.innerHTML, /별도 자료\.pdf/);
   assert.doesNotMatch(slot.innerHTML, /다음에 찾을 필드/);
   console.log('PASS: legacy first entry and account-scoped restoration of search, step, filter, scroll and files');
+
+  // Deletion can move an identically named list with the same Program into slot 0.
+  context.confirm = () => true;
+  for (const program of ['report', undefined]) {
+    const id = program ? 'delete-search' : 'delete-wiki';
+    const list = { title: '같은 제목', draft: '', program, items: program
+      ? [{ topic: 'report-start', text: 'Report Program 만들기', planner: true, done: false }] : [] };
+    storage.set('cw.exam.v1:' + id, JSON.stringify({active: 0, lists: [list, list]}));
+    await login(id);
+    await click({action: 'papers-next'});
+    if (program) {
+      await click({scope: program});
+      await click({sample: '삭제 전 검색어'});
+      await click({action: 'change-program'});
+    } else {
+      await click({go: 'wiki-sync'});
+      await click({addTopic: guide.wikiSync.topics.find(topic => topic.course === 'BC405').id});
+      assert.match(slot.innerHTML, /data-action="cancel-wiki"/);
+    }
+    const view = api.readScreen();
+    assert.ok(program ? view.query === '삭제 전 검색어' : view.pendingTopic);
+    elements.get('examToggle').onclick();
+    elements.get('examDelete').onclick();
+    assert.equal(api.plan().active, 0);
+    assert.doesNotMatch(slot.innerHTML, /삭제 전 검색어|data-action="cancel-wiki"/);
+    if (program) assert.match(slot.innerHTML, /dp-search-input" value=""/);
+    else await click({scope: 'report'});
+    assert.deepEqual(Array.from(api.plan().items, t => t.topic), ['report-start']);
+    if (program) {
+      // A suspended tab may still have the screen saved before deletion.
+      storage.set('cw.planner.v1:' + encodeURIComponent('cw.exam.v1:' + id) + ':screen', JSON.stringify(view));
+      await login(id);
+      assert.match(slot.innerHTML, /참고 자료가 있나요/);
+      await click({action: 'papers-next'});
+      await click({scope: program});
+      assert.doesNotMatch(slot.innerHTML, /삭제 전 검색어/);
+    }
+  }
+  console.log('PASS: deleted lists cannot pass a query or a pending wiki selection to the next list');
 })().catch(err => { console.error(err); process.exitCode = 1; });

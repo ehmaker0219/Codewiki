@@ -418,6 +418,7 @@
   const triggerEl = document.getElementById?.('openPlannerBtn') || null;
   const brandHomeEl = document.getElementById?.('brandHomeLink') || null;
   const layoutEl = pageEl && document.getElementById('appLayout');
+  const wikiSidebar = layoutEl?.querySelector?.('.docked-sidebar');
   const userChip = document.getElementById?.('cpUserChip');
   const shellEl = document.getElementById?.('appShell') || null;
   let wikiTab = null, plannerScroll = 0, mapScope = null;
@@ -493,7 +494,8 @@
   }
   function readScreen(plan) {
     const view = lists.readScreen?.();
-    if (!view || view.active !== plan.active || view.program !== plan.program) return;
+    if (!view || view.active !== plan.active || view.program !== plan.program ||
+        view.listGeneration !== plan.listGeneration) return;
     pickingPapers = !!view.pickingPapers;
     if (switchingScope(plan.program)) {
       programPickerMode = 'change';
@@ -544,6 +546,11 @@
     window.scrollTo({ top, behavior: 'instant' });
     return true;
   }
+  function setPlannerLayout(open) {
+    layoutEl?.classList.toggle('planner-active', open);
+    // Block focus as soon as the menu starts moving out of view.
+    if (wikiSidebar) wikiSidebar.inert = open;
+  }
   function routePage(event) {
     if (!pageEl) return;
     const open = isPageOpen();
@@ -555,7 +562,7 @@
       savedResults = resultPosition(pageEl);
     }
     pageEl.hidden = !open;
-    layoutEl?.classList.toggle('planner-active', open);
+    setPlannerLayout(open);
     shellEl?.classList?.toggle?.('planner-hidden', open);
     triggerEl?.classList?.toggle?.('active', open);
     brandHomeEl?.classList?.toggle?.('is-inactive', open);
@@ -620,7 +627,7 @@
         pageEl.innerHTML = '';
       }
       shellEl?.classList?.remove?.('planner-hidden');
-      layoutEl?.classList.remove('planner-active');
+      setPlannerLayout(false);
       triggerEl?.classList?.remove?.('active');
       triggerEl?.removeAttribute?.('aria-current');
       brandHomeEl?.classList?.remove?.('is-inactive');
@@ -974,10 +981,10 @@
     return `<section class="dp-wrap cp-wrap cp-program-picker" aria-label="코드플래너 Program 선택">
       <div class="cp-catalog-body dp-node">
         <div class="cp-picker-head"><h2 tabindex="-1">${tree.question}</h2>${paperShortcut()}</div>
-        ${pendingWiki ? `<p class="cp-pick-note">‘${esc(pendingWiki.displayLabel || pendingWiki.label)}’을 함께 담을게요.</p>` : ''}
+        ${pendingWiki ? `<p class="cp-pick-note">‘${esc(pendingWiki.displayLabel || pendingWiki.label)}’을 함께 담을게요.
+          <button type="button" data-action="cancel-wiki">선택 취소</button></p>` : ''}
         <div class="dp-choices dp-start">${cards}</div>
         ${plan?.newListFor?.length ? `<p class="cp-pick-note">새 목록으로 시작해도 ‘${esc(plan.title)}’의 기록은 그대로 남아요.</p>` : ''}
-        ${pendingWiki || programPickerMode === 'change' ? `<button type="button" class="cp-back-btn" data-action="cancel-program">${icon('back')} 돌아가기</button>` : ''}
       </div>
       ${plan?.program ? warning(plan) : basket(plan)}
     </section>`;
@@ -1058,7 +1065,11 @@
   function renderSearchBar(plan) {
     return `<form class="cp-search-bar dp-search" role="search" aria-label="할 일 검색">
       <div class="cp-lead">
-        <div class="cp-program"><strong>${scopeLabels[scope]}</strong></div>
+        <div class="cp-program">
+          <button type="button" class="cp-back-btn" data-action="change-program"
+            aria-label="프로그램 선택으로 뒤로가기" title="프로그램 다시 선택">${icon('back')}<span>뒤로가기</span></button>
+          <strong>${scopeLabels[scope]}</strong>
+        </div>
         <p class="cp-intro">할 일을 모두 담은 뒤 체크리스트를 시작하세요.</p>
       </div>
       <div class="cp-pill">
@@ -1100,7 +1111,7 @@
       slot.innerHTML = '<p class="cp-intro" role="status">이전 작업을 불러오는 중…</p>';
       return;
     }
-    const listKey = plan && [plan.active, plan.program].join(':');
+    const listKey = plan && [plan.active, plan.program, plan.listGeneration].join(':');
     if (activeList !== listKey) {
       if (activeList !== undefined) {
         resetPlanner();
@@ -1239,13 +1250,15 @@
         }
         openPart = openTask = null;
         lists.startChecklist();
-      } else if (action === 'cancel-program') {
+      } else if (action === 'change-program') {
+        return changeProgram();
+      } else if (action === 'cancel-wiki' && pendingWiki) {
         mapScope = null;
         programPickerMode = null;
-        catalogOpen = !!pendingWiki;
+        catalogOpen = true;
         pendingWiki = null;
         draw(slot);
-        focusOn(slot, catalogOpen ? '.dp-node h2' : '.dp-search-input');
+        focusOn(slot, '.dp-node h2');
       } else if (selectedScope && Object.hasOwn(scopeLabels, selectedScope)) {
         if (pendingWiki && !catalogs[selectedScope].paths.has(pendingWiki.id)) return;
         const added = updatePlan(() => {
@@ -1258,7 +1271,7 @@
         programPickerMode = null;
         catalogOpen = false;
         pendingWiki = null;
-        activeList = undefined;
+        if (selectedScope !== scope) activeList = undefined;
         openTask = openPart = null;
         if (standaloneHost && window.history?.replaceState) window.history.replaceState(null, '', '#' + selectedScope);
         redrawSearch();

@@ -22,6 +22,7 @@
   let key = '', state, saved, readVersion = 0;
   let storageWarning = '';
   const current = () => state?.lists[state.active];
+  const listContext = () => ({ active: state.active, program: programOf(current()), listGeneration: state.listGeneration });
 
   function message(value = '') {
     el('Alert').textContent = value || storageWarning;
@@ -319,8 +320,11 @@
   };
   el('Delete').onclick = () => {
     if (!confirm('‘' + current().title + '’ 목록과 모든 항목을 삭제할까요?')) return;
+    // A shifted list or the new blank list can reuse the same index and Program.
+    const nextGeneration = (state.listGeneration ?? 0) + 1;
     state.lists.splice(state.active, 1);
     if (!state.lists.length) state = initial();
+    state.listGeneration = nextGeneration;
     select(Math.min(state.active, state.lists.length - 1));
   };
 
@@ -761,13 +765,14 @@
   function switchWorkspace(planner) {
     if (!key || !!plannerWorkspace === planner) return;
     const target = otherPanel;
-    otherPanel = { ...panelState(), active: state.active, program: programOf(current()),
+    otherPanel = { ...panelState(), ...listContext(),
       docked: reader.open ? !restoreHidden : !panel.hidden, paperId: shown?.id };
     plannerWorkspace = planner;
     switchingWorkspace = true;
     try {
       returnToWiki();
-      const view = target?.active === state.active && target.program === programOf(current()) ? target : null;
+      const view = target?.active === state.active && target.program === programOf(current()) &&
+        target.listGeneration === state.listGeneration ? target : null;
       pending.checked = !!view?.pending;
       editingItems = planner && !!view?.editing;
       renderItems();
@@ -1116,7 +1121,7 @@
       if (!resolved && !tasks.length) tasks.push({ key: 'direct', text, done, group: '직접 추가' });
       goals.push({ topic: resolved?.id || 'direct-' + index, text, done, index, tasks, setup: isSetup(item) });
     });
-    return { active: state.active, program: programOf(list), title: list.title, items: goals,
+    return { ...listContext(), title: list.title, items: goals,
       newListFor: programs.filter(needsNewList), warning: storageWarning || resumeWarning || restoreError || paperError };
   }
 
@@ -1197,7 +1202,7 @@
     readScreen: () => resume?.get('screen'),
     saveScreen(view) {
       if (!resume || restoring || !key || !inPlanner()) return;
-      resume.put('screen', { ...view, panel: panelState(), active: state.active, program: programOf(current()) });
+      resume.put('screen', { ...view, panel: panelState(), ...listContext() });
     },
     restorePanel, switchWorkspace,
     plan, chooseProgram, addGoal, addText, taskID, setTaskGroup, setGoalTask,
