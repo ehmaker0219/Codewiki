@@ -192,6 +192,8 @@
   border: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--exam-width);
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
   width: 100%;
   height: 100%;
   max-width: none;
@@ -221,10 +223,26 @@ body:has(#examReader[open]) { overflow: hidden; }
 #examFiles:focus-visible { outline: 2px solid var(--toss-blue); outline-offset: 1px; }
 #examReader #examResume { color: var(--toss-blue); background: var(--toss-blue-soft); }
 #examReader :is(#examRemoveFile, #examBack):hover { color: var(--toss-red); background: var(--toss-red-soft); }
-#examPdf { overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
-#examSheet { position: relative; margin: 12px auto; box-shadow: var(--shadow-card); }
-#examSheet canvas, #examSheet img { display: block; width: 100%; height: auto; }
+#examPdf {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: clip;
+  overscroll-behavior: none;
+}
+#examSheet {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: var(--shadow-card);
+}
+#examSheet:empty { display: none; }
+#examSheet canvas, #examSheet img { display: block; width: 100%; height: 100%; }
 #examSheet img { background: white; }
+#examPdf[data-pannable] { cursor: grab; touch-action: none; }
+#examPdf[data-dragging], #examPdf[data-dragging] * { cursor: grabbing; user-select: none; }
+#examPdfStatus:empty { display: none; }
 #examPdfStatus:not(:empty) { padding: 25px; color: var(--text-sub); text-align: center; }
 #examSelection { width: 100%; margin-bottom: 8px; }
 .exam-paging {
@@ -250,6 +268,9 @@ body:has(#examReader[open]) { overflow: hidden; }
   .exam-page-tools { gap: 3px; }
 }
 #examReader .exam-paging button:disabled { opacity: .4; cursor: default; }
+#examReader .exam-page-tools button { min-width: 32px; padding-inline: 5px; font-size: 16px; line-height: 1; }
+#examReader :is(#examPrev, #examNext) { font: 22px/1 Arial, sans-serif; }
+#examReader #examFit { min-width: 54px; font-size: 13px; font-variant-numeric: tabular-nums; }
 #examPage { width: 54px; height: 30px; padding-left: 5px; border-radius: 5px; border: 1px solid var(--border-subtle); background: var(--bg-subtle); color: var(--text-strong); text-align: center; }
 /* PDF.js text geometry, adapted from pdfjs-dist/web/pdf_viewer.css (Apache-2.0). */
 .exam-text-layer {

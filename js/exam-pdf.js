@@ -5,47 +5,59 @@
   const number = el('Page');
   let pdfjs, pdfReady, loading, doc, rendering, layer, page = 1, zoom = 1;
   let photo = null, photoUrl = '';
-  let generation = 0, drawId = 0, width = 0;
-  let scrollTop = 0, scrollLeft = 0, positioned = false, scrollTimer = null;
-  const offset = value => Number.isFinite(value) && value > 0 && value <= Number.MAX_SAFE_INTEGER ? value : 0;
+  let generation = 0, drawId = 0, width = 0, height = 0;
+  let panX = 0, panY = 0, limitX = 0, limitY = 0, drag = null;
+  const bounded = value => Number.isFinite(value) ? Math.max(-1, Math.min(1, value)) : 0;
+  const view = () => ({ page, zoom, panX, panY });
+  const notifyView = () => window.dispatchEvent(new CustomEvent('cw:paperview'));
 
-  // A PDF redraw temporarily empties the scroll area. Until the requested
-  // page is attached, expose its requested position instead of those zeros.
-  function view() {
-    const visible = positioned && viewport.clientWidth;
-    return { page, zoom,
-      scrollTop: visible ? offset(viewport.scrollTop) : scrollTop,
-      scrollLeft: visible ? offset(viewport.scrollLeft) : scrollLeft };
+  // Pan the canvas and its text layer as one sheet. Relative positions remain
+  // valid when the checklist changes the available space or the device rotates.
+  function positionSheet() {
+    sheet.style.translate = `${panX * limitX}px ${panY * limitY}px`;
   }
-  function rememberPosition() {
-    const current = view();
-    const changed = current.scrollTop !== scrollTop || current.scrollLeft !== scrollLeft;
-    scrollTop = current.scrollTop;
-    scrollLeft = current.scrollLeft;
-    return changed;
+  function fitScale(w, h) {
+    return Math.min(Math.max(1, width - 24) / w, Math.max(1, height - 24) / h) * zoom;
   }
-  function restorePosition() {
-    if (!viewport.clientWidth) { width = 0; return; }
-    viewport.scrollTop = scrollTop;
-    viewport.scrollLeft = scrollLeft;
-    positioned = true;
-    rememberPosition();
+  function sizeSheet(w, h) {
+    sheet.style.width = w + 'px';
+    sheet.style.height = h + 'px';
+    limitX = Math.max(0, (w - width) / 2);
+    limitY = Math.max(0, (h - height) / 2);
+    if (limitX || limitY) viewport.dataset.pannable = '';
+    else delete viewport.dataset.pannable;
+    positionSheet();
   }
-  function cancelNotification() {
-    if (scrollTimer !== null) clearTimeout(scrollTimer);
-    scrollTimer = null;
+  function stopDrag() {
+    if (!drag) return;
+    const { id } = drag;
+    drag = null;
+    delete viewport.dataset.dragging;
+    if (viewport.hasPointerCapture(id)) viewport.releasePointerCapture(id);
   }
-  function notifyView() {
-    cancelNotification();
-    window.dispatchEvent(new CustomEvent('cw:paperview'));
+  viewport.addEventListener('pointerdown', event => {
+    if (drag || (!limitX && !limitY) || event.button !== 0 || event.isPrimary === false) return;
+    // Leave PDF text selectable so a phrase can still be added to the list.
+    if (event.pointerType !== 'touch' && event.target.closest('.exam-text-layer span')) return;
+    event.preventDefault();
+    viewport.focus({ preventScroll: true });
+    viewport.setPointerCapture(event.pointerId);
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, panX, panY };
+    viewport.dataset.dragging = '';
+  });
+  viewport.addEventListener('pointermove', event => {
+    if (!drag || drag.id !== event.pointerId) return;
+    if (limitX) panX = bounded(drag.panX + (event.clientX - drag.x) / limitX);
+    if (limitY) panY = bounded(drag.panY + (event.clientY - drag.y) / limitY);
+    positionSheet();
+  });
+  function finishDrag(event) {
+    if (!drag || drag.id !== event.pointerId) return;
+    const moved = drag.panX !== panX || drag.panY !== panY;
+    stopDrag();
+    if (moved) notifyView();
   }
-  viewport.addEventListener('scroll', () => {
-    if (!rememberPosition() || scrollTimer !== null) return;
-    const ticket = generation;
-    scrollTimer = setTimeout(() => {
-      if (ticket === generation) notifyView();
-    }, 150);
-  }, { passive: true });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) viewport.addEventListener(type, finishDrag);
 
   // Share the local library, never a loading task or a page between views.
   function pdfLibrary() {
@@ -148,10 +160,14 @@
     el('Less').disabled = !pages || zoom <= .5;
     el('More').disabled = !pages || zoom >= 3;
     el('Fit').disabled = !pages;
-    el('Fit').textContent = zoom === 1 ? '너비 맞춤' : Math.round(zoom * 100) + '%';
+    el('Fit').textContent = Math.round(zoom * 100) + '%';
+    el('Fit').ariaLabel = el('Fit').textContent + ' · 페이지 전체 맞춤';
   }
 
   function clearPage() {
+    stopDrag();
+    limitX = limitY = 0;
+    delete viewport.dataset.pannable;
     drawId++;
     rendering?.cancel();
     layer?.cancel();
@@ -161,16 +177,15 @@
 
   async function draw() {
     if (!doc && !photo) return;
-    rememberPosition();
-    positioned = false;
+    stopDrag();
     controls();
     width = viewport.clientWidth;
-    if (!width) return;
-    const targetWidth = Math.max(1, width - 24) * zoom;
+    height = viewport.clientHeight;
+    if (!width || !height) return;
     if (photo) {
-      sheet.style.width = targetWidth + 'px';
+      const scale = fitScale(photo.naturalWidth, photo.naturalHeight);
+      sizeSheet(photo.naturalWidth * scale, photo.naturalHeight * scale);
       if (!photo.parentNode) sheet.append(photo);
-      restorePosition();
       return;
     }
     clearPage();
@@ -179,21 +194,21 @@
     try {
       const source = await doc.getPage(page);
       if (id !== drawId) return;
-      const scale = targetWidth / source.getViewport({ scale: 1 }).width;
+      const original = source.getViewport({ scale: 1 });
+      const scale = fitScale(original.width, original.height);
       const view = source.getViewport({ scale });
       const ratio = Math.min(2, Math.sqrt(12000000 / (view.width * view.height)), 8192 / Math.max(view.width, view.height));
       const canvas = document.createElement('canvas');
       canvas.width = Math.ceil(view.width * ratio);
       canvas.height = Math.ceil(view.height * ratio);
-      sheet.style.width = view.width + 'px';
       sheet.style.setProperty('--total-scale-factor', scale * view.userUnit);
       rendering = source.render({ canvas, viewport: view, transform: [ratio, 0, 0, ratio, 0, 0] });
       await rendering.promise;
       if (id !== drawId) return;
       rendering = null;
       status.textContent = '';
+      sizeSheet(view.width, view.height);
       sheet.append(canvas);
-      restorePosition();
       const overlay = document.createElement('div');
       overlay.className = 'exam-text-layer';
       sheet.append(overlay);
@@ -207,16 +222,13 @@
 
   function close() {
     generation++;
-    cancelNotification();
-    positioned = false;
-    scrollTop = scrollLeft = 0;
-    viewport.scrollTop = viewport.scrollLeft = 0;
+    panX = panY = 0;
     clearPage();
     if (photoUrl) URL.revokeObjectURL(photoUrl);
     photoUrl = '';
     photo = null;
-    width = 0;
-    sheet.style.width = '';
+    width = height = 0;
+    sheet.style.width = sheet.style.height = sheet.style.translate = '';
     loading?.destroy().catch(() => {});
     loading = doc = null;
     page = zoom = 1;
@@ -229,14 +241,17 @@
     const isPhoto = file.type.startsWith('image/');
     if (!isPhoto && Number.isSafeInteger(saved?.page) && saved.page > 0) page = saved.page;
     if (Number.isFinite(saved?.zoom) && saved.zoom >= .5 && saved.zoom <= 3) zoom = saved.zoom;
-    scrollTop = offset(saved?.scrollTop);
-    scrollLeft = offset(saved?.scrollLeft);
+    if (zoom > 1) {
+      panX = bounded(saved?.panX);
+      panY = bounded(saved?.panY);
+    }
     const ticket = generation;
     status.textContent = '참고 자료를 여는 중…';
     if (isPhoto) {
       try {
         const image = new Image();
         image.alt = '참고 자료';
+        image.draggable = false;
         photoUrl = URL.createObjectURL(file);
         image.src = photoUrl;
         await image.decode();
@@ -274,8 +289,7 @@
     const next = Math.min(doc.numPages, Math.max(1, Math.trunc(value) || page));
     if (page === next) { controls(); return; }
     page = next;
-    positioned = false;
-    scrollTop = scrollLeft = 0;
+    panX = panY = 0;
     draw();
     notifyView();
   }
@@ -283,6 +297,7 @@
     const next = Math.min(3, Math.max(.5, value));
     if ((!doc && !photo) || zoom === next) return;
     zoom = next;
+    if (zoom <= 1) panX = panY = 0;
     draw();
     notifyView();
   }
@@ -293,6 +308,26 @@
   el('Less').onclick = () => setZoom(zoom - .25);
   el('Fit').onclick = () => setZoom(1);
   el('More').onclick = () => setZoom(zoom + .25);
-  new ResizeObserver(() => { if (width !== viewport.clientWidth) draw(); }).observe(viewport);
+  viewport.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || drag) return;
+    const key = event.key;
+    if (key === 'PageDown' || key === 'PageUp' || (!limitX && (key === 'ArrowLeft' || key === 'ArrowRight'))) {
+      event.preventDefault();
+      go(page + (key === 'PageDown' || key === 'ArrowRight' ? 1 : -1));
+    } else if ((key === 'ArrowLeft' || key === 'ArrowRight') && limitX) {
+      event.preventDefault();
+      panX = bounded(panX + (key === 'ArrowLeft' ? 48 : -48) / limitX);
+      positionSheet();
+      notifyView();
+    } else if ((key === 'ArrowUp' || key === 'ArrowDown') && limitY) {
+      event.preventDefault();
+      panY = bounded(panY + (key === 'ArrowUp' ? 48 : -48) / limitY);
+      positionSheet();
+      notifyView();
+    }
+  });
+  new ResizeObserver(() => {
+    if (width !== viewport.clientWidth || height !== viewport.clientHeight) draw();
+  }).observe(viewport);
   window.CodeWikiExamPdf = { load, close, thumbnail, view };
 })();

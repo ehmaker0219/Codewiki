@@ -8,11 +8,11 @@ const ctx = vm.createContext({ window, document: {
 } });
 for (const name of ['data', 'class-notes', 'exam-reviews', 'lesson-days', 'decision-tree-data', 'decision-tree',
   'selection-tree-data', 'selection-tree', 'learning-tools', 'exam-workflows', 'planner-topics', 'planner-wiki-sync',
-  'exam-guidance', 'exam-checklist', 'planner']) {
+  'planner-actions', 'planner-wiki-index', 'exam-guidance', 'exam-checklist', 'planner']) {
   vm.runInContext(fs.readFileSync(`js/${name}.js`, 'utf8'), ctx, { filename: name });
 }
 const guide = window.CodeWikiExamGuidance;
-const goals = new Map(guide.topics.map(topic => [topic.id, {
+const goals = new Map(Array.from(guide.byId.values(), topic => [topic.id, {
   topic: topic.id, text: topic.label,
   tasks: guide.work({}, topic).groups.flatMap(g => g.tasks.map(t => ({ ...t, group: g.title })))
 }]));
@@ -54,7 +54,7 @@ function sequence(tasks, keys) {
 }
 const radio = ordered('screen-radio');
 sequence(radio, ['pool', 'i01', 'command', 'saveOk', 'activate', 'create0100', 'ok', 'fields',
-  'names', 'group', 'function', 'before', 'after', 'modules', 'initial', 'keep', 'clear',
+  'names', 'group', 'function', 'before', 'initial', 'preserve', 'after', 'modules', 'keep', 'clear',
   'air', 'previous', 'branch', 'aa', 'lh', 'active', 'test']);
 const combined = ordered('screen-radio', 'screen-fields', 'screen-validate', 'screen-back', 'screen-tabs-pai');
 sequence(combined, ['dictFirst', 'fields', 'exitLink', 'paiAfter', 'fieldCheck', 'after', 'modules', 'keep', 'clear']);
@@ -67,3 +67,34 @@ sequence(ordered('screen-confirm'), ['before', 'status', 'cancelTypeE', 'callPop
 sequence(ordered('screen-dialog'), ['modalBtn', 'after', 'keep', 'clear', 'callModal', 'modalCreate', 'closeModal']);
 sequence(ordered('screen'), ['next', 'after', 'navigate', 'destination', 'travel']);
 console.log('PASS: planner prerequisites, Report filters, Screen command sequence and existing checks');
+
+// The expanded event and "next task" must follow the exact same order.
+const parts = rows => Array.from(rows, row => row.part).filter((key, i, all) => key !== all[i - 1]);
+const reportEvents = ordered('salv', 'year', 'calculate', 'required', 'initial', 'report-start',
+  'wiki-bc405-02-10535cy', 'wiki-bc405-02-1u9jb6n', 'action-write');
+assert.deepEqual(parts(reportEvents), ['0', '2', 'init', 'output', 'value', 'validation', 'start', '15']);
+const main = reportEvents.filter(t => t.part === 'start');
+assert.deepEqual([...new Set(main.map(t => t.stage))], [5, 6, 7, 8]);
+assert.equal(reportEvents.filter(t => t.part === 'value').length, 3);
+const screenEvents = ordered('screen-start', 'screen-radio', 'screen-validate', 'action-get-parameter-id',
+  'action-on-input', 'action-set-cursor', 'action-sort', 'wiki-bc410-02-r83a9t');
+assert.deepEqual(parts(screenEvents), ['0', '9', 'load', '10', 'pbo', 'pai', '15']);
+for (const [part, keys] of Object.entries({pbo: ['before','status','initial'], pai: ['fieldCheck','after','keep','air']})) {
+  for (const key of keys) assert.equal(screenEvents.find(t => t.key === key).part, part, key);
+}
+const byTopic = id => screenEvents.filter(row => row.goal.topic === id);
+assert.deepEqual(parts(byTopic('wiki-bc410-02-r83a9t')), ['pbo', 'pai']);
+assert.equal(byTopic('action-get-parameter-id')[0].part, 'load');
+assert.equal(byTopic('action-set-cursor')[0].part, 'pbo');
+assert.equal(byTopic('action-on-input')[0].part, 'pai');
+assert.equal(byTopic('action-sort')[0].part, 'pai');
+assert.equal(ordered('report-start','action-sort').find(row => row.goal.topic === 'action-sort').part, 'start');
+for (const program of ['report', 'screen']) {
+  const topics = [...guide.topicsFor(program), ...Array.from(guide.byId.values()).filter(
+    t => t.source === 'wiki-search' && (t.scope === 'both' || t.scope === program))];
+  const all = ordered(...topics.map(t => t.id));
+  assert.equal(parts(all).length, new Set(parts(all)).size, 'one contiguous section per block');
+  assert.ok(all.every((t, i) => t.index === i && (t.before === undefined || t.before < i)));
+  assert.deepEqual(Array.from(all, t => t.id), Array.from(ordered(...topics.reverse().map(t => t.id)), t => t.id));
+}
+console.log('PASS: Report and Screen event blocks, shared actions, stable ordering and prerequisite jumps');

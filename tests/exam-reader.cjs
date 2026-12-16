@@ -7,10 +7,17 @@ class Element {
   children = [];
   style = { setProperty() {} };
   textContent = '';
-  scrollTop = 0;
-  scrollLeft = 0;
+  dataset = {};
   listeners = {};
   addEventListener(type, callback) { this.listeners[type] = callback; }
+  focus() { document.activeElement = this; }
+  closest(selector) {
+    return selector === '.exam-text-layer span' && this.tagName === 'SPAN' &&
+      this.parentNode?.className === 'exam-text-layer' ? this : null;
+  }
+  setPointerCapture(id) { this.capture = id; }
+  hasPointerCapture(id) { return this.capture === id; }
+  releasePointerCapture(id) { assert.equal(this.capture, id); this.capture = undefined; }
   replaceChildren(...nodes) {
     for (const node of this.children) node.parentNode = null;
     this.children = [];
@@ -48,6 +55,7 @@ const document = {
 const el = name => document.getElementById('exam' + name);
 const sheet = el('Sheet'), viewport = el('Pdf'), status = el('PdfStatus');
 viewport.clientWidth = 824;
+viewport.clientHeight = 524;
 let resize;
 class ResizeObserver {
   constructor(callback) { resize = callback; }
@@ -88,7 +96,19 @@ class FileReader {
 }
 const pdfModule = {
   GlobalWorkerOptions: {},
-  TextLayer: class { async render() {} cancel() {} },
+  TextLayer: class {
+    constructor({container, viewport}) {
+      this.container = container;
+      this.container.viewport = viewport;
+    }
+    async render() {
+      const span = new Element();
+      span.tagName = 'SPAN';
+      span.textContent = 'PDF text';
+      this.container.append(span);
+    }
+    cancel() {}
+  },
   getDocument(options) {
     const data = options.data;
     const job = {
@@ -114,7 +134,7 @@ const pdfModule = {
     return job;
   }
 };
-const notifications = [], timers = new Map();
+const notifications = [];
 const window = {
   dispatchEvent(event) {
     assert.equal(event.type, 'cw:paperview');
@@ -125,8 +145,6 @@ const window = {
 vm.runInNewContext(fs.readFileSync('js/exam-pdf.js', 'utf8').replace('import(', 'importPdf('), {
   window, document, Image, FileReader, ResizeObserver, URL: LocalURL,
   CustomEvent: class { constructor(type) { this.type = type; } },
-  setTimeout(fn, delay) { timers.set(fn, delay); return fn; },
-  clearTimeout(fn) { timers.delete(fn); },
   async importPdf(path) { imports.push(path); return pdfModule; }
 }, {
   filename: 'exam-pdf.js',
@@ -154,6 +172,26 @@ function expectReleased() {
 }
 const turn = () => new Promise(setImmediate);
 const pdf = data => ({ type: 'application/pdf', arrayBuffer: async () => data });
+const defaults = {page:1, zoom:1, panX:0, panY:0};
+function checkView(expected) {
+  assert.deepEqual({...reader.view()}, expected);
+}
+function dimensions(width, height) {
+  assert.equal(sheet.style.width, width + 'px');
+  assert.equal(sheet.style.height, height + 'px');
+}
+function fire(type, props) {
+  const event = {
+    type, target: viewport, currentTarget: viewport, defaultPrevented: false,
+    preventDefault() { this.defaultPrevented = true; }, ...props
+  };
+  viewport.listeners[type](event);
+  return event;
+}
+function pointer(type, clientX, clientY, target = viewport, pointerId = 1) {
+  return fire(type, {clientX, clientY, target, pointerId, pointerType:'mouse', isPrimary:true,
+    button:0, buttons:type === 'pointerup' ? 0 : 1});
+}
 function expectPreview(result, pages, source, width, height) {
   assert.equal(result?.pages, pages);
   assert.ok(result.blob instanceof Blob && result.blob.type === 'image/png' && result.blob.size);
@@ -165,10 +203,10 @@ function expectPreview(result, pages, source, width, height) {
   assert.equal(last.canvas.height, 0);
 }
 async function checkThumbnails() {
-  await reader.load(png);
+  const position = {page:1, zoom:1.25, panX:.5, panY:0};
+  await reader.load(png, position);
   const active = displayed(png);
-  el('More').onclick();
-  viewport.scrollTop = 70;
+  checkView(position);
   const preview = await reader.thumbnail(jpeg);
   expectPreview(preview, 1, jpeg, 320, 200);
   assert.deepEqual(encoded.at(-1).canvas.rect, [0, 0, 320, 200]);
@@ -210,8 +248,7 @@ async function checkThumbnails() {
   assert.match(pdfModule.GlobalWorkerOptions.workerSrc, /^https:\/\/example\.invalid\/js\/vendor\/pdfjs\/pdf\.worker\.min\.js/);
   assert.equal(displayed(png), active);
   assert.ok(!revoked.includes(active));
-  assert.equal(viewport.scrollTop, 70);
-  assert.equal(reader.view().zoom, 1.25);
+  checkView(position);
   reader.close();
   expectReleased();
 
@@ -243,7 +280,7 @@ async function checkThumbnails() {
     assert.equal(await result, null, phase);
     assert.equal(current.destroyed, 0);
     assert.equal(sheet.querySelector('canvas'), visible);
-    assert.deepEqual({...reader.view()}, {page:3, zoom:1.25, scrollTop:0, scrollLeft:0});
+    checkView({...defaults, page:3, zoom:1.25});
     encode = undefined;
   }
   assert.equal(imports.filter(path => path.includes('pdf.min.js')).length, 1);
@@ -252,99 +289,149 @@ async function checkThumbnails() {
 }
 
 async function checkSavedViews() {
-  const defaults = {page:1, zoom:1, scrollTop:0, scrollLeft:0};
-  const imagePosition = {page:1, zoom:1.5, scrollTop:120, scrollLeft:35};
-  const pdfPosition = {page:2, zoom:2, scrollTop:450, scrollLeft:80};
-  const check = (expected, rendered = true) => {
-    assert.deepEqual({...reader.view()}, expected);
-    if (rendered) {
-      assert.equal(viewport.scrollTop, expected.scrollTop);
-      assert.equal(viewport.scrollLeft, expected.scrollLeft);
-    }
-  };
-  const scroll = (top, left) => {
-    viewport.scrollTop = top;
-    viewport.scrollLeft = left;
-    viewport.listeners.scroll();
-  };
+  const imagePosition = {page:1, zoom:1.5, panX:.5, panY:-.25};
+  const pdfPosition = {page:2, zoom:2, panX:-.5, panY:.5};
+  viewport.clientWidth = 824;
+  viewport.clientHeight = 524;
   notifications.length = 0;
   await reader.load(png, {...imagePosition, page:7});
-  check(imagePosition);
-  viewport.listeners.scroll();
-  assert.equal(timers.size, 0, 'restoring a view does not publish a new scroll');
-  for (let i = 1; i <= 20; i++) scroll(120 + i, 35 + i);
-  assert.equal(timers.size, 1, 'scroll bursts share one notification');
-  assert.equal(notifications.length, 0);
-  const [notify] = timers.keys();
-  assert.equal(timers.get(notify), 150);
-  notify();
-  assert.deepEqual(notifications, [{...imagePosition, scrollTop:140, scrollLeft:55}]);
-  scroll(150, 60);
-  el('More').onclick();
-  assert.equal(timers.size, 0, 'zoom immediately publishes the latest scroll');
-  assert.deepEqual(notifications.at(-1), {page:1, zoom:1.75, scrollTop:150, scrollLeft:60});
-  scroll(170, 70);
-  const saved = reader.view();
-  const [staleTimer] = timers.keys();
-  await reader.load(jpeg);
-  assert.equal(timers.size, 0);
-  staleTimer();
-  assert.equal(notifications.length, 2, 'the previous file cannot publish a view after a switch');
-  check(defaults);
-  await reader.load(png, saved);
-  check({...saved});
+  checkView(imagePosition);
+  dimensions(1200, 750);
+  assert.equal(sheet.style.translate, '94px -28.25px');
+  assert.equal(notifications.length, 0, 'restoring a view is silent');
 
-  // Hidden dialogs report zero-sized layout and temporarily lose DOM offsets.
-  viewport.clientWidth = 0;
+  const image = sheet.querySelector('img');
+  pointer('pointerdown', 400, 250, image);
+  assert.ok(viewport.hasPointerCapture(1));
+  assert.equal(document.activeElement, viewport);
+  pointer('pointermove', 390, 260, viewport, 2);
+  checkView(imagePosition);
+  pointer('pointermove', 370, 280);
+  assert.ok(reader.view().panX < imagePosition.panX && reader.view().panY > imagePosition.panY);
+  pointer('pointermove', -2000, 2000);
+  const saved = {...imagePosition, panX:-1, panY:1};
+  checkView(saved);
+  assert.equal(sheet.style.translate, '-188px 113px');
+  assert.equal(notifications.length, 0, 'moving does not publish intermediate positions');
+  pointer('pointerup', -2000, 2000);
+  assert.ok(!viewport.hasPointerCapture(1));
+  pointer('lostpointercapture', -2000, 2000);
+  assert.deepEqual(notifications, [saved], 'a completed drag notifies once');
+  pointer('pointermove', 410, 240);
+  checkView(saved);
+
+  // Opening a different file during a drag must also release the pointer.
+  pointer('pointerdown', 400, 250, image);
+  pointer('pointermove', 500, 200);
+  await reader.load(jpeg);
+  assert.ok(!viewport.hasPointerCapture(1));
+  pointer('pointerup', 600, 100);
+  assert.equal(notifications.length, 1, 'the previous file cannot publish after a switch');
+  checkView(defaults);
+  await reader.load(png, saved);
+  checkView(saved);
+
+  // A hidden dialog temporarily reports no usable height.
+  viewport.clientHeight = 0;
   resize();
-  scroll(0, 0);
-  check({...saved}, false);
-  viewport.clientWidth = 424;
+  checkView(saved);
+  viewport.clientHeight = 524;
   resize();
-  check({...saved});
+  dimensions(1200, 750);
+  checkView(saved);
   let finishImage;
   const decoding = reader.load({...png, pending:new Promise(resolve => { finishImage = resolve; })}, imagePosition);
-  check(imagePosition, false);
+  checkView(imagePosition);
   await reader.load(jpeg, saved);
   finishImage();
   await decoding;
-  check({...saved});
+  checkView(saved);
 
+  // A reflow during a pending PDF render cannot revive the earlier drawing.
+  viewport.clientWidth = 524;
+  viewport.clientHeight = 724;
   let finishRender;
   const rendering = new Promise(resolve => { finishRender = resolve; });
   await reader.load(pdf({pages:4, rendering}), pdfPosition);
   await turn();
-  scroll(0, 0);
-  check(pdfPosition, false);
-  viewport.clientWidth = 530;
+  checkView(pdfPosition);
+  viewport.clientHeight = 824;
   resize();
   finishRender();
   await turn();
-  check(pdfPosition);
-  assert.equal(notifications.length, 2, 'load and resize must not overwrite a saved view');
-  viewport.clientWidth = 480;
-  resize();
-  check(pdfPosition, false);
-  await turn();
-  check(pdfPosition);
+  checkView(pdfPosition);
+  dimensions(1000, 1600);
+  assert.equal(sheet.children.length, 2);
+  assert.equal(jobs.at(-1).cancelled, 1);
+  assert.equal(notifications.length, 1, 'load and resize must not overwrite a saved view');
+
+  const overlay = sheet.children.find(node => node.className === 'exam-text-layer');
+  assert.equal(overlay.viewport, jobs.at(-1).viewport, 'text and canvas share the same viewport');
+  const text = overlay.querySelector('span');
+  assert.equal(pointer('pointerdown', 200, 200, text).defaultPrevented, false);
+  assert.ok(!viewport.hasPointerCapture(1), 'PDF text remains selectable while zoomed');
+  pointer('pointermove', 450, 300, text);
+  pointer('pointerup', 450, 300, text);
+  checkView(pdfPosition);
+  assert.equal(notifications.length, 1);
+
+  // The blank area of that same overlay still pans the entire page.
+  pointer('pointerdown', 200, 200, overlay);
+  pointer('pointermove', 319, 6);
+  pointer('pointerup', 319, 6);
+  checkView({...defaults, page:2, zoom:2});
+  assert.equal(sheet.style.translate, '0px 0px');
+  assert.equal(notifications.length, 2);
+  pointer('pointerdown', 319, 6, overlay);
+  pointer('pointermove', 200, 200);
+  pointer('pointerup', 200, 200);
+  checkView(pdfPosition);
+
   el('Less').onclick();
   await turn();
-  check({...pdfPosition, zoom:1.75});
+  checkView({...pdfPosition, zoom:1.75});
   assert.deepEqual(notifications.at(-1), {...pdfPosition, zoom:1.75});
-  scroll(460, 85);
   el('Next').onclick();
   await turn();
   const next = {...defaults, page:3, zoom:1.75};
-  check(next);
-  assert.deepEqual(notifications.at(-1), next, 'a new page starts at the top');
-  assert.equal(timers.size, 0);
+  checkView(next);
+  assert.deepEqual(notifications.at(-1), next, 'new pages open centered at the current zoom');
+  assert.ok(fire('keydown', {key:'PageDown'}).defaultPrevented);
+  await turn();
+  checkView({...next, page:4});
+  assert.ok(el('Next').disabled);
+  assert.equal(fire('keydown', {key:'PageUp', ctrlKey:true}).defaultPrevented, false);
+  checkView({...next, page:4});
+  assert.ok(fire('keydown', {key:'PageUp'}).defaultPrevented);
+  await turn();
+  checkView(next);
+  assert.deepEqual(jobs.at(-1).pages.slice(-3), [3, 4, 3]);
 
-  await reader.load(pdf({pages:3}), {page:999, zoom:0, scrollTop:-1, scrollLeft:Infinity});
+  // Old saved pixel offsets cannot displace a fitted page.
+  await reader.load(pdf({pages:3}), {page:2, zoom:1.5, scrollTop:450, scrollLeft:80});
   await turn();
-  check({...defaults, page:3});
-  await reader.load(pdf({pages:3}), {page:1.5, zoom:'2', scrollTop:'40', scrollLeft:NaN});
+  checkView({...defaults, page:2, zoom:1.5});
+  el('Fit').onclick();
   await turn();
-  check(defaults);
+  checkView({...defaults, page:2});
+  dimensions(500, 800);
+  viewport.clientHeight = 424;
+  resize();
+  await turn();
+  dimensions(250, 400);
+  viewport.clientHeight = 824;
+  resize();
+  await turn();
+  dimensions(500, 800);
+  await reader.load(pdf({pages:3}), {page:999, zoom:0, panX:-1, panY:Infinity});
+  await turn();
+  checkView({...defaults, page:3});
+  await reader.load(pdf({pages:3}), {page:1.5, zoom:'2', panX:'0.4', panY:NaN});
+  await turn();
+  checkView(defaults);
+  await reader.load(pdf({pages:3}), {zoom:2, panX:9, panY:Infinity});
+  await turn();
+  checkView({...defaults, zoom:2, panX:1});
   let finishOldPage;
   await reader.load(pdf({pages:4, rendering:new Promise(resolve => { finishOldPage = resolve; })}), pdfPosition);
   await turn();
@@ -356,39 +443,53 @@ async function checkSavedViews() {
   finishOldPage();
   await turn();
   displayed(png);
-  check(defaults);
-  scroll(45, 10);
+  checkView(defaults);
   reader.close();
-  assert.equal(timers.size, 0);
-  check(defaults);
+  checkView(defaults);
   expectReleased();
 }
 
 (async () => {
   await reader.load(png);
   const first = displayed(png);
-  assert.equal(sheet.style.width, '800px');
+  dimensions(800, 500);
+  assert.equal(el('Fit').textContent, '100%');
   assert.ok(!el('More').disabled && !el('Less').disabled);
-  viewport.scrollTop = 160;
+  assert.equal(viewport.listeners.scroll, undefined);
+  pointer('pointerdown', 400, 250);
+  assert.ok(!viewport.hasPointerCapture(1), 'no drag when the page fits');
   el('More').onclick();
-  assert.equal(sheet.style.width, '1000px');
-  assert.equal(viewport.scrollTop, 160);
+  dimensions(1000, 625);
+  assert.equal(el('Fit').textContent, '125%');
+  pointer('pointerdown', 400, 250);
+  pointer('pointermove', 700, 80);
+  pointer('pointercancel', 700, 80);
+  assert.ok(!viewport.hasPointerCapture(1));
+  checkView({...defaults, zoom:1.25, panX:1, panY:-1});
   el('Less').onclick();
+  checkView(defaults);
+  assert.equal(sheet.style.translate, '0px 0px');
   el('Less').onclick();
-  assert.equal(sheet.style.width, '600px');
+  dimensions(600, 375);
   el('Less').onclick();
   assert.ok(el('Less').disabled);
   el('Fit').onclick();
-  assert.equal(sheet.style.width, '800px');
+  dimensions(800, 500);
+  viewport.clientHeight = 274;
+  resize();
+  dimensions(400, 250);
+  viewport.clientHeight = 524;
+  resize();
+  dimensions(800, 500);
   viewport.clientWidth = 424;
   resize();
-  assert.equal(sheet.style.width, '400px');
+  dimensions(400, 250);
   assert.equal(displayed(png), first);
   assert.equal(files.size, 1, 'changing scale reuses the image');
 
   await reader.load(jpeg);
   displayed(jpeg);
-  assert.equal(viewport.scrollTop, 0);
+  checkView(defaults);
   assert.ok(revoked.includes(first), 'replacement releases the old file');
 
   // The learner may switch to the planner while the replacement is decoding.
@@ -400,7 +501,7 @@ async function checkSavedViews() {
   viewport.clientWidth = 424;
   resize();
   displayed(png);
-  assert.equal(sheet.style.width, '400px');
+  dimensions(400, 250);
   reader.close();
   reader.close();
   expectReleased();
@@ -440,5 +541,5 @@ async function checkSavedViews() {
   assert.deepEqual(imports, [], 'images do not load PDF.js');
   await checkThumbnails();
   await checkSavedViews();
-  console.log('PASS: local images, fit/zoom, saved scroll, delayed notifications, reader isolation, thumbnails, abort and cleanup');
+  console.log('PASS: full-page fit, zoom, pan, PDF text selection, paging, saved views, reader isolation, thumbnails and cleanup');
 })().catch(error => { console.error(error); process.exitCode = 1; });

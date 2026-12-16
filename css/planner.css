@@ -474,21 +474,24 @@
 @container (max-width: 380px) {
   .cp-program .cp-back-btn span { display: none; }
 }
-.cp-samples button {
+.dp-search-results > [data-action="browse"] {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 6px auto 0;
+  color: var(--toss-blue);
+  background: transparent;
   font-size: 12.5px;
   font-weight: 600;
   padding: 6px 11px;
   border-radius: 20px;
 }
-.cp-samples button:hover {
+.dp-search-results > [data-action="browse"]:hover {
   background: var(--toss-blue-soft);
-  color: var(--toss-blue);
 }
 .cp-landing .cp-lead { gap: 10px; }
 .cp-landing .cp-intro { margin-bottom: 10px; }
-.cp-samples { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-.cp-samples button { background: var(--bg-card); border: 1px solid var(--border-subtle); }
-.cp-samples [data-action="browse"], .dp-wrap [data-action="results"] {
+.dp-wrap [data-action="results"] {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -751,6 +754,24 @@
   border-radius: 8px;
 }
 .cp-part h2 small { font-size: 13px; font-weight: 600; color: var(--text-sub); margin-left: auto; white-space: nowrap; }
+.cp-block-title {
+  min-width: 0;
+  text-align: left;
+  line-height: 1.35;
+  text-wrap: balance;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.cp-block-title:has(.cp-block-caption) { font-size: 14px; letter-spacing: -.02em; }
+.cp-block-caption { display: block; margin-top: 3px; color: var(--text-sub); font-size: 12px; font-weight: 550; }
+.cp-block-section {
+  padding: 12px 10px 6px;
+  color: var(--part-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+.cp-block-section:first-child { padding-top: 0; }
+.cp-block-section + .cp-step { border-top-color: transparent; }
 .cp-part button[aria-expanded] > svg { color: var(--text-muted); transform: rotate(90deg); }
 .cp-part button[aria-expanded="true"] > svg { transform: rotate(-90deg); }
 .cp-part button[aria-expanded]:hover { color: var(--part-ink); }
@@ -896,7 +917,6 @@
   .cp-pill { padding: 0 6px 0 14px; }
   .dp-search-input { font-size: 14px; }
   .cp-intro { font-size: 14px; }
-  .cp-samples button { font-size: 12px; padding: 6px 8px; }
   .cp-program-picker .dp-start-link { white-space: normal; max-width: 65px; }
   .cp-paper-footer { align-items: stretch; flex-direction: column; }
   .cp-paper-card.has-files .cp-drop > span:last-child { display: none; }

@@ -157,6 +157,8 @@
     { title: '실행 확인', where: 'SE80 전체 Activate · SE93 / F8 테스트', tcode: 'SE80 · SE93 · F8', when: '마지막 단계 — 최상위 Program 우클릭 전체 동시 Activate 후 실제 화면·경계값 검증', tone: 'run' },
     { title: '직접 추가', where: '사용자 추가 작업', tcode: 'Custom', when: '진행 중 함께 점검할 개인 체크 항목', tone: 'prep' }
   ];
+  const pboFlow = new Set(['before', 'localBefore', 'paiBefore', 'editModule', 'iconFlow', 'tabInit']);
+  const paiFlow = new Set(['after', 'localAfter', 'paiAfter', 'fieldCheck', 'chainFlow', 'exitLink', 'confirmExitFlow']);
   function taskLocation({ key, group = '', text = '' }, stage) {
     if (stage === 0) {
       if (/^Pattern/.test(text)) return 'SE38 · Pattern';
@@ -193,8 +195,8 @@
       return 'SE51 · Layout (F6)';
     }
     if (stage === 12) {
-      if (['before', 'localBefore', 'paiBefore', 'editModule', 'iconFlow', 'tabInit'].includes(key)) return 'SE51 · Flow Logic · PBO';
-      if (['after', 'localAfter', 'paiAfter', 'fieldCheck', 'chainFlow', 'exitLink', 'confirmExitFlow'].includes(key)) return 'SE51 · Flow Logic · PAI';
+      if (pboFlow.has(key)) return 'SE51 · Flow Logic · PBO';
+      if (paiFlow.has(key)) return 'SE51 · Flow Logic · PAI';
     }
     if (stage === 13 && key === 'titlebar') return 'O01 · STATUS_0100 · SET TITLEBAR';
     if (stage === 13 && ['exitType', 'cancelTypeE'].includes(key)) return 'O01 · SET PF-STATUS → Function Keys';
@@ -342,6 +344,68 @@
     if (t.stage === 7) return ({ api:-2, calculate:-1, condition:2 })[t.goal.topic] || 0;
     return 0;
   }
+
+  // Stages still describe the individual instructions. The final checklist
+  // follows the blocks the learner actually edits, with one heading per block.
+  const blocks = {
+    init:       { rank: 3, title: 'INITIALIZATION', caption: '초기값 설정', tone: 'report' },
+    output:     { rank: 3.1, title: 'AT SELECTION-SCREEN OUTPUT', caption: '입력 화면 표시 전', tone: 'report' },
+    help:       { rank: 3.2, title: 'AT SELECTION-SCREEN ON HELP-REQUEST', caption: 'F1 도움말', tone: 'report' },
+    value:      { rank: 3.3, title: 'AT SELECTION-SCREEN ON VALUE-REQUEST', caption: 'F4 값 선택', tone: 'report' },
+    validation: { rank: 4, title: 'AT SELECTION-SCREEN', caption: '입력값 검사', tone: 'check' },
+    start:      { rank: 5, title: 'START-OF-SELECTION', caption: '실행 본문', tone: 'report' },
+    dictionary: { rank: 8.5, title: 'Screen · Dictionary 필드 배치', tone: 'screen' },
+    load:       { rank: 9.5, title: 'LOAD-OF-PROGRAM', caption: 'Program을 불러올 때', tone: 'top' },
+    flow:       { rank: 12, title: 'Flow Logic · PBO / PAI 공통', tone: 'flow' },
+    pbo:        { rank: 13, title: 'PROCESS BEFORE OUTPUT', caption: 'PBO · 화면 표시 전', tone: 'pbo' },
+    pai:        { rank: 14, title: 'PROCESS AFTER INPUT', caption: 'PAI · 사용자 입력 후', tone: 'pai' },
+    reading:    { rank: 14.5, title: '관련 문서 확인', tone: 'prep' }
+  };
+
+  function taskPart(topic, task, stage, dictionaryFirst) {
+    if (stage === 16 || stage === 15) return String(stage);
+    if (dictionaryFirst && ['create0100', 'screen', 'dictFirst', 'chainDict'].includes(task.key)) return 'dictionary';
+    // Reading suggestions without a specific code location are not instructions
+    // to paste the linked example into an executable event.
+    if (topic?.id.startsWith('ref-')) {
+      const title = topic.label;
+      if (/^SELECT-OPTIONS (입력 )?검사/.test(title)) return 'validation';
+      if (/\bPBO\b/.test(title) && /\bPAI\b/.test(title)) return 'flow';
+      if (/\b(PBO|SET PF-STATUS|ICON_CREATE)\b/.test(title)) return 'pbo';
+      if (/\b(PAI|AT EXIT-COMMAND)\b/.test(title)) return 'pai';
+      if (![1, 2, 6].includes(topic.wikiStage)) return 'reading';
+    }
+    if (stage === 3) return 'init';
+    if (stage === 4) {
+      if (/VALUE-REQUEST/.test(task.group)) return 'value';
+      if (/HELP-REQUEST/.test(task.group)) return 'help';
+      if (/OUTPUT/.test(task.group)) return 'output';
+      return 'validation';
+    }
+    if (stage >= 5 && stage <= 8) return 'start';
+    if (topic?.id === 'action-get-parameter-id') return 'load';
+    if (topic?.course === 'BC410') {
+      // Keep the prerequisites that alternate between Layout and TOP in their
+      // original order. A single instruction covering both events appears once.
+      if (stage === 9 || stage === 10) return '10';
+      if (stage === 12 || stage === 13) {
+        const where = guide.taskHint(topic, task, stage).where || '';
+        if (/O01.*I01/.test(where)) return 'flow';
+        if (/PAI/.test(where)) return 'pai';
+        if (/PBO/.test(where)) return 'pbo';
+        if (stage === 12) return 'flow';
+      }
+    }
+    if (stage === 12) {
+      if (pboFlow.has(task.key)) return 'pbo';
+      // Check both MODULE links after the second connection has been made.
+      if (paiFlow.has(task.key) || task.key === 'modules' || topic?.id === 'action-on-input') return 'pai';
+      return 'flow';
+    }
+    if (stage === 13 || stage === 11) return 'pbo';
+    if (stage === 14) return 'pai';
+    return String(stage);
+  }
   // Some steps are shared forever (e.g. the same Include). Others must be
   // repeated when the contents change. Combine the latter for this plan only.
   function mergedID(goal, task, report) {
@@ -359,10 +423,11 @@
 
   const topicOrder = new Map([...new Set(['report-start', 'screen-start', 'screen-fields', ...byId.keys()])]
     .map((id, i) => [id, i]));
-  function orderedTasks(items) {
+  function orderedTasks(items, program) {
     const unique = new Map();
     const ids = new Set(items.map(item => item.topic));
     const report = window.CodeWikiExamWorkflows.reportPlan(ids);
+    report.program = program || (ids.has('screen-start') ? 'screen' : 'report');
     const dictionaryFirst = ids.has('screen-fields');
     if (ids.has('screen-tabs-local') && ids.has('screen-tabs-pai')) {
       report.warnings.push('같은 탭에는 Local Scrolling과 PAI Scrolling 중 하나만 사용할 수 있어요. 할 일 편집에서 한 가지를 남겨 주세요.');
@@ -375,17 +440,13 @@
       let row = unique.get(id);
       if (!row) {
         let st = stageOf(goal.topic, task);
-        // Keep a wiki Screen procedure in its authored order when it moves
-        // between Layout, TOP and Flow Logic several times.
         const topic = byId.get(goal.topic);
-        if (topic?.source === 'wiki-search' && ids.has('screen-start') && topic.scope === 'both') {
+        if (report.program === 'screen' && (topic?.scope === 'both' || topic?.id === 'structure')) {
           if (st === 2) st = 9;
           else if (st === 6 || st === 7) st = 14;
         }
-        const procedure = topic?.course === 'BC410' && st !== 16;
-        const earlyLayout = dictionaryFirst && ['create0100', 'screen', 'dictFirst', 'chainDict'].includes(task.key);
-        const part = procedure ? goal.topic : earlyLayout ? 'dictionary' : String(st);
-        const rank = procedure ? topic.wikiStage + 0.5 : earlyLayout ? 8.5 : st;
+        const part = taskPart(topic, task, st, dictionaryFirst);
+        const rank = blocks[part]?.rank ?? Number(part);
         row = { ...task, id, stage: st, part, rank, report, where: taskLocation(task, st),
           when: taskTiming(task, st), goal, owners: [], sources: [], members: [], done: true };
         unique.set(id, row);
@@ -395,7 +456,10 @@
       if (!row.sources.includes(goal)) row.sources.push(goal);
       if (!row.owners.includes(goal.topic)) row.owners.push(goal.topic);
     }
-    const rows = Array.from(unique.values()).sort((a,b) => a.rank - b.rank || taskOrder(a) - taskOrder(b));
+    // Calculate dependency pointers only after rows are in visible checklist order.
+    const rows = Array.from(unique.values()).sort((a,b) => a.rank - b.rank ||
+      (a.part === 'start' || a.part === 'pbo' || a.part === 'pai' ? a.stage - b.stage : 0) ||
+      taskOrder(a) - taskOrder(b));
     const firstPending = new Map();
     rows.forEach((row, index) => {
       row.index = index;
@@ -836,9 +900,28 @@
     return `작업 ${tasks.length}개${merged ? ` · 중복 ${merged}개 통합` : ''}`;
   }
 
+  function renderBlockSteps(lines, tasks, selected, next, pending) {
+    const visible = pending ? lines.filter(row => !row.done) : lines;
+    // Keep long event blocks scannable without adding another accordion.
+    const sections = visible.map(({ part, stage }) => {
+      if (part === 'start') return stageMeta[stage].title;
+      if (part === 'pbo' || part === 'pai') {
+        if (stage === 12) return 'Flow Logic';
+        return part === 'pbo' ? 'O01 Include' : 'I01 Include';
+      }
+      return '';
+    });
+    const split = new Set(sections).size > 1;
+    return visible.map((row, i) => {
+      const heading = split && sections[i] !== sections[i - 1]
+        ? `<li class="cp-block-section" role="presentation">${esc(sections[i])}</li>` : '';
+      return heading + renderStep(row, tasks, row === selected, next);
+    }).join('');
+  }
+
   // The checklist and hints share a single, independently scrollable side panel.
   function renderPanel(slot, plan, pending) {
-    const tasks = orderedTasks(plan.items);
+    const tasks = orderedTasks(plan.items, plan.program);
     const next = tasks.find(row => !row.done);
     const parts = new Map();
     for (const row of tasks) {
@@ -846,8 +929,15 @@
       parts.get(row.part).push(row);
     }
     // null follows the next task, '' explicitly collapses the current view.
-    if (openTask && !tasks.some(t => t.id === openTask && !(pending && t.done))) openTask = openPart = null;
-    const part = openPart === '' || parts.has(openPart) ? openPart : next?.part;
+    const restored = openTask && tasks.find(t => t.id === openTask && !(pending && t.done));
+    if (openTask && !restored) openTask = openPart = null;
+    // Older saved panels used the stage number or a wiki topic as their key.
+    if (restored) openPart = restored.part;
+    else if (openPart && !parts.has(openPart)) {
+      openPart = tasks.find(t => String(t.stage) === openPart || t.goal.topic === openPart)?.part ?? null;
+    }
+    if (pending && parts.get(openPart)?.every(t => t.done)) openTask = openPart = null;
+    const part = openPart ?? next?.part;
     const rows = parts.get(part) || [];
     const selected = openTask === '' ? null : rows.find(t => t.id === openTask) || rows.find(t => !t.done) || rows[0];
     const conflicts = tasks[0]?.report.warnings || [];
@@ -856,17 +946,16 @@
       ${!next ? `<div class="cp-finished" tabindex="-1">${icon('check')} 체크리스트를 모두 마쳤어요.</div>`
         : selected !== next ? `<button type="button" class="cp-resume" data-action="resume">다음 할 일로 이동 ${icon('arrow')}</button>` : ''}
       ${Array.from(parts, ([key, lines], seq) => {
-        const first = lines[0];
-        const meta = stageMeta[first.stage];
-        const title = key === 'dictionary' ? 'Screen · Dictionary 필드 배치' : key === first.goal.topic ? first.goal.text : meta.title;
+        const meta = blocks[key] || stageMeta[Number(key)];
         const complete = counter(lines);
         if (pending && complete === lines.length) return '';
         const expanded = key === part;
         return `<section class="cp-part dp-tone-${meta.tone}${expanded ? ' is-open' : ''}${complete === lines.length ? ' is-done' : ''}">
           <h2><button type="button" data-part="${esc(key)}" aria-expanded="${expanded}">
             <span class="cp-part-num">${complete === lines.length ? icon('check') : seq + 1}</span>
-            <span>${esc(title)}</span><small>${complete} / ${lines.length}</small>${icon('right')}</button></h2>
-          ${expanded ? `<ul>${lines.filter(row => !pending || !row.done).map(row => renderStep(row, tasks, row === selected, next)).join('')}</ul>` : ''}
+            <span class="cp-block-title">${esc(meta.title)}${meta.caption ? ` <span class="cp-block-caption">${esc(meta.caption)}</span>` : ''}</span>
+            <small>${complete} / ${lines.length}</small>${icon('right')}</button></h2>
+          ${expanded ? `<ul>${renderBlockSteps(lines, tasks, selected, next, pending)}</ul>` : ''}
         </section>`;
       }).join('')}`;
     const complete = (owner, key, checked) => {
@@ -1009,19 +1098,13 @@
         ${item.setup ? `<b class="cp-fixed">기본</b><span>${esc(item.text)}</span>` :
           `<span>${esc(item.text)}</span><button type="button" class="cp-tag-remove" data-remove="${item.index}" aria-label="${esc(item.text)} 빼기">${icon('close')}</button>`}
       </span>`).join('')}</div>
-      ${items.length > 1 ? `<small class="cp-basket-summary">${taskSummary(orderedTasks(items))}</small>` : ''}
+      ${items.length > 1 ? `<small class="cp-basket-summary">${taskSummary(orderedTasks(items, plan.program))}</small>` : ''}
       ${warning(plan)}
     </section>`;
   }
 
   function renderMatches(plan) {
-    if (!query.trim()) {
-      const samples = scope === 'screen' ? ['입력칸 배치', '버튼으로 화면 이동', '탭 전환']
-        : ['기간 입력', '여러 Table 연결', '결과를 표로 출력'];
-      return `<div class="cp-samples">${samples.map(sample =>
-        `<button type="button" data-sample="${sample}">${sample}</button>`).join('')}
-        <button type="button" data-action="browse">직접 찾기 ${icon('right')}</button></div>`;
-    }
+    if (!query.trim()) return `<button type="button" data-action="browse">직접 찾기 ${icon('right')}</button>`;
     const chip = term => `<button type="button" data-sample="${esc(term)}">${esc(term)}</button>`;
     const suggestions = related.length ? `<div class="cp-related">
       <span>연관 검색어</span>${related.slice(0, 3).map(chip).join('')}

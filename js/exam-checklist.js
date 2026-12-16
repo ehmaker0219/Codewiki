@@ -465,7 +465,7 @@
     const topic = topicOf(item);
     const direct = !topic && task === 'direct' && !item.extra?.length;
     if (!direct && !guide.work(item, topic).tasks.some(t => t.key === task)) return false;
-    const merged = window.CodeWikiPlanner?.orderedTasks?.(plan().items)
+    const merged = window.CodeWikiPlanner?.orderedTasks?.(plan().items, programOf(current()))
       .find(row => row.members.some(m => m.index === index && m.key === task));
     if (merged) return setTaskGroup(merged.members, checked);
     updateChecks(item, direct ? null : task, checked);
@@ -899,6 +899,9 @@
       el('Selection').hidden = true;
       syncPapers();
       window.CodeWikiExamPdf.load(paper.file, paper.view);
+      // load() applies defaults and ignores legacy scroll offsets before decoding.
+      // Keep that baseline local so closing an untouched tab cannot overwrite another tab's view.
+      paper.view = window.CodeWikiExamPdf.view?.() ?? paper.view;
     }
     remember();
     return true;

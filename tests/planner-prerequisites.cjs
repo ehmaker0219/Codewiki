@@ -158,6 +158,8 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   assert.match(slot.innerHTML, /data-scope="screen"[\s\S]*코드위키에서 선택한 Program/);
   assert.doesNotMatch(slot.innerHTML, /dp-search-input/);
   await click({ scope: 'screen' });
+  assert.doesNotMatch(slot.innerHTML, /data-sample=/);
+  assert.match(slot.innerHTML, /data-action="browse">직접 찾기/);
   assert.equal(api.plan().items[0].topic, 'screen-start');
   assert.ok(api.plan().items[0].setup);
   assert.equal(api.addGoal('screen-start'), false);
@@ -249,6 +251,8 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
     elements.get('examAdd').onsubmit({ preventDefault() {} });
   };
   await click({ scope: 'report' });
+  assert.doesNotMatch(slot.innerHTML, /data-sample=/);
+  assert.match(slot.innerHTML, /data-action="browse">직접 찾기/);
   await click({ sample: 'para' });
   await click({ addTopic: 'parameter' });
   await click({ action: 'start' });
@@ -496,6 +500,31 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   assert.match(slot.innerHTML, /별도 자료\.pdf/);
   assert.doesNotMatch(slot.innerHTML, /다음에 찾을 필드/);
   console.log('PASS: legacy first entry and account-scoped restoration of search, step, filter, scroll and files');
+
+  // A saved detail from the old calculation section must reopen inside the
+  // new Event Block, even if a different section has the first unfinished step.
+  await login('event-blocks');
+  await click({action: 'papers-next'});
+  await click({scope: 'report'});
+  for (const addTopic of ['initial', 'required', 'select', 'calculate', 'salv']) await click({addTopic});
+  await click({action: 'start'});
+  await next('reportPackage');
+  const calculation = rows().find(row => row.stage === 7);
+  await selectStep(calculation);
+  const eventView = api.readScreen();
+  assert.equal(eventView.openTask, calculation.id);
+  api.saveScreen({...eventView, openPart: '7'});
+  await login('event-blocks');
+  assert.equal(state('report-start', 'reportPackage'), true);
+  assert.match(checklist.innerHTML, /INITIALIZATION[\s\S]*AT SELECTION-SCREEN[\s\S]*START-OF-SELECTION/);
+  assert.match(checklist.innerHTML, /data-part="start" aria-expanded="true"/);
+  assert.match(checklist.innerHTML, /cp-block-section[^>]*>데이터 조회[\s\S]*데이터 계산[\s\S]*결과 출력/);
+  assert.ok(checklist.innerHTML.includes(`data-step="${calculation.index}" aria-expanded="true"`));
+  assert.equal((checklist.innerHTML.match(/class="cp-step-detail"/g) || []).length, 1);
+  assert.match(checklist.innerHTML, /data-jump="1"/);
+  await clickPlan({jump: '1'});
+  assert.match(checklist.innerHTML, /data-part="0" aria-expanded="true"/);
+  console.log('PASS: saved pre-event checklist step reopens in the combined block with progress and prerequisite link');
 
   // Deletion can move an identically named list with the same Program into slot 0.
   context.confirm = () => true;

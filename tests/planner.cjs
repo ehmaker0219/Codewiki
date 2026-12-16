@@ -288,7 +288,9 @@ async function visit(node) {
   assert.match(panel.innerHTML, /cp-guide-where[^>]*>[^<]*(I01|PAI|EXIT)/);
   assert.match(panel.innerHTML.replace(/<[^>]+>/g, ' '), /POPUP_TO_CONFIRM|확인 팝업/);
   assert.doesNotMatch(panel.innerHTML, /class="dp-code"|<pre/);
-  assert.doesNotMatch(panel.innerHTML, /PROCESS BEFORE OUTPUT/);
+  assert.match(panel.innerHTML, /data-part="pbo" aria-expanded="false"[\s\S]*PROCESS BEFORE OUTPUT/);
+  assert.match(panel.innerHTML, /data-part="pai" aria-expanded="true"[\s\S]*PROCESS AFTER INPUT/);
+  assert.doesNotMatch(panel.innerHTML.match(/<ul>[\s\S]*?<\/ul>/)[0], /PROCESS BEFORE OUTPUT/);
   await panelClick({ step: String(popup.index) }, true);
   assert.doesNotMatch(panel.innerHTML, /cp-step-detail|dp-code/);
   await panelClick({ part: popup.part }, true);

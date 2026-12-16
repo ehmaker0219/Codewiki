@@ -522,6 +522,48 @@ async function checkPaperRecovery() {
   storage.clear();
 }
 
+async function checkPaperViewAcrossTabs() {
+  const files = [{ id: 'a', name: 'a.pdf', file: new Blob(['%PDF-'], {type:'application/pdf'}) }];
+  for (const [scenario, initial] of [
+    ['legacy', {page:2, zoom:1.5, scrollTop:99, scrollLeft:33}],
+    ['first open', null],
+    ['current', {page:2, zoom:1.5, panX:-.5, panY:.25}]
+  ]) {
+    const saved = new Map([['view:a', initial]]);
+    const resume = { create: () => ({
+      get: key => saved.get(key), put: (key, value) => saved.set(key, value),
+      read: async () => ({ revision: 1, files })
+    }) };
+    function tab() {
+      let view;
+      // Like the reader, return a fresh snapshot without legacy pixel offsets.
+      const mounted = mount((file, restored) => {
+        const {page = 1, zoom = 1, panX = 0, panY = 0} = restored || {};
+        view = {page, zoom, panX, panY};
+      }, () => ({...view}), {resume});
+      return {...mounted, move: next => { view = next; }};
+    }
+    const idle = tab(), active = tab();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.ok(idle.api.openPaper(0) && active.api.openPaper(0));
+    assert.deepEqual(saved.get('view:a'), initial, scenario + ' must not write on open');
+    const moved = {page:3, zoom:2, panX:.75, panY:-.5};
+    active.move(moved);
+    active.emit('cw:paperview');
+    assert.deepEqual(saved.get('view:a'), moved, scenario + ' saves the active view');
+    idle.emit('pagehide');
+    idle.nodes.examResume.onclick();
+    assert.deepEqual(saved.get('view:a'), moved, scenario + ' must not revert the active view');
+    const dragged = {...moved, panY:.25};
+    active.move(dragged);
+    active.emit('pagehide');
+    assert.deepEqual(saved.get('view:a'), dragged, scenario + ' flushes an unfinished drag');
+    idle.api.setUser(null);
+    active.api.setUser(null);
+    storage.clear();
+  }
+}
+
 async function checkWorkspaces() {
   const pdf = new Blob(['%PDF-'], {type:'application/pdf'});
   const files = ['one', 'two'].map(id => ({ id, name: id + '.pdf', file: pdf }));
@@ -765,6 +807,7 @@ async function checkPapers() {
   await checkPapers();
   await checkPreviews();
   await checkPaperRecovery();
+  await checkPaperViewAcrossTabs();
   await checkWorkspaces();
   let { api, nodes: n, submit } = mount();
   n.examToggle.onclick();
