@@ -745,10 +745,126 @@ ENDIF.`
     '" [F01 Include]',
     `FORM get_data.\n${alvBody('select')}\nENDFORM.`
   ].join('\n\n');
+  // Complete sources for the class exercise. The generic planner snippets
+  // above stay independent of this program's Include names and SBOOK.
+  const PROCESS_FILES = [
+    {
+      id: 'process-main', title: 'Main Program · ZBC405_PROCESS',
+      note: 'REPORT 문 아래에 붙여넣고 Include 이름을 더블클릭해 생성하세요. get_data는 F01에, 100은 Screen 0100에 연결하세요.',
+      doc: 'abap-thinking-flow', tab: 'flow', term: 'START-OF-SELECTION',
+      code: `INCLUDE zbc405_process_top.
+INCLUDE zbc405_process_o01.
+INCLUDE zbc405_process_i01.
+INCLUDE zbc405_process_f01.
+
+${alvEvents(true)}`
+    },
+    {
+      id: 'process-top', title: 'TOP Include · ZBC405_PROCESS_TOP',
+      note: '전역 변수를 선언하고 Activate하세요. Screen 0100의 Element List에도 OK_CODE를 입력하세요.',
+      doc: 'screen-program-structure', tab: 'structure', term: 'TOP Include',
+      code: `DATA ok_code LIKE sy-ucomm.
+
+DATA: go_cont TYPE REF TO cl_gui_custom_container,
+      go_alv  TYPE REF TO cl_gui_alv_grid.
+
+DATA: gt_data TYPE TABLE OF sbook,
+      gs_data LIKE LINE OF gt_data.`
+    },
+    {
+      id: 'process-o01', title: 'O01 Include · ZBC405_PROCESS_O01',
+      note: 'Layout의 Custom Control 이름을 MY_CONTROL_AREA로 지정하세요. S100과 T100을 더블클릭해 생성하고, 첫 PBO에서만 Container와 Grid를 만드세요.',
+      doc: 'bc405-03', tab: 'l3', term: 'SET_TABLE_FOR_FIRST_DISPLAY',
+      code: `MODULE status_0100 OUTPUT.
+${alvBody('status')}
+ENDMODULE.
+
+MODULE clear_ok_code OUTPUT.
+${alvBody('clear')}
+ENDMODULE.
+
+MODULE init_alv OUTPUT.
+  IF go_cont IS INITIAL.
+    CREATE OBJECT go_cont
+      EXPORTING
+        container_name              = '${ALV_CONTROL}'
+      EXCEPTIONS
+        cntl_error                  = 1
+        cntl_system_error           = 2
+        create_error                = 3
+        lifetime_error              = 4
+        lifetime_dynpro_dynpro_link = 5
+        OTHERS                      = 6.
+    IF sy-subrc <> 0.
+      MESSAGE 'Custom Container 생성 실패' TYPE 'S' DISPLAY LIKE 'E'.
+      RETURN.
+    ENDIF.
+
+    CREATE OBJECT go_alv
+      EXPORTING
+        i_parent          = go_cont
+      EXCEPTIONS
+        error_cntl_create = 1
+        error_cntl_init   = 2
+        error_cntl_link   = 3
+        error_dp_create   = 4
+        OTHERS            = 5.
+    IF sy-subrc <> 0.
+      MESSAGE 'ALV Grid 생성 실패' TYPE 'S' DISPLAY LIKE 'E'.
+      RETURN.
+    ENDIF.
+
+    CALL METHOD go_alv->set_table_for_first_display
+      EXPORTING
+        i_structure_name              = 'SBOOK'
+      CHANGING
+        it_outtab                     = gt_data
+      EXCEPTIONS
+        invalid_parameter_combination = 1
+        program_error                 = 2
+        too_many_lines                = 3
+        OTHERS                        = 4.
+    IF sy-subrc <> 0.
+      MESSAGE 'ALV Grid 표시 실패' TYPE 'S' DISPLAY LIKE 'E'.
+    ENDIF.
+  ENDIF.
+ENDMODULE.`
+    },
+    {
+      id: 'process-i01', title: 'I01 Include · ZBC405_PROCESS_I01',
+      note: 'S100의 Function Keys에 BACK, CANCEL, EXIT를 등록하세요. BACK과 CANCEL은 이전 화면으로 돌아가고 EXIT는 Program을 종료합니다.',
+      doc: 'bc410-02', tab: 'l2', term: 'Function Code',
+      code: `MODULE user_command_0100 INPUT.
+  CASE ok_code.
+    WHEN 'BACK' OR 'CANCEL'.
+      LEAVE TO SCREEN 0.
+    WHEN 'EXIT'.
+      LEAVE PROGRAM.
+  ENDCASE.
+ENDMODULE.`
+    },
+    {
+      id: 'process-f01', title: 'F01 Include · ZBC405_PROCESS_F01',
+      note: 'Main Program의 PERFORM get_data에서 호출합니다. 이 실습은 SBOOK 전체를 gt_data에 담습니다.',
+      doc: 'unit-06', term: 'INTO CORRESPONDING FIELDS OF TABLE',
+      code: `FORM get_data.
+  SELECT *
+    FROM sbook
+    INTO CORRESPONDING FIELDS OF TABLE gt_data.
+ENDFORM.`
+    },
+    {
+      id: 'process-flow', title: 'Screen 0100 · Flow Logic',
+      note: 'PBO의 MODULE 3개는 O01에, PAI의 USER_COMMAND_0100은 I01에 연결하세요. 데이터 조회는 Screen 호출 전에 한 번만 실행합니다.',
+      doc: 'screen-program-structure', tab: 'structure', term: 'Flow Logic',
+      code: alvCode('flow')
+    }
+  ];
   const COPY_TARGETS = new Map([
     ['full', { title: '전체 코드', code: FULL_CODE }],
     ['screen-full', { title: 'Screen Program 기본 뼈대 전체 코드', code: SCREEN_FULL_CODE }],
     ['planner-alv-full', { title: 'Screen 0100 · ALV 전체 코드', code: ALV_FULL_CODE }],
+    ...PROCESS_FILES.map(file => [file.id, file]),
     ...ALV_SNIPPETS.map(feature => [feature.id, feature]),
     ...SNIPPETS.map(feature => [feature.id, feature]),
     ...SNIPPETS.filter(feature => feature.declarations).map(feature => [
@@ -873,6 +989,27 @@ ENDIF.`
     }, 1800));
   }
 
+  function renderSource(feature) {
+    return `<div class="block-code-wrap foundation-snippet-code"><pre><code>${renderCodeHtml(feature.code)}</code></pre></div>
+      ${feature.steps ? `<ol class="foundation-snippet-note foundation-steps">${feature.steps.map(step => `<li>${esc(step)}</li>`).join('')}</ol>` : ''}
+      <a class="foundation-snippet-link wiki-link" href="#doc/${feature.doc}${feature.tab ? '/' + feature.tab : ''}" data-doc="${feature.doc}"${feature.tab ? ' data-doc-tab="' + feature.tab + '"' : ''} data-doc-term="${esc(feature.term)}">개념 보기 →</a>`;
+  }
+
+  function renderProcessExample() {
+    return `<section class="foundation-full-card foundation-group" aria-labelledby="foundation-process-title">
+      <div class="foundation-snippet-head"><h2 id="foundation-process-title">수업 예제 · ZBC405_PROCESS</h2></div>
+      <p class="foundation-snippet-note">SBOOK을 조회해 Screen 0100에 표시합니다. 작성할 위치를 펼쳐 복사하세요. 자동 생성된 MODULE과 FORM은 중복되지 않게 교체하세요.</p>
+      ${PROCESS_FILES.map(file => `<details class="foundation-full" name="process-file">
+        <summary>${esc(file.title)}</summary>
+        <div class="foundation-snippet-head">
+          <p class="foundation-snippet-note">${esc(file.note)}</p>
+          <button type="button" class="toss-chip-btn" data-copy-target="${file.id}" aria-label="${esc(file.title)} 코드 복사">코드 복사</button>
+        </div>
+        ${renderSource(file)}
+      </details>`).join('')}
+    </section>`;
+  }
+
   function renderFeature(feature) {
     return `
       <article class="foundation-snippet" aria-labelledby="foundation-${feature.id}">
@@ -891,9 +1028,7 @@ ENDIF.`
             <div class="block-code-wrap foundation-snippet-code"><pre><code>${renderCodeHtml(feature.declarations)}</code></pre></div>
           </div>
         ` : ''}
-        <div class="block-code-wrap foundation-snippet-code"><pre><code>${renderCodeHtml(feature.code)}</code></pre></div>
-        ${feature.steps ? `<ol class="foundation-snippet-note foundation-steps">${feature.steps.map(step => `<li>${esc(step)}</li>`).join('')}</ol>` : ''}
-        <a class="foundation-snippet-link wiki-link" href="#doc/${feature.doc}${feature.tab ? '/' + feature.tab : ''}" data-doc="${feature.doc}"${feature.tab ? ' data-doc-tab="' + feature.tab + '"' : ''} data-doc-term="${esc(feature.term)}">개념 보기 →</a>
+        ${renderSource(feature)}
       </article>
     `;
   }
@@ -941,6 +1076,7 @@ ENDIF.`
           <div class="block-code-wrap foundation-snippet-code"><pre><code>${renderCodeHtml(fullCode)}</code></pre></div>
         </details>
       </section>
+      ${activeMode === 'alv' ? renderProcessExample() : ''}
       ${currentGroups.map((group, index) => `
         <section class="foundation-group" aria-labelledby="foundation-group-${group.id}">
           <header class="foundation-group-head">

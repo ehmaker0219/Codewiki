@@ -274,7 +274,44 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   assert.match(assembled, /O01 Include · PBO[\s\S]*SET PF-STATUS 'S100'\.\s+SET TITLEBAR 'T100'\.[\s\S]*MODULE clear_ok_code OUTPUT\.\s+CLEAR ok_code\.[\s\S]*MODULE init_alv OUTPUT\.[\s\S]*'MY_CONTROL_AREA'[\s\S]*set_table_for_first_display[\s\S]*I01 Include · PAI[\s\S]*MODULE user_command_0100 INPUT\.[\s\S]*'BACK'[\s\S]*'EXIT' OR 'CANCEL'/);
   assert.match(assembled, /F01 Include[\s\S]*FORM get_data\.\s+SELECT <필드 목록>[\s\S]*TABLE gt_output[\s\S]*ENDFORM\./);
   assert.doesNotMatch(assembled, /MODULE get_data|SFLIGHT|SBOOK|cl_salv|MODULE init_alv INPUT/i);
+
+  // Each class example copies one complete ABAP source, independent of the generic snippets.
+  assert.match(alvHtml, /ZBC405_PROCESS/i);
+  const example = {};
+  for (const part of ['main', 'top', 'o01', 'i01', 'f01', 'flow']) {
+    const id = 'process-' + part;
+    assert.ok(alvHtml.includes('data-copy-target="' + id + '"'), id);
+    const count = h.copied.length;
+    await copy(id);
+    assert.equal(h.copied.length, count + 1, id);
+    example[part] = h.copied.at(-1).replace(/^\s*\*.*$|".*$/gm, '')
+      .replace(/\s+/g, ' ').replace(/ \./g, '.').trim().toUpperCase();
+    assert.doesNotMatch(example[part], /\bMODULE GET_DATA\b/);
+  }
+  assert.equal(example.main, [
+    'INCLUDE ZBC405_PROCESS_TOP.', 'INCLUDE ZBC405_PROCESS_O01.',
+    'INCLUDE ZBC405_PROCESS_I01.', 'INCLUDE ZBC405_PROCESS_F01.',
+    'INITIALIZATION.', 'AT SELECTION-SCREEN OUTPUT.', 'AT SELECTION-SCREEN.',
+    'START-OF-SELECTION.', 'PERFORM GET_DATA.', 'CALL SCREEN 100.'
+  ].join(' '));
+  assert.match(example.top, /\bOK_CODE (?:LIKE|TYPE) SY-UCOMM\b/);
+  assert.match(example.top, /\bGO_CONT TYPE REF TO CL_GUI_CUSTOM_CONTAINER\b/);
+  assert.match(example.top, /\bGO_ALV TYPE REF TO CL_GUI_ALV_GRID\b/);
+  assert.match(example.top, /\bGT_DATA TYPE (?:STANDARD )?TABLE OF SBOOK\b/);
+  assert.match(example.top, /\bGS_DATA LIKE LINE OF GT_DATA\b/);
+  assert.equal(example.flow, 'PROCESS BEFORE OUTPUT. MODULE STATUS_0100. MODULE CLEAR_OK_CODE. MODULE INIT_ALV. PROCESS AFTER INPUT. MODULE USER_COMMAND_0100.');
+  assert.match(example.o01, /MODULE STATUS_0100 OUTPUT\. SET PF-STATUS 'S100'\. SET TITLEBAR 'T100'\. ENDMODULE\./);
+  assert.match(example.o01, /MODULE CLEAR_OK_CODE OUTPUT\. CLEAR OK_CODE\. ENDMODULE\./);
+  // Ignore nested SY-SUBRC checks when finding the end of the first PBO branch.
+  const init = example.o01.match(/MODULE INIT_ALV OUTPUT\. IF GO_CONT IS INITIAL\. (.*?) ENDMODULE\./);
+  assert.ok(init, 'INIT_ALV creates controls only on first display');
+  const firstPbo = init[1].replace(/IF SY-SUBRC\b.*?ENDIF\./g, '').split(/\b(?:ELSE|ENDIF)\./)[0];
+  assert.match(firstPbo, /CREATE OBJECT GO_CONT\b.*CONTAINER_NAME *= *'MY_CONTROL_AREA'.*CREATE OBJECT GO_ALV\b.*I_PARENT *= *GO_CONT\b/);
+  assert.match(firstPbo, /GO_ALV->SET_TABLE_FOR_FIRST_DISPLAY\b.*I_STRUCTURE_NAME *= *'SBOOK'.*IT_OUTTAB *= *GT_DATA\b/);
+  assert.match(example.i01, /MODULE USER_COMMAND_0100 INPUT\. CASE OK_CODE\. WHEN 'BACK' OR 'CANCEL'\. LEAVE TO SCREEN 0\. WHEN 'EXIT'\. LEAVE PROGRAM\. ENDCASE\. ENDMODULE\./);
+  assert.match(example.f01, /FORM GET_DATA\. SELECT \* FROM SBOOK INTO CORRESPONDING FIELDS OF TABLE @?GT_DATA\. ENDFORM\./);
   switchMode('report');
+  assert.doesNotMatch(h.nodes.foundationPage.innerHTML, /data-copy-target="process-/);
   await copy('full');
   assert.equal(h.copied.at(-1), fullCode);
   assert.doesNotMatch(fullCode, /PUSHBUTTON|F4IF_INT_TABLE_VALUE_REQUEST/i);
@@ -283,6 +320,7 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   await copy('pushbutton-group');
   assert.match(h.copied.at(-1), /screen-group1 = 'CON'/);
   switchMode('screen');
+  assert.doesNotMatch(h.nodes.foundationPage.innerHTML, /data-copy-target="process-/);
   await copy('pov-flow');
   assert.match(h.copied.at(-1), /PROCESS ON VALUE-REQUEST\.[\s\S]*MODULE f4_airpfrom\./);
   await copy('pov-module');
