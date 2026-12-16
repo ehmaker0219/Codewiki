@@ -624,7 +624,7 @@ async function checkWorkspaces() {
   api.chooseProgram('report');
   saved.set('screen', {active:0, program:'report', query:'보존 검색어', panel:{mode:'reader'}});
   n.examToggle.onclick();
-  assert.ok(!n.examPanel.hidden && !n.examPlan.hidden && !n.examEdit.hidden && !n.examReader.open);
+  assert.ok(!n.examPanel.hidden && !n.examPlan.hidden && !n.examReader.open);
   n.examText.value = '아직 입력 중';
   n.examText.oninput();
   n.examPending.checked = true;
@@ -638,8 +638,9 @@ async function checkWorkspaces() {
   assert.equal(saved.get('screen').panel.mode, 'reader');
   assert.equal(saved.get('screen').panel.pending, true);
   assert.equal(saved.get('screen').openTask, 'report:query');
-  api.restorePanel({ mode:'reader', scroll:75, editing:false, pending:false });
+  api.restorePanel({ mode:'reader', scroll:75, editing:true, pending:false });
   assert.ok(n.examReader.open && !n.examPlan.hidden);
+  assert.equal(n.examHeading.textContent, '체크리스트', 'old edit mode cannot replace the guided checklist');
   assert.deepEqual(n.examReader.children, [n.examPanel], 'only the checklist moves into the reader');
   assert.equal(n.examFilename.textContent, 'two.pdf');
   assert.equal(scroll.scrollTop, 75);
@@ -656,7 +657,7 @@ async function checkWorkspaces() {
   assert.ok(!n.examPanel.inert && n.examPanel.hidden);
   api.startChecklist();
   assert.ok(n.examReader.open && n.examFilename.textContent === 'two.pdf');
-  n.examEdit.onclick();
+  assert.equal(api.showGoal(0), false, 'the reference viewer cannot enter the basket editor');
   scroll.scrollTop = 317;
   view = {page:2, zoom:1.5, scrollTop:99, scrollLeft:33};
   const screen = saved.get('screen');
@@ -664,13 +665,12 @@ async function checkWorkspaces() {
   n.examPanel.onclick(doc);
   assert.ok(n.examReader.open, 'wait for the route change to capture the current paper');
   api.switchWorkspace(false);
-  assert.ok(!n.examReader.open && !n.examPanel.hidden && n.examPlan.hidden);
-  assert.ok(!n.examPending.checked && !n.examEdit.hidden);
+  assert.ok(!n.examReader.open && !n.examPanel.hidden && !n.examPlan.hidden);
+  assert.ok(!n.examPending.checked);
   assert.equal(scroll.scrollTop, 317);
   assert.equal(saved.get('view:two'), view, 'leaving via a wiki link flushes the current reader position');
   assert.equal(saved.get('screen'), screen, 'a workspace change is not a user closing the reader');
   assert.equal(n.examText.value, '아직 입력 중');
-  n.examEdit.onclick();
   n.examPending.checked = true;
   n.examPending.onchange();
   scroll.scrollTop = 242;
@@ -684,12 +684,28 @@ async function checkWorkspaces() {
   n.examPanel.onclick(doc);
   assert.ok(!n.examReader.open, 'wiki links fold the paper even on the same route');
   api.switchWorkspace(true);
-  assert.ok(n.examReader.open && !n.examPlan.hidden && !n.examEdit.hidden);
+  assert.ok(n.examReader.open && !n.examPlan.hidden);
   assert.equal(n.examFilename.textContent, 'two.pdf');
   assert.equal(view.scrollTop, 99);
   assert.equal(scroll.scrollTop, 242, 'closing the wiki panel keeps the last visible checklist position');
   assert.equal(n.examPending.checked, true);
   n.examResume.onclick();
+  assert.ok(!n.examReader.open && !n.examPanel.hidden && !n.examPlan.hidden);
+  assert.equal(saved.get('screen').panel.mode, 'panel');
+  assert.equal(scroll.scrollTop, 242);
+  assert.equal(n.examPending.checked, true);
+  n.examOpen.onclick();
+  assert.ok(n.examReader.open && n.examFilename.textContent === 'two.pdf');
+  assert.equal(view.scrollTop, 99);
+  n.examClose.onclick();
+  assert.ok(!n.examReader.open && n.examPanel.hidden);
+  api.startChecklist();
+  n.examReader.oncancel({ preventDefault() {} });
+  assert.ok(!n.examReader.open && !n.examPanel.hidden, 'Escape on the paper keeps the checklist');
+  n.examClose.onclick();
+  api.openPaper(0, true);
+  n.examResume.onclick();
+  assert.ok(n.examPanel.hidden && !n.examReader.open, 'a standalone preview returns to the file picker');
   api.openPaper(0, true);
   api.switchWorkspace(false);
   assert.ok(n.examPanel.hidden && !n.examReader.open);
@@ -702,7 +718,7 @@ async function checkWorkspaces() {
   api.setUser({...user, id:'second'});
   await new Promise(resolve => setImmediate(resolve));
   api.switchWorkspace(true);
-  assert.ok(!n.examReader.open && n.examPanel.hidden && n.examEdit.hidden);
+  assert.ok(!n.examReader.open && n.examPanel.hidden);
   assert.equal(n.examText.value, '');
   api.setUser(null);
   storage.clear();
@@ -725,6 +741,40 @@ async function checkWorkspaces() {
   assert.ok(late.nodes.examPanel.hidden, 'another list does not inherit the previous planner panel');
   late.api.setUser(null);
   storage.clear();
+}
+
+async function checkCloseDuringAdd() {
+  const file = name => Object.assign(new Blob(['%PDF-'], {type:'application/pdf'}), {name});
+  for (const persistent of [true, false]) {
+    const files = [];
+    const resume = persistent && { create: () => ({
+      get() {}, put() {},
+      read: async () => ({revision: 0, files}),
+      commit: async added => {
+        files.push(...added);
+        return {revision: files.length, files};
+      }
+    }) };
+    const {api, nodes:n, window} = mount(() => {}, undefined, {resume:resume || undefined});
+    window.CodeWikiPlanner = { renderPanel: (_, plan) => plan.items };
+    await new Promise(resolve => setImmediate(resolve));
+    api.switchWorkspace(true);
+    api.chooseProgram('report');
+    await api.addPapers([file('first.pdf')]);
+    api.startChecklist();
+    assert.ok(n.examReader.open);
+    const adding = n.examFile.onchange({target:{files:[file('second.pdf')]}});
+    n.examResume.onclick();
+    assert.equal(await adding, 1);
+    assert.equal(api.papers().length, 2, 'closing a reference must not cancel the save');
+    assert.ok(!n.examReader.open && !n.examPanel.hidden && !n.examPlan.hidden, 'a late save cannot reopen a closed reference');
+    n.examOpen.onclick();
+    assert.equal(n.examFilename.textContent, 'first.pdf');
+    n.examFiles.onchange({target:{selectedIndex:1}});
+    assert.equal(n.examFilename.textContent, 'second.pdf');
+    api.setUser(null);
+    storage.clear();
+  }
 }
 
 async function checkPapers() {
@@ -859,6 +909,9 @@ async function checkPapers() {
     const reader = page.slice(page.indexOf('<dialog id="examReader"'), page.indexOf('</dialog>', page.indexOf('<dialog id="examReader"')));
     assert.doesNotMatch(reader, /brand-app-bar/);
     const [top, bottom] = reader.split('<div class="exam-paging">');
+    assert.doesNotMatch(page, /id="exam(?:Edit|Program)"/);
+    assert.match(top, /id="examReplace"[^>]*>참고자료 추가<\/button>/);
+    assert.match(top, /id="examResume"[^>]*aria-label="참고 자료 닫기"[^>]*>×<\/button>/);
     assert.doesNotMatch(top, /id="exam(?:RemoveFile|Back)"/);
     assert.match(bottom, /id="examMore"[\s\S]*?id="examRemoveFile"[\s\S]*?id="examBack"/);
   }
@@ -875,6 +928,7 @@ async function checkPapers() {
   assert.deepEqual(loaded, ['application/pdf', 'image/png', 'image/jpeg', 'image/webp',
     'image/gif', 'image/bmp', 'image/avif']);
   await checkPapers();
+  await checkCloseDuringAdd();
   await checkPreviews();
   await checkPaperRecovery();
   await checkPaperViewAcrossTabs();

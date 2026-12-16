@@ -363,16 +363,15 @@
     if (!banner) return;
     const sp = runtimeState.spotlight;
     const spotlight = window.CodeWikiSpotlight;
-    const show = Boolean(
-      session?.role === 'student' &&
+    const target = session?.role === 'student' &&
+      window.location?.hash !== '#planner' &&
       !runtimeState.maintenance?.enabled &&
       sp?.active &&
       sp.doc_id &&
       sp.sent_at &&
       dismissedSpotlightAt !== sp.sent_at &&
-      spotlight?.resolve(sp, spotlight.catalog(runtimeState.feature_flags))
-    );
-    if (!show) {
+      spotlight?.resolve(sp, spotlight.catalog(runtimeState.feature_flags));
+    if (!target) {
       if (lastSpotlightKey !== 'off') {
         banner.hidden = true;
         banner.innerHTML = '';
@@ -380,7 +379,7 @@
       }
       return;
     }
-    const label = sp.label || window.WIKI_DOCS?.[sp.doc_id]?.title || sp.doc_id;
+    const label = (typeof sp.label === 'string' && sp.label.trim()) || target.title;
     const msg = sp.message || '지금 함께 볼 화면을 열어 보세요.';
     const nextKey = `${sp.sent_at}|${sp.doc_id}|${sp.section_id || ''}|${label}|${msg}`;
     if (lastSpotlightKey === nextKey && !banner.hidden) return;
@@ -398,18 +397,17 @@
         </div>
       </div>`;
     banner.hidden = false;
+    const dismiss = () => {
+      if (lastSpotlightKey !== nextKey) return;
+      dismissedSpotlightAt = sp.sent_at;
+      renderSpotlight();
+    };
     banner.querySelector('[data-spotlight-go]')?.addEventListener('click', () => {
       if (session?.role !== 'student' || runtimeState.maintenance?.enabled || lastSpotlightKey !== nextKey ||
           !spotlight.open(sp, runtimeState.feature_flags)) return;
-      dismissedSpotlightAt = sp.sent_at;
-      lastSpotlightKey = 'off';
-      banner.hidden = true;
+      dismiss();
     });
-    banner.querySelector('[data-spotlight-dismiss]')?.addEventListener('click', () => {
-      dismissedSpotlightAt = sp.sent_at;
-      lastSpotlightKey = 'off';
-      banner.hidden = true;
-    });
+    banner.querySelector('[data-spotlight-dismiss]')?.addEventListener('click', dismiss);
   }
 
   function closeDmModal() {
@@ -790,7 +788,10 @@
       if (shell && typeof MutationObserver === 'function') {
         const s = session;
         s.featureObserver = new MutationObserver(() => {
-          if (session === s) queueVisit(displayedTabKey());
+          if (session !== s) return;
+          queueVisit(displayedTabKey());
+          // Planner.leave() can restore the wiki via replaceState without a hashchange.
+          if (lastSpotlightKey === 'off' && runtimeState.spotlight?.active) renderSpotlight();
         });
         s.featureObserver.observe(shell, { attributes: true, attributeFilter: ['class'] });
       }
@@ -819,6 +820,8 @@
   window.addEventListener('hashchange', () => {
     if (!session || session.role !== 'student') return;
     applyFeatureFlags();
+    // Switching tabs hides the banner without acknowledging the active broadcast.
+    if (runtimeState.spotlight?.active) renderSpotlight();
     const h = String(window.location?.hash || '');
     if (h.startsWith('#admin/')) {
       trackSecurityProbe('admin_route_probe', h);

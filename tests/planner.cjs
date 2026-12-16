@@ -181,7 +181,7 @@ async function visit(node) {
   assert.equal(direct.length, 2);
   assert.ok(direct.every(row => row.stage === 16 && row.key === 'direct'));
   assert.deepEqual(Array.from(direct, row => row.text), [multi, note]);
-  assert.doesNotMatch(panel.innerHTML, /<img|dp-code|data-jump=/);
+  assert.doesNotMatch(panel.innerHTML, /<img|dp-code|data-jump=|data-show=|세부 작업 추가/);
   assert.match(panel.innerHTML, /&quot;A&amp;B&quot; &lt;img src=x&gt;/);
   tick(direct[0], true);
   assert.deepEqual(Array.from(directRows(), row => row.done), [true, false]);
@@ -201,8 +201,8 @@ async function visit(node) {
   await visit(tree.children.find(n => n.id === 'dynpro'));
   await click({ action: 'close-catalog' });
   assert.doesNotMatch(slot.innerHTML, /data-action="(?:programs|open-paper)"|참고 자료 \d+개 보기/);
-  elements.get('examEdit').onclick();
-  elements.get('examProgram').onclick();
+  elements.get('examClose').onclick();
+  await changeProgram();
   await click({ scope: 'report' });
   assert.deepEqual(addedGoals(), ['report-start']);
   assert.doesNotMatch(slot.innerHTML, /Report Program 만들기|cp-basket/);
@@ -288,9 +288,7 @@ async function visit(node) {
   assert.equal(rows().filter(t => t.done).length, 1, 'common work advances progress once');
   assert.equal(elements.get('examCount').textContent, '1 / ' + rows().length + ' 완료');
   assert.equal(elements.get('examProgress').value, 1);
-  elements.get('examEdit').onclick();
-  assert.equal(elements.get('examCount').textContent, '1 / ' + rows().length + ' 완료', 'editing also counts merged steps');
-  elements.get('examEdit').onclick();
+  assert.equal(elements.has('examEdit'), false);
   const wikiSteps = panel.innerHTML;
   lists.switchWorkspace(true);
   window.CODEWIKI_PLANNER_STANDALONE = true;
@@ -620,7 +618,7 @@ async function visit(node) {
   // 7. Standalone planner.html entry point, auth gating, and external Part 1 wiki link rewriting.
   const plannerHtml = fs.readFileSync('planner.html', 'utf8');
   assert.match(plannerHtml, /id="examToggle"[^>]*aria-label="체크리스트"[\s\S]*?<span>체크리스트<\/span>/);
-  assert.match(plannerHtml, /id="examPanel" aria-label="체크리스트"[\s\S]*?<h2>체크리스트<\/h2>/);
+  assert.match(plannerHtml, /id="examPanel" aria-label="체크리스트"[\s\S]*?<h2 id="examHeading">체크리스트<\/h2>/);
   assert.doesNotMatch(plannerHtml, /목록 관리/);
   assert.match(html, /href="#planner"[^>]*id="openPlannerBtn"/, 'switch tabs without leaving the wiki document');
   assert.match(plannerHtml, /<title>코드플래너<\/title>/);

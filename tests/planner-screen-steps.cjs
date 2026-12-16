@@ -251,7 +251,7 @@ assert.deepEqual(hint('screen-fields','dictFirst','screen-chain'), hint('screen-
 assert.notEqual(hint('screen-radio','previous').where, hint('screen-fields','previous').where);
 assert.match(hint('screen-tabs-default','firstSubscreen','screen-tabs-local').where, /PROCESS BEFORE OUTPUT/);
 assert.match(hint('screen-tabs-default','initialTab','screen-tabs-pai').where, /Subscreen/);
-assert.match(hint('screen-tabs-pai','paiBefore','screen-tabs-local').where, /할 일 편집/);
+assert.match(hint('screen-tabs-pai','paiBefore','screen-tabs-local').where, /담은 할 일/);
 assert.equal(hint('screen-tabs-pai','paiBefore','screen-tabs-local').syntax, undefined);
 for (const [query, expected] of [['입력한 항공사 코드 검사하기','screen-validate'],['Tabstrip과 두 개의 탭 만들기','screen-tabs'],
   ['gv_answer','screen-confirm'],['FC2','screen-tabs-default'],['ICONS-TEXT','screen-icon'],['LEAVE TO SCREEN 0','screen-back']]) {

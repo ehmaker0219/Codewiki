@@ -55,7 +55,7 @@
   #examPanel .exam-bottom { padding-inline: 12px 6px; }
   #examPanel .exam-bottom button { padding-inline: 5px; }
 }
-#examPanel #examClose, #examPanel .exam-remove { width: 32px; font-size: 21px; font-weight: 400; }
+#examPanel #examClose, #examReader #examResume, #examPanel .exam-remove { width: 32px; font-size: 21px; font-weight: 400; }
 .exam-summary { padding: 18px 18px 0; }
 #examPanel :is(select, textarea, input:not([type="checkbox"])) {
   min-width: 0;
@@ -252,7 +252,6 @@ body:has(#examReader[open]) { overflow: hidden; }
   cursor: pointer;
 }
 #examFiles:focus-visible { outline: 2px solid var(--toss-blue); outline-offset: 1px; }
-#examReader #examResume { color: var(--toss-blue); background: var(--toss-blue-soft); }
 #examReader :is(#examRemoveFile, #examBack):hover { color: var(--toss-red); background: var(--toss-red-soft); }
 #examPdf {
   position: relative;

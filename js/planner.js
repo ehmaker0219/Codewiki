@@ -430,7 +430,7 @@
     report.program = program || (ids.has('screen-start') ? 'screen' : 'report');
     const dictionaryFirst = ids.has('screen-fields');
     if (ids.has('screen-tabs-local') && ids.has('screen-tabs-pai')) {
-      report.warnings.push('같은 탭에는 Local Scrolling과 PAI Scrolling 중 하나만 사용할 수 있어요. 할 일 편집에서 한 가지를 남겨 주세요.');
+      report.warnings.push('같은 탭에는 Local Scrolling과 PAI Scrolling 중 하나만 사용할 수 있어요. 체크리스트를 닫고 담은 할 일에서 한 가지만 남겨 주세요.');
     }
     // Resolve shared instructions in a stable order, independent of the order
     // in which goals were added. Personal notes retain their insertion order.
@@ -898,7 +898,7 @@
         <div class="cp-step-footer">
           ${!row.done && !blocked ? `<button type="button" class="cp-primary" data-action="step-done" data-task="${esc(row.key)}" data-owner="${owner}">
             ${tasks.some(t => !t.done && t !== row) ? '완료하고 다음' : '마지막 항목 완료'} ${icon('check')}</button>` : ''}
-          ${row.stage === 16 ? `<button type="button" class="cp-browse-link" data-show="${owner}">세부 작업 추가</button>` : stepLinks(row)}
+          ${stepLinks(row)}
         </div>
       </div>` : ''}
     </li>`;
@@ -984,8 +984,7 @@
     slot.onclick = event => {
       const button = event.target.closest('button');
       if (!button || button.disabled || !slot.contains(button)) return;
-      const { action, show, task, owner, part, step, jump } = button.dataset;
-      if (show !== undefined) return lists.showGoal(Number(show));
+      const { action, task, owner, part, step, jump } = button.dataset;
       if (action === 'step-done') return complete(owner, task, true);
       if (action === 'resume') {
         openPart = openTask = null;
@@ -1101,7 +1100,8 @@
         ${start}
       </div>
       <div class="cp-tags">${items.map(item => `<span class="cp-tag">
-        <span>${esc(item.text)}</span><button type="button" class="cp-tag-remove" data-remove="${item.index}" aria-label="${esc(item.text)} 빼기">${icon('close')}</button>
+        <button type="button" class="cp-tag-edit" data-show="${item.index}" title="내용 수정 및 세부 작업 추가" aria-label="${esc(item.text)} 수정">${esc(item.text)}</button>
+        <button type="button" class="cp-tag-remove" data-remove="${item.index}" aria-label="${esc(item.text)} 빼기">${icon('close')}</button>
       </span>`).join('')}</div>
       ${items.length > 1 ? `<small class="cp-basket-summary">${taskSummary(orderedTasks(plan.items, plan.program))}</small>` : ''}
       ${warning(plan)}
@@ -1317,7 +1317,8 @@
       }
       const button = event.target.closest('button');
       if (!button || button.disabled || !slot.contains(button)) return;
-      const { go, action, remove, sample, addTopic, scope: selectedScope } = button.dataset;
+      const { go, action, remove, show, sample, addTopic, scope: selectedScope } = button.dataset;
+      if (show !== undefined) return lists.showGoal(Number(show));
       if (action === 'pick-files') {
         slot.querySelector('[data-paper-files]').click();
       } else if (button.dataset.paper !== undefined) {

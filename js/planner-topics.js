@@ -837,7 +837,7 @@ ENDIF.`),
     const localTabs = ids.has('screen-tabs-local');
     if (paiTabs && localTabs) {
       if (scrollingKey(key)) {
-        return step(screenSteps[key].where, '할 일 편집에서 탭 클릭 시 입력 처리가 필요하면 PAI Scrolling만, 바로 전환하려면 Local Scrolling만 남기세요.');
+        return step(screenSteps[key].where, '담은 할 일에서 탭 클릭 시 입력 처리가 필요하면 PAI Scrolling만, 바로 전환하려면 Local Scrolling만 남기세요.');
       }
       return;
     }
@@ -1092,7 +1092,7 @@ ENDIF.`),
     const local = ids.has('screen-tabs-local');
     const paiTabs = ids.has('screen-tabs-pai');
     if (local && paiTabs && scrollingKey(key)) {
-      return hintAt('할 일 편집 · 탭 전환 방식')(base.title, '같은 탭에 사용할 Local Scrolling과 PAI Scrolling 중 한 가지를 남기세요.');
+      return hintAt('담은 할 일 · 탭 전환 방식')(base.title, '같은 탭에 사용할 Local Scrolling과 PAI Scrolling 중 한 가지를 남기세요.');
     }
     switch (key) {
       case 'status':

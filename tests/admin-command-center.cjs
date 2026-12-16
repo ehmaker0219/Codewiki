@@ -59,6 +59,7 @@ async function testTelemetryAndLiveNotice() {
   const winEvents = {};
   const timers = new Map();
   let timerSeq = 0;
+  let onShellChange;
   let openedDocs = [];
   let forcedLogoutMsg = '';
   let liveNoticeShown = null;
@@ -166,6 +167,11 @@ async function testTelemetryAndLiveNotice() {
     localStorage: { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v) },
     crypto: { randomUUID: () => '12345678-1234-4234-8234-1234567890ab' },
     AbortController,
+    MutationObserver: class {
+      constructor(callback) { onShellChange = callback; }
+      observe() {}
+      disconnect() { onShellChange = null; }
+    },
     document: {
       hidden: false,
       body: el('body'),
@@ -220,13 +226,36 @@ async function testTelemetryAndLiveNotice() {
   };
   assert.equal(await show('exam-2026-12-01', '', 'locked'), false);
   assert.equal(await show('page:admin', '', 'admin'), false);
-  assert.equal(await show('page:planner', '', 'planner'), true);
+  const switchTab = hash => {
+    window.location.hash = hash;
+    winEvents.hashchange();
+    return !el('liveSpotlightBanner').hidden;
+  };
+  assert.equal(await show('basic-session-review', '', 'waiting'), true);
+  assert.equal(switchTab('#planner'), false, 'an existing banner disappears as soon as the planner opens');
+  assert.equal(el('liveSpotlightBanner').innerHTML, '', 'the hidden banner leaves no actionable controls');
+  window.location.hash = '#doc/abap-basics';
+  onShellChange();
+  assert.equal(el('liveSpotlightBanner').hidden, false, 'leaving via replaceState restores an unvisited link');
+  assert.equal(switchTab('#planner'), false);
+  assert.equal(await show('page:planner', '', 'planner'), false, 'new announcements stay hidden in the planner');
+  assert.equal(switchTab('#doc/abap-basics'), true, 'the wiki shows the most recent active announcement');
+  assert.match(el('liveSpotlightBanner').innerHTML, /<strong>코드플래너<\/strong>/, 'use the destination title when the label is missing');
   let opens = 0;
-  window.CodeWikiPlanner = { open() { opens++; } };
+  window.CodeWikiPlanner = { open() { opens++; window.location.hash = '#planner'; } };
   assert.doesNotMatch(el('liveSpotlightBanner').innerHTML, /<img/);
   el('spotlightGoBtn').click();
   assert.equal(opens, 1);
+  assert.equal(window.location.hash, '#planner', 'the wiki can still link to the planner');
+  assert.equal(el('liveSpotlightBanner').innerHTML, '');
+  winEvents.hashchange();
+  assert.equal(switchTab('#doc/abap-basics'), false, 'returning to the wiki does not replay a visited link');
   assert.equal(await show('page:planner', '', 'planner'), false, 'a dismissed banner stays dismissed');
+  assert.equal(switchTab('#planner'), false);
+  assert.equal(await show('basic-session-review', '', 'stopped'), false);
+  syncResponse.data.spotlight = { active: false };
+  await tel.syncNow(true);
+  assert.equal(switchTab('#doc/abap-basics'), false, 'a stopped announcement is never restored');
 
   // Anonymous search empty + quiz answer + sanitized client error telemetry.
   tel.trackSearch('없는키워드', 0);

@@ -4,7 +4,7 @@
   const panel = el('Panel'), toggle = el('Toggle'), reader = el('Reader');
   const lists = el('Lists'), text = el('Text'), items = el('Items'), pending = el('Pending');
   const nameForm = el('NameForm'), name = el('Name');
-  const steps = el('Plan'), edit = el('Edit');
+  const steps = el('Plan');
   let editingItems = false, maintenance = false;
   const guide = window.CodeWikiExamGuidance;
   const topics = guide.byId;
@@ -231,9 +231,12 @@
     // A Program list has one set of steps and one progress denominator in both apps.
     const guided = !!(programOf(current()) && planner?.renderPanel);
     const showSteps = guided && !editingItems;
-    edit.hidden = !guided;
-    el('Program').hidden = !guided || !editingItems;
-    edit.textContent = editingItems ? '편집 완료' : '할 일 편집';
+    const heading = editingItems ? '담은 할 일' : '체크리스트';
+    el('Heading').textContent = heading;
+    panel.setAttribute('aria-label', heading);
+    el('Close').title = heading + ' 닫기';
+    el('Close').setAttribute('aria-label', el('Close').title);
+    el('Open').hidden = reader.open || editingItems;
     panel.classList.toggle('exam-guided', showSteps);
     steps.hidden = !showSteps;
     let all = current().items;
@@ -246,23 +249,11 @@
     el('Empty').textContent = !all.length ? '할 일을 직접 쓰거나 읽고 있는 문구를 드래그해 추가하세요.' :
       pending.checked && done === all.length ? '모두 완료했어요.' : '';
   }
-  edit.onclick = () => {
-    editingItems = !editingItems;
-    renderItems();
-    items.parentElement.scrollTop = 0;
-    if (editingItems) text.focus();
-    else edit.focus();
-    remember();
-  };
-  el('Program').onclick = () => {
-    if (!key || !programOf(current())) return;
+  function endItemEdit() {
+    if (!editingItems) return;
     editingItems = false;
-    // A deliberate switch to the picker supersedes the last planner preview.
-    if (!inPlanner()) otherPanel = null;
-    open(false);
     progress();
-    window.CodeWikiPlanner.changeProgram();
-  };
+  }
 
   function renderItems(focusIndex, field, expand = false) {
     const expanded = new Set(Array.from(items.children)
@@ -427,7 +418,7 @@
     return selected.toString().replace(/\s+/g, ' ').trim();
   }
   document.addEventListener('selectionchange', () => {
-    if (!panel.hidden) el('Selection').hidden = !selection();
+    if (!panel.hidden) el('Selection').hidden = !steps.hidden || !selection();
   });
   el('Selection').onmousedown = event => event.preventDefault();
   el('Selection').onclick = () => {
@@ -749,6 +740,8 @@
   let resumeWarning = '', restoreError = '', previewOnlyOpen = false;
   let paperId = 0, previewCount = 0;
   let shown = null, paperError = '', readingFiles = false, restoreHidden = false;
+  // A change in what the user wants to view must not cancel a file save.
+  let readerRevision = 0;
   const paperWarning = () => restoreError || paperError || resumeWarning;
   function paperInfo({ id, name, file, url, pages, failed }) {
     const kind = file.type === 'application/pdf' ? 'PDF' : file.type.slice(6).toUpperCase();
@@ -815,14 +808,15 @@
     return last && sameList(last) && Number.isFinite(last.panel?.scroll) ? last.panel.scroll : 0;
   }
   function panelState() {
-    const mode = reader.open ? (previewOnlyOpen ? 'preview' : 'reader') : !panel.hidden ? 'panel' : null;
-    const scroll = panel.hidden || previewOnlyOpen ? savedScroll() : items.parentElement.scrollTop;
-    return { mode, editing: editingItems, pending: pending.checked, scroll };
+    // The basket editor is local to the input screen. Sync only checklist positions.
+    const mode = reader.open ? (previewOnlyOpen ? 'preview' : 'reader') : !panel.hidden && !editingItems ? 'panel' : null;
+    const scroll = panel.hidden || previewOnlyOpen || editingItems ? savedScroll() : items.parentElement.scrollTop;
+    return { mode, pending: pending.checked, scroll };
   }
   function restorePanel(view) {
     if (!key || maintenance || !view || !inPlanner() || reader.open) return;
     pending.checked = !!view.pending;
-    editingItems = !!view.editing;
+    editingItems = false;
     renderItems();
     if (view.mode === 'preview' && papers.length) openPaper(undefined, true);
     else if (view.mode === 'reader' && papers.length) openPaper();
@@ -836,11 +830,12 @@
     const target = otherPanel;
     const source = panelState();
     otherPanel = { mode: source.mode, ...listContext(),
-      docked: reader.open ? !restoreHidden : !panel.hidden, paperId: shown?.id };
+      docked: reader.open ? !restoreHidden : source.mode === 'panel', paperId: shown?.id };
     plannerWorkspace = planner;
     switchingWorkspace = true;
     try {
       returnToWiki();
+      endItemEdit();
       const view = sameList(target) ? target : null;
       const guided = !!programOf(current());
       const keepOpen = guided && (source.mode === 'panel' || source.mode === 'reader');
@@ -900,7 +895,7 @@
     const view = sameList(last) ? last : null;
     window.CodeWikiPlanner?.restoreStep?.(view);
     pending.checked = !!view?.panel?.pending;
-    editingItems = !!view?.panel?.editing;
+    editingItems = false;
   }
   function importAccount(snapshot, recovered) {
     if (recovered) showSyncNotice('다른 기기의 목록을 불러왔어요. 이 기기에서 따로 수정한 목록은 복구본으로 보관했어요.');
@@ -977,7 +972,10 @@
     }
     const paper = papers[index];
     if (!key || maintenance || !paper) return false;
+    readerRevision++;
     if (!reader.open) {
+      endItemEdit();
+      const scroll = items.parentElement.scrollTop;
       restoreHidden = panel.hidden;
       previewOnlyOpen = previewOnly;
       panel.hidden = false;
@@ -985,6 +983,7 @@
       el('Open').hidden = true;
       reader.classList.toggle('exam-preview', previewOnly);
       reader.showModal();
+      items.parentElement.scrollTop = scroll;
       if (!previewOnly && steps.hidden) text.focus();
       else el('Resume').focus();
     }
@@ -1004,15 +1003,31 @@
   }
 
   function returnToWiki() {
+    readerRevision++;
     if (!reader.open) return;
     saveView();
+    const scroll = items.parentElement.scrollTop;
     reader.close();
     previewOnlyOpen = false;
     reader.before(panel);
     el('Open').hidden = false;
     if (restoreHidden) panel.hidden = true;
-    else if (!switchingWorkspace && !maintenance) el('Open').focus();
+    else {
+      items.parentElement.scrollTop = scroll;
+      if (!switchingWorkspace && !maintenance) el('Open').focus();
+    }
     remember();
+  }
+
+  function closeReference() {
+    if (!reader.open) return;
+    // Starting a checklist can open both panes directly from the input screen.
+    // Keep the checklist docked unless this was a file-picker preview.
+    if (!previewOnlyOpen) {
+      restoreHidden = false;
+      setDocked(true);
+    }
+    returnToWiki();
   }
 
   function closePapers() {
@@ -1067,7 +1082,8 @@
     const batch = Array.from(files || []);
     if (!key || !batch.length || readingFiles) return 0;
     const version = ++readVersion;
-    const workspace = plannerWorkspace;
+    const requestedAt = readerRevision;
+    const shouldPreview = () => preview && requestedAt === readerRevision;
     readingFiles = true;
     paperError = '';
     syncPapers();
@@ -1088,7 +1104,7 @@
           const snapshot = await resume.commit(added);
           if (version !== readVersion) return 0;
           applyPapers(snapshot);
-          if (preview && workspace === plannerWorkspace) openPaper(papers.findIndex(entry => entry.fileId === added[0].id));
+          if (shouldPreview()) openPaper(papers.findIndex(entry => entry.fileId === added[0].id));
         }
         const skipped = batch.length - added.length;
         if (skipped) paperError = '파일 ' + skipped + '개를 열 수 없어요. PDF 또는 이미지를 선택해 주세요.';
@@ -1109,7 +1125,7 @@
     if (skipped) paperError = '파일 ' + skipped + '개를 열 수 없어요. PDF 또는 이미지(PNG, JPG, WebP, GIF, BMP, AVIF)를 선택해 주세요.';
     message(paperError);
     syncPapers();
-    if (preview && workspace === plannerWorkspace && papers.length > start) openPaper(start);
+    if (shouldPreview() && papers.length > start) openPaper(start);
     notifyPlan();
     queuePreviews();
     return papers.length - start;
@@ -1119,14 +1135,14 @@
   el('Replace').onclick = () => el('File').click();
   el('Files').onchange = e => openPaper(e.target.selectedIndex);
   el('RemoveFile').onclick = () => removePaper(papers.indexOf(shown));
-  el('Resume').onclick = returnToWiki;
+  el('Resume').onclick = closeReference;
   el('Back').onclick = () => {
     if (!resume) return closePapers();
     if (confirm('참고 자료 ' + papers.length + '개를 모두 삭제할까요? 동기화된 모든 기기에 적용되며 체크리스트는 유지돼요.')) {
       return deleteSavedPapers(papers);
     }
   };
-  reader.oncancel = e => { e.preventDefault(); returnToWiki(); };
+  reader.oncancel = e => { e.preventDefault(); closeReference(); };
   el('File').onchange = e => {
     const batch = Array.from(e.target.files);
     e.target.value = '';
@@ -1135,6 +1151,7 @@
 
   function setDocked(visible) {
     visible = visible && !maintenance;
+    if (!visible) endItemEdit();
     panel.hidden = !visible;
     el('Selection').hidden = true;
     document.getElementById('appLayout').classList.toggle('exam-docked', visible);
@@ -1181,7 +1198,7 @@
     if (e.key !== 'Escape' || e.isComposing) return;
     e.preventDefault();
     if (!nameForm.hidden) el('CancelName').click();
-    else if (reader.open) returnToWiki();
+    else if (reader.open) closeReference();
     else open(false);
   };
   // A suspended tab can miss several storage events. Always compare the
@@ -1367,10 +1384,10 @@
       return true;
     },
     showGoal(index) {
-      if (!key || (index !== undefined && !goalAt(index))) return false;
-      editingItems = index !== undefined;
+      if (!key || maintenance || reader.open || (index !== undefined && !goalAt(index))) return false;
+      editingItems = index !== undefined && !!programOf(current());
       progress();
-      if (!reader.open) open(true);
+      open(true);
       if (index !== undefined) {
         if (current().items[index].done) pending.checked = false;
         renderItems(index, null, true);
@@ -1393,7 +1410,7 @@
       discardPapers();
       steps.replaceChildren();
       steps.onclick = steps.onchange = null;
-      steps.hidden = edit.hidden = el('Program').hidden = true;
+      steps.hidden = true;
       panel.classList.toggle('exam-guided', false);
       editingItems = false;
       key = next;

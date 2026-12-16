@@ -216,9 +216,8 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   assert.equal(progress.max, progress.value);
   assert.ok(api.plan().items.every(item => item.done));
   assert.match(slot.innerHTML, /dp-search-input" value="OK_CODE"/);
-  elements.get('examEdit').onclick();
-  assert.equal(elements.get('examProgram').hidden, false);
-  elements.get('examProgram').onclick();
+  elements.get('examClose').onclick();
+  await click({ action: 'change-program' });
   assert.match(slot.innerHTML, /새 목록으로 시작/);
   await click({ scope: 'report' });
   assert.equal(api.plan().active, 1);
@@ -294,7 +293,10 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   assert.ok(query.members.every(checked));
   const panel = elements.get('examItems');
   const member = query.members.at(-1);
-  assert.ok(api.showGoal(member.index));
+  elements.get('examClose').onclick();
+  assert.ok(slot.innerHTML.includes(`data-show="${member.index}"`));
+  await click({ show: String(member.index) });
+  assert.equal(elements.get('examHeading').textContent, '담은 할 일');
   assert.equal(checklist.hidden, true);
   panel.onchange({ target: { type: 'checkbox', checked: false, dataset: { task: member.key },
     closest: () => panel.children[member.index] } });
@@ -308,7 +310,9 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   assert.ok(api.addText('수기 확인 <abc>'));
   const manual = rows().find(row => row.key === 'direct');
   assert.equal(manual.members.length, 2);
-  elements.get('examEdit').onclick();
+  elements.get('examClose').onclick();
+  await click({ action: 'start' });
+  assert.equal(elements.get('examHeading').textContent, '체크리스트');
   assert.equal(checklist.hidden, false);
   await selectStep(manual);
   for (const html of [slot.innerHTML, checklist.innerHTML]) {

@@ -8,6 +8,7 @@
 #plannerAuthGate[hidden],
 #cpUserChip[hidden],
 #openPlannerBtn[hidden],
+.app-layout.planner-active #liveSpotlightBanner,
 .app-shell.planner-hidden {
   display: none !important;
 }
@@ -665,7 +666,8 @@
   font-size: 13px;
   font-weight: 600;
 }
-.cp-tag > span { padding-block: 5px; white-space: pre-wrap; }
+.dp-wrap .cp-tag-edit { padding-block: 5px; white-space: pre-wrap; text-align: left; }
+.cp-tag-edit:hover { text-decoration: underline; }
 .dp-wrap .cp-tag-remove { display: flex; padding: 9px; border-radius: 9px; color: var(--text-sub); }
 .dp-wrap .cp-tag-remove:hover { color: var(--toss-blue); background: var(--bg-subtle); }
 .cp-tag-remove svg { width: 14px; height: 14px; }
@@ -685,11 +687,9 @@
 .cp-warning { margin-top: 12px; color: var(--text-strong); font-size: 13px; font-weight: 650; }
 
 /* Show the outline, with one expanded task at the saved position. */
-#examPanel.exam-guided :is(#examItems, #examEmpty, .exam-order, #examText, #examAdd > .exam-row),
-#examPanel.exam-guided #examAdd:has(#examSelection[hidden]) { display: none; }
+#examPanel.exam-guided :is(#examItems, #examEmpty, .exam-order, #examAdd) { display: none; }
 #examPanel.exam-guided .exam-summary { padding: 12px 16px; }
 #examPanel.exam-guided .exam-scroll { padding: 0 12px 14px; background: var(--bg-subtle); container-type: inline-size; }
-#examPanel.exam-guided #examAdd { margin: 0 16px 10px; }
 #examPanel #examPlan { padding-top: 1px; }
 #examPlan .cp-step-toggle { min-width: 0; min-height: 42px; font-size: 13px; }
 #examPlan .cp-step.is-open .cp-step-toggle { font-size: 14px; }
