@@ -796,6 +796,7 @@
     draw(slot);
   }
   window.CodeWikiPlanner = { tree, orderedTasks, stageMeta, renderPanel, restoreStep, mount, mountStandalone, unmountStandalone, changeProgram, remember, setUser, open: openPlanner, leave: leavePlanner,
+    resumeAccount() { resumePending = true; },
     resumeDocument, isActive: () => !!standaloneHost || isPageOpen() };
   const art = {
     paper: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8m-8 4h5"/>',
@@ -1049,7 +1050,7 @@
             <button type="button" data-remove-paper="${index}" aria-label="${esc(file.name)} 빼기" ${disabled}>${icon('close')}</button></li>`
         ).join('')}</ul>` : ''}
         <div class="cp-paper-footer">
-          <small>자료는 이 브라우저에 저장돼요. 공용 기기에서는 사용 후 삭제하세요.</small>
+          <small>체크리스트와 자료는 내 계정에 자동 저장돼요.<br>참고 자료는 총 50MB, 최대 128개까지 동기화돼요.</small>
           <button type="button" class="${papers.length ? 'cp-primary' : 'cp-back-btn'}" data-action="papers-next" ${disabled}>
             ${papers.length ? '다음' : '없음'} ${icon('arrow')}
           </button>

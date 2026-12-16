@@ -249,7 +249,7 @@
       userChip.textContent = profile.full_name || profile.username || '';
       userChip.hidden = !userChip.textContent;
     }
-    window.CodeWikiExamChecklist?.setUser?.(profile);
+    window.CodeWikiExamChecklist?.setUser?.(profile, client, getToken);
     if (host) {
       mountedToken = token;
       mountedProfile = profile;

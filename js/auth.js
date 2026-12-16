@@ -77,7 +77,13 @@
     logoutPending = true;
     try {
       const token = getSupaToken();
+      let uploaded = true;
       if (token) {
+        // Give pending changes a bounded chance to reach the next device.
+        // A failed sync must never prevent session revocation on a shared PC.
+        try { uploaded = (await window.CodeWikiExamChecklist?.flushAccount?.()) !== false; }
+        catch { uploaded = false; }
+        if (getSupaToken() !== token) return renderAuthState();
         const { error } = await authRpc("cw_logout", { p_token: token });
         if (error) throw error;
       }
@@ -92,6 +98,7 @@
       syncUserFeatures(null);
       document.getElementById("boardWriteModal")?.classList.add("hidden");
       await renderAuthState();
+      if (!uploaded && !getSupaToken()) window.alert("일부 변경은 이 기기에만 저장됐어요. 이 기기에서 다시 로그인하면 동기화를 재시도해요.");
     } catch (error) {
       // Retain the token so revocation can be retried; do not claim logout succeeded.
       window.alert("서버에서 로그아웃하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.");

@@ -676,7 +676,7 @@
       getApprovalCtrl()?.handleInput(e);
       return;
     }
-    if((e.target.id==='adminDmRecipientSearch'&&currentTab()==='notices')||(e.target.id==='adminSecEventSearch'&&currentTab()==='security')){
+    if((['adminDmRecipientSearch','adminSpotlightSearch'].includes(e.target.id)&&currentTab()==='notices')||(e.target.id==='adminSecEventSearch'&&currentTab()==='security')){
       getInsightsCtrl()?.handleInput?.(e);
       return;
     }

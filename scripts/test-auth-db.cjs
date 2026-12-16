@@ -144,7 +144,10 @@ const read = file => {
     await db.exec(read('migrations/20261215-mentoring.sql'));
     await db.exec(read('migrations/20261215-planner-searches.sql'));
     await db.exec(read('migrations/20261215-planner-searches.sql'));
+    await db.exec(read('migrations/20261216-planner-sync.sql'));
+    await db.exec(read('migrations/20261216-planner-sync.sql'));
     for (const file of [
+      'planner-sync.sql',
       'planner-searches.sql',
       'mentoring.sql',
       'viewing-insights.sql',
@@ -173,6 +176,6 @@ const read = file => {
     const onDisk = fs.readdirSync(path.join(root,'migrations')).filter(file=>file.endsWith('.sql')).sort();
     const missing = onDisk.filter(file=>!appliedMigrations.has(file));
     assert.deepEqual(missing,[],'migrations not exercised by test-auth-db: '+missing.join(', '));
-    console.log('PASS: PostgreSQL auth hardening, unsafe setup rerun blocked, session/admin authorization, login history, username-enumeration/MBTI hardening, study ownership/revisions and private folder regressions');
+    console.log('PASS: PostgreSQL auth hardening, unsafe setup rerun blocked, session/admin authorization, login history, username-enumeration/MBTI hardening, study ownership/revisions, private folders and cross-device planner sync');
   } finally { await db.close(); }
 })().catch(error => { console.error(error.message); process.exitCode=1; });

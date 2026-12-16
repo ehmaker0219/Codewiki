@@ -237,15 +237,15 @@
     return JSON.stringify(details).slice(0, 120);
   }
 
-  function getDocOptions() {
-    const docs = Object.values(window.WIKI_DOCS || {})
-      .filter(d => d && d.track !== 'ui5' && !d.isHome && d.id)
-      .sort((a, b) => {
-        if (a.id === 'basic-session-review') return -1;
-        if (b.id === 'basic-session-review') return 1;
-        return String(a.title || a.id).localeCompare(String(b.title || b.id), 'ko', { numeric: true });
-      });
-    return docs.map(d => ({ id: d.id, title: d.title || d.id }));
+  function spotlightOptions(targets, selected, query = '') {
+    const words = query.toLowerCase().trim().split(/\s+/);
+    const rows = targets.filter(row => {
+      const text = (row.title + ' ' + row.key).toLowerCase();
+      return words.every(word => text.includes(word));
+    });
+    const prompt = rows.length ? '화면을 선택하세요 (' + rows.length + '개)' : '검색 결과가 없어요';
+    return `<option value="">${prompt}</option>` + rows.map(row =>
+      `<option value="${esc(row.key)}"${selected === row.key ? ' selected' : ''}>${esc(row.title)}</option>`).join('');
   }
 
   function createController({ host, callRpc, getSession, getStudents, isActive, getCurrentTab, getDialog, getDialogVersion, setDialogBusy, closeDialog, onMessage, onPresenceRefresh, onSecurityAlertsChange }) {
@@ -1037,7 +1037,8 @@
       const sp = settings.spotlight || { active: false, doc_id: '', label: '', message: '' };
       const notices = Array.isArray(ctrlData.notices) ? ctrlData.notices : [];
       const dms = Array.isArray(ctrlData.direct_messages) ? ctrlData.direct_messages : [];
-      const docOptions = getDocOptions();
+      const targets = window.CodeWikiSpotlight.catalog(settings.feature_flags);
+      const current = window.CodeWikiSpotlight.resolve(sp, targets);
       const classOptions = ['1반', '2반', '3반', '4반', '5반', '6반', '7반'];
       const approvedStudents = getApprovedStudents();
 
@@ -1120,14 +1121,15 @@
 
             <section class="admin-panel">
               <div class="admin-panel-head">
-                <div><h3>수업 실시간 스포트라이트 (상단 알림 배너)</h3><p>접속 중인 모든 학생 상단에 특정 문서 바로가기 배너를 실시간으로 띄웁니다.</p></div>
+                <div><h3>수업 실시간 스포트라이트 (상단 알림 배너)</h3><p>접속 중인 모든 학생에게 선택한 화면의 바로가기를 보냅니다.</p></div>
                 ${sp.active ? '<span class="admin-status-pill is-on">송출 중</span>' : '<span class="admin-status-pill is-off">대기</span>'}
               </div>
               <form id="adminSpotlightForm" class="admin-form-stack">
-                <label>공유할 문서<select name="doc_id" required>
-                  <option value="">문서를 선택하세요</option>
-                  ${docOptions.map(d => `<option value="${esc(d.id)}" ${sp.doc_id === d.id ? 'selected' : ''}>${esc(d.title)}</option>`).join('')}
+                <label>화면 검색<input type="text" id="adminSpotlightSearch" placeholder="기능, 문서, 하위 탭 검색" autocomplete="off" aria-controls="adminSpotlightTarget"></label>
+                <label>공유할 화면 · 최근 추가순<select id="adminSpotlightTarget" name="doc_id" required>
+                  ${spotlightOptions(targets, current?.key)}
                 </select></label>
+                <output id="adminSpotlightTitle" for="adminSpotlightTarget" class="members-reset-note"${current ? '' : ' hidden'}>${esc(current?.title || '')}</output>
                 <label>한 줄 안내 문구<input name="message" type="text" maxlength="300" value="${esc(sp.message || '')}" placeholder="예: 지금 Basic Session 놓친 포인트 같이 확인해요!"></label>
                 <div class="admin-form-actions">
                   <button type="submit" class="toss-primary-btn" ${ctrlBusy ? 'disabled' : ''}>스포트라이트 발송</button>
@@ -2023,6 +2025,16 @@
     }
 
     function handleInput(e) {
+      if (e.target?.id === 'adminSpotlightSearch') {
+        const select = host.querySelector('#adminSpotlightTarget');
+        if (select) {
+          const targets = window.CodeWikiSpotlight.catalog(ctrlData?.settings?.feature_flags);
+          // A new search requires an explicit selection before a send.
+          select.innerHTML = spotlightOptions(targets, '', e.target.value);
+          showSpotlightTitle(select);
+        }
+        return true;
+      }
       if (e.target?.id === 'adminDmRecipientSearch') {
         dmSearchQuery = e.target.value || '';
         if (!refreshDmPickerInPlace()) renderTab('notices');
@@ -2036,9 +2048,20 @@
       return false;
     }
 
+    function showSpotlightTitle(select) {
+      const title = host.querySelector('#adminSpotlightTitle');
+      if (!title) return;
+      title.textContent = select.value ? select.selectedOptions[0].textContent : '';
+      title.hidden = !select.value;
+    }
+
     async function handleChange(e) {
       const s = getSession();
       if (!s) return false;
+      if (e.target.id === 'adminSpotlightTarget') {
+        showSpotlightTitle(e.target);
+        return true;
+      }
       const dmBox = e.target.closest?.('[data-dm-recipient]');
       if (dmBox) {
         const uid = String(dmBox.dataset.dmRecipient || '');
@@ -2141,17 +2164,21 @@
       }
       if (e.target.id === 'adminSpotlightForm') {
         e.preventDefault();
-        if (ctrlBusy) return true;
+        if (ctrlBusy || !ctrlData || !isActive() || getCurrentTab() !== 'notices') return true;
         const fd = new FormData(e.target);
-        const docId = String(fd.get('doc_id') || '').trim();
-        if (!docId) return true;
-        const label = docTitle(docId);
+        const key = fd.get('doc_id');
+        const target = window.CodeWikiSpotlight.catalog(ctrlData.settings?.feature_flags).find(row => row.key === key);
+        if (!target) {
+          onMessage('공유할 화면을 다시 선택해 주세요.');
+          return true;
+        }
+        const label = target.title;
         const message = String(fd.get('message') || '').trim();
         ctrlBusy = true;
         try {
           const res = await callRpc('cw_admin_update_setting', {
             p_key: 'spotlight',
-            p_value: { active: true, doc_id: docId, section_id: '', label, message }
+            p_value: { active: true, doc_id: target.id, section_id: target.section, label, message }
           }, s);
           if (getSession() !== s) return true;
           if (res?.ok !== true) throw new Error();

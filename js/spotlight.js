@@ -1,0 +1,147 @@
+// Both the sender and the student resolve a target against the same shipped
+// catalog. Use the IDs for routing, never a supplied URL or display label.
+(() => {
+  'use strict';
+  // New keys are prepended at asset update time. Existing keys retain their
+  // place when labels change or a course is reordered.
+  const released = [
+    // Begin generated Spotlight order
+    "page:planner",
+    "lesson-2026-12-15",
+    "bc405-01/all", "bc405-01/l1", "bc405-01/l2", "bc405-01/ex",
+    "bc405-02/all", "bc405-02/l1", "bc405-02/l2", "bc405-02/l3", "bc405-02/l4", "bc405-02/ex",
+    "bc405-03/all", "bc405-03/l1", "bc405-03/l2", "bc405-03/l3", "bc405-03/ex",
+    "bc405-04/all", "bc405-04/l1", "bc405-04/l2", "bc405-04/l3", "bc405-04/l4", "bc405-04/ex",
+    "bc405-05/all", "bc405-05/l1", "bc405-05/l2", "bc405-05/l3", "bc405-05/l4", "bc405-05/ex",
+    "bc405-06/all", "bc405-06/l1", "bc405-06/l2", "bc405-06/l3", "bc405-06/ex",
+    "bc405-07/all", "bc405-07/l1", "bc405-07/l2", "bc405-07/l3", "bc405-07/ex",
+    "bc405-08/all", "bc405-08/l1", "bc405-08/ex",
+    "bc405-09/all", "bc405-09/l1", "bc405-09/ex",
+    "bc405-10/all", "bc405-10/l1", "bc405-10/l2", "bc405-10/l3", "bc405-10/ex",
+    "lesson-2026-12-10",
+    "lesson-2026-12-11",
+    "lesson-2026-12-14",
+    "abap-textbook/bc405",
+    "page:screen-map",
+    "screen-program-structure/structure", "screen-program-structure/build",
+    "lesson-2026-12-09",
+    "bc410-01/all", "bc410-01/l1", "bc410-01/l2", "bc410-01/l3", "bc410-01/l4", "bc410-01/l5", "bc410-01/l6", "bc410-01/ex",
+    "bc410-02/all", "bc410-02/l1", "bc410-02/l2", "bc410-02/ex",
+    "bc410-03/all", "bc410-03/l1", "bc410-03/l3", "bc410-03/ex",
+    "bc410-04/all", "bc410-04/l1", "bc410-04/l2", "bc410-04/ex",
+    "bc410-05/all", "bc410-05/l1", "bc410-05/ex",
+    "bc410-06/all", "bc410-06/l1", "bc410-06/l2", "bc410-06/ex",
+    "lesson-2026-12-08",
+    "abap-textbook/bc410",
+    "sap-gui-programs/zbc400", "sap-gui-programs/zbc410",
+    "abap-error-guide/editor", "abap-error-guide/dump",
+    "abap-thinking-flow/data-calculation",
+    "exam-2026-11-30-2",
+    "abap-thinking-flow/build-table",
+    "exam-2026-12-01",
+    "abap-thinking-flow/overview", "abap-thinking-flow/flow", "abap-thinking-flow/decision-tree", "abap-thinking-flow/selection-conditions",
+    "basic-session-review/all", "basic-session-review/highlights", "basic-session-review/review", "basic-session-review/solution", "basic-session-review/checklist",
+    "lesson-2026-11-26",
+    "abap-sql-guide/practice",
+    "unit-01/all", "unit-01/l1",
+    "unit-02/all", "unit-02/l1", "unit-02/l2", "unit-02/l3", "unit-02/l4", "unit-02/ex",
+    "unit-03/all", "unit-03/l1", "unit-03/l2", "unit-03/l3", "unit-03/ex",
+    "unit-04/all", "unit-04/l1", "unit-04/l2", "unit-04/l3", "unit-04/l5", "unit-04/l6", "unit-04/l8", "unit-04/ex",
+    "unit-05/all", "unit-05/l1", "unit-05/l2", "unit-05/ex",
+    "unit-06/all", "unit-06/l1", "unit-06/l2", "unit-06/l3", "unit-06/l4", "unit-06/ex",
+    "unit-07/all", "unit-07/l1", "unit-07/l2", "unit-07/l3", "unit-07/ex",
+    "unit-13/all", "unit-13/l1",
+    "bc430-01/all", "bc430-01/l1",
+    "bc430-02/all", "bc430-02/l1", "bc430-02/l2", "bc430-02/l3", "bc430-02/l4", "bc430-02/ex",
+    "bc430-03/all", "bc430-03/l1", "bc430-03/l2", "bc430-03/ex",
+    "bc430-04/all", "bc430-04/l1", "bc430-04/l2", "bc430-04/ex",
+    "bc430-05/all", "bc430-05/l1", "bc430-05/l2", "bc430-05/l3", "bc430-05/ex",
+    "bc430-06/all", "bc430-06/l1", "bc430-06/l2", "bc430-06/ex",
+    "bc430-07/all", "bc430-07/l1", "bc430-07/l2", "bc430-07/ex",
+    "bc430-08/all", "bc430-08/l1", "bc430-08/l2", "bc430-08/l3", "bc430-08/ex",
+    "bc430-09/all", "bc430-09/l1", "bc430-09/l2", "bc430-09/ex",
+    "abap-textbook/bc400", "abap-textbook/bc430",
+    "lesson-2026-11-25",
+    "abap-sql-guide/classic/all", "abap-sql-guide/classic/select", "abap-sql-guide/classic/filter", "abap-sql-guide/classic/join", "abap-sql-guide/classic/dml", "abap-sql-guide/classic/advanced", "abap-sql-guide/new/all", "abap-sql-guide/new/select", "abap-sql-guide/new/filter", "abap-sql-guide/new/join", "abap-sql-guide/new/dml", "abap-sql-guide/new/advanced",
+    "lesson-2026-11-24",
+    "lesson-2026-11-23",
+    "lesson-2026-11-20",
+    "page:map",
+    "lesson-2026-11-19",
+    "page:data-game",
+    "lesson-2026-11-18",
+    "page:study",
+    "lesson-2026-11-11",
+    "lesson-2026-11-12",
+    "lesson-2026-11-13",
+    "lesson-2026-11-16",
+    "lesson-2026-11-17",
+    "education-schedule",
+    "welcome-abap",
+    "abap-useful-syntax",
+    "sap-gui-shortcuts",
+    "sap-tcode-reference",
+    "page:board",
+    // End generated Spotlight order
+  ];
+  const rank = new Map(released.map((key, i) => [key, i]));
+  function catalog(flags) {
+    const rows = [];
+    for (const [id, title] of window.CodeWikiTelemetry.spotlightPages()) {
+      rows.push({ key: id, id, title, section: '', page: true, primary: true });
+    }
+    for (const doc of Object.values(window.WIKI_DOCS || {})) {
+      if (!doc?.id || doc.track === 'ui5' || doc.adminOnly ||
+          (doc.programReview && !window.CodeWikiProgramReview?.isEnabled(doc.id, flags))) continue;
+      const title = doc.isHome ? '코드위키 홈' : doc.title || doc.id;
+      const modes = doc.syntaxModes?.length ? doc.syntaxModes : [null];
+      const primaryMode = modes.find(m => m?.id === doc.defaultSyntaxMode) || modes[0];
+      for (const mode of modes) {
+        const tabs = mode?.widgetId || !doc.sectionTabs?.length ? [null] : [...doc.sectionTabs];
+        const first = tabs[0];
+        if (first && !doc.hideAllTab) tabs.unshift({ id: 'all', label: '전체 보기' });
+        const primaryTab = tabs.find(t => t?.id === doc.defaultTab) || first;
+        for (const tab of tabs) {
+          const suffix = [mode?.id, tab?.id].filter(Boolean).join('/');
+          const label = tab?.labelByMode?.[mode?.id] || tab?.label;
+          const detail = tab?.kind === 'lesson' && tab.badge ? tab.badge + ' · ' + label : label;
+          rows.push({
+            key: suffix ? doc.id + '/' + suffix : doc.id, id: doc.id,
+            title: [title, mode?.label, detail].filter(Boolean).join(' › '),
+            section: suffix ? 'view:' + suffix : '',
+            tab: tab?.id || null, mode: mode?.id || null,
+            primary: mode === primaryMode && tab === primaryTab
+          });
+        }
+      }
+    }
+    return rows.sort((a, b) => (rank.get(a.key) ?? -1) - (rank.get(b.key) ?? -1));
+  }
+
+  function resolve(sp, rows) {
+    const id = sp?.doc_id, section = sp?.section_id || '';
+    if (!id || typeof section !== 'string') return null;
+    if (section.startsWith('view:')) return rows.find(row => row.id === id && row.section === section);
+    // Existing notices supplied only a document or an actual section anchor.
+    const target = rows.find(row => row.id === id && row.primary);
+    if (!section) return target;
+    if (!target || target.page || !/^sec-[1-9]\d*$/.test(section)) return null;
+    const sec = window.WIKI_DOCS[id].sections?.[Number(section.slice(4)) - 1];
+    if (!sec) return null;
+    const row = rows.find(item => item.id === id && (!sec.tab || item.tab === sec.tab) &&
+      (!sec.mode || sec.mode === 'both' || item.mode === sec.mode));
+    return row && { ...row, anchor: section };
+  }
+
+  function open(sp, flags) {
+    const target = resolve(sp, catalog(flags));
+    if (!target) return false;
+    if (!target.page) window.CodeWikiApp.openDoc(target.id, target.tab, target.mode, target.anchor || null);
+    else if (target.id === 'page:planner') window.CodeWikiPlanner.open();
+    else if (target.id === 'page:board') window.CodeWikiBoard.openBoardView();
+    else window.location.hash = '#' + target.id.slice('page:'.length);
+    return true;
+  }
+
+  window.CodeWikiSpotlight = { catalog, resolve, open };
+})();

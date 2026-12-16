@@ -1484,7 +1484,7 @@
     return focusDocumentSection(target.sectionId, target.tabId, target.modeId, target.point);
   }
 
-  function showDocument(docId, modeId = null) {
+  function showDocument(docId, modeId = null, tabId = null) {
     const wasHidden = isDocumentViewHidden();
     if (window.CodeWikiBoard) window.CodeWikiBoard.closeIfActive();
     const targetDoc = window.WIKI_DOCS[docId];
@@ -1502,16 +1502,15 @@
     }
     const articleEl = typeof articleContainer !== "undefined" ? articleContainer : null;
     if (typeof currentDocId !== "undefined" && docId === currentDocId && !wasHidden && !isDocumentViewHidden()) {
-      if ((validMode || sidebarTab) && typeof articleEl?._applyDocView === "function") {
+      const changeView = (validMode || sidebarTab || tabId) && typeof articleEl?._applyDocView === "function";
+      if (changeView || pendingSectionTarget?.docId === docId) {
         if (window.location.hash !== hash) history.replaceState(null, "", hash);
-        articleEl._applyDocView(sidebarTab, validMode);
-        if (!consumePendingSection(docId)) window.scrollTo({ top: 0, behavior: "smooth" });
-        return;
-      }
-      if (pendingSectionTarget?.docId === docId) {
-        if (window.location.hash !== hash) history.replaceState(null, "", hash);
-        if (!consumePendingSection(docId)) window.scrollTo({ top: 0, behavior: "smooth" });
-        if (typeof setPageTitle === "function") setPageTitle(resolveDocumentPageTitle(targetDoc));
+        // A section jump already activates its tab and syntax mode before scrolling.
+        if (!consumePendingSection(docId)) {
+          if (changeView) articleEl._applyDocView(sidebarTab || tabId, validMode);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        if (!changeView && typeof setPageTitle === "function") setPageTitle(resolveDocumentPageTitle(targetDoc));
         return;
       }
     }
@@ -1540,7 +1539,7 @@
     if (nextMode && typeof activeDocModes !== "undefined" && window.WIKI_DOCS[docId].syntaxModes?.some(m => m.id === nextMode)) {
       activeDocModes.set(docId, nextMode);
     }
-    showDocument(docId, nextMode);
+    showDocument(docId, nextMode, nextTab);
   }
 
   function selectTrack(track) {
@@ -1903,8 +1902,10 @@
           return;
         }
         if (targetDoc && (validMode || sidebarTab) && resolved === currentDocId && !appHidden && typeof articleContainer._applyDocView === "function") {
-          articleContainer._applyDocView(sidebarTab, validMode);
-          if (!consumePendingSection(resolved)) window.scrollTo({ top: 0, behavior: "smooth" });
+          if (!consumePendingSection(resolved)) {
+            articleContainer._applyDocView(sidebarTab, validMode);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
           return;
         }
         if (targetDoc && (resolved !== currentDocId || appHidden || h.includes("?") || requested === resolved || requested === target || Boolean(parsed.redirectTab) || Boolean(validMode))) {

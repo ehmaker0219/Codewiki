@@ -122,7 +122,7 @@ async function testTelemetryAndLiveNotice() {
     innerWidth: 1280,
     location: { hash: '#doc/abap-basics' },
     WIKI_DOCS: {
-      'basic-session-review': { id: 'basic-session-review', title: 'Basic Session Review', programReview: true },
+      'basic-session-review': { id: 'basic-session-review', title: 'Basic Session Review', programReview: true, sections:[{},{}] },
       'exam-2026-12-01': { id: 'exam-2026-12-01', title: '11/30 Exam 1-1', programReview: true }
     },
     addEventListener: (k, fn) => { winEvents[k] = fn; },
@@ -180,6 +180,7 @@ async function testTelemetryAndLiveNotice() {
   };
 
   vm.runInNewContext(read('js/program-review.js'), ctx);
+  vm.runInNewContext(read('js/spotlight.js'), ctx);
   vm.runInNewContext(read('js/telemetry.js'), ctx);
   const tel = window.CodeWikiTelemetry;
 
@@ -209,6 +210,23 @@ async function testTelemetryAndLiveNotice() {
   await flush();
   assert.ok(rpcCalls.some(c => c.name === 'cw_ack_direct_message' && c.args.p_message_id === 'dm-1'));
   assert.equal(el('directMessageModal').classList.contains('hidden'), true);
+  el('spotlightGoBtn').click();
+  assert.deepEqual(openedDocs, [['basic-session-review', null, null, 'sec-2']]);
+  assert.equal(el('liveSpotlightBanner').hidden, true);
+  const show = async (doc_id, section_id, sent_at) => {
+    syncResponse.data.spotlight = { active:true, doc_id, section_id, sent_at, message:'<img src=x>' };
+    await tel.syncNow(true);
+    return !el('liveSpotlightBanner').hidden;
+  };
+  assert.equal(await show('exam-2026-12-01', '', 'locked'), false);
+  assert.equal(await show('page:admin', '', 'admin'), false);
+  assert.equal(await show('page:planner', '', 'planner'), true);
+  let opens = 0;
+  window.CodeWikiPlanner = { open() { opens++; } };
+  assert.doesNotMatch(el('liveSpotlightBanner').innerHTML, /<img/);
+  el('spotlightGoBtn').click();
+  assert.equal(opens, 1);
+  assert.equal(await show('page:planner', '', 'planner'), false, 'a dismissed banner stays dismissed');
 
   // Anonymous search empty + quiz answer + sanitized client error telemetry.
   tel.trackSearch('없는키워드', 0);
@@ -564,11 +582,12 @@ async function testReorganizedAdminViews() {
     WIKI_DOCS: {
       'welcome-abap': { id: 'welcome-abap', title: 'CodeWiki 홈' },
       'screen-program-structure': { id: 'screen-program-structure', title: 'Screen Program 구조' },
-      'unit-05': { id: 'unit-05', title: 'BC400 Unit 5 · 복합 데이터 객체' },
+      'unit-05': { id: 'unit-05', title: 'BC400 Unit 5 · 복합 데이터 객체', sectionTabs:[{id:'l2',label:'Table <img>'}] },
       'bc430-03': { id: 'bc430-03', title: 'BC430 Unit 3 · 데이터베이스 테이블' }
     },
     CodeWikiLearning: { escape: s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) },
     CodeWikiTelemetry: {
+      spotlightPages: () => [['page:planner', '코드플래너']],
       notifyRuntimeUpdate: () => { notifyCount++; },
       tabVisitLabel: key => ({ 'page:study': '내 공부방', 'page:map': 'ABAP 사고 흐름', 'abap-thinking-flow/decision-tree': 'ABAP 사고 흐름 › 결정 트리' }[key] || '')
     }
@@ -583,10 +602,11 @@ async function testReorganizedAdminViews() {
     setTimeout,
     clearTimeout
   };
+  vm.runInNewContext(read('js/spotlight.js'), ctx);
   vm.runInNewContext(read('js/admin-insights.js'), ctx);
-
+  const select = { value: '', innerHTML: '' };
   const host = {
-    querySelector: sel => sel === '#membersTable' ? tableEl : null,
+    querySelector: sel => sel === '#membersTable' ? tableEl : sel === '#adminSpotlightTarget' ? select : null,
     querySelectorAll: () => []
   };
   const ctrl = windowObj.CodeWikiAdminInsights.create({
@@ -636,6 +656,22 @@ async function testReorganizedAdminViews() {
   assert.deepEqual(dmCalls.map(c => c.p_target_id), ['s1', 's2'], 'multi-select sends 1:1 DM to every selected approved student');
   assert.equal(notifyCount, 1, 'triggers one realtime broadcast after batch DM send');
   assert.match(lastMessage, /2명에게 1:1 알림을 발송/);
+  assert.match(tableEl.innerHTML, /value="page:planner"/);
+  assert.match(tableEl.innerHTML, /value="unit-05\/l2".*Table &lt;img&gt;/);
+  ctrl.handleInput({target: {id:'adminSpotlightSearch',value:'BC400 table'}});
+  assert.match(select.innerHTML, /value="unit-05\/l2"/);
+  assert.doesNotMatch(select.innerHTML, /page:planner/);
+  const send = key => ctrl.handleSubmit({preventDefault() {}, target:{
+    id:'adminSpotlightForm', _fields:{doc_id:key, message:'  함께 봐요  '}
+  }});
+  await send('page:admin');
+  assert.equal(settingCalls.length, 0, 'an invalid target does not reach the server');
+  await send('unit-05/l2');
+  await send('page:planner');
+  assert.deepEqual(settingCalls.map(({p_key, p_value:v}) => [p_key,v.doc_id,v.section_id,v.message]), [
+    ['spotlight','unit-05','view:l2','함께 봐요'], ['spotlight','page:planner','','함께 봐요']
+  ]);
+  settingCalls.length = 0;
 
   // 2) Dashboard: DAU & heatmap appear BEFORE 출석부 대조, and all learning completion metrics are removed
   activeTab = 'dashboard';

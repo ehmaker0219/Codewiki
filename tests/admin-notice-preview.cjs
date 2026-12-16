@@ -37,7 +37,7 @@ async function testNoticePreview() {
   const window = {
     WIKI_DOCS: {},
     CodeWikiLearning: { escape: value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) },
-    CodeWikiTelemetry: { notifyRuntimeUpdate() { notifications++; } }
+    CodeWikiTelemetry: { spotlightPages: () => [['page:planner', '코드플래너']], notifyRuntimeUpdate() { notifications++; } }
   };
   const ctx = {
     window,
@@ -53,6 +53,7 @@ async function testNoticePreview() {
     drafts.push({ draft: JSON.parse(JSON.stringify(draft)), options: JSON.parse(JSON.stringify(options)) });
     return renderCard(draft, options);
   };
+  vm.runInNewContext(read('js/spotlight.js'), ctx);
   vm.runInNewContext(read('js/admin-insights.js'), ctx);
   const controller = window.CodeWikiAdminInsights.create({
     host: { querySelector: selector => selector === '#membersTable' ? table : selector === '#adminPublishNoticeForm' && formPresent ? form : null },
@@ -79,6 +80,7 @@ async function testNoticePreview() {
   controller.ensureLoaded('notices');
   await flush();
   assert.ok(table.innerHTML.includes('<h3>전체공지 발송</h3>'));
+  assert.match(table.innerHTML, /value="page:planner"/);
   assert.ok(!table.innerHTML.includes('배포 없는'));
   assert.match(table.innerHTML, /<button[^>]*type="button"[^>]*data-notice-preview[^>]*>[^<]*미리보기<\/button>/, 'preview button cannot submit the form');
   rpcCalls.length = 0;

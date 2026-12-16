@@ -20,7 +20,47 @@
   const blank = title => ({ title, draft: '', items: [] });
   const initial = () => ({ active: 0, lists: [blank('과제 1')] });
   let key = '', state, saved, readVersion = 0;
-  let storageWarning = '';
+  let storageWarning = '', cloud = null, syncStatus = '';
+  const syncLabels = {syncing:'계정 동기화 중…', saved:'계정에 저장됨',
+    offline:'기기에 저장 · 동기화 대기', quota:'일부 자료는 기기에만 저장'};
+  let syncNotice, noticeTimer;
+  function showSyncNotice(text) {
+    if (noticeTimer) clearTimeout(noticeTimer);
+    syncNotice?.remove();
+    syncNotice = null;
+    if (!text || !key || maintenance) return;
+    const notice = document.createElement('div');
+    notice.className = 'exam-sync-notice';
+    notice.setAttribute('role', 'status');
+    notice.textContent = text;
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.setAttribute('aria-label', '동기화 안내 닫기');
+    close.textContent = '×';
+    close.onclick = () => showSyncNotice('');
+    notice.append(close);
+    document.body.append(notice);
+    syncNotice = notice;
+    noticeTimer = setTimeout(() => showSyncNotice(''), 10000);
+  }
+  function syncMessage(status) {
+    if (status === 'intro') {
+      showSyncNotice('기존 체크리스트와 참고 자료를 내 계정에 자동 저장해요. 다른 기기에서도 이어 볼 수 있어요.');
+      return;
+    }
+    if (status === 'offline' && syncStatus !== status && !syncNotice) {
+      showSyncNotice('계정에 연결하지 못했어요. 기기에 저장한 뒤 자동으로 다시 시도해요.');
+    }
+    if (status === 'quota' && syncStatus !== status) {
+      showSyncNotice('참고 자료는 계정당 50MB, 최대 128개까지 저장돼요. 초과한 자료는 이 기기에 남아 있어요.');
+    }
+    syncStatus = status;
+    updateSaveLabel();
+  }
+  function updateSaveLabel() {
+    el('Save').textContent = storageWarning ? '저장되지 않음' :
+      syncLabels[syncStatus] || '이 브라우저에 자동 저장';
+  }
   const current = () => state?.lists[state.active];
   const listContext = (source = state) => ({
     active: source.active, program: programOf(source.lists[source.active]), listGeneration: source.listGeneration
@@ -36,7 +76,7 @@
 
   function storageStatus(warning = '') {
     storageWarning = warning;
-    el('Save').textContent = warning ? '저장되지 않음' : '이 브라우저에 자동 저장';
+    updateSaveLabel();
     message();
   }
 
@@ -175,6 +215,7 @@
         return;
       }
       saved = raw;
+      cloud?.schedule();
       for (const [id, copy] of copies) removeCopy(id, copy);
       resetRecovery();
       storageStatus();
@@ -854,6 +895,23 @@
       void restorePapers();
     }
   }
+  function restoreChecklistPosition() {
+    const last = programOf(current()) && resume?.get('screen');
+    const view = sameList(last) ? last : null;
+    window.CodeWikiPlanner?.restoreStep?.(view);
+    pending.checked = !!view?.panel?.pending;
+    editingItems = !!view?.panel?.editing;
+  }
+  function importAccount(snapshot, recovered) {
+    if (recovered) showSyncNotice('다른 기기의 목록을 불러왔어요. 이 기기에서 따로 수정한 목록은 복구본으로 보관했어요.');
+    if (!load()) return;
+    restoreChecklistPosition();
+    render();
+    if (restoring) return; // Initial restore applies the files and screen together.
+    applyPapers(snapshot);
+    window.CodeWikiPlanner?.resumeAccount?.();
+    notifyPlan();
+  }
   async function restorePapers(initial = false) {
     if (!resume) return;
     if (readingFiles) { reloadRequested = true; return; }
@@ -863,6 +921,8 @@
     readingFiles = true;
     syncPapers();
     try {
+      if (initial && cloud) await cloud.start();
+      if (version !== readVersion || session !== resume) return;
       const snapshot = await session.read();
       if (version !== readVersion || session !== resume) return;
       if (initial || restoreError || snapshot.revision !== revision) applyPapers(snapshot);
@@ -881,6 +941,14 @@
   }
   window.addEventListener('focus', refreshPapers);
   window.addEventListener('pageshow', refreshPapers);
+  window.addEventListener('online', () => cloud?.schedule(true));
+  window.addEventListener('focus', () => { if (!restoring && !maintenance) cloud?.schedule(true); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      saveView();
+      void cloud?.flush();
+    }
+  });
   window.addEventListener('beforeunload', event => {
     if (key && ((readingFiles && !restoring) || storageWarning || resumeWarning)) {
       event.preventDefault();
@@ -976,7 +1044,7 @@
   function removePaper(index) {
     if (!key || !Number.isInteger(index) || !papers[index]) return false;
     if (resume) {
-      if (!confirm('‘' + papers[index].name + '’을 이 브라우저의 참고 자료에서 삭제할까요?')) return false;
+      if (!confirm('‘' + papers[index].name + '’을 참고 자료에서 삭제할까요? 동기화된 모든 기기에 적용돼요.')) return false;
       return deleteSavedPapers([papers[index]]);
     }
     const [removed] = papers.splice(index, 1);
@@ -1054,7 +1122,7 @@
   el('Resume').onclick = returnToWiki;
   el('Back').onclick = () => {
     if (!resume) return closePapers();
-    if (confirm('이 계정에 저장된 참고 자료 ' + papers.length + '개를 이 브라우저에서 삭제할까요? 체크리스트는 유지됩니다.')) {
+    if (confirm('참고 자료 ' + papers.length + '개를 모두 삭제할까요? 동기화된 모든 기기에 적용되며 체크리스트는 유지돼요.')) {
       return deleteSavedPapers(papers);
     }
   };
@@ -1077,6 +1145,7 @@
     maintenance = locked;
     panel.inert = locked;
     if (locked) {
+      showSyncNotice('');
       // Move the checklist out of the modal before the site closes other dialogs.
       returnToWiki();
       setDocked(false);
@@ -1263,7 +1332,17 @@
   }
 
   window.CodeWikiExamChecklist = {
-    addPapers, openPaper, removePaper, startChecklist,
+    addPapers, openPaper, removePaper, startChecklist, paperType,
+    async flushAccount() {
+      if (!cloud?.current()) return true;
+      saveView();
+      const active = cloud;
+      let timeout;
+      try {
+        await Promise.race([active.flush(), new Promise(resolve => { timeout = setTimeout(resolve, 8000); })]);
+        return !active.pending();
+      } finally { clearTimeout(timeout); }
+    },
     papers: () => papers.map(paperInfo),
     paperStatus: () => ({ busy: readingFiles, restoring, error: paperWarning(), accept: el('File').accept }),
     readScreen: () => resume?.get('screen'),
@@ -1298,10 +1377,14 @@
       }
       return true;
     },
-    setUser(user) {
+    setUser(user, client = window.CodeWikiAuth?.getSupabaseClient?.(), getToken = window.CodeWikiAuth?.getSessionToken) {
       const next = user?.id ? 'cw.exam.v1:' + user.id : '';
-      if (key === next) return;
+      if (key === next && (!cloud || cloud.current())) return;
       saveView();
+      cloud?.stop();
+      cloud = null;
+      syncStatus = '';
+      showSyncNotice('');
       resume = null;
       plannerWorkspace = otherPanel = null;
       resumeWarning = '';
@@ -1327,15 +1410,17 @@
           if (resume !== session) return;
           resumeWarning = '현재 작업 위치를 저장할 수 없어요. 브라우저 저장 공간과 권한을 확인해 주세요.';
           message(resumeWarning);
-        });
+        }, () => { if (resume === session) cloud?.schedule(); });
         resume = session;
         load();
-        const last = programOf(current()) && resume?.get('screen');
-        if (sameList(last)) {
-          window.CodeWikiPlanner?.restoreStep?.(last);
-          pending.checked = !!last.panel?.pending;
-          editingItems = !!last.panel?.editing;
-        }
+        cloud = window.CodeWikiPlannerSync?.create({
+          owner:key, session, client, getToken, status:syncMessage,
+          validate: lists => readLists(JSON.stringify(lists)),
+          changed: importAccount,
+          canImport: () => !maintenance && !unsaved && (restoring || (!readingFiles && nameForm.hidden &&
+            !document.activeElement?.matches?.('#examPanel input[type="text"], #examText, .dp-search-input:focus')))
+        });
+        restoreChecklistPosition();
         render();
         if (resume) void restorePapers(true);
         toggle.hidden = false;

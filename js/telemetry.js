@@ -6,16 +6,17 @@
   const DEVICE_ID_KEY = 'codewiki_device_id_v1';
   const DEFAULT_FLAGS = Object.freeze({});
   // A feature counts as open when its view has taken over the document shell.
+  // Only explicitly student-wide pages are eligible for an all-student link.
   const featurePages = [
-    ['page:board', '건의 게시판', 'board-mode-shell'],
-    ['page:study', '내 공부방', 'study-hidden'],
+    ['page:board', '건의 게시판', 'board-mode-shell', true],
+    ['page:study', '내 공부방', 'study-hidden', true],
     ['page:mentoring', '멘토링', 'mentoring-hidden'],
     ['page:foundation', '파운데이션', 'foundation-hidden'],
     ['page:fi', 'FI 공부', 'fi-study-hidden'],
-    ['page:planner', '코드플래너', 'planner-hidden'],
-    ['page:map', 'Report Program', 'map-hidden'],
-    ['page:screen-map', 'Screen Program', 'map-hidden'],
-    ['page:data-game', 'DATA 미니게임', 'object-game-hidden']
+    ['page:planner', '코드플래너', 'planner-hidden', true],
+    ['page:map', 'Report Program', 'map-hidden', true],
+    ['page:screen-map', 'Screen Program', 'map-hidden', true],
+    ['page:data-game', 'DATA 미니게임', 'object-game-hidden', true]
   ];
 
   let session = null;
@@ -361,13 +362,15 @@
     const banner = document.getElementById('liveSpotlightBanner');
     if (!banner) return;
     const sp = runtimeState.spotlight;
+    const spotlight = window.CodeWikiSpotlight;
     const show = Boolean(
       session?.role === 'student' &&
       !runtimeState.maintenance?.enabled &&
       sp?.active &&
       sp.doc_id &&
       sp.sent_at &&
-      dismissedSpotlightAt !== sp.sent_at
+      dismissedSpotlightAt !== sp.sent_at &&
+      spotlight?.resolve(sp, spotlight.catalog(runtimeState.feature_flags))
     );
     if (!show) {
       if (lastSpotlightKey !== 'off') {
@@ -378,7 +381,7 @@
       return;
     }
     const label = sp.label || window.WIKI_DOCS?.[sp.doc_id]?.title || sp.doc_id;
-    const msg = sp.message || '관리자가 지금 함께 볼 문서를 공유했습니다.';
+    const msg = sp.message || '지금 함께 볼 화면을 열어 보세요.';
     const nextKey = `${sp.sent_at}|${sp.doc_id}|${sp.section_id || ''}|${label}|${msg}`;
     if (lastSpotlightKey === nextKey && !banner.hidden) return;
     lastSpotlightKey = nextKey;
@@ -396,18 +399,11 @@
       </div>`;
     banner.hidden = false;
     banner.querySelector('[data-spotlight-go]')?.addEventListener('click', () => {
+      if (session?.role !== 'student' || runtimeState.maintenance?.enabled || lastSpotlightKey !== nextKey ||
+          !spotlight.open(sp, runtimeState.feature_flags)) return;
       dismissedSpotlightAt = sp.sent_at;
       lastSpotlightKey = 'off';
       banner.hidden = true;
-      window.CodeWikiBoard?.closeIfActive?.();
-      window.CodeWikiStudy?.leave?.();
-      window.CodeWikiMentoring?.leave?.();
-      window.CodeWikiFoundation?.leave?.();
-      window.CodeWikiFiStudy?.leave?.();
-      window.CodeWikiPlanner?.leave?.();
-      window.CodeWikiObjectGame?.leave?.();
-      window.CodeWikiKnowledgeMap?.leave?.();
-      window.CodeWikiApp?.openDoc?.(sp.doc_id, null, null, sp.section_id || null);
     });
     banner.querySelector('[data-spotlight-dismiss]')?.addEventListener('click', () => {
       dismissedSpotlightAt = sp.sent_at;
@@ -865,6 +861,7 @@
     notifyRuntimeUpdate,
     trackDocView,
     tabVisitLabel,
+    spotlightPages: () => featurePages.filter(([, , , shared]) => shared).map(([id, title]) => [id, title]),
     trackSearch,
     trackCodeCopy,
     trackQuizAnswer,

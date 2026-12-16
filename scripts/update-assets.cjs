@@ -61,6 +61,7 @@ function updateEntry(entryName, check = false) {
   if (!check && updated !== html) fs.writeFileSync(entryPath,updated);
 }
 function updateAssets(check = false) {
+  require('./spotlight-order.cjs').updateSpotlight(check);
   for (const entryName of ['index.html', 'planner.html']) updateEntry(entryName, check);
 }
 if (require.main === module) { updateAssets(process.argv.includes('--check')); console.log('Asset versions are current.'); }

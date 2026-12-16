@@ -2,19 +2,22 @@
 (() => {
   'use strict';
   const inFlight = new Map();
-  function create(owner, warn) {
+  function create(owner, warn, changed) {
     if (!owner) throw new Error('account-required');
     const prefix = 'cw.planner.v1:' + encodeURIComponent(owner) + ':';
     const files = window.CodeWikiPlannerFiles;
-    function get(name) {
+    function get(name, strict = false) {
       try { return JSON.parse(localStorage.getItem(prefix + name)); }
-      catch { warn(); return null; }
+      catch (error) { warn(); if (strict) throw error; return null; }
     }
-    function put(name, value) {
+    function put(name, value, importing = false) {
       try {
-        if (value === null) localStorage.removeItem(prefix + name);
-        else localStorage.setItem(prefix + name, JSON.stringify(value));
-      } catch { warn(); }
+        const raw = value === null ? null : JSON.stringify(value);
+        if (localStorage.getItem(prefix + name) === raw) return;
+        if (raw === null) localStorage.removeItem(prefix + name);
+        else localStorage.setItem(prefix + name, raw);
+        if (!importing) changed?.(name);
+      } catch (error) { warn(); if (importing) throw error; }
     }
     async function read() {
       // The account can sign back in while the last transaction is committing.
