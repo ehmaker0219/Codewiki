@@ -30,6 +30,12 @@ begin
   select id into v_stu1_id from public.cw_users where session_token = v_stu1_tok;
   select id into v_stu2_id from public.cw_users where session_token = v_stu2_tok;
 
+  -- Existing FI access predates the per-student key. Keep the other grants intact.
+  insert into public.cw_users (id, username, password_hash, full_name, role, status)
+  values ('2eafc83d-09cd-4ea6-98a8-9bbb1ebdeb06', 'cmd_fi', 'unused', '기존 FI 학생', 'student', 'approved');
+  insert into cw_auth_private.student_tool_grants (user_id, tools)
+  values ('2eafc83d-09cd-4ea6-98a8-9bbb1ebdeb06', '{"foundation":true,"mentoring":false}');
+
   insert into public.cw_learning_progress (user_id, doc_id, completed)
   values (v_stu1_id, 'basic-session-review', true), (v_stu1_id, 'abap-basics', true);
 
@@ -54,6 +60,8 @@ begin
   assert not has_table_privilege('anon', 'cw_auth_private.session_activity', 'SELECT');
   assert not has_table_privilege('anon', 'cw_auth_private.admin_audit_logs', 'SELECT');
   assert not has_table_privilege('anon', 'cw_auth_private.student_tool_grants', 'SELECT');
+  assert not has_function_privilege('anon', 'cw_auth_private.get_student_tools_json(uuid)', 'EXECUTE');
+  assert not has_function_privilege('authenticated', 'cw_auth_private.get_student_tools_json(uuid)', 'EXECUTE');
   assert not has_table_privilege('anon', 'cw_auth_private.security_events', 'SELECT');
   assert not has_function_privilege('anon', 'public.cw_admin_reset_student_password(uuid,uuid,text,text)', 'EXECUTE');
   assert not has_function_privilege('anon', 'public.cw_log_edge_security_event(text,text,text,jsonb)', 'EXECUTE');
@@ -102,23 +110,29 @@ begin
   r := public.cw_admin_update_setting(s1, 'maintenance', jsonb_build_object('enabled', true));
   assert r->>'code' = 'CW_ADMIN_REQUIRED', 'student called cw_admin_update_setting';
 
-  r := public.cw_admin_set_student_tools(s1, id1, jsonb_build_object('foundation', true));
+  r := public.cw_admin_set_student_tools(s1, id1, jsonb_build_object('foundation', true, 'fi', true));
   assert r->>'code' = 'CW_ADMIN_REQUIRED', 'student called cw_admin_set_student_tools';
 
   -- 1b. Per-student dedicated tool permissions (admin grants/revokes, cw_me & cw_client_sync & directory reflect live).
   r := public.cw_me(s1);
   assert (r->'tools'->>'mentoring')::boolean = false and (r->'tools'->>'foundation')::boolean = false;
+  assert r->'tools'->'fi' = 'false'::jsonb, 'FI must be opt-in for other students';
 
   r := public.cw_admin_set_student_tools(a, id1, jsonb_build_object('mentoring', true, 'foundation', true, 'injected', 'bad'));
   assert (r->>'ok')::boolean = true;
   assert (r->'tools'->>'mentoring')::boolean = true and (r->'tools'->>'foundation')::boolean = true;
   assert not ((r->'tools') ? 'injected'), 'unknown tool keys must be stripped';
+  assert r->'tools'->'fi' = 'false'::jsonb, 'foundation and mentoring cannot grant FI';
+  r := public.cw_admin_set_student_tools(a, id1, '{"fi":true}');
+  assert r->'tools' = '{"fi":true,"mentoring":true,"foundation":true}'::jsonb;
 
   r := public.cw_me(s1);
   assert (r->'tools'->>'mentoring')::boolean = true and (r->'tools'->>'foundation')::boolean = true;
+  assert r->'tools'->'fi' = 'true'::jsonb;
 
   r := public.cw_client_sync(s1, 'abap-basics', 'ABAP', 'desktop', 'client-alpha-1111');
   assert (r->'student_tools'->>'mentoring')::boolean = true and (r->'student_tools'->>'foundation')::boolean = true;
+  assert r->'student_tools'->'fi' = 'true'::jsonb;
 
   r := public.cw_admin_student_directory(a);
   assert exists (
@@ -126,12 +140,30 @@ begin
     where (e->>'id')::uuid = id1
       and (e->'tools'->>'mentoring')::boolean = true
       and (e->'tools'->>'foundation')::boolean = true
+      and e->'tools'->'fi' = 'true'::jsonb
   ), 'directory must include per-student tool grants';
+  assert exists (select 1 from jsonb_array_elements(r) e
+    where (e->>'id')::uuid = id2 and e->'tools'->'fi' = 'false'::jsonb), 'grant leaked to another student';
+  assert exists (select 1 from jsonb_array_elements(r) e
+    where e->>'username' = 'cmd_fi' and e->'tools'->'fi' = 'true'::jsonb), 'existing FI access lost';
+  r := public.cw_admin_set_student_tools(a, '2eafc83d-09cd-4ea6-98a8-9bbb1ebdeb06', '{"fi":false}');
+  assert r->'tools' = '{"fi":false,"foundation":true,"mentoring":false}'::jsonb;
+  r := public.cw_admin_student_directory(a);
+  assert exists (select 1 from jsonb_array_elements(r) e
+    where e->>'username' = 'cmd_fi' and e->'tools'->'fi' = 'false'::jsonb), 'explicit revocation must override the legacy default';
 
   -- Partial update preserves omitted key, non-boolean ignored safely without crashing.
   r := public.cw_admin_set_student_tools(a, id1, jsonb_build_object('foundation', false, 'mentoring', 'not-bool'));
   assert (r->>'ok')::boolean = true;
   assert (r->'tools'->>'mentoring')::boolean = true and (r->'tools'->>'foundation')::boolean = false;
+  assert r->'tools'->'fi' = 'true'::jsonb, 'an older admin client must not reset FI';
+  r := public.cw_admin_set_student_tools(a, id1, '{"fi":"false"}');
+  assert r->'tools'->'fi' = 'true'::jsonb, 'string input must be ignored';
+  r := public.cw_admin_set_student_tools(a, id1, '{"fi":false}');
+  assert r->'tools' = '{"fi":false,"mentoring":true,"foundation":false}'::jsonb;
+  assert public.cw_me(s1)->'tools'->'fi' = 'false'::jsonb;
+  r := public.cw_client_sync(s1, 'abap-basics', 'ABAP', 'desktop', 'client-alpha-1111');
+  assert r->'student_tools'->'fi' = 'false'::jsonb, 'active sessions must see revocations';
 
   -- 2. Admin publishes live notice, spotlight, maintenance & feature flags.
   r := public.cw_admin_publish_notice(a, '시험 직전 안내', 'Basic Session Review 꼭 보세요.', '긴급 공지', '화이팅!', '6반');

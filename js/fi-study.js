@@ -1,4 +1,4 @@
-/* Owner-only SAP FI (Financial Accounting) step-by-step study roadmap (#fi). */
+/* SAP FI (Financial Accounting) study roadmap for students with access (#fi). */
 (() => {
   const OWNER_ID = window.CodeWikiFoundation?.OWNER_ID || '2eafc83d-09cd-4ea6-98a8-9bbb1ebdeb06';
 
@@ -166,17 +166,21 @@
     }[c]));
   }
 
-  function isOwnerSubject(user) {
-    if (!user) return false;
-    if (user.role === 'admin' && window.CodeWikiAuth?.isAdminPreviewMode?.()) {
-      const target = window.CodeWikiAuth.getAdminPreviewStudent?.();
-      return Boolean(target && target.id === OWNER_ID);
-    }
-    return user.role === 'student' && user.status === 'approved' && user.id === OWNER_ID;
+  function hasGrant(student) {
+    if (!student?.id || (student.status && student.status !== 'approved')) return false;
+    return typeof student.tools?.fi === 'boolean' ? student.tools.fi : student.id === OWNER_ID;
+  }
+
+  function sessionAvailable() {
+    return !window.CodeWikiAuth?.getSessionToken || Boolean(window.CodeWikiAuth.getSessionToken());
+  }
+
+  function canOpen() {
+    return Boolean(session) && sessionAvailable() && window.CodeWikiTelemetry?.isMenuEnabled?.('page:fi') !== false;
   }
 
   function visible() {
-    return Boolean(session && window.location.hash === '#fi');
+    return canOpen() && window.location.hash === '#fi';
   }
 
   function renderStepSection(step) {
@@ -311,14 +315,17 @@
 
   function setUser(user) {
     const hadSession = Boolean(session);
-    const allowed = isOwnerSubject(user);
-    const nextKey = allowed ? String(user.id) + ':' + Boolean(window.CodeWikiAuth?.isAdminPreviewMode?.()) : '';
-    if (!allowed || session?.key !== nextKey) {
+    const preview = user?.role === 'admin' && window.CodeWikiAuth?.isAdminPreviewMode?.();
+    const student = preview ? window.CodeWikiAuth.getAdminPreviewStudent?.()
+      : user?.role === 'student' && user.status === 'approved' ? user : null;
+    const allowed = sessionAvailable() && hasGrant(student);
+    const next = allowed ? { id: student.id, preview: Boolean(preview) } : null;
+    if (!next || session?.id !== next.id || session.preview !== next.preview) {
       mounted = false;
       activeTab = 'all';
       if (host) host.innerHTML = '';
     }
-    session = allowed ? { id: OWNER_ID, key: nextKey } : null;
+    session = next;
     if (trigger) trigger.hidden = !allowed;
     if (!allowed && (user || hadSession) && window.location.hash === '#fi') {
       try {
@@ -328,11 +335,12 @@
     route();
   }
 
-  trigger?.addEventListener('click', () => {
-    if (!session) return;
+  function openStudy() {
+    if (!canOpen()) return;
     if (window.location.hash !== '#fi') window.location.hash = '#fi';
     else route();
-  });
+  }
+  trigger?.addEventListener('click', openStudy);
 
   host?.addEventListener('click', event => {
     if (!visible()) return;
@@ -355,12 +363,9 @@
 
   window.CodeWikiFiStudy = {
     OWNER_ID,
+    hasGrant,
     setUser,
-    open() {
-      if (!session) return;
-      if (window.location.hash !== '#fi') window.location.hash = '#fi';
-      else route();
-    },
+    open: openStudy,
     leave() {
       if (window.location.hash === '#fi') {
         try {

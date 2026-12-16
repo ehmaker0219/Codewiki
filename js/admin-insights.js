@@ -237,7 +237,7 @@
     }
     if (action === 'update_student_tools') {
       const after = details.after || {};
-      const on = [['mentoring', '멘토링'], ['foundation', '파운데이션']].filter(([k]) => after[k] === true).map(([, l]) => l);
+      const on = [['mentoring', '멘토링'], ['foundation', '파운데이션'], ['fi', 'FI 공부']].filter(([k]) => after[k] === true).map(([, l]) => l);
       return on.length ? `허용: ${on.join(', ')}` : '전용 기능 모두 해제';
     }
     return JSON.stringify(details).slice(0, 120);

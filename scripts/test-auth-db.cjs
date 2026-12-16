@@ -152,6 +152,8 @@ const read = file => {
     await db.exec(read('migrations/20261216-student-menu-locks.sql'));
     await db.exec(read('migrations/20261216-student-menu-locks.sql'));
     assert.deepEqual(await reviewFlags(), beforeMenuLocks, 'menu lock expansion preserves every stored review setting');
+    await db.exec(read('migrations/20261216-fi-study-access.sql'));
+    await db.exec(read('migrations/20261216-fi-study-access.sql'));
     for (const file of [
       'planner-sync.sql',
       'planner-searches.sql',

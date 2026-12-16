@@ -65,6 +65,7 @@ async function testAccountsToolToggleUi() {
 
   const windowObj = {
     location,
+    CodeWikiFiStudy: { OWNER_ID: 'stu-owner' },
     addEventListener() {},
     CodeWikiLearning: { escape: s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) },
     CodeWikiAuth: {
@@ -93,13 +94,16 @@ async function testAccountsToolToggleUi() {
   requests.shift().resolve({
     data: [
       { id: 'stu-1', full_name: '홍길동', username: 'hong', class_name: '6반', student_number: 5, status: 'approved', tools: { mentoring: false, foundation: false } },
-      { id: 'stu-2', full_name: '대기학생', username: 'wait', class_name: '6반', student_number: 6, status: 'pending', tools: { mentoring: false, foundation: false } }
+      { id: 'stu-2', full_name: '대기학생', username: 'wait', class_name: '6반', student_number: 6, status: 'pending', tools: { mentoring: false, foundation: false } },
+      { id: 'stu-owner', full_name: '기존학생', username: 'original', class_name: '6반', student_number: 7, status: 'approved' }
     ]
   });
   await flush();
 
   assert.match(get('membersTable').innerHTML, /data-toggle-tool="mentoring" data-tool-uid="stu-1" aria-pressed="false"/);
   assert.match(get('membersTable').innerHTML, /data-toggle-tool="foundation" data-tool-uid="stu-1" aria-pressed="false"/);
+  assert.match(get('membersTable').innerHTML, /data-toggle-tool="fi" data-tool-uid="stu-1" aria-pressed="false"[^>]*>.*?FI 공부<\/button>/);
+  assert.match(get('membersTable').innerHTML, /data-toggle-tool="fi" data-tool-uid="stu-owner" aria-pressed="true"/);
   assert.doesNotMatch(get('membersTable').innerHTML, /data-tool-uid="stu-2"/, 'pending students do not get tool toggles');
 
   // Toggle foundation ON (duplicate clicks while in-flight coalesced)
@@ -110,7 +114,7 @@ async function testAccountsToolToggleUi() {
   clickTool('stu-1', 'foundation');
   assert.equal(requests.length, 1, 'in-flight toggle coalesced');
   assert.equal(requests[0].name, 'cw_admin_set_student_tools');
-  assert.deepEqual({ ...requests[0].args.p_tools }, { mentoring: false, foundation: true });
+  assert.deepEqual({ ...requests[0].args.p_tools }, { foundation: true });
 
   requests.shift().resolve({ data: { ok: true, user_id: 'stu-1', tools: { mentoring: false, foundation: true } } });
   await flush();
@@ -120,11 +124,49 @@ async function testAccountsToolToggleUi() {
   assert.equal(notifyCount, 1, 'broadcasts runtime update so student browser refreshes immediately');
   assert.equal(syncedRosters.at(-1)[0].tools.foundation, true, 'preview roster synced with new tool grants');
 
+  // FI updates are limited to approved students and must not overwrite other concurrent grants.
+  clickTool('stu-2', 'fi');
+  assert.equal(requests.length, 0);
+  clickTool('stu-1', 'fi');
+  clickTool('stu-1', 'fi');
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].args.p_target_id, 'stu-1');
+  assert.deepEqual({ ...requests[0].args.p_tools }, { fi: true });
+  requests.shift().resolve({ data: { ok: true, user_id: 'stu-1', tools: { mentoring: true, foundation: true, fi: true } } });
+  await flush();
+  assert.match(get('membersMessage').textContent, /홍길동님의 FI 공부 권한을 켰습니다/);
+  assert.match(get('membersTable').innerHTML, /data-toggle-tool="fi" data-tool-uid="stu-1" aria-pressed="true"/);
+  assert.deepEqual({ ...syncedRosters.at(-1)[0].tools }, { mentoring: true, foundation: true, fi: true });
+  assert.equal(notifyCount, 2);
+
+  // An older server ignoring FI must not make a revocation appear successful.
+  clickTool('stu-1', 'fi');
+  assert.deepEqual({ ...requests[0].args.p_tools }, { fi: false });
+  requests.shift().resolve({ data: { ok: true, user_id: 'stu-1', tools: { mentoring: true, foundation: true } } });
+  await flush();
+  assert.match(get('membersMessage').textContent, /FI 공부 권한을 변경하지 못했습니다/);
+  assert.match(get('membersTable').innerHTML, /data-toggle-tool="fi" data-tool-uid="stu-1" aria-pressed="true"/);
+  assert.equal(notifyCount, 2);
+  clickTool('stu-1', 'fi');
+  requests.shift().resolve({ data: { ok: true, user_id: 'stu-1', tools: { mentoring: true, foundation: true, fi: false } } });
+  await flush();
+  assert.match(get('membersMessage').textContent, /홍길동님의 FI 공부 권한을 껐습니다/);
+  assert.match(get('membersTable').innerHTML, /data-toggle-tool="fi" data-tool-uid="stu-1" aria-pressed="false"/);
+  assert.deepEqual({ ...syncedRosters.at(-1)[0].tools }, { mentoring: true, foundation: true, fi: false });
+  assert.equal(notifyCount, 3);
+
+  // The original owner's default does not override an explicit revocation.
+  clickTool('stu-owner', 'fi');
+  assert.deepEqual({ ...requests[0].args.p_tools }, { fi: false });
+  requests.shift().resolve({ data: { ok: true, user_id: 'stu-owner', tools: { fi: false } } });
+  await flush();
+  assert.match(get('membersTable').innerHTML, /data-toggle-tool="fi" data-tool-uid="stu-owner" aria-pressed="false"/);
+
   // PGRST202 failure keeps previous state and surfaces clean Korean notice
   clickTool('stu-1', 'mentoring');
   requests.shift().resolve({ error: { code: 'PGRST202' } });
   await flush();
-  assert.match(get('membersTable').innerHTML, /data-toggle-tool="mentoring" data-tool-uid="stu-1" aria-pressed="false"/);
+  assert.match(get('membersTable').innerHTML, /data-toggle-tool="mentoring" data-tool-uid="stu-1" aria-pressed="true"/);
   assert.match(get('membersMessage').textContent, /아직 서버 DB에 적용되지 않았습니다/);
 }
 
@@ -208,7 +250,7 @@ async function testDynamicStudentGrants() {
 (async () => {
   await testAccountsToolToggleUi();
   await testDynamicStudentGrants();
-  console.log('PASS: per-student dedicated tool toggles (mentoring/foundation), dynamic mentor registration, live revocation, DB override & error recovery');
+  console.log('PASS: per-student dedicated tool toggles (mentoring/foundation/FI), dynamic mentor registration, live revocation, DB override & error recovery');
 })().catch(err => {
   console.error(err);
   process.exitCode = 1;

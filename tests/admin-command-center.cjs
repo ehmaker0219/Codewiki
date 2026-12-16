@@ -638,7 +638,10 @@ async function testReorganizedAdminViews() {
     multi_device_alerts: [{ user_id: 's1', full_name: '김가', class_name: '6반', username: 'ga', distinct_devices: 2, switches_24h: 3, device_types: ['desktop', 'mobile'] }],
     rate_limits: [{ category: '계정 로그인 시도', attempts: 10, max_attempts: 10, remaining_sec: 180, blocked: true, resets_at: '2026-11-27T10:00:00Z' }],
     client_errors: [{ created_at: '2026-11-27T09:00:00Z', target_key: 'welcome-abap', source: 'error', message: 'boom', device_type: 'desktop' }],
-    audit_logs: [{ created_at: '2026-11-27T09:00:00Z', admin_name: '관리자', action: 'publish_notice', target_label: '전체', details: { target_class: '전체' } }]
+    audit_logs: [
+      { created_at: '2026-11-27T09:00:00Z', admin_name: '관리자', action: 'publish_notice', target_label: '전체', details: { target_class: '전체' } },
+      { created_at: '2026-11-27T09:01:00Z', admin_name: '관리자', action: 'update_student_tools', target_label: '김가', details: { after: { fi: true } } }
+    ]
   };
   let reportedSecBadgeCount = null;
   let secAckCalls = 0;
@@ -806,6 +809,7 @@ async function testReorganizedAdminViews() {
   assert.ok(tableEl.innerHTML.includes('10</strong> / 10회'));
   assert.ok(tableEl.innerHTML.includes('실시간 클라이언트 에러 수집기'));
   assert.ok(tableEl.innerHTML.includes('관리자 작업 감사 로그'));
+  assert.ok(tableEl.innerHTML.includes('허용: FI 공부'));
   assert.equal(tableEl.innerHTML.includes('단원별 학습 완료율'), false, 'analytics panels are not duplicated in security view');
 
   // Clicking manual confirm button immediately switches banner from danger to confirmed/safe (when no active rate-limit block).

@@ -85,6 +85,7 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   vm.runInContext(fs.readFileSync('js/fi-study.js', 'utf8'), ctx, { filename: 'js/fi-study.js' });
   return {
     api: ctx.window.CodeWikiFiStudy,
+    window,
     nodes,
     statusEl,
     copied,
@@ -102,10 +103,13 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   assert.equal(h.nodes.openFiStudyBtn.hidden, true);
   assert.equal(h.nodes.fiStudyPage.hidden, true);
 
-  // Non-owners, pending owner, and regular admin without 이은호 preview must never see or open #fi.
+  // A grant is valid only in an approved student session or its admin preview.
   for (const user of [
     null,
     { id: 'other-student', role: 'student', status: 'approved', full_name: '다른 학생' },
+    { id: 'other-student', role: 'student', status: 'pending', tools: { fi: true } },
+    { id: 'other-student', role: 'student', status: 'approved', tools: { fi: 'true', foundation: true } },
+    { id: OWNER_ID, role: 'student', status: 'approved', tools: { fi: false } },
     { id: OWNER_ID, role: 'student', status: 'pending', full_name: '이은호' },
     { id: 'admin-1', role: 'admin', status: 'approved', full_name: '관리자' }
   ]) {
@@ -116,7 +120,31 @@ function createHarness(initialHash = '#doc/welcome-abap') {
     assert.equal(h.nodes.fiStudyPage.innerHTML, '');
   }
 
-  // Admin previewing another student keeps FI hidden; previewing 이은호 unlocks it.
+  // An explicit grant overrides the default. Losing it clears the mounted page.
+  const granted = { id: 'other-student', role: 'student', status: 'approved', tools: { fi: true, foundation: false } };
+  const live = createHarness('#fi');
+  live.api.setUser(granted);
+  assert.equal(live.nodes.openFiStudyBtn.hidden, false);
+  assert.equal(live.nodes.fiStudyPage.hidden, false);
+  live.api.setUser({ ...granted, tools: { fi: false } });
+  assert.equal(live.nodes.fiStudyPage.innerHTML, '');
+  assert.equal(live.nodes.openFiStudyBtn.hidden, true);
+  assert.equal(live.getHash(), '#doc/welcome-abap');
+  live.api.open();
+  assert.equal(live.getHash(), '#doc/welcome-abap');
+  live.window.CodeWikiTelemetry = { isMenuEnabled: key => key !== 'page:fi' };
+  live.api.setUser(granted);
+  live.nodes.openFiStudyBtn.events.click();
+  assert.equal(live.getHash(), '#doc/welcome-abap');
+  live.setHash('#fi');
+  assert.equal(live.nodes.fiStudyPage.hidden, true);
+  live.window.CodeWikiTelemetry = null;
+  live.window.CodeWikiAuth.getSessionToken = () => '';
+  live.api.setUser(granted);
+  assert.equal(live.nodes.openFiStudyBtn.hidden, true);
+  assert.equal(live.nodes.fiStudyPage.hidden, true);
+
+  // A preview follows the selected student, including the legacy owner default.
   h.setPreview(true, { id: 'other-student', full_name: '다른 학생' });
   h.api.setUser({ id: 'admin-1', role: 'admin', status: 'approved' });
   assert.equal(h.nodes.openFiStudyBtn.hidden, true);
@@ -188,7 +216,7 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   assert.match(fs.readFileSync('js/app.js', 'utf8'), /CodeWikiFiStudy\?\.leave\?\.\(\)/);
   assert.match(fs.readFileSync('js/app.js', 'utf8'), /"#fi"/);
 
-  console.log('PASS: owner-only FI Study gating, 4 SAP FI sections, SQL copy, admin preview, logout cleanup, static wiring');
+  console.log('PASS: FI Study grants, revocation, legacy default, menu locks, prompt copy, admin preview and logout cleanup');
 })().catch(err => {
   console.error(err);
   process.exit(1);

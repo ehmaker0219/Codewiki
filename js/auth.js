@@ -137,7 +137,8 @@
     const tools = stu.tools && typeof stu.tools === "object"
       ? {
           mentoring: typeof stu.tools.mentoring === "boolean" ? stu.tools.mentoring : undefined,
-          foundation: typeof stu.tools.foundation === "boolean" ? stu.tools.foundation : undefined
+          foundation: typeof stu.tools.foundation === "boolean" ? stu.tools.foundation : undefined,
+          fi: typeof stu.tools.fi === "boolean" ? stu.tools.fi : undefined
         }
       : null;
     return {
@@ -161,6 +162,7 @@
       : window.CodeWikiFoundation?.OWNER_ID === student.id;
     if (hasMentoring) tags.push("멘토링");
     if (hasFoundation) tags.push("파운데이션");
+    if (window.CodeWikiFiStudy?.hasGrant?.(student)) tags.push("FI 공부");
     return tags;
   }
 
@@ -177,7 +179,10 @@
       );
     if (adminPreviewStudent) {
       const fresh = adminPreviewRoster.find(s => s.id === adminPreviewStudent.id);
-      if (fresh) adminPreviewStudent = fresh;
+      adminPreviewStudent = fresh || null;
+      if (adminPreviewMode && activeUserCache?.role === "admin") {
+        window.CodeWikiFiStudy?.setUser?.(activeUserCache);
+      }
     }
     if (adminPreviewMode && activeUserCache?.role === "admin") {
       renderAdminPreviewBanner(true);
@@ -430,15 +435,17 @@
     applyStudentTools: tools => {
       if (!activeUserCache || activeUserCache.role !== "student" || activeUserCache.status !== "approved" || !tools || typeof tools !== "object") return;
       const prev = activeUserCache.tools || {};
-      const next = {
-        mentoring: typeof tools.mentoring === "boolean" ? tools.mentoring : Boolean(prev.mentoring),
-        foundation: typeof tools.foundation === "boolean" ? tools.foundation : Boolean(prev.foundation)
-      };
-      if (prev.mentoring === next.mentoring && prev.foundation === next.foundation && activeUserCache.tools) return;
+      // Partial updates must not revoke another tool or replace its legacy default.
+      const changed = ["mentoring", "foundation", "fi"].filter(tool =>
+        typeof tools[tool] === "boolean" && tools[tool] !== prev[tool]);
+      if (!changed.length) return;
+      const next = { ...prev };
+      for (const tool of changed) next[tool] = tools[tool];
       const prevHash = window.location.hash;
       activeUserCache = { ...activeUserCache, tools: next };
       window.CodeWikiMentoring?.setUser?.(activeUserCache);
       window.CodeWikiFoundation?.setUser?.(activeUserCache);
+      window.CodeWikiFiStudy?.setUser?.(activeUserCache);
       if (prevHash !== window.location.hash && window.location.hash.startsWith("#doc/")) {
         window.CodeWikiApp?.openDoc?.("welcome-abap");
       }

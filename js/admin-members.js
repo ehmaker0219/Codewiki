@@ -38,7 +38,7 @@
   const currentLogins=(s,v)=>session===s&&loginsVersion===v&&active;
   const DEVICE_LABELS={desktop:'PC',mobile:'모바일',tablet:'태블릿'};
   const LOGIN_TYPE_LABELS={login:'직접 로그인',signup:'가입 로그인',revisit:'자동 재방문'};
-  const STUDENT_TOOL_META=[['mentoring','멘토링'],['foundation','파운데이션']];
+  const STUDENT_TOOL_META=[['mentoring','멘토링'],['foundation','파운데이션'],['fi','FI 공부']];
   const toolBusyUsers=new Set();
   function resolveStudentTools(u){
     const raw=u?.tools&&typeof u.tools==='object'?u.tools:null;
@@ -48,21 +48,25 @@
     const foundation=typeof raw?.foundation==='boolean'
       ? raw.foundation
       : Boolean(u?.id&&window.CodeWikiFoundation?.OWNER_ID===u.id);
-    return {mentoring,foundation};
+    const fi=typeof raw?.fi==='boolean'
+      ? raw.fi
+      : Boolean(u?.id&&window.CodeWikiFiStudy?.OWNER_ID===u.id);
+    return {mentoring,foundation,fi};
   }
   async function toggleStudentTool(uid,toolKey){
     const student=rows.find(u=>u.id===uid),s=session,v=version;
     if(!student||!active||!s||student.status!=='approved'||toolBusyUsers.has(uid)||!STUDENT_TOOL_META.some(([k])=>k===toolKey))return;
     const currentTools=resolveStudentTools(student);
-    const nextTools={...currentTools,[toolKey]:!currentTools[toolKey]};
+    // Send only the selected grant so a stale row cannot undo another administrator's change.
+    const nextValue=!currentTools[toolKey];
     const label=STUDENT_TOOL_META.find(([k])=>k===toolKey)?.[1]||toolKey;
     toolBusyUsers.add(uid);
     if(currentTab()==='accounts')renderRows();
     try{
-      const result=await call('cw_admin_set_student_tools',{p_target_id:uid,p_tools:nextTools},s);
+      const result=await call('cw_admin_set_student_tools',{p_target_id:uid,p_tools:{[toolKey]:nextValue}},s);
       if(!current(s,v))return;
-      if(result?.ok!==true||!result.tools||typeof result.tools!=='object')throw Error();
-      student.tools={mentoring:Boolean(result.tools.mentoring),foundation:Boolean(result.tools.foundation)};
+      if(result?.ok!==true||result.user_id!==uid||result.tools?.[toolKey]!==nextValue)throw Error();
+      student.tools=resolveStudentTools({id:uid,tools:{...currentTools,...result.tools}});
       window.CodeWikiAuth?.setAdminPreviewRoster?.(rows);
       void window.CodeWikiTelemetry?.notifyRuntimeUpdate?.();
       rowsMessage=`${student.full_name}님의 ${label} 권한을 ${student.tools[toolKey]?'켰습니다':'껐습니다'}.`;

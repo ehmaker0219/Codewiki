@@ -3455,10 +3455,6 @@ body.maintenance-locked {
 
 .foundation-snippet {
   scroll-margin-top: 76px;
-}
-
-.foundation-snippet,
-.foundation-full-card {
   min-width: 0;
   padding: 18px;
   border: 1px solid var(--border-hairline);
@@ -3489,31 +3485,12 @@ body.maintenance-locked {
   justify-content: center;
 }
 
-.foundation-full {
-  margin-top: 14px;
-  border-top: 1px solid var(--border-hairline);
-}
-
-.foundation-full > summary {
-  padding: 12px 0 0;
-  color: var(--text-sub);
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.foundation-full[open] > summary {
-  margin-bottom: 12px;
-}
-
-.foundation-full pre {
-  max-height: 600px;
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-
 .foundation-group {
   margin-top: 32px;
+}
+
+.foundation-header + .foundation-group {
+  margin-top: 0;
 }
 
 .foundation-group-head {
@@ -3629,7 +3606,6 @@ body.maintenance-locked {
 
 .foundation-snippet-head button:focus-visible,
 .foundation-declarations-head button:focus-visible,
-.foundation-full > summary:focus-visible,
 .foundation-snippet-link:focus-visible {
   outline: 2px solid var(--toss-blue);
   outline-offset: 3px;
@@ -3645,17 +3621,12 @@ body.maintenance-locked {
     padding: 20px 14px 36px;
   }
 
-  .foundation-snippet,
-  .foundation-full-card {
+  .foundation-snippet {
     padding: 14px;
   }
 
   .foundation-snippet-head {
     gap: 8px;
-  }
-
-  .foundation-full pre {
-    max-height: min(600px, 70vh);
   }
 
   .foundation-declarations {
