@@ -83,6 +83,16 @@ assert.match(hintFor('options', 0).syntax, /DATA <변수> TYPE <Table>-<필드>/
 assert.match(hintFor('options', 1).syntax, /SELECT-OPTIONS.*FOR/);
 assert.match(hintFor('required', 1).where, /AT SELECTION-SCREEN/);
 assert.match(hintFor('initial', 1).where, /INITIALIZATION/);
+assert.match(hintFor('initial', 1).title, /SIGN.*OPTION/);
+assert.match(hintFor('initial', 2).title, /LOW.*HIGH/);
+assert.equal(hintFor('radio', 1).title, 'Default 값 지정');
+assert.match(hintFor('radio', 1).instruction, /DEFAULT 'X'/);
+assert.match(hintFor('radio', 2).title, /Range Table.*Work Area/);
+assert.match(hintFor('parameter', 0).title, /PARAMETERS/);
+assert.match(hintFor('options', 1).title, /SELECT-OPTIONS/);
+assert.match(hintFor('join', 2).title, /JOIN.*ON/);
+assert.match(hintFor('lookup', 3).title, /READ TABLE/);
+assert.match(hintFor('salv', 6).title, /SET_OPTIMIZE/);
 assert.match(hintFor('year', 7).syntax, /BETWEEN/);
 assert.match(hintFor('join', 2).where, /JOIN.*ON/);
 assert.match(hintFor('view', 1).instruction, /더블클릭/);

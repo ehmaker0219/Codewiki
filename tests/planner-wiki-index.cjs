@@ -160,6 +160,11 @@ for (const app of [primary, fallback]) {
   for (const action of actions) {
     const topic = g.byId.get('action-' + action.id);
     assert.ok(topic?.links.length, action.id);
+    assert.equal(topic.displayLabel, action.label, 'retain the searchable task name');
+    const [task] = g.work({planner:true}, topic).tasks;
+    const { title } = g.taskHint(topic, task, action.stage);
+    assert.equal(title, action.title || action.label);
+    assert.ok(title.length <= 32, title);
     for (const link of topic.links) {
       const point = app.window.CodeWikiLearning.resolveLinkTarget(app.index, link.docId, link.term,
         { tabId: link.tab, modeId: link.mode });
@@ -168,6 +173,16 @@ for (const app of [primary, fallback]) {
       if (link.mode) assert.equal(point.modeId, link.mode, action.id);
       assert.ok(g.documentLink(link).includes('data-doc="' + link.docId + '"'), action.id);
     }
+  }
+  for (const [query, scope, keyword] of [
+    ['기준 필드별로 조회 결과 묶기', 'report', 'GROUP BY'],
+    ['Internal Table 정렬하기', 'screen', 'SORT'],
+    ['SAP Memory에서 입력 기본값 가져오기', 'report', 'Default 값'],
+    ['SAP Memory에서 기본값 읽기', 'screen', 'Default 값']
+  ]) {
+    const [topic] = g.suggest(query, scope).tasks;
+    assert.equal(topic.displayLabel, query);
+    assert.ok(topic.hint.title.includes(keyword), topic.hint.title);
   }
 }
 

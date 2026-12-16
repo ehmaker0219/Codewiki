@@ -92,7 +92,7 @@
       const doc = docs.get(docId);
       if (!doc || doc.programReview) continue;
       const topic = makeTopic('action-' + id, scope, {docId, tab, mode, term, label: titleOf(doc)},
-        label, stage, {where, instruction, syntax});
+        label, stage, {title: action.title || label, where, instruction, syntax});
       topics.push(topic);
       actions.push({ topic, values: [...terms, label], names: [...terms, label].map(compact) });
     }

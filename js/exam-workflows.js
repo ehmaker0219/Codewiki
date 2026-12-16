@@ -894,116 +894,116 @@ DATA: ok_code TYPE sy-ucomm,
   const rangeInput = 'DATA <참조 변수> TYPE <Table>-<필드>.\n' + rangeSyntax;
   const tableSyntax = 'DATA <목록> TYPE TABLE OF <행 타입>.';
   const workSyntax = 'DATA <한 행> LIKE LINE OF <목록>.';
-  const rangeFilter = filterHint('입력 범위 적용', '과제에서 지정한 필드와 입력한 조건 목록을 IN으로 비교하세요.', 'WHERE <필드> IN <조건>.');
-  const reportHeader = hint('Report 본문 준비', 'ABAP Editor · REPORT 문 바로 아래',
+  const rangeFilter = filterHint('WHERE에 IN 조건 적용', '과제에서 지정한 필드와 입력한 조건 목록을 IN으로 비교하세요.', 'WHERE <필드> IN <조건>.');
+  const reportHeader = hint('START-OF-SELECTION 준비', 'ABAP Editor · REPORT 문 바로 아래',
     '자동 생성된 REPORT 문은 그대로 두고 START-OF-SELECTION이 없을 때만 추가하세요.');
   const restrictedInput = {
-    soCarr: declaration('입력칸 선언', '지정된 입력 필드와 같은 타입으로 참조 변수를 선언하고 FOR 뒤에 연결하세요.', rangeInput),
-    noIntervals: hint('끝값 입력칸 숨기기', 'SELECT-OPTIONS · 마침표 앞', '한 칸만 보일 입력 항목에 NO INTERVALS를 추가하세요.'),
+    soCarr: declaration('SELECT-OPTIONS 선언', '지정된 입력 필드와 같은 타입으로 참조 변수를 선언하고 FOR 뒤에 연결하세요.', rangeInput),
+    noIntervals: hint('NO INTERVALS로 HIGH 숨기기', 'SELECT-OPTIONS · 마침표 앞', '한 칸만 보일 입력 항목에 NO INTERVALS를 추가하세요.'),
     whereIn: rangeFilter
   };
   const taskHints = {
     'report-start': {
       reportPackage: hint('Program 생성 시작', 'SE80 · Repository Browser', '과제의 Package를 우클릭해 Create → Program을 선택하세요.'),
       reportType: hint('Program 이름과 Type 지정', 'Create Program → Attributes', '과제의 이름과 Title을 입력하고 Type에서 Executable Program을 선택하세요.'),
-      reportSave: hint('저장 위치 확인', 'Save · Package와 Change Request', '지정된 Package와 Workbench Request를 선택해 저장하세요.'),
-      reportCheck: hint('문법 검사와 Activate', 'ABAP Editor · 작성한 코드', 'Ctrl + S로 저장하고 Ctrl + F2로 검사한 뒤 오류가 없으면 Ctrl + F3을 누르세요.'),
+      reportSave: hint('Package와 Request 확인', 'Save · Package와 Change Request', '지정된 Package와 Workbench Request를 선택해 저장하세요.'),
+      reportCheck: hint('Syntax Check와 Activate', 'ABAP Editor · 작성한 코드', 'Ctrl + S로 저장하고 Ctrl + F2로 검사한 뒤 오류가 없으면 Ctrl + F3을 누르세요.'),
       reportRun: checkRun('Report 실행', 'F8로 실행해 요구사항에 적힌 동작과 실제 결과를 비교하세요.')
     },
     'single-option': {
       ...restrictedInput,
-      hideMultiple: hint('추가 선택 막기', 'SELECT-OPTIONS · NO INTERVALS 뒤', '값 하나만 받도록 같은 문장에 NO-EXTENSION을 추가하세요.'),
-      checkSingle: checkInput('한 값만 입력되는지 확인', '끝값 입력칸과 Multiple Selection 버튼이 모두 숨겨졌는지 확인하세요.')
+      hideMultiple: hint('NO-EXTENSION 적용', 'SELECT-OPTIONS · NO INTERVALS 뒤', '값 하나만 받도록 같은 문장에 NO-EXTENSION을 추가하세요.'),
+      checkSingle: checkInput('단일 값 입력 확인', 'HIGH 입력칸과 Multiple Selection 버튼이 모두 숨겨졌는지 확인하세요.')
     },
     'no-intervals': {
       ...restrictedInput,
-      keepMultiple: hint('다중 선택 허용', 'SELECT-OPTIONS · NO INTERVALS 뒤', '여러 값을 추가할 수 있도록 NO-EXTENSION이 있으면 빼세요.'),
-      checkMany: checkInput('여러 값으로 실행', 'Multiple Selection에 값을 한 줄씩 추가한 뒤 조회 결과를 비교하세요.')
+      keepMultiple: hint('Multiple Selection 허용', 'SELECT-OPTIONS · NO INTERVALS 뒤', '여러 값을 추가할 수 있도록 NO-EXTENSION이 있으면 빼세요.'),
+      checkMany: checkInput('Multiple Selection 결과 확인', 'Multiple Selection에 값을 한 줄씩 추가한 뒤 조회 결과를 비교하세요.')
     },
     options: [
-      declaration('참조 변수 선언', '범위를 입력받을 항목과 같은 타입으로 참조 변수를 선언하세요.', fieldType),
-      declaration('범위 입력칸 선언', 'SELECT-OPTIONS의 FOR 뒤에 방금 선언한 참조 변수를 넣으세요.', rangeSyntax),
+      declaration('FOR에 쓸 변수 선언', '범위를 입력받을 항목과 같은 타입으로 참조 변수를 선언하세요.', fieldType),
+      declaration('SELECT-OPTIONS 선언', 'SELECT-OPTIONS의 FOR 뒤에 방금 선언한 참조 변수를 넣으세요.', rangeSyntax),
       rangeFilter
     ],
     'no-extension': [
-      declaration('범위 입력칸 준비', '입력 항목에 맞는 변수를 선언하고 SELECT-OPTIONS의 FOR에 연결하세요.', rangeInput),
-      hint('다중 선택 버튼 숨기기', 'SELECT-OPTIONS · 마침표 앞', '한 줄만 입력받는 항목에 NO-EXTENSION을 추가하세요.'),
+      declaration('SELECT-OPTIONS 준비', '입력 항목에 맞는 변수를 선언하고 SELECT-OPTIONS의 FOR에 연결하세요.', rangeInput),
+      hint('NO-EXTENSION 적용', 'SELECT-OPTIONS · 마침표 앞', '한 줄만 입력받는 항목에 NO-EXTENSION을 추가하세요.'),
       rangeFilter,
-      checkInput('입력칸 모양 확인', '시작값과 끝값은 입력할 수 있고 Multiple Selection 버튼만 사라졌는지 확인하세요.')
+      checkInput('LOW와 HIGH 입력 확인', 'LOW와 HIGH는 입력할 수 있고 Multiple Selection 버튼만 사라졌는지 확인하세요.')
     ],
     parameter: [
-      declaration('단일 입력칸 선언', '값 하나를 받는 항목을 원본 필드와 같은 타입으로 선언하세요.', 'PARAMETERS <입력값> TYPE <Table>-<필드>.'),
-      hint('필수 여부 지정', 'PARAMETERS · 마침표 앞', '필수로 지정한 항목에만 OBLIGATORY를 붙이세요.'),
-      filterHint('단일값 비교', '검색할 필드와 입력값을 등호로 연결하세요.', 'WHERE <필드> = <입력값>.')
+      declaration('PARAMETERS 선언', '값 하나를 받는 항목을 원본 필드와 같은 타입으로 선언하세요.', 'PARAMETERS <입력값> TYPE <Table>-<필드>.'),
+      hint('OBLIGATORY 지정', 'PARAMETERS · 마침표 앞', '필수로 지정한 항목에만 OBLIGATORY를 붙이세요.'),
+      filterHint('WHERE에서 단일 값 비교', 'WHERE에서 검색할 필드와 입력값을 등호로 연결하세요.', 'WHERE <필드> = <입력값>.')
     ],
     'parameter-like': [
-      declaration('검색어와 패턴 변수 선언', '검색어를 받을 PARAMETERS와 검색 패턴을 담을 변수를 따로 선언하세요.'),
-      beforeQuery('부분 검색 패턴 만들기', '지정된 일치 방식에 맞춰 검색어 앞이나 뒤에 %를 붙이세요.'),
-      beforeQuery('특수 문자 처리', '빈칸과 검색 기호인 % 또는 _를 입력했을 때의 처리 조건을 확인하세요.'),
-      filterHint('부분 검색 연결', '검색할 필드와 앞에서 만든 패턴을 LIKE로 비교하세요.', 'WHERE <필드> LIKE <패턴>.'),
+      declaration('PARAMETERS와 LIKE 패턴 선언', '검색어를 받을 PARAMETERS와 검색 패턴을 담을 변수를 따로 선언하세요.'),
+      beforeQuery('LIKE 패턴 만들기', '지정된 일치 방식에 맞춰 검색어 앞이나 뒤에 %를 붙이세요.'),
+      beforeQuery('LIKE의 %와 _ 처리', '빈칸과 검색 기호인 % 또는 _를 입력했을 때의 처리 조건을 확인하세요.'),
+      filterHint('WHERE에 LIKE 적용', 'WHERE에서 검색할 필드와 앞에서 만든 패턴을 LIKE로 비교하세요.', 'WHERE <필드> LIKE <패턴>.'),
       checkRun('일부만 입력해 검색', '원본 값의 일부만 입력하고 일치하는 행이 조회되는지 확인하세요.')
     ],
     length: [
-      declaration('검사 대상 찾기', '요구사항에서 길이 제한이 있는 입력칸을 찾아 PARAMETERS 선언과 대조하세요.'),
-      hint('빈칸 허용 여부 확인', 'PARAMETERS · 입력 항목', '빈칸을 허용하는 항목이면 OBLIGATORY를 빼세요.'),
-      validation('입력 길이 비교', 'STRLEN으로 입력한 글자 수를 구해 지정된 길이 제한과 비교하세요.', 'strlen( <입력값> )'),
-      hint('길이 오류 표시', 'AT SELECTION-SCREEN · 길이 검사 IF 안', '허용 길이를 벗어나면 지정된 오류 문구를 MESSAGE로 표시하세요.'),
+      declaration('PARAMETERS 길이 제한 확인', '요구사항에서 길이 제한이 있는 입력칸을 찾아 PARAMETERS 선언과 대조하세요.'),
+      hint('OBLIGATORY 여부 확인', 'PARAMETERS · 입력 항목', '빈칸을 허용하는 항목이면 OBLIGATORY를 빼세요.'),
+      validation('STRLEN으로 길이 검사', 'STRLEN으로 입력한 글자 수를 구해 지정된 길이 제한과 비교하세요.', 'strlen( <입력값> )'),
+      hint('MESSAGE로 길이 오류 표시', 'AT SELECTION-SCREEN · 길이 검사 IF 안', '허용 길이를 벗어나면 지정된 오류 문구를 MESSAGE로 표시하세요.'),
       checkInput('허용 길이 확인', '빈칸과 허용 길이의 바로 전후 값을 입력해 오류가 나는 경우를 비교하세요.')
     ],
     required: [
-      declaration('필수 입력칸 확인', '필수 항목의 SELECT-OPTIONS가 올바른 참조 변수에 연결됐는지 확인하세요.', rangeSyntax),
-      validation('입력 여부 검사', 'READ TABLE로 필수 조건 목록의 첫 행을 읽으세요.', 'READ TABLE <조건> INDEX 1.'),
-      hint('누락 오류 표시', 'AT SELECTION-SCREEN · READ TABLE 직후', 'SY-SUBRC로 행을 찾지 못한 경우를 구분해 오류를 표시하세요.'),
+      declaration('필수 SELECT-OPTIONS 확인', '필수 항목의 SELECT-OPTIONS가 올바른 참조 변수에 연결됐는지 확인하세요.', rangeSyntax),
+      validation('READ TABLE로 입력 확인', 'READ TABLE로 필수 조건 목록의 첫 행을 읽으세요.', 'READ TABLE <조건> INDEX 1.'),
+      hint('SY-SUBRC로 누락 확인', 'AT SELECTION-SCREEN · READ TABLE 직후', 'SY-SUBRC로 행을 찾지 못한 경우를 구분해 오류를 표시하세요.'),
       checkInput('필수 입력 검증', '필수 항목을 비워 실행한 뒤 값을 입력해 오류가 사라지는지 확인하세요.')
     ],
     initial: [
-      declaration('기본값을 넣을 항목 준비', '요구사항에서 기본값이 필요한 입력 항목을 찾아 타입에 맞춰 선언하세요.'),
-      hint('초기 조건 지정', '선언부 아래 · INITIALIZATION', '범위를 입력받는 항목이면 조건 행에 포함 여부와 비교 방식을 지정하세요.'),
-      hint('기본값 대입', 'INITIALIZATION · 조건 행', '지정된 기본값을 넣고 범위로 주어진 경우에만 끝값도 채우세요.'),
-      hint('초기 조건 추가', 'INITIALIZATION · 조건 행을 채운 뒤', 'SELECT-OPTIONS를 쓴 경우 APPEND로 조건 행을 한 번만 추가하세요.'),
-      checkInput('첫 실행값 확인', '처음 열었을 때 과제에서 지정한 기본값이 보이는지 확인하세요.'),
-      checkRun('변경값 적용 확인', '기본값을 바꾼 뒤 실행해 변경한 값으로 조회되는지 확인하세요.')
+      declaration('Default 값이 필요한 항목 선언', 'Default 값이 필요한 입력 항목을 찾아 주어진 타입으로 선언하세요.'),
+      hint('SIGN과 OPTION 지정', '선언부 아래 · INITIALIZATION', 'SIGN에 포함·제외 여부를, OPTION에 비교 방식을 지정하세요.'),
+      hint('LOW와 HIGH에 Default 값 지정', 'INITIALIZATION · 조건 행', 'LOW에 주어진 Default 값을 넣고 범위일 때만 HIGH에 끝값을 넣으세요.'),
+      hint('APPEND로 조건 추가', 'INITIALIZATION · 조건 행을 채운 뒤', 'SELECT-OPTIONS를 쓴 경우 APPEND로 조건 행을 한 번만 추가하세요.'),
+      checkInput('Selection Screen의 Default 값 확인', '처음 열었을 때 과제에서 지정한 Default 값이 보이는지 확인하세요.'),
+      checkRun('Default 값 변경 후 조회 확인', 'Default 값을 바꿔 실행하고 변경한 값으로 조회되는지 확인하세요.')
     ],
     year: [
-      declaration('연도 입력칸 선언', '연도를 받을 참조 변수와 SELECT-OPTIONS를 선언하세요.', rangeSyntax),
-      hint('입력 행 수 제한', '연도 SELECT-OPTIONS · 마침표 앞', '연도를 한 줄만 받을 때 NO-EXTENSION을 추가하세요.'),
-      declaration('시작일과 종료일 준비', '변환한 시작일과 종료일을 각각 날짜 타입으로 선언하세요.'),
-      beforeQuery('연도 입력 확인', '입력한 연도 조건의 첫 행을 읽고 SY-SUBRC로 성공 여부를 확인하세요.'),
-      hint('한 해의 날짜 계산', 'SELECT 앞 · 단일 연도 분기', '입력한 연도의 첫날과 마지막 날로 시작일과 종료일을 만드세요.'),
-      hint('여러 해의 날짜 계산', 'SELECT 앞 · 연도 범위 분기', '시작 연도의 첫날과 마지막 연도의 끝날을 날짜로 만드세요.'),
-      hint('예외 입력 구분', 'SELECT 앞 · 연도 조건 검사', '연도를 비운 경우와 허용하지 않는 비교 방식의 처리를 구분하세요.'),
-      filterHint('날짜 범위 적용', '지정된 날짜 필드를 시작일과 종료일 사이로 제한하세요.', 'WHERE <날짜 필드> BETWEEN <시작일> AND <종료일>.'),
+      declaration('연도 SELECT-OPTIONS 선언', '연도를 받을 참조 변수와 SELECT-OPTIONS를 선언하세요.', rangeSyntax),
+      hint('NO-EXTENSION으로 한 줄만 허용', '연도 SELECT-OPTIONS · 마침표 앞', '연도를 한 줄만 받을 때 NO-EXTENSION을 추가하세요.'),
+      declaration('시작일과 종료일을 TYPE d로 선언', '변환한 시작일과 종료일을 각각 날짜 타입으로 선언하세요.'),
+      beforeQuery('READ TABLE로 연도 확인', '입력한 연도 조건의 첫 행을 읽고 SY-SUBRC로 성공 여부를 확인하세요.'),
+      hint('EQ일 때 시작일과 종료일 계산', 'SELECT 앞 · 단일 연도 분기', '입력한 연도의 첫날과 마지막 날로 시작일과 종료일을 만드세요.'),
+      hint('BT일 때 시작일과 종료일 계산', 'SELECT 앞 · 연도 범위 분기', '시작 연도의 첫날과 마지막 연도의 끝날을 날짜로 만드세요.'),
+      hint('미입력과 기타 OPTION 처리', 'SELECT 앞 · 연도 조건 검사', '연도를 비운 경우와 허용하지 않는 비교 방식의 처리를 구분하세요.'),
+      filterHint('BETWEEN으로 날짜 범위 지정', '지정된 날짜 필드를 시작일과 종료일 사이로 제한하세요.', 'WHERE <날짜 필드> BETWEEN <시작일> AND <종료일>.'),
       checkRun('날짜 경계 확인', '조회 결과에 시작일과 종료일에 해당하는 행이 모두 포함되는지 확인하세요.')
     ],
     radio: [
-      declaration('Radio Button 묶기', '같은 선택지에 속한 PARAMETERS에 같은 RADIOBUTTON GROUP을 지정하세요.', 'PARAMETERS <항목> RADIOBUTTON GROUP <그룹>.'),
-      hint('기본 선택 지정', 'PARAMETERS · Radio Button 선언', '처음 선택할 항목 하나에만 DEFAULT를 지정하세요.'),
-      declaration('조건 목록과 한 행 준비', '검색할 필드와 타입이 같은 Range를 만들고 한 행을 선언하세요.', 'DATA <조건> TYPE RANGE OF <Table>-<필드>.\nDATA <한 행> LIKE LINE OF <조건>.'),
-      beforeQuery('선택한 항목 찾기', '기존 조건 목록을 비운 뒤 CASE로 어떤 항목이 선택됐는지 구분하세요.'),
-      hint('선택값을 조건에 추가', 'SELECT 앞 · CASE의 각 WHEN 안', '선택한 항목의 비교 조건을 한 행에 넣고 APPEND로 목록에 추가하세요.'),
-      hint('전체 선택 처리', 'SELECT 앞 · 전체 선택 WHEN 안', '전체 조회를 뜻하는 항목이면 조건 목록을 비워 두세요.'),
+      declaration('Radio Button Group 지정', '같은 선택지에 속한 PARAMETERS에 같은 RADIOBUTTON GROUP을 지정하세요.', 'PARAMETERS <항목> RADIOBUTTON GROUP <그룹>.'),
+      hint('Default 값 지정', 'PARAMETERS · Radio Button 선언', "같은 Group에서 처음 선택할 Radio Button 하나에만 DEFAULT 'X'를 지정하세요."),
+      declaration('Range Table과 Work Area 선언', 'TYPE RANGE OF로 Range Table을 만들고 Work Area도 선언하세요.', 'DATA <조건> TYPE RANGE OF <Table>-<필드>.\nDATA <한 행> LIKE LINE OF <조건>.'),
+      beforeQuery('CASE로 Radio Button 구분', 'Range Table을 비운 뒤 CASE에서 선택된 Radio Button을 확인하세요.'),
+      hint('Range Table에 조건 APPEND', 'SELECT 앞 · CASE의 각 WHEN 안', 'Work Area에 SIGN, OPTION, LOW를 채우고 Range Table에 APPEND하세요.'),
+      hint('전체 선택 시 Range Table 비우기', 'SELECT 앞 · 전체 선택 WHEN 안', '전체 조회를 선택한 경우에는 Range Table에 APPEND하지 마세요.'),
       rangeFilter,
-      checkRun('선택별 결과 확인', 'Radio Button을 하나씩 바꿔 실행하고 선택한 조건과 결과를 비교하세요.')
+      checkRun('Radio Button별 조회 결과 확인', 'Radio Button을 하나씩 바꿔 실행하고 선택한 조건과 결과를 비교하세요.')
     ],
     ranges: [
-      declaration('비교할 필드 확인', 'TYPE 뒤에 원본 Table을 쓰고 이름을 더블클릭해 비교할 필드의 타입을 확인하세요.', fieldType),
-      declaration('Range 선언', '앞에서 선언한 참조 변수를 RANGES의 FOR 뒤에 연결하세요.', 'RANGES <조건> FOR <참조 변수>.'),
-      beforeQuery('조건 행 채우기', '각 조건의 포함 여부와 비교 방식, 값을 한 행에 채워 APPEND하세요.'),
+      declaration('비교할 필드의 TYPE 확인', 'TYPE 뒤에 원본 Table을 쓰고 이름을 더블클릭해 비교할 필드의 타입을 확인하세요.', fieldType),
+      declaration('RANGES 선언', '앞에서 선언한 참조 변수를 RANGES의 FOR 뒤에 연결하세요.', 'RANGES <조건> FOR <참조 변수>.'),
+      beforeQuery('Range 조건 입력 및 APPEND', 'SIGN과 OPTION을 정하고 LOW와 필요한 경우 HIGH까지 채워 APPEND하세요.'),
       rangeFilter
     ],
     select: [
-      declaration('원본 필드 찾기', 'TYPE 뒤에 지정된 Table을 쓰고 이름을 더블클릭해 Fields에서 조회할 필드를 찾으세요.', fieldType),
-      declaration('조회 결과 저장할 곳 선언', '조회할 필드에 맞춰 Internal Table과 검색 조건을 선언하세요.', tableSyntax),
-      queryHint('조회 결과 받기', 'SELECT에 필요한 필드를 적고 INTO TABLE 뒤에 결과를 받을 목록을 지정하세요.', 'SELECT <필드 목록> FROM <Table>\n  INTO TABLE <결과 목록>'),
-      filterHint('검색 조건 연결', '주어진 검색 조건마다 원본 필드와 입력값을 비교하세요.'),
+      declaration('원본 Table의 Fields 확인', 'TYPE 뒤에 지정된 Table을 쓰고 이름을 더블클릭해 Fields에서 조회할 필드를 찾으세요.', fieldType),
+      declaration('조회용 Internal Table 선언', '조회할 필드에 맞춰 Internal Table과 검색 조건을 선언하세요.', tableSyntax),
+      queryHint('SELECT 결과를 INTO TABLE로 받기', 'SELECT에 필요한 필드를 적고 INTO TABLE 뒤에 결과를 받을 목록을 지정하세요.', 'SELECT <필드 목록> FROM <Table>\n  INTO TABLE <결과 목록>'),
+      filterHint('WHERE 조건 지정', '주어진 검색 조건마다 원본 필드와 입력값을 비교하세요.'),
       checkRun('조회 결과 비교', '검색값을 바꿔 실행하고 조건에 맞는 행만 남는지 확인하세요.')
     ],
     join: [
-      declaration('연결할 필드 확인', 'TYPE 뒤에 각 Table을 쓰고 이름을 더블클릭해 서로 대응하는 키를 확인하세요.', fieldType),
-      declaration('연결 결과 선언', '여러 Table에서 읽을 필드를 한 행에 담도록 결과 타입과 검색 조건을 선언하세요.'),
-      hint('Table 연결', 'SELECT · JOIN 뒤의 ON 조건', '두 Table에서 서로 대응하는 키를 빠짐없이 비교하세요.', 'JOIN <연결할 Table> ON <왼쪽 키> = <오른쪽 키>'),
-      filterHint('연결 결과 제한', '각 검색 필드가 어느 Table에 있는지 확인하고 별칭을 붙여 조건을 작성하세요.', 'WHERE <별칭>~<필드> = <입력값>.'),
-      checkRun('연결 건수 확인', '연결할 행이 없거나 여러 개일 때 결과 건수가 요구사항과 맞는지 확인하세요.')
+      declaration('JOIN에 쓸 Key 확인', 'TYPE 뒤에 각 Table을 쓰고 이름을 더블클릭해 서로 대응하는 키를 확인하세요.', fieldType),
+      declaration('JOIN 결과 타입 선언', '여러 Table에서 읽을 필드를 한 행에 담도록 결과 타입과 검색 조건을 선언하세요.'),
+      hint('JOIN의 ON 조건 지정', 'SELECT · JOIN 뒤의 ON 조건', '두 Table에서 서로 대응하는 키를 빠짐없이 비교하세요.', 'JOIN <연결할 Table> ON <왼쪽 키> = <오른쪽 키>'),
+      filterHint('Table Alias로 WHERE 조건 지정', '각 검색 필드가 어느 Table에 있는지 확인하고 별칭을 붙여 조건을 작성하세요.', 'WHERE <별칭>~<필드> = <입력값>.'),
+      checkRun('JOIN 결과 건수 확인', '연결할 행이 없거나 여러 개일 때 결과 건수가 요구사항과 맞는지 확인하세요.')
     ],
     view: [
       declaration('View 연결 키 확인', 'TYPE 뒤에 원본 Table 이름을 쓰고 더블클릭해 연결에 쓸 키를 확인하세요.', fieldType),
@@ -1012,111 +1012,111 @@ DATA: ok_code TYPE sy-ucomm,
       hint('View 결과 검사', 'View 이름 더블클릭 → Contents', '지정된 조건으로 실행해 원본과 비교하고 누락이나 중복이 있는지 확인하세요.')
     ],
     structure: [
-      declaration('출력 필드 타입 확인', '지정된 Table 이름을 TYPE 뒤에 쓰고 더블클릭해 출력 필드의 타입을 확인하세요.', fieldType),
+      declaration('출력 필드의 타입 확인', '지정된 Table 이름을 TYPE 뒤에 쓰고 더블클릭해 출력 필드의 타입을 확인하세요.', fieldType),
       declaration('기존 Structure 확인', '기존 Structure가 있으면 TYPE 뒤의 이름을 더블클릭해 Components를 확인하세요.'),
       hint('필요한 Structure 만들기', 'Package 우클릭 · Create → Dictionary Object → Structure', '새로 만들 때만 필요한 필드와 Data Element를 지정하고 Activate하세요.'),
-      declaration('Structure로 결과 선언', '활성화한 Structure를 출력용 Internal Table의 행 타입으로 지정하세요.', 'DATA <결과 목록> TYPE TABLE OF <Structure>.')
+      declaration('Structure로 Internal Table 선언', '활성화한 Structure를 출력용 Internal Table의 행 타입으로 지정하세요.', 'DATA <결과 목록> TYPE TABLE OF <Structure>.')
     ],
     data: [
-      declaration('원본 한 행의 키 정하기', '요구사항에서 계산에 쓸 원본 한 건을 구분하는 필드를 찾으세요.'),
+      declaration('원본 Table의 Key 확인', '요구사항에서 계산에 쓸 원본 한 건을 구분하는 필드를 찾으세요.'),
       declaration('계산에 필요한 필드 고르기', '주어진 계산식에서 원본 값과 함께 필요한 단위나 기준 필드를 확인하세요.'),
-      hint('계산용 행 타입 정의', 'REPORT 아래 · TYPES의 BEGIN OF와 END OF 사이', '계산에 쓸 키와 원본 필드를 각각 원본과 같은 타입으로 선언하세요.', '<항목> TYPE <Table>-<필드>,'),
-      hint('계산용 목록과 한 행 선언', '계산용 TYPES · END OF 아래', '정의한 타입으로 Internal Table을 만들고 LIKE LINE OF로 한 행을 선언하세요.', tableSyntax + '\n' + workSyntax)
+      hint('TYPES로 계산용 Structure 정의', 'REPORT 아래 · TYPES의 BEGIN OF와 END OF 사이', 'Key와 계산에 쓸 필드를 원본과 같은 타입으로 선언하세요.', '<항목> TYPE <Table>-<필드>,'),
+      hint('Internal Table과 Work Area 선언', '계산용 TYPES · END OF 아래', '정의한 타입으로 Internal Table과 Work Area를 선언하세요.', tableSyntax + '\n' + workSyntax)
     ],
     output: [
       declaration('출력할 열 고르기', '요구사항의 출력 항목에서 한 행에 표시할 원본 값과 계산 결과를 찾으세요.'),
-      declaration('출력 행 타입 정하기', '필요한 열을 모두 담을 수 있는 타입을 찾고 없으면 TYPES로 정의하세요.'),
-      declaration('출력 목록 선언', '정한 행 타입으로 출력용 Internal Table을 선언하세요.', tableSyntax),
-      hint('출력용 한 행 선언', '출력용 Internal Table 선언 바로 아래', 'LIKE LINE OF로 출력할 한 행을 받을 Work Area를 선언하세요.', workSyntax)
+      declaration('출력용 Line Type 결정', '필요한 열을 모두 담을 수 있는 타입을 찾고 없으면 TYPES로 정의하세요.'),
+      declaration('출력용 Internal Table 선언', '정한 행 타입으로 출력용 Internal Table을 선언하세요.', tableSyntax),
+      hint('출력용 Work Area 선언', '출력용 Internal Table 선언 바로 아래', 'LIKE LINE OF로 출력할 한 행을 받을 Work Area를 선언하세요.', workSyntax)
     ],
     lookup: [
-      declaration('참조 목록과 한 행 선언', '찾을 키와 가져올 값이 들어 있는 목록과 Work Area를 선언하세요.', tableSyntax + '\n' + workSyntax),
-      hint('참조 목록 읽기', 'START-OF-SELECTION · 결과 LOOP 앞', '모든 행에서 함께 쓸 목록을 SELECT로 한 번만 읽으세요.'),
-      hint('이전 값 지우기', '결과 LOOP 안 · READ TABLE 앞', '검색에 실패해도 이전 행의 값이 남지 않도록 값을 받을 칸을 CLEAR하세요.'),
-      hint('키로 한 행 찾기', '결과 LOOP 안 · CLEAR 다음', '현재 행의 키를 WITH KEY에 연결해 참조 목록에서 일치하는 행을 읽으세요.', 'READ TABLE <목록> INTO <한 행>\n  WITH KEY <키 필드> = <찾을 값>.'),
-      hint('찾은 값 옮기기', 'READ TABLE 직후 · 결과 행을 넣기 전', 'SY-SUBRC로 읽기 성공을 확인한 경우에만 필요한 값을 옮기세요.')
+      declaration('Internal Table과 Work Area 선언', 'Key와 필요한 값을 담을 Internal Table과 Work Area를 선언하세요.', tableSyntax + '\n' + workSyntax),
+      hint('LOOP 전에 참조 데이터 SELECT', 'START-OF-SELECTION · 결과 LOOP 앞', '모든 행에서 함께 쓸 목록을 SELECT로 한 번만 읽으세요.'),
+      hint('CLEAR로 이전 값 지우기', '결과 LOOP 안 · READ TABLE 앞', '검색에 실패해도 이전 행의 값이 남지 않도록 값을 받을 칸을 CLEAR하세요.'),
+      hint('READ TABLE로 Key 검색', '결과 LOOP 안 · CLEAR 다음', '현재 행의 키를 WITH KEY에 연결해 참조 목록에서 일치하는 행을 읽으세요.', 'READ TABLE <목록> INTO <한 행>\n  WITH KEY <키 필드> = <찾을 값>.'),
+      hint('SY-SUBRC 확인 후 값 대입', 'READ TABLE 직후 · 결과 행을 넣기 전', 'SY-SUBRC로 읽기 성공을 확인한 경우에만 필요한 값을 옮기세요.')
     ],
     domain: [
       declaration('Domain 확인', '원본 Table을 더블클릭한 뒤 대상 필드의 Data Element에서 Domain을 여세요.', fieldType),
-      declaration('설명 목록 선언', 'Domain의 코드와 설명을 받을 목록과 한 행을 선언하세요.', tableSyntax + '\n' + workSyntax),
-      hint('코드 설명 요청', 'INITIALIZATION · CALL FUNCTION', 'Domain의 고정값을 읽는 Function Module에 앞에서 확인한 Domain 이름을 넘기세요.'),
-      hint('설명 목록 확인', 'INITIALIZATION · CALL FUNCTION 직후', '설명 목록이 연결됐는지 확인하고 SY-SUBRC로 호출 실패를 처리하세요.'),
-      hint('이전 설명 지우기', '결과 LOOP 안 · 코드 대입 직후', '이전 행의 설명이 남지 않도록 설명을 받을 칸을 CLEAR하세요.'),
-      hint('코드와 설명 연결', '결과 LOOP 안 · 설명을 지운 뒤', '현재 코드로 설명 목록을 읽고 일치하는 행이 있을 때만 설명을 옮기세요.')
+      declaration('Domain 설명용 Internal Table 선언', 'Domain의 코드와 설명을 받을 Internal Table과 Work Area를 선언하세요.', tableSyntax + '\n' + workSyntax),
+      hint('Domain Fixed Values 조회', 'INITIALIZATION · CALL FUNCTION', 'Domain의 고정값을 읽는 Function Module에 앞에서 확인한 Domain 이름을 넘기세요.'),
+      hint('Function Module 반환값 확인', 'INITIALIZATION · CALL FUNCTION 직후', '설명 목록이 연결됐는지 확인하고 SY-SUBRC로 호출 실패를 처리하세요.'),
+      hint('CLEAR로 이전 설명 지우기', '결과 LOOP 안 · 코드 대입 직후', '이전 행의 설명이 남지 않도록 설명을 받을 칸을 CLEAR하세요.'),
+      hint('READ TABLE로 코드 설명 찾기', '결과 LOOP 안 · 설명을 지운 뒤', '현재 코드로 설명 목록을 읽고 일치하는 행이 있을 때만 설명을 옮기세요.')
     ],
     sum: [
-      declaration('집계 기준 정하기', '요구사항에서 결과 한 행을 구분하는 필드를 찾으세요.'),
+      declaration('GROUP BY 기준 정하기', '요구사항에서 결과 한 행을 구분하는 필드를 찾으세요.'),
       declaration('집계 결과 타입 선언', '집계 기준과 계산 결과를 조회할 순서에 맞춰 선언하세요.'),
-      queryHint('집계 함수 선택', '건수를 요구하면 COUNT를, 값의 합을 요구하면 SUM을 사용하세요.', 'COUNT( * )\nSUM( <합산할 필드> )'),
-      hint('집계 기준 연결', 'SELECT · GROUP BY', '조회할 항목 중 집계 함수에 넣지 않은 필드를 모두 GROUP BY에 적으세요.'),
-      hint('단위별 합계 구분', 'SELECT · 조회 필드와 GROUP BY', '다른 통화나 단위를 구분해야 하면 해당 필드를 두 곳에 모두 넣으세요.')
+      queryHint('COUNT 또는 SUM 선택', '건수를 요구하면 COUNT를, 값의 합을 요구하면 SUM을 사용하세요.', 'COUNT( * )\nSUM( <합산할 필드> )'),
+      hint('GROUP BY 필드 지정', 'SELECT · GROUP BY', '조회할 항목 중 집계 함수에 넣지 않은 필드를 모두 GROUP BY에 적으세요.'),
+      hint('통화와 단위별 GROUP BY 확인', 'SELECT · 조회 필드와 GROUP BY', '다른 통화나 단위를 구분해야 하면 해당 필드를 두 곳에 모두 넣으세요.')
     ],
     calculate: [
       declaration('계산 결과 타입 정하기', '계산에 필요한 두 값과 지정된 소수 자릿수를 담을 결과 필드를 선언하세요.'),
-      hint('나눗셈 전 분모 검사', '조회 후 LOOP 안 · 계산식 앞', '이전 결과를 지운 뒤 분모가 0이 아닐 때만 계산하도록 IF를 작성하세요.'),
+      hint('IF로 분모가 0인지 검사', '조회 후 LOOP 안 · 계산식 앞', '이전 결과를 지운 뒤 분모가 0이 아닐 때만 계산하도록 IF를 작성하세요.'),
       hint('비율 계산', '분모를 검사한 IF 안', '과제에서 지정한 비율 계산식을 적용해 현재 Work Area에 결과를 넣으세요.'),
-      hint('계산 결과 반영', '분모 검사 ENDIF 다음 · ENDLOOP 앞', 'MODIFY로 계산한 Work Area를 현재 행에 반영하세요.', 'MODIFY <목록> FROM <한 행>.')
+      hint('MODIFY로 계산 결과 반영', '분모 검사 ENDIF 다음 · ENDLOOP 앞', 'MODIFY로 계산한 Work Area를 현재 행에 반영하세요.', 'MODIFY <목록> FROM <한 행>.')
     ],
     condition: [
       declaration('등급 필드 준비', '각 결과 행에 지정된 판정 기준값과 등급을 넣을 칸을 준비하세요.'),
-      hint('판정할 행 읽기', 'START-OF-SELECTION · 집계가 끝난 뒤', '집계가 끝난 목록을 LOOP로 한 행씩 읽으세요.', 'LOOP AT <목록> INTO <한 행>.'),
-      hint('등급 기준 비교', '결과 LOOP 안 · IF와 ELSEIF', '등급별 경계값을 포함하는지 확인해 조건이 겹치지 않도록 비교하세요.'),
-      hint('나머지 경우 처리', '마지막 ELSEIF 다음 · ENDIF 앞', '앞의 조건에 해당하지 않는 경우의 등급을 찾아 ELSE에 넣으세요.'),
-      hint('결정한 등급 반영', '등급 판정 ENDIF 다음 · ENDLOOP 앞', 'MODIFY로 등급을 채운 Work Area를 현재 행에 반영하세요.', 'MODIFY <목록> FROM <한 행>.'),
+      hint('LOOP AT으로 판정할 행 읽기', 'START-OF-SELECTION · 집계가 끝난 뒤', '집계가 끝난 목록을 LOOP로 한 행씩 읽으세요.', 'LOOP AT <목록> INTO <한 행>.'),
+      hint('IF와 ELSEIF로 등급 판정', '결과 LOOP 안 · IF와 ELSEIF', '등급별 경계값을 포함하는지 확인해 조건이 겹치지 않도록 비교하세요.'),
+      hint('ELSE로 나머지 등급 처리', '마지막 ELSEIF 다음 · ENDIF 앞', '앞의 조건에 해당하지 않는 경우의 등급을 찾아 ELSE에 넣으세요.'),
+      hint('MODIFY로 등급 반영', '등급 판정 ENDIF 다음 · ENDLOOP 앞', 'MODIFY로 등급을 채운 Work Area를 현재 행에 반영하세요.', 'MODIFY <목록> FROM <한 행>.'),
       checkRun('경계값 확인', '등급 기준보다 작은 값과 같은 값, 큰 값에서 각각 어떤 등급이 나오는지 비교하세요.')
     ],
     aggregate: [
       declaration('분기별 합계 준비', '지정된 집계 기준과 전체 합계, 분기별 합계를 담을 칸을 한 행에 선언하세요.'),
-      queryHint('집계할 원본 조회', '집계 기준이 되는 키와 분기를 판단할 날짜를 함께 읽으세요.'),
-      hint('그룹별 합계 초기화', '바깥쪽 LOOP 시작 직후', '새 그룹의 첫 행에서만 합계 칸을 비우고 그룹의 키를 넣으세요.'),
-      hint('현재 그룹만 읽기', '바깥쪽 LOOP 안 · 안쪽 LOOP의 WHERE', '바깥쪽 행과 같은 키를 가진 원본만 읽도록 조건을 연결하세요.'),
+      queryHint('집계할 원본 SELECT', '집계 기준이 되는 키와 분기를 판단할 날짜를 함께 읽으세요.'),
+      hint('그룹별 합계 CLEAR', '바깥쪽 LOOP 시작 직후', '새 그룹의 첫 행에서만 합계 칸을 비우고 그룹의 키를 넣으세요.'),
+      hint('LOOP의 WHERE로 그룹 제한', '바깥쪽 LOOP 안 · 안쪽 LOOP의 WHERE', '바깥쪽 행과 같은 키를 가진 원본만 읽도록 조건을 연결하세요.'),
       hint('전체 합계 누적', '안쪽 LOOP 시작 직후', '원본 한 건이 전체 합계에 한 번만 반영되도록 더하세요.'),
       hint('분기별 누적', '안쪽 LOOP 안 · 합계를 더한 뒤', '기준 날짜의 월로 분기를 판단해 해당 분기 한 곳에만 더하세요.'),
-      hint('그룹별 결과 추가', '안쪽 ENDLOOP 다음 · 바깥쪽 ENDLOOP 앞', '해당 그룹의 집계가 끝난 뒤 결과 행을 한 번만 APPEND하세요.'),
+      hint('그룹별 결과 APPEND', '안쪽 ENDLOOP 다음 · 바깥쪽 ENDLOOP 앞', '해당 그룹의 집계가 끝난 뒤 결과 행을 한 번만 APPEND하세요.'),
       checkRun('전체와 분기별 합계 비교', '같은 그룹의 분기별 값을 모두 더한 결과가 전체 합계와 같은지 비교하세요.')
     ],
     collect: [
-      declaration('합칠 행의 키 지정', '요구사항에서 같은 그룹으로 합칠 기준을 찾아 Internal Table의 키로 지정하세요.'),
-      declaration('합산 대상 확인', 'COLLECT에 쓸 행 타입에서 키 이외의 필드가 모두 숫자 타입인지 확인하세요.'),
-      hint('현재 행 준비', '원본 LOOP 시작 직후', 'Work Area를 비우고 현재 원본에서 그룹을 구분하는 키를 옮기세요.'),
-      hint('합칠 값 대입', '원본 LOOP 안 · 키를 옮긴 뒤', '현재 한 건에서 더할 값만 Work Area에 넣으세요.'),
+      declaration('Internal Table Key 지정', '요구사항에서 같은 그룹으로 합칠 기준을 찾아 Internal Table의 키로 지정하세요.'),
+      declaration('COLLECT 대상 필드 확인', 'COLLECT에 쓸 행 타입에서 키 이외의 필드가 모두 숫자 타입인지 확인하세요.'),
+      hint('Work Area 초기화', '원본 LOOP 시작 직후', 'Work Area를 비우고 현재 원본에서 그룹을 구분하는 키를 옮기세요.'),
+      hint('Work Area에 합산할 값 대입', '원본 LOOP 안 · 키를 옮긴 뒤', '현재 한 건에서 더할 값만 Work Area에 넣으세요.'),
       hint('해당 항목에만 값 넣기', '원본 LOOP 안 · COLLECT 앞', '구분별 합계가 필요하면 현재 행이 해당하는 칸에만 값을 넣으세요.'),
-      hint('같은 키끼리 합산', '원본 LOOP 안 · ENDLOOP 바로 앞', 'COLLECT로 한 행을 합치고 같은 행을 APPEND로 다시 넣지 마세요.', 'COLLECT <한 행> INTO <결과 목록>.'),
-      hint('합산 후 추가 계산', '원본 LOOP의 ENDLOOP 다음', '최종 합계가 필요한 계산은 모든 행의 합산이 끝난 뒤 처리하세요.'),
+      hint('COLLECT로 같은 Key끼리 합산', '원본 LOOP 안 · ENDLOOP 바로 앞', 'COLLECT로 한 행을 합치고 같은 행을 APPEND로 다시 넣지 마세요.', 'COLLECT <한 행> INTO <결과 목록>.'),
+      hint('ENDLOOP 이후 추가 계산', '원본 LOOP의 ENDLOOP 다음', '최종 합계가 필요한 계산은 모든 행의 합산이 끝난 뒤 처리하세요.'),
       checkRun('중복 키 합산 확인', '키가 같은 원본 여러 건이 한 행에 합쳐지고 합계가 맞는지 확인하세요.')
     ],
     api: [
-      hint('단위 변환 호출 준비', 'ABAP Editor · Pattern → CALL FUNCTION', '단위 변환용 Function Module의 호출문을 삽입하고 이름을 더블클릭하세요.'),
-      hint('입출력 타입 확인', 'Function Builder · Interface', '입력값과 변환 결과의 타입을 확인한 뒤 F8로 변환을 실행하세요.'),
+      hint('단위 변환 Function Module 확인', 'ABAP Editor · Pattern → CALL FUNCTION', '단위 변환용 Function Module의 호출문을 삽입하고 이름을 더블클릭하세요.'),
+      hint('Function Module의 Interface 확인', 'Function Builder · Interface', '입력값과 변환 결과의 타입을 확인한 뒤 F8로 변환을 실행하세요.'),
       declaration('거리와 단위 준비', '원본 행에 거리와 단위를 함께 넣고 출력 행에는 변환 결과를 담을 칸을 만드세요.'),
       declaration('변환 결과 변수 선언', 'Function Module에서 확인한 결과 타입에 맞춰 변수를 선언하세요.'),
-      hint('변환할 행 구분', '원본 LOOP 안 · CALL FUNCTION 앞', '기존 단위가 목표 단위와 같으면 변환 없이 원래 값을 사용하세요.'),
-      hint('값과 단위 연결', '변환이 필요한 분기 · CALL FUNCTION 안', '원본 값과 현재 단위, 지정된 목표 단위를 각각 해당 입력 항목에 연결하세요.'),
-      hint('변환 결과 받기', 'CALL FUNCTION · 결과 연결부와 호출 직후', '변환 결과를 받을 변수를 연결하고 SY-SUBRC로 호출 성공 여부를 확인하세요.'),
-      hint('변환 실패 처리', '호출 결과 검사 · 합산하기 전', '변환에 실패한 행은 합산에서 제외하거나 지정된 오류 처리 규칙을 적용하세요.')
+      hint('CALL FUNCTION 실행 조건 확인', '원본 LOOP 안 · CALL FUNCTION 앞', '기존 단위가 목표 단위와 같으면 변환 없이 원래 값을 사용하세요.'),
+      hint('EXPORTING에 값과 단위 연결', '변환이 필요한 분기 · CALL FUNCTION 안', '원본 값과 현재 단위, 지정된 목표 단위를 각각 해당 입력 항목에 연결하세요.'),
+      hint('IMPORTING과 SY-SUBRC 확인', 'CALL FUNCTION · 결과 연결부와 호출 직후', '변환 결과를 받을 변수를 연결하고 SY-SUBRC로 호출 성공 여부를 확인하세요.'),
+      hint('Function Module 오류 처리', '호출 결과 검사 · 합산하기 전', '변환에 실패한 행은 합산에서 제외하거나 지정된 오류 처리 규칙을 적용하세요.')
     ],
     salv: [
-      declaration('출력할 목록 확인', '요청된 출력 열을 모두 담을 수 있는 Internal Table을 준비하세요.', tableSyntax),
-      declaration('SALV 참조 선언', '표를 만들 SALV Class를 참조할 변수를 선언하세요.', 'DATA <참조 변수> TYPE REF TO <Class>.'),
-      declaration('열 설정용 참조 선언', '열 목록을 돌려주는 Method의 반환 타입에 맞춰 참조 변수를 선언하세요.'),
-      hint('출력 시점 찾기', 'START-OF-SELECTION · 마지막 조회나 LOOP 뒤', '표에 표시할 모든 행을 채운 뒤 LOOP 밖에서 출력을 시작하세요.'),
-      hint('표에 결과 연결', '출력용 TRY 안 · FACTORY 호출', '표를 만드는 Method의 CHANGING에 앞에서 채운 결과 목록을 연결하세요.'),
-      hint('표 참조 받기', 'FACTORY 호출 · IMPORTING', '앞에서 선언한 SALV 참조 변수로 생성된 표를 받으세요.'),
-      hint('열 너비 맞추기', 'FACTORY 다음 · DISPLAY 앞', '표에서 열 목록을 가져온 뒤 내용에 맞게 열 너비를 조정하세요.'),
-      hint('완성한 표 표시', '열 설정 다음 · CATCH 앞', '표 참조 변수로 DISPLAY를 한 번만 호출하세요.', '<표 참조>->display( ).'),
-      hint('출력 오류 처리', 'TRY 안 · CATCH와 ENDTRY 사이', '표 생성에 실패했을 때 표시할 오류 문구를 작성하세요.')
+      declaration('출력용 Internal Table 확인', '요청된 출력 열을 모두 담을 수 있는 Internal Table을 준비하세요.', tableSyntax),
+      declaration('SALV 참조 변수 선언', '표를 만들 SALV Class를 참조할 변수를 선언하세요.', 'DATA <참조 변수> TYPE REF TO <Class>.'),
+      declaration('SALV Columns 참조 변수 선언', '열 목록을 돌려주는 Method의 반환 타입에 맞춰 참조 변수를 선언하세요.'),
+      hint('SALV 출력 위치 확인', 'START-OF-SELECTION · 마지막 조회나 LOOP 뒤', '표에 표시할 모든 행을 채운 뒤 LOOP 밖에서 출력을 시작하세요.'),
+      hint('FACTORY의 CHANGING 연결', '출력용 TRY 안 · FACTORY 호출', '표를 만드는 Method의 CHANGING에 앞에서 채운 결과 목록을 연결하세요.'),
+      hint('IMPORTING으로 SALV 참조 받기', 'FACTORY 호출 · IMPORTING', '앞에서 선언한 SALV 참조 변수로 생성된 표를 받으세요.'),
+      hint('SET_OPTIMIZE로 열 너비 맞추기', 'FACTORY 다음 · DISPLAY 앞', 'GET_COLUMNS로 열 목록을 가져온 뒤 SET_OPTIMIZE를 호출하세요.'),
+      hint('DISPLAY로 SALV 출력', '열 설정 다음 · CATCH 앞', '표 참조 변수로 DISPLAY를 한 번만 호출하세요.', '<표 참조>->display( ).'),
+      hint('CATCH로 SALV 오류 처리', 'TRY 안 · CATCH와 ENDTRY 사이', '표 생성에 실패했을 때 표시할 오류 문구를 작성하세요.')
     ]
   };
   const resultHints = {
-    parameter: checkRun('입력값과 비교', '입력값을 바꿔 실행하고 해당 값과 일치하는 행만 남는지 확인하세요.'),
-    options: checkRun('단일값과 범위 비교', '값 하나와 범위를 각각 입력해 두 결과가 입력 조건에 맞는지 확인하세요.'),
-    ranges: checkRun('조건 목록과 비교', '목록에 넣은 포함·제외 조건과 실제 결과를 대조하세요.'),
-    domain: checkRun('코드별 설명 확인', '설명이 있는 코드와 없는 코드를 비교해 이전 행의 설명이 남지 않는지 확인하세요.'),
-    lookup: checkRun('조회 성공과 실패 확인', '참조 목록에 키가 있는 경우와 없는 경우의 결과를 비교하세요.'),
+    parameter: checkRun('PARAMETERS 입력값과 결과 비교', '입력값을 바꿔 실행하고 해당 값과 일치하는 행만 남는지 확인하세요.'),
+    options: checkRun('SELECT-OPTIONS 입력 결과 비교', '값 하나와 범위를 각각 입력해 두 결과가 입력 조건에 맞는지 확인하세요.'),
+    ranges: checkRun('Range Table과 결과 비교', '목록에 넣은 포함·제외 조건과 실제 결과를 대조하세요.'),
+    domain: checkRun('Domain 코드별 설명 확인', '설명이 있는 코드와 없는 코드를 비교해 이전 행의 설명이 남지 않는지 확인하세요.'),
+    lookup: checkRun('READ TABLE 성공과 실패 확인', '참조 목록에 키가 있는 경우와 없는 경우의 결과를 비교하세요.'),
     sum: checkRun('집계 결과 검산', '한 그룹의 원본을 직접 세거나 더해 조회한 결과와 비교하세요.'),
     calculate: checkRun('비율 검산', '분모가 0인 행과 계산 가능한 행을 각각 확인하세요.'),
     api: checkRun('단위 변환 검산', '같은 입력값으로 Function Module을 실행한 결과와 비교하세요.'),
-    salv: checkRun('표 출력 확인', '출력 표의 열과 행 수가 앞에서 채운 결과 목록과 같은지 확인하세요.')
+    salv: checkRun('SALV 출력 결과 확인', '출력 표의 열과 행 수가 앞에서 채운 결과 목록과 같은지 확인하세요.')
   };
 
   function mergedDeclaration(ids) {
@@ -1127,7 +1127,7 @@ DATA: ok_code TYPE sy-ucomm,
     for (const id of ['aggregate', 'collect', 'calculate', 'condition', 'api', 'year']) {
       if (has(id)) return taskHints[id][id === 'api' || id === 'year' ? 2 : 0];
     }
-    if (has('domain')) return declaration('설명 출력 준비', '원본 코드와 설명을 함께 담을 Internal Table과 한 행을 선언하세요.', tableSyntax + '\n' + workSyntax);
+    if (has('domain')) return declaration('Domain 설명용 Internal Table 준비', '원본 코드와 설명을 담을 Internal Table과 Work Area를 선언하세요.', tableSyntax + '\n' + workSyntax);
     const single = has('parameter') || has('parameter-like');
     const range = ['options', 'initial', 'required', 'no-extension', 'no-intervals', 'single-option'].some(has);
     const syntax = [];
@@ -1141,14 +1141,14 @@ DATA: ok_code TYPE sy-ucomm,
     if (has('ranges') || has('radio')) syntax.push('DATA <조건> TYPE RANGE OF <Table>-<필드>.');
     syntax.push(tableSyntax, workSyntax);
     const pattern = syntax.slice(0, 2).join('\n');
-    if (has('join')) return declaration('연결 조건과 결과 행 선언', '연결할 Table의 필요한 필드를 한 행에 담고 검색 조건을 한 번씩 선언하세요.', pattern);
+    if (has('join')) return declaration('JOIN 조건과 결과 타입 선언', '연결할 Table의 필요한 필드를 한 행에 담고 검색 조건을 한 번씩 선언하세요.', pattern);
     if (has('sum')) return declaration('검색 조건과 집계 결과 선언', '검색에 쓸 입력값과 집계 결과를 받을 행 타입을 각각 선언하세요.', pattern);
-    if (has('parameter-like')) return declaration('부분 검색 준비', '입력칸과 검색 패턴 변수를 따로 선언하고 조회 결과를 담을 목록을 준비하세요.', pattern);
-    if (range && single) return declaration('단일값과 범위 입력 준비', '단일값은 PARAMETERS로, 범위는 SELECT-OPTIONS로 선언하고 결과 목록을 준비하세요.', pattern);
-    if (range) return declaration('범위 입력과 결과 준비', '같은 입력칸은 참조 변수에 한 번만 연결하고 필요한 결과 필드를 선언하세요.', pattern);
-    if (single) return declaration('입력값과 결과 준비', '원본 필드와 같은 타입으로 입력값을 선언하고 결과를 받을 목록을 준비하세요.', pattern);
-    if (has('ranges') || has('radio')) return declaration('조건 목록과 결과 준비', '조건을 담을 Range와 결과를 받을 Internal Table을 각각 선언하세요.', pattern);
-    return declaration('결과 목록과 한 행 준비', '출력에 필요한 필드를 모아 한 행의 타입을 정하고 결과 목록을 한 번만 선언하세요.', pattern);
+    if (has('parameter-like')) return declaration('PARAMETERS와 LIKE 패턴 준비', '입력칸과 검색 패턴 변수를 따로 선언하고 조회 결과를 담을 목록을 준비하세요.', pattern);
+    if (range && single) return declaration('PARAMETERS와 SELECT-OPTIONS 선언', '단일값은 PARAMETERS로, 범위는 SELECT-OPTIONS로 선언하고 결과 목록을 준비하세요.', pattern);
+    if (range) return declaration('SELECT-OPTIONS와 결과 타입 선언', '같은 입력칸은 참조 변수에 한 번만 연결하고 필요한 결과 필드를 선언하세요.', pattern);
+    if (single) return declaration('PARAMETERS와 결과 타입 선언', '원본 필드와 같은 타입으로 입력값을 선언하고 결과를 받을 목록을 준비하세요.', pattern);
+    if (has('ranges') || has('radio')) return declaration('Range Table과 결과 타입 선언', '조건을 담을 Range Table과 결과를 받을 Internal Table을 선언하세요.', pattern);
+    return declaration('Internal Table과 Work Area 준비', '출력에 필요한 필드를 모아 한 행의 타입을 정하고 결과 목록을 한 번만 선언하세요.', pattern);
   }
 
   function mergedQuery(ids) {
@@ -1158,10 +1158,10 @@ DATA: ok_code TYPE sy-ucomm,
     const pattern = single && range ? 'WHERE <단일값 필드> = <입력값>\n  AND <범위 필드> IN <조건>.'
       : has('parameter-like') ? 'WHERE <검색 필드> LIKE <패턴>\n  AND <추가 조건>.'
       : range ? 'WHERE <검색 필드> IN <조건>.' : single ? 'WHERE <필드> = <입력값>.' : undefined;
-    if (has('aggregate')) return queryHint('집계 대상 조회', '집계 기준과 날짜를 조회할 때 WHERE에 입력 조건을 함께 적용하세요.', pattern);
-    if (has('join')) return queryHint('연결과 검색 조건 구분', 'JOIN의 ON에는 연결 키를, WHERE에는 입력한 검색 조건을 적으세요.', pattern);
-    if (has('sum')) return queryHint('조건에 맞는 행 집계', 'WHERE로 집계할 행을 제한한 뒤 GROUP BY에 결과를 나눌 기준을 넣으세요.', pattern);
-    return queryHint('검색 조건을 한 번에 적용', '하나의 SELECT에 WHERE를 쓰고 동시에 만족해야 하는 조건만 AND로 연결하세요.', pattern);
+    if (has('aggregate')) return queryHint('WHERE로 집계 대상 제한', '집계 기준과 날짜를 조회할 때 WHERE에 입력 조건을 함께 적용하세요.', pattern);
+    if (has('join')) return queryHint('JOIN의 ON과 WHERE 구분', 'JOIN의 ON에는 연결 키를, WHERE에는 입력한 검색 조건을 적으세요.', pattern);
+    if (has('sum')) return queryHint('WHERE와 GROUP BY 적용', 'WHERE로 집계할 행을 제한한 뒤 GROUP BY에 결과를 나눌 기준을 넣으세요.', pattern);
+    return queryHint('WHERE 조건 통합', '하나의 SELECT에 WHERE를 쓰고 동시에 만족해야 하는 조건만 AND로 연결하세요.', pattern);
   }
 
   function reportHint(topic, task, stage, plan) {
@@ -1171,12 +1171,12 @@ DATA: ok_code TYPE sy-ucomm,
     switch (reportTaskID(topic.id, task.key, plan)) {
       case 'report:source': return plan.ids.has('join') ? taskHints.join[0] : taskHints.select[0];
       case 'report:declarations': return mergedDeclaration(plan.ids);
-      case 'report:date-input': return declaration('입력 조건 함께 준비',
-        plan.ids.has('initial') && plan.ids.has('required') ? '기본값과 필수 검사가 같은 입력 항목을 참조하도록 한 번만 선언하세요.'
+      case 'report:date-input': return declaration('SELECT-OPTIONS 공통 선언',
+        plan.ids.has('initial') && plan.ids.has('required') ? 'Default 값과 필수 검사가 같은 항목을 참조하도록 한 번만 선언하세요.'
           : '집계에 사용할 입력 항목을 원본 필드와 같은 타입으로 선언하세요.', rangeInput);
-      case 'report:validation': return validation('필수 입력과 길이 검사', '같은 Event 안에서 필수 입력이 비었는지 먼저 확인한 뒤 입력 길이를 비교하세요.');
+      case 'report:validation': return validation('필수 입력과 STRLEN 검사', '같은 Event 안에서 필수 입력이 비었는지 먼저 확인한 뒤 입력 길이를 비교하세요.');
       case 'report:query': return mergedQuery(plan.ids);
-      case 'report:range-filter': return filterHint('입력 범위 적용',
+      case 'report:range-filter': return filterHint('WHERE에 IN 조건 적용',
         '각 필드를 해당 조건 목록과 IN으로 비교하세요. 같은 조건은 한 번만 적용하세요.', rangeFilter.syntax);
     }
     const hints = taskHints[topic.id];

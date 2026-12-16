@@ -241,6 +241,25 @@ assert.equal(screenHint(start, {key:'extra-1'}), null);
 assert.equal(screenHint(start, {key:'pool'}, 16), null);
 assert.equal(screenHint({...start, source:'wiki-auto'}, {key:'pool'}), null);
 const hint = (id, key, ...extra) => screenHint(topics.get(id), { key }, undefined, { ids: new Set([id, ...extra]) });
+// Use SAP field names and ABAP syntax in the checklist. A Dynpro Radio Button
+// starts from a DATA declaration, not a Selection Screen PARAMETERS statement.
+const radioDefault = hint('screen-radio', 'default');
+assert.equal(radioDefault.title, 'Default 값 지정');
+assert.match(radioDefault.instruction, /Radio Button 하나.*DATA.*VALUE 'X'/);
+assert.doesNotMatch(radioDefault.instruction, /PARAMETERS|DEFAULT 'X'/);
+for (const [id, key, term] of [
+  ['screen-start', 'command', 'Function Code'], ['screen-start', 'screen', 'Next Screen'],
+  ['screen-start', 'before', 'PBO'], ['screen-start', 'after', 'PAI'],
+  ['screen-fields', 'output', 'Output only'], ['screen-validate', 'fieldCheck', 'ON REQUEST'],
+  ['screen-chain', 'chainFlow', 'ON CHAIN-REQUEST'], ['screen-toggle', 'editApply', 'MODIFY SCREEN'],
+  ['screen-radio', 'group', 'Radio Button Group'], ['screen-icon', 'callIcon', 'ICON_CREATE'],
+  ['screen-dialog', 'callModal', 'CALL SCREEN'], ['screen-confirm', 'callPopup', 'POPUP_TO_CONFIRM'],
+  ['screen-tabs-default', 'initialTab', 'ACTIVETAB'], ['screen-tabs-pai', 'paiCodes', 'Subscreen Area']
+]) {
+  assert.ok(hint(id, key).title.includes(term), id + '.' + key);
+}
+assert.match(hint('screen-start', 'clear', 'screen-radio').title, /CLEAR.*CASE/);
+assert.match(hint('screen-tabs', 'chooseScrolling', 'screen-tabs-local').title, /Subscreen Area/);
 assert.match(hint('screen-start','before').instruction, /더블클릭.*O01/);
 assert.match(hint('screen-start','after').instruction, /더블클릭.*I01/);
 assert.match(hint('screen-start','status').instruction, /SET PF-STATUS.*더블클릭/);

@@ -962,126 +962,126 @@ ENDIF.`),
   const atDyn = hintAt('O01 Include · Subscreen 번호를 정하는 MODULE');
   const testAt = hintAt('SAP GUI · 실행한 Screen');
   const includeHint = hintAt('Main Program · TOP Include 아래');
-  const leaveHint = atPai('검사 전 이탈 처리 연결',
-    '입력 검사 위에 이탈 MODULE을 한 번 쓰고 이름을 더블클릭해 I01에 만드세요.',
+  const leaveHint = atPai('AT EXIT-COMMAND 연결',
+    '입력 검사 앞에 MODULE을 적고 이름을 더블클릭해 I01 Include에 만드세요.',
     'MODULE <이탈 처리 이름> AT EXIT-COMMAND.');
   const screenHints = {
     pool: hintAt('SE80 · Package → Create → Program')('Module Pool 준비',
       '지정된 이름으로 Create with TOP Include를 선택해 Type M으로 저장하세요.'),
     o01: includeHint('PBO용 O01 Include 준비', 'O01의 INCLUDE 문 앞에 있는 *를 지우고 이름을 더블클릭하세요.', 'INCLUDE <PBO용 이름>.'),
     i01: includeHint('PAI용 I01 Include 준비', 'I01의 INCLUDE 문 앞에 있는 *를 지우고 이름을 더블클릭하세요.', 'INCLUDE <PAI용 이름>.'),
-    formInclude: hintAt('Main Program · I01 Include 아래')('FORM 필요 여부 확인', 'FORM이 필요할 때만 F01의 주석을 풀고 Include 이름을 더블클릭하세요.'),
-    command: atTop('버튼 명령을 받을 변수 선언', '화면의 Function Code를 받을 변수를 SY-UCOMM 타입으로 선언하세요.'),
-    saveOk: atTop('명령 보관 변수 선언', '버튼 명령을 잠시 보관할 변수를 앞의 명령 변수와 같은 타입으로 선언하세요.'),
-    activate: hintAt(topInclude)('TOP Include 활성화', '화면에서 변수를 불러오기 전에 선언을 저장하고 Ctrl+F3으로 Activate하세요.'),
+    formInclude: hintAt('Main Program · I01 Include 아래')('F01 Include 필요 여부 확인', 'FORM이 필요할 때만 F01의 주석을 풀고 Include 이름을 더블클릭하세요.'),
+    command: atTop('Function Code 변수 선언', 'Screen의 Function Code를 받을 변수를 TYPE SY-UCOMM으로 선언하세요.'),
+    saveOk: atTop('Function Code 보관 변수 선언', 'PAI에서 Function Code를 복사해 둘 변수를 같은 TYPE으로 선언하세요.'),
+    activate: hintAt(topInclude)('TOP Include Activate', 'Screen에서 변수를 불러오기 전에 선언을 저장하고 Ctrl+F3으로 Activate하세요.'),
     create0100: hintAt('Main Program → Create → Screen')('시작 Screen 준비', '지정된 번호로 시작 Screen을 열거나 새로 만들어 Screen Type을 확인하세요.'),
-    screen: hintAt('시작 Screen · Attributes → Sequence')('다음 화면 지정', '같은 화면을 계속 쓴다면 Next Screen에 현재 화면 번호를 입력하세요.'),
-    ok: hintAt('시작 Screen · Element List → OK')('화면과 명령 변수 연결', '맨 아래 OK 행의 Name에 TOP에서 선언한 명령 변수 이름을 입력하세요.'),
-    transaction: hintAt('Main Program → Create → Transaction')('실행용 T-Code 연결', 'Dialog Transaction에 현재 Program 이름과 시작 화면 번호를 입력하세요.'),
-    before: atPbo('화면 표시 전 MODULE 연결', '표시 전 MODULE의 주석을 풀고 이름을 더블클릭해 O01 Include에 만드세요.', 'MODULE <표시 전 처리 이름>.'),
-    after: atPai('명령 처리 MODULE 연결', '입력 처리 끝에 MODULE을 쓰고 이름을 더블클릭해 I01 Include에 만드세요.', 'MODULE <명령 처리 이름>.'),
+    screen: hintAt('시작 Screen · Attributes → Sequence')('Next Screen 지정', '같은 Screen을 계속 쓴다면 Next Screen에 현재 Screen 번호를 입력하세요.'),
+    ok: hintAt('시작 Screen · Element List → OK')('OK Field 연결', 'OK 행의 Name에 TOP Include에서 선언한 Function Code 변수 이름을 입력하세요.'),
+    transaction: hintAt('Main Program → Create → Transaction')('Dialog Transaction 연결', 'Dialog Transaction에 현재 Program 이름과 시작 Screen 번호를 입력하세요.'),
+    before: atPbo('PBO MODULE 연결', '표시 전 MODULE의 주석을 풀고 이름을 더블클릭해 O01 Include에 만드세요.', 'MODULE <표시 전 처리 이름>.'),
+    after: atPai('PAI MODULE 연결', '입력 처리 끝에 MODULE을 쓰고 이름을 더블클릭해 I01 Include에 만드세요.', 'MODULE <명령 처리 이름>.'),
     modules: hintAt('시작 Screen · Flow Logic')('MODULE 연결 확인', '각 MODULE을 더블클릭해 PBO는 O01, PAI는 I01에서 열리는지 확인하세요.'),
     status: atStatus('GUI Status 만들기', 'SET PF-STATUS에 쓴 이름을 더블클릭해 필요한 버튼을 등록하세요.', "SET PF-STATUS '<이름>'."),
     titlebar: atStatus('GUI Title 만들기', 'SET TITLEBAR의 이름을 더블클릭해 제목을 넣고 All Titles에서 Activate하세요.', "SET TITLEBAR '<이름>'."),
-    keep: atCommand('현재 명령 보관', 'MODULE 시작 부분에서 화면의 명령 값을 보관 변수에 복사하세요.'),
-    clear: atCommand('명령 중복 실행 막기', '보관 변수에 복사한 직후 화면에서 받은 명령 변수만 CLEAR하세요.'),
-    backNormal: atCase('뒤로 가기 처리', '복귀 버튼의 WHEN에서 LEAVE TO SCREEN으로 현재 화면 호출을 끝내세요.'),
-    active: hintAt('Main Program → Activate → Inactive Objects')('관련 객체 함께 활성화', '수정한 Include, Screen과 GUI 객체를 모두 선택해 함께 Activate하세요.'),
-    launch: hintAt('SAP GUI · 명령 칸')('시작 화면 실행', '연결한 T-Code로 실행해 첫 화면이 열리고 복귀 버튼이 작동하는지 확인하세요.'),
+    keep: atCommand('Function Code 복사', 'MODULE 시작 부분에서 현재 Function Code를 보관 변수에 복사하세요.'),
+    clear: atCommand('Function Code 변수 CLEAR', '보관 변수에 복사한 직후 Screen에서 받은 Function Code 변수만 CLEAR하세요.'),
+    backNormal: atCase('Back(F3) 처리', 'Back의 WHEN에서 LEAVE TO SCREEN 0으로 현재 Screen 호출을 끝내세요.'),
+    active: hintAt('Main Program → Activate → Inactive Objects')('Inactive Objects 선택', '수정한 Include, Screen과 GUI 객체를 모두 선택해 함께 Activate하세요.'),
+    launch: hintAt('SAP GUI · Command Field')('T-Code 실행 및 Back 확인', '연결한 T-Code로 실행해 첫 Screen이 열리고 Back(F3)이 작동하는지 확인하세요.'),
 
-    dictFirst: atEditor('Dictionary 필드 먼저 배치', 'Get from Dictionary에서 필요한 필드를 찾아 먼저 배치하세요.'),
-    carridVar: atTop('입력값을 받을 변수 선언', '지정된 입력 필드와 같은 타입으로 화면의 값을 받을 변수를 선언하세요.'),
-    fieldResult: atTop('조회 결과 변수 선언', '표시할 결과 필드의 타입을 확인하고 출력용 변수를 선언하세요.'),
-    fields: atEditor('Program 변수 불러오기', 'Get from Program에서 방금 활성화한 화면용 변수만 선택하세요.'),
-    carridField: atLayout('입력칸 연결', 'I/O Field의 Name을 입력 변수와 맞추고 입력을 허용하세요.'),
-    output: atLayout('조회 결과 표시 칸 연결', '결과 변수와 같은 이름의 I/O Field를 배치하고 Output only로 설정하세요.'),
-    findButton: atLayout('조회 버튼 배치', 'Push Button을 그리고 조회용 Function Code를 지정하세요.'),
-    previous: atCase('조회 전 결과 지우기', '조회 버튼의 WHEN을 추가하고 새로 조회하기 전에 결과 변수를 CLEAR하세요.'),
-    findName: hintAt('I01 Include · 조회 버튼의 WHEN 안')('입력값으로 조회', '요구사항에 맞는 검색 조건으로 조회한 값을 화면의 출력 변수에 넣으세요.'),
-    checkName: testAt('조회 결과 갱신 확인', '조회되는 값과 없는 값을 연달아 넣어 이전 결과가 남지 않는지 확인하세요.'),
-    next: atLayout('화면 이동 버튼 배치', 'Push Button에 다음 화면으로 이동할 Function Code를 지정하세요.'),
-    navigate: atCase('이동할 화면 지정', '이동 버튼의 WHEN에서 요구사항에 지정된 화면으로 이동하게 하세요.', 'LEAVE TO SCREEN <대상 번호>.'),
+    dictFirst: atEditor('Dictionary Field 배치', 'Get from Dictionary에서 필요한 Field를 찾아 먼저 배치하세요.'),
+    carridVar: atTop('I/O Field 입력 변수 선언', '입력할 Field와 같은 Data Type으로 값을 받을 변수를 선언하세요.'),
+    fieldResult: atTop('I/O Field 출력 변수 선언', '결과를 표시할 Field의 Data Type을 확인하고 출력용 변수를 선언하세요.'),
+    fields: atEditor('Get from Program 실행', 'Get from Program에서 방금 Activate한 Screen용 변수만 선택하세요.'),
+    carridField: atLayout('입력용 I/O Field 연결', 'I/O Field의 Name을 입력 변수와 맞추고 입력을 허용하세요.'),
+    output: atLayout('Output only 설정', '결과 변수와 같은 이름의 I/O Field를 배치하고 Output only로 설정하세요.'),
+    findButton: atLayout('조회용 Push Button 배치', 'Push Button을 그리고 조회용 Function Code를 지정하세요.'),
+    previous: atCase('SELECT 전 결과 CLEAR', '조회 버튼의 WHEN을 추가하고 SELECT 전에 결과 변수를 CLEAR하세요.'),
+    findName: hintAt('I01 Include · 조회 버튼의 WHEN 안')('SELECT SINGLE로 조회', '입력값을 WHERE 조건에 넣고 조회한 값을 INTO로 출력 변수에 담으세요.'),
+    checkName: testAt('I/O Field 갱신 확인', '조회되는 값과 없는 값을 연달아 넣어 이전 결과가 남지 않는지 확인하세요.'),
+    next: atLayout('이동용 Push Button 배치', 'Push Button에 다음 Screen으로 이동할 Function Code를 지정하세요.'),
+    navigate: atCase('LEAVE TO SCREEN 지정', '이동 버튼의 WHEN에서 LEAVE TO SCREEN 뒤에 지정된 Screen 번호를 쓰세요.', 'LEAVE TO SCREEN <대상 번호>.'),
     destination: hintAt('I01 Include · LEAVE TO SCREEN')('이동할 Screen 준비', '대상 번호를 더블클릭해 해당 Screen을 열거나 생성하세요.'),
-    travel: testAt('화면 이동 확인', '이동 버튼을 눌러 지정된 화면이 열리는지 확인하세요.'),
+    travel: testAt('Screen 이동 확인', '이동 버튼을 눌러 지정된 Screen이 열리는지 확인하세요.'),
 
     exitLink: leaveHint,
     confirmExitFlow: leaveHint,
-    exitType: atKeys('복귀 버튼을 이탈 명령으로 지정', '복귀 버튼의 Function Code를 더블클릭하고 Function Type을 E로 설정하세요.'),
-    exitCode: atExit('검사를 건너뛰고 복귀', '복귀 명령이면 입력 명령을 비우고 LEAVE TO SCREEN으로 화면 호출을 끝내세요.'),
-    exitTest: testAt('빈칸 상태에서 복귀 확인', '필수 입력칸을 비운 채 복귀 버튼을 눌러 검사 없이 돌아가는지 확인하세요.'),
-    answerVar: atTop('응답 변수 선언', '확인 팝업에서 선택한 버튼의 응답을 받을 변수를 선언하세요.'),
-    cancelTypeE: atKeys('취소 버튼을 이탈 명령으로 지정', '취소 버튼의 Function Code를 더블클릭하고 Function Type을 E로 설정하세요.'),
-    callPopup: atExit('취소 여부 묻기', '취소 명령을 비운 뒤 POPUP_TO_CONFIRM을 호출해 선택 결과를 받으세요.'),
-    checkYes: atExit('응답에 따라 종료 결정', '호출에 성공하고 사용자가 종료에 동의했을 때만 화면을 닫으세요.'),
-    confirmTest: testAt('팝업 응답별 동작 확인', '취소 요청을 거절할 때와 수락할 때 화면이 각각 어떻게 바뀌는지 확인하세요.'),
+    exitType: atKeys('Back의 Function Type 지정', 'Back의 Function Code를 더블클릭하고 Function Type을 E로 설정하세요.'),
+    exitCode: atExit('LEAVE TO SCREEN 0으로 복귀', 'Back이면 Function Code 변수를 비우고 LEAVE TO SCREEN 0으로 복귀하세요.'),
+    exitTest: testAt('Back 입력 검사 생략 확인', '필수 I/O Field를 비운 채 Back(F3)을 눌러 검사 없이 복귀하는지 확인하세요.'),
+    answerVar: atTop('ANSWER 변수 선언', 'POPUP_TO_CONFIRM의 ANSWER를 받을 변수를 선언하세요.'),
+    cancelTypeE: atKeys('Cancel의 Function Type 지정', 'Cancel의 Function Code를 더블클릭하고 Function Type을 E로 설정하세요.'),
+    callPopup: atExit('POPUP_TO_CONFIRM 호출', '취소 명령을 비운 뒤 POPUP_TO_CONFIRM을 호출해 선택 결과를 받으세요.'),
+    checkYes: atExit('SY-SUBRC와 ANSWER 확인', 'SY-SUBRC가 0이고 사용자가 종료에 동의했을 때만 Screen을 닫으세요.'),
+    confirmTest: testAt('Cancel 응답별 동작 확인', 'Cancel(F12)을 누른 뒤 No와 Yes에서 Screen이 각각 어떻게 바뀌는지 확인하세요.'),
 
-    found: atTop('입력 검사 결과 변수 선언', '입력값을 덮어쓰지 않도록 조회 결과를 담을 변수를 별도로 선언하세요.'),
-    fieldCheck: atPai('변경한 필드 검사 연결', '명령 처리 위에 FIELD를 쓰고 MODULE 이름을 더블클릭해 I01에 만드세요.', 'FIELD <입력 필드> MODULE <검사 이름> ON REQUEST.'),
-    checkId: hintAt('I01 Include · 필드 검사 MODULE')('입력값 검사', '조회한 직후 SY-SUBRC를 확인해 잘못된 입력에 오류를 표시하세요.'),
-    retry: testAt('오류 후 재입력 확인', '잘못된 값을 입력한 뒤 같은 칸에서 다시 입력할 수 있는지 확인하세요.'),
-    chainTables: atTop('묶음 검사 변수 준비', '화면 필드의 원본을 TABLES로 선언하고 검사 결과를 담을 변수를 준비하세요.'),
-    chainDict: atEditor('함께 검사할 필드 배치', 'Get from Dictionary에서 함께 검사할 필드를 골라 배치하세요.'),
-    chainFlow: atPai('필드 묶음과 검사 MODULE 연결', 'CHAIN 안에 검사할 FIELD를 모으고 MODULE 이름을 더블클릭해 I01에 만드세요.', 'MODULE <검사 이름> ON CHAIN-REQUEST.'),
-    chainSelect: hintAt('I01 Include · CHAIN 검사 MODULE')('필드 조합 검사', '입력한 값을 함께 조회하고 조건이 맞지 않으면 결과를 비운 뒤 오류를 표시하세요.'),
-    chainTest: testAt('다시 입력할 범위 확인', '잘못된 조합을 입력해 CHAIN으로 묶은 칸만 수정할 수 있는지 확인하세요.'),
+    found: atTop('SELECT 결과 변수 선언', '입력값을 덮어쓰지 않도록 조회 결과를 담을 변수를 별도로 선언하세요.'),
+    fieldCheck: atPai('FIELD ON REQUEST 연결', 'PAI의 명령 처리 앞에 FIELD를 쓰고 MODULE 이름을 더블클릭해 I01에 만드세요.', 'FIELD <입력 필드> MODULE <검사 이름> ON REQUEST.'),
+    checkId: hintAt('I01 Include · FIELD 검사 MODULE')('SY-SUBRC로 입력값 검사', 'SELECT 직후 SY-SUBRC가 0이 아니면 MESSAGE로 오류를 표시하세요.'),
+    retry: testAt('오류 후 I/O Field 재입력 확인', '잘못된 값을 입력한 뒤 같은 칸에서 다시 입력할 수 있는지 확인하세요.'),
+    chainTables: atTop('CHAIN용 TABLES 선언', 'Screen의 Field 원본을 TABLES로 선언하고 검사 결과를 담을 Work Area를 준비하세요.'),
+    chainDict: atEditor('CHAIN 대상 Field 배치', 'Get from Dictionary에서 함께 검사할 Field를 골라 배치하세요.'),
+    chainFlow: atPai('ON CHAIN-REQUEST 연결', 'CHAIN 안에 검사할 FIELD를 모으고 MODULE 이름을 더블클릭해 I01에 만드세요.', 'MODULE <검사 이름> ON CHAIN-REQUEST.'),
+    chainSelect: hintAt('I01 Include · CHAIN 검사 MODULE')('CHAIN 입력값 조합 검사', '입력한 값을 함께 조회하고 조건이 맞지 않으면 결과를 비운 뒤 오류를 표시하세요.'),
+    chainTest: testAt('CHAIN 재입력 범위 확인', '잘못된 조합을 입력해 CHAIN으로 묶은 칸만 수정할 수 있는지 확인하세요.'),
 
-    modalBtn: atLayout('팝업 호출 버튼 배치', '팝업을 열 Push Button에 Function Code를 지정하세요.'),
-    callModal: atCase('팝업 위치와 크기 지정', '버튼의 WHEN에서 지정된 위치와 크기에 맞춰 CALL SCREEN을 작성하세요.',
+    modalBtn: atLayout('Modal용 Push Button 배치', 'Modal Screen을 열 Push Button에 Function Code를 지정하세요.'),
+    callModal: atCase('CALL SCREEN 위치 지정', '버튼의 WHEN에서 지정된 위치와 크기에 맞춰 CALL SCREEN을 작성하세요.',
       'CALL SCREEN <팝업 번호>\n  STARTING AT <왼쪽 열> <위 행> ENDING AT <오른쪽 열> <아래 행>.'),
-    modalCreate: hintAt('I01 Include · CALL SCREEN → Attributes')('팝업 Screen 만들기', '화면 번호를 더블클릭해 만들고 Screen Type을 Modal dialog box로 설정하세요.'),
-    closeModal: hintAt('팝업 Screen · Flow Logic → PAI → I01 Include')('팝업 닫기 연결', '명령 MODULE을 더블클릭해 닫기 버튼의 WHEN에 LEAVE TO SCREEN을 넣으세요.'),
-    modalTest: testAt('팝업 열기와 복귀 확인', '팝업의 위치를 확인하고 닫았을 때 원래 화면으로 돌아오는지 확인하세요.'),
+    modalCreate: hintAt('I01 Include · CALL SCREEN → Attributes')('Modal dialog box 생성', 'Screen 번호를 더블클릭해 만들고 Screen Type을 Modal dialog box로 설정하세요.'),
+    closeModal: hintAt('Modal Screen · Flow Logic → PAI → I01 Include')('Modal Screen 닫기 처리', 'PAI MODULE을 더블클릭해 닫기 버튼의 WHEN에 LEAVE TO SCREEN 0을 넣으세요.'),
+    modalTest: testAt('Modal Screen 복귀 확인', 'Modal Screen의 위치를 확인하고 닫았을 때 원래 Screen으로 복귀하는지 확인하세요.'),
     iconVar: atTop('Status Icon 변수 선언', '화면에 표시할 Status Icon과 설명을 담을 변수를 선언하세요.'),
     iconField: atLayout('Status Icon 배치', 'Status Icon의 Name을 TOP 변수와 맞추고 설명이 보이도록 폭을 조절하세요.'),
-    iconFlow: atPbo('아이콘 처리 MODULE 연결', '아이콘 처리 MODULE을 쓰고 이름을 더블클릭해 O01 Include에 만드세요.'),
-    callIcon: hintAt('O01 Include · 아이콘 처리 MODULE')('상태에 맞는 아이콘 표시', '상태에 따라 ICON_CREATE를 호출해 결과를 화면 변수에 넣으세요.'),
-    iconTest: testAt('아이콘 표시 확인', '상태를 바꿔 아이콘이 맞게 바뀌고 설명이 잘리지 않는지 확인하세요.'),
+    iconFlow: atPbo('Status Icon MODULE 연결', 'Status Icon용 MODULE을 쓰고 이름을 더블클릭해 O01 Include에 만드세요.'),
+    callIcon: hintAt('O01 Include · Status Icon 처리 MODULE')('ICON_CREATE 호출', '상태에 따라 ICON_CREATE를 호출해 RESULT를 Screen 변수에 연결하세요.'),
+    iconTest: testAt('Status Icon 표시 확인', '상태를 바꿔 Status Icon이 맞게 바뀌고 설명이 잘리지 않는지 확인하세요.'),
 
     editFlag: atTop('Checkbox 변수 선언', 'Checkbox의 선택 여부를 받을 한 글자 변수를 선언하세요.'),
-    editButton: atLayout('Checkbox와 명령 연결', 'Checkbox의 이름을 TOP 변수와 맞추고 클릭할 때 보낼 Function Code를 넣으세요.'),
-    groupEdit: hintAt('Screen · Layout → Attributes → Group1')('입력 제어 대상 묶기', 'Checkbox로 켜고 끌 입력칸에만 같은 Group1 값을 지정하세요.'),
-    editModule: atPbo('입력 속성 변경 MODULE 연결', '입력 속성을 바꿀 MODULE을 쓰고 이름을 더블클릭해 O01 Include에 만드세요.'),
-    editInput: hintAt('O01 Include · LOOP AT SCREEN 안')('입력 허용 여부 결정', '지정한 그룹의 입력칸만 골라 Checkbox 값에 따라 입력 허용 여부를 바꾸세요.'),
-    editApply: hintAt('O01 Include · 그룹 조건 안, 속성 변경 직후')('바꾼 속성 적용', '조건문을 닫기 전에 MODIFY SCREEN으로 현재 필드의 속성을 반영하세요.'),
-    editTest: testAt('입력 가능 상태 확인', 'Checkbox를 켰다가 꺼서 지정한 입력칸만 상태가 바뀌는지 확인하세요.'),
+    editButton: atLayout('Checkbox에 명령 연결', 'Checkbox의 Name을 TOP 변수와 맞추고 클릭할 때 보낼 Function Code를 넣으세요.'),
+    groupEdit: hintAt('Screen · Layout → Attributes → Group1')('I/O Field의 Group1 지정', 'Checkbox로 켜고 끌 I/O Field에만 같은 Group1 값을 지정하세요.'),
+    editModule: atPbo('PBO에 속성 변경 MODULE 연결', '입력 속성을 바꿀 MODULE을 쓰고 이름을 더블클릭해 O01 Include에 만드세요.'),
+    editInput: hintAt('O01 Include · LOOP AT SCREEN 안')('SCREEN-INPUT 설정', 'SCREEN-GROUP1을 확인하고 Checkbox 값에 따라 SCREEN-INPUT을 바꾸세요.'),
+    editApply: hintAt('O01 Include · 그룹 조건 안, 속성 변경 직후')('MODIFY SCREEN 적용', '조건문을 닫기 전에 MODIFY SCREEN으로 현재 필드의 속성을 반영하세요.'),
+    editTest: testAt('I/O Field 입력 상태 확인', 'Checkbox를 켰다가 꺼서 지정한 입력칸만 상태가 바뀌는지 확인하세요.'),
 
-    buttons: atTop('선택지별 변수 선언', 'Radio Button마다 선택 여부를 담을 한 글자 변수를 선언하세요.'),
-    default: atTop('기본 선택 지정', '각 그룹에서 처음 선택할 변수 하나에만 초기값을 지정하세요.'),
-    result: atTop('첫 표시 여부 변수 선언', '처음 화면을 표시했는지 기록할 변수를 선언하세요.'),
+    buttons: atTop('Radio Button 변수 선언', 'Radio Button마다 선택 여부를 담을 한 글자 변수를 선언하세요.'),
+    default: atTop('Default 값 지정', "그룹마다 처음 선택할 Radio Button 하나의 DATA 선언 끝에만 VALUE 'X'를 넣으세요."),
+    result: atTop('첫 PBO 확인용 변수 선언', '첫 PBO인지 구분할 변수를 선언하고 처음에는 비워 두세요.'),
     names: atLayout('Radio Button 배치', '선택지마다 Radio Button을 배치하고 Name을 해당 TOP 변수와 맞추세요.'),
-    group: hintAt('Screen · Layout → Radio Button Group → Define')('선택지 묶기', '동시에 하나만 선택할 버튼을 함께 선택해 한 그룹으로 묶으세요.'),
-    function: atLayout('선택 즉시 명령 보내기', '선택한 그룹에 공통 Function Code를 하나만 지정하세요.'),
-    air: atCase('선택 변경 처리 시작', 'Radio Button 그룹의 Function Code에 맞는 WHEN을 추가하세요.'),
-    branch: atRadio('선택지별로 분기', '각 WHEN에 따옴표 없이 선택 변수 이름을 넣어 선택지를 구분하세요.', 'CASE <선택 표시 값>.\n  WHEN <선택 변수>.'),
-    aa: atRadio('선택한 항목의 조회 조건 적용', '한 선택지의 WHEN 아래에 해당 조건으로 조회하는 처리를 작성하세요.'),
-    lh: atRadio('다른 선택지의 처리 연결', '나머지 선택지의 WHEN에도 각각의 조건을 적용하고 같은 출력 변수에 결과를 담으세요.'),
-    initial: atStatus('첫 화면에 기본 결과 표시', '첫 표시일 때만 기본 선택값으로 조회한 뒤 첫 표시가 끝났음을 기록하세요.'),
-    preserve: atStatus('사용자 선택 유지', '다음 PBO에서 기본값이 사용자 선택과 조회 결과를 덮어쓰지 않는지 확인하세요.'),
-    test: testAt('선택지별 결과 확인', '각 Radio Button을 눌러 조건에 맞는 결과가 즉시 보이는지 확인하세요.'),
-    enter: testAt('명령이 반복되지 않는지 확인', '선택을 바꾼 뒤 Enter만 눌러 직전 조회가 반복되지 않는지 확인하세요.'),
+    group: hintAt('Screen · Layout → Radio Button Group → Define')('Radio Button Group 지정', '동시에 하나만 선택할 버튼을 함께 선택해 한 그룹으로 묶으세요.'),
+    function: atLayout('Function Code 지정', 'Radio Button Group에 공통 Function Code를 하나만 지정하세요.'),
+    air: atCase('Function Code별 WHEN 추가', 'Radio Button Group의 Function Code에 맞는 WHEN을 추가하세요.'),
+    branch: atRadio('CASE로 Radio Button 구분', 'CASE에서 선택 표시 값을 비교하고 각 WHEN에 변수 이름을 따옴표 없이 쓰세요.', 'CASE <선택 표시 값>.\n  WHEN <선택 변수>.'),
+    aa: atRadio('WHEN별 SELECT 조건 지정', '선택한 Radio Button의 WHEN 안에서 WHERE 조건에 맞춰 조회하세요.'),
+    lh: atRadio('나머지 WHEN 분기 작성', '나머지 선택지의 WHEN에도 각각의 조건을 적용하고 같은 출력 변수에 결과를 담으세요.'),
+    initial: atStatus('첫 PBO에서 Default 값 조회', '첫 PBO에서만 Default 값으로 조회하도록 IF 조건을 걸고 처리 여부를 기록하세요.'),
+    preserve: atStatus('다음 PBO에서 선택 유지', '다음 PBO에서 Default 값이 사용자 선택과 조회 결과를 덮어쓰지 않는지 확인하세요.'),
+    test: testAt('Radio Button별 결과 확인', '각 Radio Button을 눌러 조건에 맞는 결과가 즉시 보이는지 확인하세요.'),
+    enter: testAt('Enter로 중복 실행 확인', '선택을 바꾼 뒤 Enter만 눌러 직전 조회가 반복되지 않는지 확인하세요.'),
 
     tabs: atTop('Tabstrip 선언', 'Layout에 배치할 Tabstrip과 같은 이름으로 CONTROLS를 선언하세요.', 'CONTROLS <이름> TYPE TABSTRIP.'),
-    subScreens: hintAt('Main Program → Create → Screen')('탭에 표시할 화면 준비', '각 탭에 지정된 번호로 Subscreen을 만들고 OK 칸은 비워 두세요.'),
-    tabLayout: atTab('탭별 명령 지정', 'Tabstrip 이름을 TOP 선언과 맞추고 각 탭에 다른 Function Code를 지정하세요.'),
-    chooseScrolling: atTab('탭 전환 방식 선택', '탭 클릭 시 입력 처리가 필요하면 PAI Scrolling을, 즉시 전환하면 Local을 고르세요.'),
-    chosenTab: atTab('처음 열 탭 확인', '처음 표시할 탭을 찾아 해당 탭의 Function Code를 확인하세요.'),
-    tabInit: atPbo('탭 초기화 위치 확인', 'CALL SUBSCREEN 앞의 MODULE 이름을 더블클릭해 O01 Include를 여세요.'),
-    initialTab: atStatus('처음 열 탭 지정', 'ACTIVETAB이 비었을 때만 기본 탭의 Function Code를 넣으세요.'),
-    firstSubscreen: atDyn('기본 탭과 화면 연결 확인', '기본 탭의 Subscreen 번호가 요구사항과 일치하는지 확인하세요.'),
-    retainTab: testAt('탭 선택 유지 확인', '기본 탭이 처음에만 열리고 다른 탭을 선택하면 그 선택이 유지되는지 확인하세요.'),
-    localCode: atTab('탭 클릭 시 즉시 전환', '각 탭의 FctType을 P로 지정하세요.'),
-    localArea: atTab('탭마다 별도 영역 연결', '탭마다 Subscreen Area를 그리고 해당 이름을 각 탭의 Reference Field에 넣으세요.'),
-    localBefore: atPbo('각 탭의 화면 불러오기', '각 영역에 표시할 Subscreen을 CALL SUBSCREEN으로 연결하세요.', 'CALL SUBSCREEN <영역> INCLUDING <Program> <화면 번호>.'),
-    localAfter: atPai('각 영역의 입력 전달', '명령 처리 전에 PBO와 같은 영역마다 CALL SUBSCREEN을 작성하세요.', 'CALL SUBSCREEN <영역>.'),
-    localTest: testAt('즉시 전환 확인', '탭을 바꿀 때 PAI를 실행하지 않고 해당 화면이 표시되는지 확인하세요.'),
-    tabDyn: atTop('화면 번호 변수 선언', '현재 탭에 표시할 Subscreen 번호를 저장할 변수를 선언하세요.'),
-    paiCodes: atTab('탭의 공용 영역 연결', 'FctType은 공백으로 두고 모든 탭의 Reference Field에 같은 영역 이름을 넣으세요.'),
-    paiBefore: atPbo('공용 영역에 화면 연결', 'CALL SUBSCREEN 앞에 번호 결정 MODULE을 쓰고 이름을 더블클릭해 O01에 만드세요.',
+    subScreens: hintAt('Main Program → Create → Screen')('탭별 Subscreen 생성', '각 탭에 지정된 번호로 Subscreen을 만들고 OK Field는 비워 두세요.'),
+    tabLayout: atTab('탭별 Function Code 지정', 'Tabstrip 이름을 TOP 선언과 맞추고 각 탭에 다른 Function Code를 지정하세요.'),
+    chooseScrolling: atTab('Tabstrip 전환 방식 선택', '입력 검사가 필요하면 PAI Scrolling, 바로 전환하면 Local Scrolling을 고르세요.'),
+    chosenTab: atTab('Default 탭의 명령 확인', '처음 표시할 탭을 찾아 해당 탭의 Function Code를 확인하세요.'),
+    tabInit: atPbo('PBO에서 탭 초기화 위치 확인', 'CALL SUBSCREEN 앞의 MODULE 이름을 더블클릭해 O01 Include를 여세요.'),
+    initialTab: atStatus('ACTIVETAB에 Default 지정', 'ACTIVETAB이 비었을 때만 Default 탭의 Function Code를 넣으세요.'),
+    firstSubscreen: atDyn('Default 탭의 Subscreen 확인', 'Default 탭의 Subscreen 번호가 요구사항과 일치하는지 확인하세요.'),
+    retainTab: testAt('ACTIVETAB 유지 확인', 'Default 탭이 처음에만 열리고 다른 탭을 선택하면 그 선택이 유지되는지 확인하세요.'),
+    localCode: atTab('탭별 FctType을 P로 지정', '각 탭의 FctType을 P로 지정하세요.'),
+    localArea: atTab('탭별 Subscreen Area 연결', '탭마다 Subscreen Area를 그리고 해당 이름을 각 탭의 Reference Field에 넣으세요.'),
+    localBefore: atPbo('탭별 CALL SUBSCREEN 작성', '각 영역에 표시할 Subscreen을 CALL SUBSCREEN으로 연결하세요.', 'CALL SUBSCREEN <영역> INCLUDING <Program> <화면 번호>.'),
+    localAfter: atPai('PAI에 CALL SUBSCREEN 추가', '명령 처리 전에 PBO와 같은 영역마다 CALL SUBSCREEN을 작성하세요.', 'CALL SUBSCREEN <영역>.'),
+    localTest: testAt('Local Scrolling 확인', '탭을 바꿀 때 PAI를 실행하지 않고 해당 화면이 표시되는지 확인하세요.'),
+    tabDyn: atTop('Subscreen 번호 변수 선언', '현재 탭에 표시할 Subscreen 번호를 저장할 변수를 선언하세요.'),
+    paiCodes: atTab('공용 Subscreen Area 연결', 'FctType은 공백으로 두고 모든 탭의 Reference Field에 같은 영역 이름을 넣으세요.'),
+    paiBefore: atPbo('공용 CALL SUBSCREEN 작성', 'CALL SUBSCREEN 앞에 번호 결정 MODULE을 쓰고 이름을 더블클릭해 O01에 만드세요.',
       'MODULE <번호 결정 이름>.\nCALL SUBSCREEN <공용 영역> INCLUDING <Program> <번호 변수>.'),
-    paiAfter: atPai('탭 전환 전 입력 전달', '명령 처리 전에 공용 영역 이름만 넣어 CALL SUBSCREEN을 작성하세요.', 'CALL SUBSCREEN <공용 영역>.'),
-    tabChoice: atCase('누른 탭 기록', '탭을 누른 경우에만 해당 Function Code를 ACTIVETAB에 저장하세요.'),
-    activeDyn: atDyn('탭에 맞는 화면 번호 결정', '선택한 탭에 맞춰 번호를 정하고 선택값이 비었을 때는 기본 탭을 지정하세요.'),
-    paiTest: testAt('입력 처리 후 탭 전환 확인', '탭을 누르면 PAI를 거쳐 공용 영역에 올바른 화면이 뜨는지 확인하세요.')
+    paiAfter: atPai('PAI에 CALL SUBSCREEN 연결', '명령 처리 전에 공용 영역 이름만 넣어 CALL SUBSCREEN을 작성하세요.', 'CALL SUBSCREEN <공용 영역>.'),
+    tabChoice: atCase('선택한 탭을 ACTIVETAB에 저장', '탭을 누른 경우에만 해당 Function Code를 ACTIVETAB에 저장하세요.'),
+    activeDyn: atDyn('탭별 Subscreen 번호 결정', 'ACTIVETAB이 비었으면 Default 탭을 지정하고 탭에 맞는 Subscreen 번호를 정하세요.'),
+    paiTest: testAt('PAI Scrolling 확인', '탭을 누르면 PAI를 거쳐 공용 영역에 올바른 Subscreen이 뜨는지 확인하세요.')
   };
   window.CodeWikiExamWorkflows.screenHint = (topic, task, stage, plan) => {
     if (!/^screen(?:-|$)/.test(topic?.id) || topic.source === 'wiki-auto' || task?.custom || stage === 16) return null;
@@ -1097,26 +1097,26 @@ ENDIF.`),
     switch (key) {
       case 'status':
         if (ids.has('screen-start') && !ids.has('screen-back')) return { ...base,
-          instruction: 'SET PF-STATUS의 이름을 더블클릭해 Function Keys에 복귀 버튼을 등록하세요.' };
+          instruction: 'SET PF-STATUS의 이름을 더블클릭해 Function Keys에 Back(F3)을 등록하세요.' };
         break;
       case 'clear':
-        if (needsCommandCase(ids)) return atCommand('명령 초기화와 분기 준비',
-          '화면의 명령 변수를 CLEAR한 뒤 보관한 값으로 분기할 CASE를 한 번만 작성하세요.',
+        if (needsCommandCase(ids)) return atCommand('CLEAR 후 CASE 분기 준비',
+          'Function Code 변수를 CLEAR한 뒤 보관한 값으로 분기할 CASE를 한 번만 작성하세요.',
           'CASE <보관 변수>.\n  WHEN <명령 값>.');
         break;
       case 'backNormal':
-        if (ids.has('screen-back')) return atCase('복귀 명령 중복 확인',
-          '복귀 버튼이 이탈 MODULE에서만 처리되도록 일반 명령 분기에서 빼세요.');
+        if (ids.has('screen-back')) return atCase('Back 중복 처리 확인',
+          'Back은 이탈 MODULE에서만 처리하도록 일반 CASE 분기에서 빼세요.');
         break;
       case 'previous':
-        if (topic.id === 'screen-radio') return atRadio('선택 변경 전 결과 지우기',
+        if (topic.id === 'screen-radio') return atRadio('선택 변경 전 결과 CLEAR',
           '선택한 버튼을 구분하기 전에 직전 조회 결과를 CLEAR하세요.');
         break;
       case 'dictFirst':
         if (ids.has('screen-chain')) return screenHints.chainDict;
         break;
       case 'checkName':
-        if (ids.has('screen-validate')) return testAt('입력 검사와 조회 확인',
+        if (ids.has('screen-validate')) return testAt('PAI 입력 검사와 조회 확인',
           '잘못된 값은 검사에서 멈추고 올바른 값만 조회되는지 확인하세요.');
         break;
       case 'retry':
@@ -1125,21 +1125,21 @@ ENDIF.`),
         break;
       case 'subScreens':
         if (ids.has('screen-dialog')) return { ...base,
-          instruction: '팝업과 겹치지 않는 번호로 탭별 Subscreen을 만들고 OK 칸은 비워 두세요.' };
+          instruction: 'Modal과 다른 번호로 탭별 Subscreen을 만들고 OK Field는 비워 두세요.' };
         break;
       case 'chooseScrolling':
-        if (local) return atTab('탭별 영역 확인', 'Local Scrolling에 필요한 별도 영역을 탭마다 준비하세요.');
-        if (paiTabs) return atTab('공용 영역 확인', 'PAI Scrolling으로 전환할 탭이 공유할 영역을 준비하세요.');
+        if (local) return atTab('탭별 Subscreen Area 확인', 'Local Scrolling에 필요한 Subscreen Area를 탭마다 따로 준비하세요.');
+        if (paiTabs) return atTab('공용 Subscreen Area 확인', 'PAI Scrolling으로 전환할 탭이 공유할 Subscreen Area를 준비하세요.');
         break;
       case 'tabInit':
-        if (local) return atPbo('기본 탭 설정 위치 확인',
-          '화면 표시 MODULE이 CALL SUBSCREEN보다 먼저 실행되도록 연결하세요.');
+        if (local) return atPbo('Default 탭 설정 위치 확인',
+          'PBO의 화면 표시 MODULE이 CALL SUBSCREEN보다 먼저 실행되도록 연결하세요.');
         break;
       case 'initialTab':
-        if (paiTabs) return atDyn(base.title, '화면 번호를 정하기 전에 ACTIVETAB이 비었을 때만 기본 탭을 지정하세요.');
+        if (paiTabs) return atDyn(base.title, 'Subscreen 번호를 정하기 전에 ACTIVETAB이 비었을 때만 Default 탭을 지정하세요.');
         break;
       case 'firstSubscreen':
-        if (local) return atPbo(base.title, '기본 탭의 영역과 화면 번호가 같은 CALL SUBSCREEN에 있는지 확인하세요.');
+        if (local) return atPbo(base.title, 'Default 탭의 영역과 Screen 번호가 같은 CALL SUBSCREEN에 있는지 확인하세요.');
         break;
     }
     return base;

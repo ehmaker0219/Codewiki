@@ -26,6 +26,7 @@ for (const topic of topics) {
     const hint = wikiHint(topic, task);
     assert.deepEqual(hint, wikiHint(topic, { key: task.key }, topic.wikiStage, {}));
     assert.ok(hint.title && hint.title !== '요구사항 확인하기', topic.id + ' ' + task.key);
+    assert.ok(hint.title.length <= 32, hint.title);
     assert.ok(hint.where && hint.where.length <= 40, hint.where);
     assert.ok(hint.instruction.length <= 60, hint.instruction);
     assert.match(hint.instruction, /^[^.?!\n]+세요\.$/);
@@ -161,6 +162,12 @@ assert.match(wikiHint(message, { key: 's1' }).instruction, /MESSAGE-ID.*더블�
 assert.match(wikiHint(gui, { key: 's2' }).instruction, /더블클릭.*O01 Include/);
 assert.match(wikiHint(f4, { key: 's1' }).where, /AT SELECTION-SCREEN/);
 assert.match(wikiHint(exclude, { key: 's2' }).where, /INITIALIZATION/);
+assert.match(wikiHint(exclude, { key: 's2' }).title, /Default 값/);
+assert.match(wikiHint(exclude, { key: 's2' }).instruction, /SIGN.*'E'.*OPTION.*'BT'.*LOW.*HIGH.*APPEND/);
+assert.match(wikiHint(separator, { key: 's2' }).title, /ULINE/);
+assert.match(wikiHint(gui, { key: 's3' }).title, /SET PF-STATUS.*SET TITLEBAR/);
+assert.match(wikiHint(ddic, { key: 's4' }).title, /Field Label/);
+assert.match(wikiHint(text, { key: 's3' }).title, /Selection Texts/);
 assert.match(wikiHint(fn, { key: 's4' }).where, /Source Code/);
 for (const t of [gui, block, f4, message, text, fn, globalClass]) {
   for (const key of Object.keys(t.groups[0].checks)) {

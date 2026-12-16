@@ -348,10 +348,10 @@
   // Stages still describe the individual instructions. The final checklist
   // follows the blocks the learner actually edits, with one heading per block.
   const blocks = {
-    init:       { rank: 3, title: 'INITIALIZATION', caption: '초기값 설정', tone: 'report' },
-    output:     { rank: 3.1, title: 'AT SELECTION-SCREEN OUTPUT', caption: '입력 화면 표시 전', tone: 'report' },
+    init:       { rank: 3, title: 'INITIALIZATION', caption: 'Selection Screen 최초 표시 전', tone: 'report' },
+    output:     { rank: 3.1, title: 'AT SELECTION-SCREEN OUTPUT', caption: 'Selection Screen 표시 전', tone: 'report' },
     help:       { rank: 3.2, title: 'AT SELECTION-SCREEN ON HELP-REQUEST', caption: 'F1 도움말', tone: 'report' },
-    value:      { rank: 3.3, title: 'AT SELECTION-SCREEN ON VALUE-REQUEST', caption: 'F4 값 선택', tone: 'report' },
+    value:      { rank: 3.3, title: 'AT SELECTION-SCREEN ON VALUE-REQUEST', caption: 'F4 Input Help', tone: 'report' },
     validation: { rank: 4, title: 'AT SELECTION-SCREEN', caption: '입력값 검사', tone: 'check' },
     start:      { rank: 5, title: 'START-OF-SELECTION', caption: '실행 본문', tone: 'report' },
     dictionary: { rank: 8.5, title: 'Screen · Dictionary 필드 배치', tone: 'screen' },
