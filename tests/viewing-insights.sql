@@ -12,6 +12,9 @@ declare
   v_login2 bigint;
   v_res jsonb;
   v_top_doc jsonb;
+  feature text;
+  features constant text[] := array['page:board','page:study','page:mentoring','page:foundation','page:fi',
+                                   'page:planner','page:map','page:screen-map','page:data-game'];
 begin
   -- Create temporary admin + two approved students in this rolled-back transaction.
   insert into public.cw_users (username, password_hash, full_name, role, status, session_token, session_expires_at)
@@ -42,6 +45,11 @@ begin
     (v_login2, 'screen-program-structure', now() - interval '2 hours'),
     (v_login1, 'page:study', now() - interval '30 minutes'),
     (v_login2, 'abap-thinking-flow/decision-tree', now() - interval '40 minutes');
+
+  -- Go through the same recorder as the client, including the two map variants.
+  foreach feature in array features loop
+    perform public.cw_record_tab_visit(v_stu1_token,feature);
+  end loop;
 
   -- Non-admin must still be rejected.
   begin
@@ -77,12 +85,12 @@ begin
     raise exception 'unexpected screen-program-structure metrics: %', v_top_doc;
   end if;
 
-  if not exists (
-    select 1 from jsonb_array_elements(v_res->'feature_usage') f
-    where f->>'page_key' = 'page:study' and (f->>'visits')::integer >= 1
-  ) then
-    raise exception 'expected page:study in feature_usage: %', v_res->'feature_usage';
-  end if;
+  foreach feature in array features loop
+    assert exists (select from jsonb_array_elements(v_res->'feature_usage') f
+      where f->>'page_key'=feature and (f->>'visits')::integer >= 1 and (f->>'unique_students')::integer >= 1), feature;
+    assert exists (select from jsonb_array_elements(v_res->'top_tabs') t
+      where t->>'tab_key'=feature and (t->>'visits_24h')::integer >= 1), feature;
+  end loop;
 
   if not exists (
     select 1 from jsonb_array_elements(v_res->'top_tabs') t

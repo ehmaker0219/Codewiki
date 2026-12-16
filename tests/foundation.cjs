@@ -270,7 +270,7 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   assert.match(appJs, /renderEditorCode,/);
 
   const telemetryJs = fs.readFileSync('js/telemetry.js', 'utf8');
-  assert.match(telemetryJs, /h === '#foundation'/);
+  assert.match(telemetryJs, /\['page:foundation', '파운데이션', 'foundation-hidden'\]/);
 
   console.log('PASS: owner-only Foundation gating, short standalone snippets, clipboard copy, reload flow, static wiring');
 })().catch(err => {

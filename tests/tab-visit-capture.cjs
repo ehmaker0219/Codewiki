@@ -21,7 +21,13 @@ async function main() {
       if (name !== 'cw_record_tab_visit') return Promise.resolve({data:{}});
       records.push({...args});return visit();
     }}) }, addEventListener: (name, fn) => { winEvents[name] = fn; } };
-  vm.runInNewContext(fs.readFileSync('js/telemetry.js','utf8'),{window,document,navigator:{},AbortController,
+  const telemetry=fs.readFileSync('js/telemetry.js','utf8');
+  const sql=fs.readFileSync('migrations/20261216-feature-tab-visits.sql','utf8');
+  const featureKeys=src=>[...src.matchAll(/'(page:[a-z-]+)'/g)].map(m=>m[1]).sort();
+  const pages=featureKeys(telemetry.split('const featurePages = [')[1].split('];')[0]);
+  assert.deepEqual(featureKeys(sql.split('p_tab_key not in (')[1].split(')')[0]),pages,
+    'the deployed visit allowlist must match the complete student feature catalog');
+  vm.runInNewContext(telemetry,{window,document,navigator:{},AbortController,
     Date: class extends Date { static now() { return now; } },
     setTimeout: (fn,ms) => { timers.set(++timerId,{fn,ms});return timerId; }, clearTimeout: id => timers.delete(id),
     MutationObserver: class { constructor(fn){this.fire=fn;observer=this;} observe(el,options){assert.equal(el,shell);assert.equal(options.attributeFilter.join(','),'class');} disconnect(){this.off=true;} }
@@ -59,6 +65,30 @@ async function main() {
   assert.equal(keys().at(-1),docId+'/decision-tree','hiding the board records the document revealed underneath');
   dom.feature='study-hidden';window.location.hash='#study';observer.fire();await flush();
   assert.deepEqual(keys().slice(-3),['page:board',docId+'/decision-tree','page:study']);
+  const feature=async (hash,cls)=>{
+    window.location.hash=hash;
+    const changed=dom.feature!==cls;
+    dom.feature=cls;
+    winEvents.hashchange();
+    if(changed)observer.fire();
+    await flush();
+  };
+  await feature('#planner','planner-hidden');
+  await feature('#map','map-hidden');
+  await feature('#screen-map','map-hidden');
+  await feature('#fi','fi-study-hidden');
+  await feature('#planner','planner-hidden');
+  assert.deepEqual(keys().slice(-5),['page:planner','page:map','page:screen-map','page:fi','page:planner']);
+  assert.equal(tel.tabVisitLabel('page:planner'),'코드플래너');
+  assert.equal(tel.tabVisitLabel('page:fi'),'FI 공부');
+  assert.equal(tel.tabVisitLabel('page:screen-map'),'Screen Program');
+  // A rejected key cannot block the document that follows it.
+  visit=()=>new Promise(resolve=>{resume=resolve;});
+  await feature('#study','study-hidden');
+  await feature('#planner','planner-hidden');
+  dom.feature='';doc(docId,'decision-tree');
+  visit=()=>({});resume({error:{code:'22023'}});await flush();
+  assert.deepEqual(keys().slice(-3),['page:study','page:planner',docId+'/decision-tree']);
   document.hidden=true;docEvents.visibilitychange();dom.feature='';doc(docId,'selection-conditions');
   const hiddenCount=records.length;document.hidden=false;docEvents.visibilitychange();await flush();
   assert.equal(records.length,hiddenCount+1);assert.equal(keys().at(-1),docId+'/selection-conditions');

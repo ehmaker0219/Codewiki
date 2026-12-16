@@ -6,6 +6,11 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 const read = rel => fs.readFileSync(path.join(root, rel), 'utf8');
 const flush = () => new Promise(resolve => setImmediate(resolve));
+const featureTabs = [
+  { key: 'page:planner', label: '코드플래너', visits: 10 },
+  { key: 'page:fi', label: 'FI 공부', visits: 8 },
+  { key: 'page:screen-map', label: 'Screen Program', visits: 5 }
+];
 
 // 1. CSV formula-injection neutralization + BOM + RFC4180 quoting in admin-insights.js.
 function testCsvAndInsightsUi() {
@@ -50,6 +55,7 @@ function testCsvAndInsightsUi() {
   assert.ok(savedBlobText.includes("' =LEADING_SPACE()"), 'CSV neutralizes whitespace-prefixed formula');
   assert.equal(window.CodeWikiAdminInsights.docTitle('basic-session-review'), 'Basic Session Review');
   assert.equal(window.CodeWikiAdminInsights.docTitle('page:study'), '내 공부방');
+  for (const { key, label } of featureTabs) assert.equal(window.CodeWikiAdminInsights.docTitle(key), label);
 }
 
 // 2. Student telemetry: runtime sync applies maintenance, feature flags, spotlight, live notice, 1:1 DM, and anonymous events.
@@ -385,6 +391,8 @@ async function testSubtabPresence() {
   }
 
   for (const [hash, expectedId, label] of [
+    ...featureTabs.map(({ key, label }) => [key.replace('page:', '#'), key, label]),
+    ['#foundation', 'page:foundation', '파운데이션'],
     ['#doc/abap-thinking-flow/decision-tree', 'abap-thinking-flow/decision-tree', '데이터 삽입'],
     ['#doc/abap-sql-guide/new', 'abap-sql-guide/new/select', '신문법'],
     ['#doc/abap-sql-guide/practice', 'abap-sql-guide/practice', '연습문제'],
@@ -561,11 +569,13 @@ async function testReorganizedAdminViews() {
     ],
     top_tabs: [
       { tab_key: 'page:study', visits: 30, unique_students: 4, visits_24h: 5 },
-      { tab_key: 'abap-thinking-flow/decision-tree', visits: 12, unique_students: 4, visits_24h: 3 }
+      { tab_key: 'abap-thinking-flow/decision-tree', visits: 12, unique_students: 4, visits_24h: 3 },
+      ...featureTabs.map(({ key, visits }) => ({ tab_key: key, visits, unique_students: 2, visits_24h: 0 }))
     ],
     feature_usage: [
       { page_key: 'page:study', visits: 30, unique_students: 4, visits_24h: 5 },
-      { page_key: 'page:map', visits: 11, unique_students: 3, visits_24h: 2 }
+      { page_key: 'page:map', visits: 11, unique_students: 3, visits_24h: 2 },
+      ...featureTabs.map(({ key, visits }) => ({ page_key: key, visits, unique_students: 2, visits_24h: 0 }))
     ],
     daily_views: [
       { day: '2026-12-08', views: 19, unique_docs: 4, stay_min: 48 },
@@ -728,6 +738,10 @@ async function testReorganizedAdminViews() {
   assert.ok(tableEl.innerHTML.includes('무엇을 가장 많이 보나 · 문서별 상세 열람 랭킹'), 'analytics shows detailed doc ranking panel');
   assert.ok(tableEl.innerHTML.includes('영역별 열람 비중 &amp; 학습툴 활용 현황'), 'analytics shows area breakdown and feature tool usage');
   assert.ok(tableEl.innerHTML.includes('세부 탭 · 하위 메뉴 방문 TOP 25') && tableEl.innerHTML.includes('ABAP 사고 흐름 › 결정 트리'), 'analytics resolves sub-tab labels');
+  for (const { key, label, visits } of featureTabs) {
+    assert.ok(tableEl.innerHTML.includes(`<strong>${label}</strong><span>${visits}회 · 2명 이용</span>`), key + ' is named in feature usage');
+    assert.ok(tableEl.innerHTML.includes(`<strong title="${key}">${label}</strong><span>${visits}회 · 2명</span>`), key + ' is named in the top tabs ranking');
+  }
   assert.ok(tableEl.innerHTML.includes('최근 48시간 집중 열람') && tableEl.innerHTML.includes('일별 문서 열람 추이'), 'analytics shows 48h trending and daily viewing chart');
   assert.ok(tableEl.innerHTML.includes('평균 체류시간 TOP (고난도 · 집중 정독 구간)'), 'analytics shows longest dwell-time docs');
   assert.ok(tableEl.innerHTML.includes('검색 충족률'), 'analytics includes search fulfillment rate KPI');

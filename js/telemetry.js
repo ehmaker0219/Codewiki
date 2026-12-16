@@ -129,14 +129,8 @@
 
   function resolveCurrentContext() {
     const h = String(window.location?.hash || '');
-    if (h === '#study') return { id: 'page:study', label: '내 공부방' };
-    if (h === '#mentoring') return { id: 'page:mentoring', label: '멘토링' };
-    if (h === '#foundation') return { id: 'page:foundation', label: '파운데이션' };
-    if (h === '#fi') return { id: 'page:fi', label: 'FI 공부' };
-    if (h === '#planner') return { id: 'page:planner', label: '코드플래너' };
-    if (h === '#map') return { id: 'page:map', label: 'Report Program' };
-    if (h === '#screen-map') return { id: 'page:screen-map', label: 'Screen Program' };
-    if (h === '#data-game') return { id: 'page:data-game', label: 'DATA 미니게임' };
+    const page = featurePages.find(([id]) => h === '#' + id.slice(5));
+    if (page) return { id: page[0], label: page[1] };
     if (h.startsWith('#admin/')) return { id: 'page:admin', label: '관리자 페이지' };
     if (document.getElementById('appShell')?.classList?.contains('board-mode-shell')) {
       return { id: 'page:board', label: '건의 게시판' };
@@ -223,6 +217,11 @@
         finally { clearTimeout(timeout); s.visitController = null; }
         if (session !== s) return;
         if (result?.error) {
+          // An invalid tab key will never succeed on retry. Keep later visits in order.
+          if (result.error.code === '22023') {
+            s.visits.shift();
+            continue;
+          }
           s.visitsDisabled = ['PGRST202', '42501'].includes(result.error.code);
           if (s.visitsDisabled) s.visits.length = 0;
           return;
@@ -829,6 +828,9 @@
     if (!h.startsWith('#doc/')) {
       flushDocStay();
       const ctx = resolveCurrentContext();
+      // Report and Screen maps share a shell class, so their transition
+      // can leave the class observer idle. Only count a visible destination.
+      if (ctx.id === visibleFeatureKey() && h === '#' + ctx.id.slice(5)) queueVisit(ctx.id);
       currentDoc = { id: ctx.id, label: ctx.label, enteredAt: Date.now() };
       clearTimeout(navSyncTimer);
       navSyncTimer = setTimeout(() => { if (session && !session.stopped) void syncNow(true); }, 900);

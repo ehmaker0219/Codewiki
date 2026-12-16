@@ -146,6 +146,8 @@ const read = file => {
     await db.exec(read('migrations/20261215-planner-searches.sql'));
     await db.exec(read('migrations/20261216-planner-sync.sql'));
     await db.exec(read('migrations/20261216-planner-sync.sql'));
+    await db.exec(read('migrations/20261216-feature-tab-visits.sql'));
+    await db.exec(read('migrations/20261216-feature-tab-visits.sql'));
     for (const file of [
       'planner-sync.sql',
       'planner-searches.sql',

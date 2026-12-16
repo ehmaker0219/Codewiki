@@ -15,6 +15,12 @@ const context={window,document:{hidden:false,events:{},addEventListener(k,fn){th
  history:{replaceState:(a,b,hash)=>window.location.hash=hash},AbortController,TextEncoder,Date:TestDate,
  setTimeout:(fn,delay)=>{const id=++timerId;timers.set(id,fn);timerDelays.set(id,delay);return id;},clearTimeout:id=>{timers.delete(id);timerDelays.delete(id);}};
 vm.runInNewContext(fs.readFileSync('js/admin-members.js','utf8'),context);
+// Use the shipped label resolvers without wiring a second set of runtime listeners into the admin harness.
+const labels={window:{addEventListener(){},WIKI_DOCS:{'abap-sql-guide':{title:'ABAP SQL',syntaxModes:[{id:'classic',label:'구문법'}]}}},document:{addEventListener(){}}};
+for(const file of ['js/telemetry.js','js/admin-insights.js'])vm.runInNewContext(fs.readFileSync(file,'utf8'),labels);
+window.CodeWikiTelemetry={tabVisitLabel:labels.window.CodeWikiTelemetry.tabVisitLabel};
+window.CodeWikiAdminInsights={docTitle:labels.window.CodeWikiAdminInsights.docTitle};
+const featureTabs=[['page:planner','코드플래너'],['page:fi','FI 공부'],['page:screen-map','Screen Program']];
 const api=window.CodeWikiAdminMembers,host=node('adminMembersPage');
 const click=(kind,id,extra={})=>host.events.click({target:{closest:selector=>selector===kind?{dataset:{resetStudent:id,editUsername:id,membersSort:id,membersTab:id,viewLogins:id,...extra}}:null}});
 const input=(id,value)=>host.events[id==='membersSearch'?'input':'change']({target:{id,value}});
@@ -44,6 +50,15 @@ const fixtures=[{id:'s1',username:'student-one',full_name:'<img onerror=alert(1)
  assert.match(node('membersPresence').innerHTML,/현재 접속 1명/);
  assert.ok(node('membersPresence').innerHTML.includes('학생 하나'));
  assert.ok(!node('membersPresence').innerHTML.includes('(관리자)')&&!node('membersPresence').innerHTML.includes('관리자'),'admin is omitted from live presence count and list');
+ api.setLivePresence({
+  online:featureTabs.map(([key],i)=>({full_name:'학생 '+i,class_name:'6반',role:'student',current_doc_id:key})),
+  by_doc:featureTabs.map(([key])=>({doc_id:key,count:1}))
+ });
+ const presence=node('membersPresence').innerHTML;
+ featureTabs.forEach(([key,label],i)=>{
+  assert.ok(presence.includes(label+' <b>1명</b>'),key+' resolves in the live location count');
+  assert.ok(presence.includes('학생 '+i+' · 6반 · '+label),key+' resolves for the individual student');
+ });
  api.setPresence(false);assert.match(node('membersPresence').innerHTML,/확인하지 못했습니다/);
  assert.ok(node('membersTable').innerHTML.includes('&lt;img'));assert.ok(!node('membersTable').innerHTML.includes('<img'));
  const before=requests.length;input('membersSearch','student-two');assert.match(node('membersCount').textContent,/1명/);input('membersClass','1반');assert.match(node('membersCount').textContent,/0명/);assert.equal(requests.length,before,'filters must be local');
@@ -102,7 +117,7 @@ const fixtures=[{id:'s1',username:'student-one',full_name:'<img onerror=alert(1)
  const visitButton=id=>click('[data-login-visits]',id,{loginVisits:id});
  const loginTable=()=>node('membersTable').innerHTML;
  const sqlVisit={tab_key:'abap-sql-guide/classic',visited_at:'2026-11-21T10:04:09Z'};
- window.CodeWikiTelemetry={tabVisitLabel:key=>key===sqlVisit.tab_key?'ABAP SQL › 구문법':''};
+ const pageVisits=featureTabs.map(([tab_key],i)=>({tab_key,visited_at:'2026-11-21T10:04:1'+i+'Z'}));
  assert.match(loginTable(),/data-login-visits="2"/);
  visitButton('2');assert.match(loginTable(),/방문 기록을 불러오는 중/);
  const firstVisits=requests.shift();assert.equal(firstVisits.name,'cw_admin_tab_visits');assert.equal(firstVisits.args.p_login_id,'2');
@@ -112,8 +127,10 @@ const fixtures=[{id:'s1',username:'student-one',full_name:'<img onerror=alert(1)
  visitButton('2');requests.shift().resolve({error:{code:'PGRST202'}});await flush();
  assert.match(loginTable(),/방문 기록 기능이 아직 서버에 적용되지 않았습니다/);
  click('[data-retry-visits]');click('[data-retry-visits]');assert.equal(requests.length,1,'retry coalesces in-flight detail reads');
- requests.shift().resolve({data:[sqlVisit,{...sqlVisit,tab_key:'<img onerror=1>'}]});await flush();
+ requests.shift().resolve({data:[sqlVisit,...pageVisits,{...sqlVisit,tab_key:'<img onerror=1>'}]});await flush();
  assert.match(loginTable(),/19:04:09/);assert.match(loginTable(),/ABAP SQL › 구문법/);assert.match(loginTable(),/&lt;img onerror=1&gt;/);
+ const historyLabels=Array.from(loginTable().matchAll(/<\/time><span>(.*?)<\/span>/g),match=>match[1]);
+ assert.deepEqual(historyLabels,['ABAP SQL › 구문법',...featureTabs.map(([,label])=>label),'&lt;img onerror=1&gt;'],'login history shows wiki and tool visits in order with display names');
  assert.ok(!loginTable().includes('<img onerror=1>'),'tab label escapes fallback route keys');
  click('[data-login-refresh]');requests.shift().resolve({data:loginFixtures});await flush();
  assert.equal(requests.length,1,'refresh updates only the expanded login');
