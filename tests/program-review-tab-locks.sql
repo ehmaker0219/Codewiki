@@ -1,4 +1,4 @@
--- Disposable PostgreSQL only: dynamic review flags, partial updates and authority.
+-- Disposable PostgreSQL only: student menu flags, partial updates and authority.
 begin;
 reset role;
 
@@ -33,6 +33,7 @@ declare
   r jsonb;
   bad jsonb;
   map jsonb;
+  saved jsonb;
 begin
   r := public.cw_admin_update_setting(s, 'feature_flags', '{"programReviewTabs":{"basic-session-review":false}}');
   assert r->>'code' = 'CW_ADMIN_REQUIRED', 'students cannot change review availability';
@@ -64,11 +65,14 @@ begin
     {"programReviewTabs":{"ok":0}}, {"programReviewTabs":{"ok":{}}},
     {"programReviewTabs":{"../study":false}}, {"programReviewTabs":{"doc/child":false}},
     {"programReviewTabs":{"constructor":false}}, {"programReviewTabs":{"__proto__":false}},
+    {"programReviewTabs":{"prototype":false}}, {"programReviewTabs":{"page:planner":false}},
+    {"programReviewTabs":{"doc_메뉴":false}}, {"programReviewTabs":{},"menuPatch":true},
     {"programReviewTabs":{"ok":false},"study":false}
   ]'::jsonb)
   loop
     r := public.cw_admin_update_setting(a, 'feature_flags', bad);
     assert r->>'code' = 'CW_INVALID_INPUT', 'malformed or legacy feature writes are rejected';
+    assert r->>'message' like '학생 메뉴%', 'invalid menu update uses a student-menu error';
   end loop;
   r := public.cw_admin_update_setting(a, 'feature_flags', jsonb_build_object('programReviewTabs', jsonb_build_object(repeat('a', 121), false)));
   assert r->>'code' = 'CW_INVALID_INPUT', 'document IDs are bounded';
@@ -78,14 +82,33 @@ begin
   r := public.cw_admin_update_setting(a, 'feature_flags', jsonb_build_object('programReviewTabs', jsonb_build_object(repeat('a', 33000), false)));
   assert r->>'code' = 'CW_INVALID_INPUT', 'payload byte size is bounded before walking its entries';
 
-  -- Three configured IDs already exist; another 197 reaches the 200-entry cap.
-  select jsonb_object_agg('review-' || n, false) into map from generate_series(1, 197) n;
-  r := public.cw_admin_update_setting(a, 'feature_flags', jsonb_build_object('programReviewTabs', map));
+  -- Page, document and nested tab settings are independent of legacy review IDs.
+  r := public.cw_admin_update_setting(a, 'feature_flags',
+    '{"programReviewTabs":{"page_planner":false,"doc_abap-sql-guide":false,"doc_abap-sql-guide_new_select":false}}');
   assert (r->>'ok')::boolean;
+  r := public.cw_admin_update_setting(a, 'feature_flags', '{"programReviewTabs":{"doc_abap-sql-guide":true}}');
+  assert r->'value'->'programReviewTabs' @> '{"doc_abap-sql-guide":true,"doc_abap-sql-guide_new_select":false,"page_planner":false,"exam-2030-01-02":false}';
+
+  -- Six IDs already exist. Exercise 1,018 further submenu IDs in bounded
+  -- patches, including 200-key writes and a merged state larger than 32 KiB.
+  for first_id in 1..1018 by 200 loop
+    select jsonb_object_agg(rpad('doc_unit-' || n || '_lesson_',120,'x'), false)
+      into map from generate_series(first_id, least(first_id+199, 1018)) n;
+    r := public.cw_admin_update_setting(a, 'feature_flags', jsonb_build_object('programReviewTabs', map));
+    assert (r->>'ok')::boolean, 'valid menu patches can grow the catalog past 200';
+  end loop;
+  saved := r->'value';
+  assert (select count(*) from jsonb_each(saved->'programReviewTabs')) = 1024;
+  assert octet_length(saved::text) > 32768 and octet_length(saved::text) <= 132 * 1024;
+  assert saved->'programReviewTabs'->'exam-2030-01-02' = 'false', 'large updates retain old locks';
+  assert public.cw_admin_controls_state(a)->'settings'->'feature_flags' = saved, 'admin receives complete map';
+  assert public.cw_client_sync(s,'unit-03','ABAP','desktop','review-lock-client')->'feature_flags' = saved,
+    'student runtime receives complete map';
   r := public.cw_admin_update_setting(a, 'feature_flags', '{"programReviewTabs":{"one-too-many":false}}');
   assert r->>'code' = 'CW_INVALID_INPUT', 'bounded patches cannot bypass the total map size limit';
-  r := public.cw_admin_update_setting(a, 'feature_flags', '{"programReviewTabs":{"review-1":true}}');
+  r := public.cw_admin_update_setting(a, 'feature_flags', '{"programReviewTabs":{"page_planner":true}}');
   assert (r->>'ok')::boolean, 'existing entries can be unlocked at capacity';
+  assert r->'value' = jsonb_set(saved, '{programReviewTabs,page_planner}', 'true'), 'only requested keys change';
 
   -- Existing operational controls keep their established semantics.
   r := public.cw_admin_update_setting(a, 'maintenance', '{"enabled":true,"message":"점검"}');
@@ -102,6 +125,15 @@ begin
     select 1 from cw_auth_private.admin_audit_logs
     where action = 'update_feature_flags' and details->'programReviewTabs'->'exam-2030-01-02' = 'false'
   ), 'successful review changes are audited';
+  assert exists (
+    select 1 from cw_auth_private.admin_audit_logs
+    where action = 'update_feature_flags' and details = '{"menuPatch":true,"programReviewTabs":{"page_planner":true}}'
+  ), 'unlock audit records only the patch, not the full catalog';
+  assert not exists (
+    select 1 from cw_auth_private.admin_audit_logs
+    where action = 'update_feature_flags' and details->'menuPatch' = 'true'
+      and (octet_length(details::text) > 32768 or details->'programReviewTabs' ? 'one-too-many')
+  ), 'audit entries are bounded and omit rejected patches';
   assert not ((select value->'programReviewTabs' from cw_auth_private.site_settings where key='feature_flags') ? 'one-too-many'), 'rejected patches do not alter saved settings';
 end;
 $audit$;

@@ -471,9 +471,22 @@
   align-items: center;
 }
 .cp-program .cp-back-btn { justify-self: start; white-space: nowrap; min-height: 36px; }
+.cp-program-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+}
+.cp-program-switch:hover { background: var(--bg-subtle); color: var(--toss-blue); }
+.cp-program-switch .dp-icon { transform: rotate(90deg); color: var(--text-muted); }
 .cp-program strong { font-size: 20px; line-height: 1.3; letter-spacing: -.02em; }
 @container (max-width: 380px) {
   .cp-program .cp-back-btn span { display: none; }
+  .cp-program strong { font-size: 16px; }
+  .cp-program-switch { padding-inline: 3px; }
 }
 .dp-search-results > [data-action="browse"] {
   display: flex;
@@ -717,6 +730,10 @@
   background: var(--bg-card);
 }
 .cp-part.is-open { box-shadow: var(--shadow-card); }
+.cp-part.cp-subpart { margin: 6px 0 0 12px; }
+.cp-subpart .cp-part-num { width: 32px; font-variant-numeric: tabular-nums; }
+.cp-subpart h2 button { gap: 8px; padding: 12px; }
+.cp-step-footer .cp-foundation { color: var(--toss-blue); font-size: 12px; font-weight: 650; padding: 6px 0; }
 .cp-part h2 { margin: 0; line-height: 1.4; }
 .cp-part h2 button, .cp-step-line, .cp-step-toggle {
   display: flex;

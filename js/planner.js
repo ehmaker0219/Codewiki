@@ -20,8 +20,9 @@
     return ask('wiki-sync', '위키 자동 연동', note, '어느 과정의 자동 연동 레시피를 볼까요?', branches);
   })();
   const tree = ask('root', '처음', '', '어떤 프로그램을 만들까요?', [
-    ask('report', 'Report Program', '조건에 맞는 데이터를 조회하고 계산해서 표로 보여줘요.', '어떤 작업부터 할까요?', [
+    ask('report', 'Executable Program (Report)', 'F8로 실행하고 필요하면 CALL SCREEN으로 Screen을 열어요.', '어떤 작업부터 할까요?', [
       goal('report-start', 'Program 만들기', '실습 Package에서 생성하고 첫 실행까지'),
+      goal('screen-report', 'Report에서 Screen 생성', 'CALL SCREEN · PBO · PAI'),
       ask('input', '입력값 받기', '값 하나, 범위, 선택지, 기본값', '어떤 방식으로 입력받을까요?', [
         ask('value', '값 하나 입력받기', 'PARAMETERS', '입력값과 어떻게 비교할까요?', [
           goal('parameter', '정확히 일치하는 값 찾기', 'PARAMETERS · ='),
@@ -70,8 +71,9 @@
       ]),
       goal('salv', '결과를 표로 출력하기', 'CL_SALV_TABLE · 열 너비 조정')
     ]),
-    ask('dynpro', 'Screen Program', '화면을 만들고 사용자의 선택에 따라 데이터와 동작을 바꿔요.', '화면에서 무엇을 하고 싶나요?', [
+    ask('dynpro', 'Module Pool Program', '첫 Screen에서 시작해 버튼과 입력에 따라 화면을 전환해요.', '화면에서 무엇을 하고 싶나요?', [
       goal('screen-start', 'Program과 첫 화면 만들기', 'Module Pool · Screen'),
+      goal('screen-grid', 'Screen에 ALV Grid 표시하기', 'Custom Control · CL_GUI_ALV_GRID'),
       ask('screen-elements', '입력칸 · 결과 · 아이콘 배치하기', 'Get from Dictionary → TOP → Get from Program · Status Icon', '어떤 화면 요소를 배치할까요?', [
         goal('screen-fields', '입력칸과 조회 결과 배치하기', 'Get from Dictionary → TOP → Get from Program'),
         goal('screen-icon', 'Status Icon 동적으로 표시하기', 'ICON_CREATE · PBO · Status Icon')
@@ -101,7 +103,7 @@
     ]),
     ...(wikiRootBranch ? [wikiRootBranch] : [])
   ]);
-  const scopeLabels = { report: 'Report Program', screen: 'Screen Program' };
+  const scopeLabels = { report: 'Executable Program', screen: 'Module Pool Program' };
   // The catalog and its breadcrumbs use the same topic set as live search.
   // Include the shared Dictionary tasks on the Screen side as well.
   function catalogFor(program) {
@@ -123,6 +125,11 @@
       root.children = root.children.filter(n => n.id !== 'report');
       if (common.length) root.children[0].children.push(ask('dictionary', 'ABAP Dictionary', 'Structure · View',
         '어떤 객체를 준비할까요?', common));
+    } else if (program === 'report') {
+      const dynpro = root.children.find(n => n.id === 'dynpro');
+      root.children = root.children.filter(n => n !== dynpro);
+      root.children[0].children.push({ ...dynpro, id: 'report-dynpro', label: 'Screen 기능 추가',
+        note: 'ALV Grid · Layout · PBO · PAI · Tabstrip' });
     }
     if (program !== 'all') {
       const [branch, wiki] = root.children;
@@ -273,6 +280,7 @@
   function stageOf(id, task) {
     const { key, group = '', text = '' } = task;
     if (key === 'direct' || key.startsWith('extra-')) return 16;
+    if (key === 'callScreen') return 8;
     if (['reportCheck', 'reportRun', 'checkSingle', 'checkMany'].includes(key) || /^실행/.test(group)) return 15;
     // A practice imported from the wiki can span several tools/events.
     const metaStage = byId.get(id)?.wikiStage;
@@ -318,6 +326,7 @@
   }
   // Sort prerequisites before consumers even when goals were added in reverse.
   const priority = new Map([
+    ['dynproTop', 1], ['callScreen', 100],
     ['reportPackage', -40], ['reportType', -30], ['reportSave', -20], ['reportName', -10],
     ['pool', -100], ['o01', -80], ['i01', -70], ['formInclude', -60],
     ['command', -20], ['saveOk', -10], ['activate', 100], ['subScreens', -15], ['tabLayout', -10],
@@ -421,14 +430,18 @@
     return workflows.reportTaskID?.(topic, key, report) || lists.taskID(topic, key);
   }
 
-  const topicOrder = new Map([...new Set(['report-start', 'screen-start', 'screen-fields', ...byId.keys()])]
+  const topicOrder = new Map([...new Set(['report-start', 'screen-start', 'screen-report', 'screen-fields', ...byId.keys()])]
     .map((id, i) => [id, i]));
   function orderedTasks(items, program) {
     const unique = new Map();
     const ids = new Set(items.map(item => item.topic));
+    if (ids.has('report-start') && items.some(item => guide.topicFor(item.topic, 'report')?.dynproSetup)) ids.add('screen-report');
     const report = window.CodeWikiExamWorkflows.reportPlan(ids);
     report.program = program || (ids.has('screen-start') ? 'screen' : 'report');
-    const dictionaryFirst = ids.has('screen-fields');
+    report.defaultScreen = items.some(item => item.setup && item.topic === 'screen-report');
+    report.alvSetup = report.defaultScreen && items.some(item => item.setup && item.alvSetup);
+    const template = report.alvSetup && window.CodeWikiReportAlv;
+    const dictionaryFirst = !template && ids.has('screen-fields');
     if (ids.has('screen-tabs-local') && ids.has('screen-tabs-pai')) {
       report.warnings.push('같은 탭에는 Local Scrolling과 PAI Scrolling 중 하나만 사용할 수 있어요. 체크리스트를 닫고 담은 할 일에서 한 가지만 남겨 주세요.');
     }
@@ -436,19 +449,27 @@
     // in which goals were added. Personal notes retain their insertion order.
     const sorted = [...items].sort((a, b) => (topicOrder.get(a.topic) ?? topicOrder.size) - (topicOrder.get(b.topic) ?? topicOrder.size));
     for (const goal of sorted) for (const task of goal.tasks) {
-      const id = mergedID(goal, task, report);
+      const source = guide.topicFor(goal.topic, report.program);
+      const topic = guide.checkTopic(source, task.key);
+      const id = mergedID(topic === source ? goal : { topic: topic.id }, task, report);
       let row = unique.get(id);
       if (!row) {
-        let st = stageOf(goal.topic, task);
-        const topic = byId.get(goal.topic);
+        let st = stageOf(topic?.id || goal.topic, task);
+        if (ids.has('screen-report') && topic?.id.startsWith('screen')) {
+          if (st === 9) st = 2;
+          if (['o01','i01'].includes(task.key)) st = 10;
+        }
         if (report.program === 'screen' && (topic?.scope === 'both' || topic?.id === 'structure')) {
           if (st === 2) st = 9;
           else if (st === 6 || st === 7) st = 14;
         }
-        const part = taskPart(topic, task, st, dictionaryFirst);
-        const rank = blocks[part]?.rank ?? Number(part);
-        row = { ...task, id, stage: st, part, rank, report, where: taskLocation(task, st),
-          when: taskTiming(task, st), goal, owners: [], sources: [], members: [], done: true };
+        const step = template && goal.setup ? template.steps.get(task.key) : null;
+        const part = step?.part ?? taskPart(topic, task, st, dictionaryFirst);
+        const block = template && template.parts[part];
+        if (step) st = block.stage;
+        const rank = block?.rank ?? blocks[part]?.rank ?? Number(part);
+        row = { ...task, id, stage: st, part, rank, report, block, step, where: step?.where || taskLocation(task, st),
+          when: step?.instruction || taskTiming(task, st), goal, owners: [], sources: [], members: [], done: true };
         unique.set(id, row);
       }
       row.done = row.done && !!task.done;
@@ -457,15 +478,31 @@
       if (!row.owners.includes(goal.topic)) row.owners.push(goal.topic);
     }
     // Calculate dependency pointers only after rows are in visible checklist order.
-    const rows = Array.from(unique.values()).sort((a,b) => a.rank - b.rank ||
-      (a.part === 'start' || a.part === 'pbo' || a.part === 'pai' ? a.stage - b.stage : 0) ||
-      taskOrder(a) - taskOrder(b));
+    function withinBlock(row) {
+      if (row.block) {
+        // Build the frame before fetching data. Insert extra declarations
+        // before TOP activation and leave room for work before SELECT.
+        if (row.key === 'activate') return 10000;
+        if (row.key === 'formSql') return 599;
+        if (row.step) return row.step.order;
+        return row.stage * 100 + taskOrder(row) + 20;
+      }
+      return (['start','pbo','pai'].includes(row.part) ? row.stage * 1000 : 0) + taskOrder(row);
+    }
+    const rows = Array.from(unique.values()).sort((a,b) => a.rank - b.rank || withinBlock(a) - withinBlock(b));
     const firstPending = new Map();
     rows.forEach((row, index) => {
       row.index = index;
       row.uses = row.sources.length;
       if (row.stage === 16) return;
       const dependsOn = row.owners.slice();
+      if (template && row.part === 'start') dependsOn.push('report-start', 'screen-report');
+      if (report.defaultScreen && (row.key === 'reportCheck' || row.key === 'reportRun')) dependsOn.push('screen-report');
+      if (report.ids.has('screen-report') && row.owners.some(id => guide.topicFor(id, 'report')?.dynproSetup || id === 'screen-report')) {
+        dependsOn.push('report-start');
+        if (!template && row.key === 'callScreen' && report.producer) dependsOn.push(report.producer);
+      }
+      if (row.owners.includes('screen-grid') && report.program === 'screen') dependsOn.push('screen-start');
       if (row.owners.includes('salv') && row.stage >= 2 && report.producer) dependsOn.push(report.producer);
       if (row.owners.includes('select') && row.stage >= 2 && report.dates) dependsOn.push('options');
       for (const owner of dependsOn) {
@@ -502,8 +539,8 @@
   const programHint = () => mapScope || (['#report', '#screen'].includes(window.location?.hash) ? window.location.hash.slice(1) : 'all');
   const switchingScope = program => !!program && programHint() !== 'all' && programHint() !== program;
   let matches = [], concepts = [], related = [], scope = 'all';
-  function changeQuery(value, nextScope = scope) {
-    if (query === value && nextScope === scope) return;
+  function changeQuery(value, nextScope = scope, refresh = false) {
+    if (!refresh && query === value && nextScope === scope) return;
     query = value;
     scope = nextScope;
     const term = query.trim();
@@ -518,7 +555,7 @@
       return true;
     });
     matches = results.tasks;
-    searches?.reset();
+    if (!refresh) searches?.reset();
   }
   function recordSearch(added) {
     searches?.record(query, [...matches, ...concepts], added);
@@ -573,8 +610,10 @@
       programPickerMode = 'change';
       return;
     }
-    programPickerMode = ['start','change'].includes(view.programPickerMode) ? view.programPickerMode : null;
     if (!plan.program && byId.get(view.pendingTopic)?.source === 'wiki-auto') pendingWiki = byId.get(view.pendingTopic);
+    // Old sessions paused at the mandatory Program step. Only restore the
+    // picker for an explicit change or an unfinished wiki selection.
+    programPickerMode = pendingWiki ? 'start' : view.programPickerMode === 'change' ? 'change' : null;
     if (plan.program && typeof view.query === 'string') changeQuery(view.query, plan.program);
     if (view.catalogOpen && catalogs[scope]?.paths.has(view.current)) {
       catalogOpen = true;
@@ -583,7 +622,8 @@
     restoreStep(view);
     return view.panel;
   }
-  const isPageOpen = () => Boolean(allowedUser && typeof window !== 'undefined' && window.location?.hash === '#planner');
+  const isPageOpen = () => Boolean(allowedUser && typeof window !== 'undefined' && window.location?.hash === '#planner' &&
+    window.CodeWikiTelemetry?.isMenuEnabled?.('page:planner') !== false);
   function canUsePlanner(user) {
     if (!user) return false;
     if (user.role === 'student' && user.status === 'approved') return true;
@@ -715,7 +755,7 @@
     routePage();
   }
   function openPlanner(program) {
-    if (!allowedUser) return;
+    if (!allowedUser || window.CodeWikiTelemetry?.isMenuEnabled?.('page:planner') === false) return;
     if (program === 'report' || program === 'screen') {
       mapScope = program;
       if (switchingScope(lists.plan()?.program) && !pickingPapers) {
@@ -797,7 +837,12 @@
   }
   window.CodeWikiPlanner = { tree, orderedTasks, stageMeta, renderPanel, restoreStep, mount, mountStandalone, unmountStandalone, changeProgram, remember, setUser, open: openPlanner, leave: leavePlanner,
     resumeAccount() { resumePending = true; },
-    resumeDocument, isActive: () => !!standaloneHost || isPageOpen() };
+    resumeDocument, isActive: () => !!standaloneHost || isPageOpen(),
+    refreshMenu() {
+      if (query) changeQuery(query, scope, true);
+      if (pageMounted && isPageOpen() && !pickingPapers && !programPickerMode) refreshPlan();
+    }
+  };
   const art = {
     paper: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8m-8 4h5"/>',
     upload: '<path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
@@ -841,12 +886,15 @@
 
   function choices(node, plan) {
     return `<div class="dp-choices">${node.children.map((child,i) => {
-      const added = plan?.items.some(g => g.topic === child.id);
+      const setup = plan?.setupTopics?.includes(child.id);
+      const added = setup || plan?.items.some(g => g.topic === child.id);
+      if (child.topic?.source === 'wiki-auto' && child.topic.links.every(ref =>
+        window.CodeWikiTelemetry?.isMenuEnabled?.(ref.docId, ref.tab, ref.mode) === false)) return '';
       const action = child.topic ? `data-add-topic="${esc(child.id)}" ${added || !plan ? 'disabled' : ''}` : `data-go="${esc(child.id)}"`;
       return `<button type="button" class="dp-option dp-${esc(child.id)}" ${action}>
         <span class="dp-num">${added ? icon('check') : String(i+1).padStart(2,'0')}</span>
         <span class="dp-copy"><strong>${esc(child.topic?.source === 'wiki-auto' ? child.topic.displayLabel : child.label)}</strong>${child.topic?.source === 'wiki-auto' ? '' : `<span>${esc(child.note)}</span>`}</span>
-        ${child.topic ? `<span class="dp-start-link">${added ? '담김' : '+ 담기'}</span>` : icon('right')}
+        ${child.topic ? `<span class="dp-start-link">${setup ? '기본 포함' : added ? '담김' : '+ 담기'}</span>` : icon('right')}
       </button>`;
     }).join('')}</div>`;
   }
@@ -857,11 +905,23 @@
   }
   function stepLinks(row) {
     if (row.stage === 16) return '';
-    const topic = byId.get(row.goal.topic);
+    if (row.step?.snippet && window.CodeWikiFoundation?.isOwnerUser?.(window.CodeWikiAuth?.getCurrentUser?.()) &&
+        window.CodeWikiTelemetry?.isMenuEnabled?.('page:foundation') !== false) {
+      return `<button type="button" class="cp-foundation" data-snippet="${esc(row.step.snippet)}">파운데이션 ↗</button>`;
+    }
+    if (row.step?.part === 'start') {
+      const link = guide.documentLink(row.key === 'formSql'
+        ? { docId: 'unit-06', term: 'SELECT', label: 'ABAP SQL · SELECT' }
+        : { docId: 'abap-modularization', term: 'PERFORM', label: 'PERFORM과 FORM' });
+      return link ? `<div class="dp-stage-links">${link}</div>` : '';
+    }
+    const topic = guide.topicFor(row.goal.topic, row.report.program);
     const doc = topic.groups.find(g => g.title === row.group)?.doc;
     const refs = [];
     const seen = new Set();
-    for (const id of row.owners) for (const link of byId.get(id)?.links || []) {
+    const related = row.step && (row.part === '10' || row.part === 'initAlv' || row.key.startsWith('grid'))
+      ? ['screen-grid'] : row.owners;
+    for (const id of related) for (const link of guide.topicFor(id, row.report.program)?.links || []) {
       const key = JSON.stringify([link.docId, link.tab, link.term, link.mode]);
       if (!seen.has(key)) refs.push(link);
       seen.add(key);
@@ -882,7 +942,7 @@
     const owner = row.goal.index;
     const label = [...new Set(row.sources.map(goal => goal.text))].join(' · ');
     const hint = row.stage === 16 ? '' : `
-      ${info.where ? `<div class="cp-guide-where">${esc(info.where)}</div>` : ''}
+      ${info.where ? `<div class="cp-guide-where">${row.step ? esc(row.step.number) + ' · ' : ''}${esc(info.where)}</div>` : ''}
       ${info.instruction ? `<p>${esc(info.instruction)}</p>` : ''}
       ${info.syntax ? `<details class="cp-syntax"><summary>문법 힌트</summary><code>${esc(info.syntax)}</code></details>` : ''}`;
     return `<li class="cp-step${expanded ? ' is-open' : ''}${row.done ? ' is-done' : ''}" ${row === next ? 'aria-current="step"' : ''}>
@@ -913,7 +973,13 @@
   function renderBlockSteps(lines, tasks, selected, next, pending) {
     const visible = pending ? lines.filter(row => !row.done) : lines;
     // Keep long event blocks scannable without adding another accordion.
-    const sections = visible.map(({ part, stage }) => {
+    const sections = visible.map(({ part, stage, block, step }) => {
+      if (block && step) {
+        if (step.number.startsWith('5.4.2')) return '5.4.2 · GUI Status';
+        if (step.number.startsWith('5.4.3')) return '5.4.3 · GUI Title';
+        if (part === 'start') return step.key === 'performData' ? 'Main Program' : 'F01 Include · FORM get_data';
+        return '';
+      }
       if (part === 'start') return stageMeta[stage].title;
       if (part === 'pbo' || part === 'pai') {
         if (stage === 12) return 'Flow Logic';
@@ -923,7 +989,7 @@
     });
     const split = new Set(sections).size > 1;
     return visible.map((row, i) => {
-      const heading = split && sections[i] !== sections[i - 1]
+      const heading = split && sections[i] && sections[i] !== sections[i - 1]
         ? `<li class="cp-block-section" role="presentation">${esc(sections[i])}</li>` : '';
       return heading + renderStep(row, tasks, row === selected, next);
     }).join('');
@@ -956,13 +1022,14 @@
       ${!next ? `<div class="cp-finished" tabindex="-1">${icon('check')} 체크리스트를 모두 마쳤어요.</div>`
         : selected !== next ? `<button type="button" class="cp-resume" data-action="resume">다음 할 일로 이동 ${icon('arrow')}</button>` : ''}
       ${Array.from(parts, ([key, lines], seq) => {
-        const meta = blocks[key] || stageMeta[Number(key)];
+        const meta = lines[0].block || blocks[key] || stageMeta[Number(key)];
+        const sub = meta.number?.startsWith('5.');
         const complete = counter(lines);
         if (pending && complete === lines.length) return '';
         const expanded = key === part;
-        return `<section class="cp-part dp-tone-${meta.tone}${expanded ? ' is-open' : ''}${complete === lines.length ? ' is-done' : ''}">
+        return `<section class="cp-part dp-tone-${meta.tone}${sub ? ' cp-subpart' : ''}${expanded ? ' is-open' : ''}${complete === lines.length ? ' is-done' : ''}">
           <h2><button type="button" data-part="${esc(key)}" aria-expanded="${expanded}">
-            <span class="cp-part-num">${complete === lines.length ? icon('check') : seq + 1}</span>
+            <span class="cp-part-num">${complete === lines.length ? icon('check') : meta.number ?? (tasks[0]?.report.alvSetup ? '＋' : seq + 1)}</span>
             <span class="cp-block-title">${esc(meta.title)}${meta.caption ? ` <span class="cp-block-caption">${esc(meta.caption)}</span>` : ''}</span>
             <small>${complete} / ${lines.length}</small>${icon('right')}</button></h2>
           ${expanded ? `<ul>${renderBlockSteps(lines, tasks, selected, next, pending)}</ul>` : ''}
@@ -985,6 +1052,7 @@
       const button = event.target.closest('button');
       if (!button || button.disabled || !slot.contains(button)) return;
       const { action, task, owner, part, step, jump } = button.dataset;
+      if (button.dataset.snippet) return window.CodeWikiFoundation?.openSnippet?.(button.dataset.snippet);
       if (action === 'step-done') return complete(owner, task, true);
       if (action === 'resume') {
         openPart = openTask = null;
@@ -1128,24 +1196,30 @@
       <div class="dp-matches-head">Enter를 누르면 입력한 그대로 담겨요.
         <button type="button" class="cp-browse-link" data-action="browse">직접 찾기</button></div>${reading}</div>`;
     const added = new Map();
+    const defaults = new Set(plan?.setupTopics);
     for (const goal of plan?.items || []) added.set(goal.topic, (added.get(goal.topic) || 0) + 1);
-    const pending = matches.filter(t => !added.has(t.id));
+    // The Screen setup and its equivalent wiki exercise share one result.
+    // Keep the higher-ranked label for the learner's query.
+    const screenSetup = t => defaults.has('screen-report') && (t.id === 'screen-report' || t.id === 'wiki-bc410-02-r83a9t');
+    const bestScreen = matches.find(screenSetup);
+    const results = matches.filter(t => !screenSetup(t) || t === bestScreen);
+    const pending = matches.filter(t => !added.has(t.id) && !defaults.has(t.id));
     function result(t) {
       const kind = t.source === 'wiki-auto' || t.source === 'wiki-search' ? 'wiki' : scope === 'screen' ? 'screen' : 'report';
       const count = added.get(t.id) || 0;
-      const setup = t.id === scope + '-start';
+      const setup = defaults.has(t.id);
       return `<button type="button" class="dp-match-card" data-add-topic="${esc(t.id)}" ${setup || !plan ? 'disabled' : ''}>
         <span class="dp-match-kind dp-kind-${kind}">${esc(t.course || (kind === 'wiki' ? '코드위키' : kind === 'screen' ? 'Screen' : 'Report'))}</span>
-        <strong>${esc(t.displayLabel || t.label)}</strong><span class="dp-match-add">${setup ? '기본 포함' : count ? count + '개 담김 · ＋' : '+ 담기'}</span>
+        <strong>${esc(setup && t.id === 'screen-report' ? 'Screen 0100 · OK_CODE · GUI Status' : t.displayLabel || t.label)}</strong><span class="dp-match-add">${setup ? '기본 포함' : count ? count + '개 담김 · ＋' : '+ 담기'}</span>
       </button>`;
     }
     return `<div class="dp-matches">
       ${suggestions}
-      <div class="dp-matches-head"><strong>담을 수 있는 할 일 ${matches.length}개</strong>
-        ${pending.length > 1 && matches.length <= 3 && plan ? `<button type="button" class="dp-add-all" data-action="add-all">${icon('plus')} ${pending.length}개 모두 담기</button>` : ''}
+      <div class="dp-matches-head"><strong>관련 할 일 ${results.length}개</strong>
+        ${pending.length > 1 && results.length <= 3 && plan ? `<button type="button" class="dp-add-all" data-action="add-all">${icon('plus')} ${pending.length}개 모두 담기</button>` : ''}
       </div>
-      ${matches.slice(0, 3).map(result).join('')}
-      ${matches.length > 3 ? `<details class="cp-more"><summary>다른 할 일 ${matches.length - 3}개 보기</summary><div class="cp-result-list">${matches.slice(3).map(result).join('')}</div></details>` : ''}
+      ${results.slice(0, 3).map(result).join('')}
+      ${results.length > 3 ? `<details class="cp-more"><summary>다른 할 일 ${results.length - 3}개 보기</summary><div class="cp-result-list">${results.slice(3).map(result).join('')}</div></details>` : ''}
       ${reading}
     </div>`;
   }
@@ -1154,16 +1228,18 @@
     return `<form class="cp-search-bar dp-search" role="search" aria-label="할 일 검색">
       <div class="cp-lead">
         <div class="cp-program">
-          <button type="button" class="cp-back-btn" data-action="change-program"
-            aria-label="프로그램 선택으로 뒤로가기" title="프로그램 다시 선택">${icon('back')}<span>뒤로가기</span></button>
-          <strong>${scopeLabels[scope]}</strong>
+          <button type="button" class="cp-back-btn" data-action="papers"
+            aria-label="참고 자료로 뒤로가기" title="참고 자료로 돌아가기">${icon('back')}<span>뒤로가기</span></button>
+          <button type="button" class="cp-program-switch" data-action="change-program"
+            aria-label="${scopeLabels[scope]} · Program 변경" title="Program 변경">
+            <strong>${scopeLabels[scope]}</strong>${icon('right')}</button>
         </div>
         <p class="cp-intro">할 일을 모두 담은 뒤 체크리스트를 시작하세요.</p>
       </div>
       <div class="cp-pill">
         <button type="button" data-action="find" aria-label="추천 검색" title="추천 검색">${icon('search')}</button>
         <input type="search" class="dp-search-input" value="${esc(query)}"
-          placeholder="${scope === 'screen' ? '예) 버튼을 눌러 다른 화면을 열고 싶어요' : '예) 기간을 입력하고 결과를 표로 출력하고 싶어요'}"
+          placeholder="${scope === 'screen' ? '예) 버튼을 눌러 다른 화면을 열고 싶어요' : '예) Screen 0100에 ALV Grid 표시'}"
           aria-label="할 일 입력 · Enter로 그대로 담기" enterkeyhint="done" autocomplete="off" />
         <button type="button" class="dp-search-clear" data-action="clear-query" aria-label="입력 지우기" ${query ? '' : 'hidden'}>${icon('close')}</button>
         <button type="submit" class="cp-go-btn" aria-label="입력한 그대로 담기" title="입력한 그대로 담기 (Enter)">${icon('plus')}</button>
@@ -1222,6 +1298,9 @@
       pendingWiki = null;
     }
     const items = plan?.items || [];
+    // A newly selected blank list may come from the wiki. Wait for the
+    // learner to continue before writing a setup task into that list.
+    if (!plan?.program && !catalogOpen && !programPickerMode) pickingPapers = true;
     if (pickingPapers && lists.paperStatus) {
       slot.innerHTML = paperPicker();
     } else if (!catalogOpen && (programPickerMode || !plan?.program)) {
@@ -1286,6 +1365,24 @@
       draw(slot);
       focusOn(slot, '.dp-search-input');
     }
+    function enterProgram(program) {
+      if (pendingWiki && !catalogs[program].paths.has(pendingWiki.id)) return false;
+      const ready = updatePlan(() => {
+        if (!lists.chooseProgram(program)) return false;
+        if (pendingWiki) lists.addGoal(pendingWiki.id, pendingWiki.displayLabel || pendingWiki.label);
+        return true;
+      });
+      if (!ready) return false;
+      mapScope = pendingWiki = programPickerMode = null;
+      pickingPapers = catalogOpen = false;
+      if (program !== scope) {
+        activeList = undefined;
+        openTask = openPart = null;
+      }
+      if (standaloneHost && window.history?.replaceState) window.history.replaceState(null, '', '#' + program);
+      redrawSearch();
+      return true;
+    }
     slot.oninput = event => {
       if (!event.target?.classList?.contains('dp-search-input')) return;
       changeQuery(event.target.value);
@@ -1327,16 +1424,23 @@
         const removed = lists.removePaper(Number(button.dataset.removePaper));
         if (removed?.then) return removed.then(() => focusOn(slot, '[data-action="pick-files"]'));
         focusOn(slot, '[data-action="pick-files"]');
-      } else if (action === 'papers-next' || action === 'papers') {
+      } else if (action === 'papers') {
         if (lists.paperStatus?.().busy) return;
-        pickingPapers = action === 'papers';
-        // A saved Program offers a way to resume, never an automatic choice.
-        if (!pickingPapers) {
-          programPickerMode = 'start';
-          catalogOpen = false;
-        }
+        pickingPapers = true;
         draw(slot);
-        focusOn(slot, pickingPapers ? '.cp-paper-card h1' : '.dp-node h2');
+        focusOn(slot, '.cp-paper-card h1');
+      } else if (action === 'papers-next') {
+        const status = lists.paperStatus?.();
+        const plan = lists.plan();
+        if (!plan || status?.busy || status?.restoring) return;
+        const program = plan.program || (programHint() === 'screen' ? 'screen' : 'report');
+        // Never silently fork an existing list or override a selected wiki task.
+        if (pendingWiki || switchingScope(plan.program) || plan.newListFor?.includes(program)) {
+          pickingPapers = catalogOpen = false;
+          programPickerMode = pendingWiki ? 'start' : 'change';
+          draw(slot);
+          focusOn(slot, '.dp-node h2');
+        } else if (!enterProgram(program)) return;
       } else if (action === 'find') {
         recordSearch();
         const results = slot.querySelector('.dp-search-results');
@@ -1358,21 +1462,7 @@
         draw(slot);
         focusOn(slot, '.dp-node h2');
       } else if (selectedScope && Object.hasOwn(scopeLabels, selectedScope)) {
-        if (pendingWiki && !catalogs[selectedScope].paths.has(pendingWiki.id)) return;
-        const added = updatePlan(() => {
-          if (!lists.chooseProgram(selectedScope)) return false;
-          if (pendingWiki) lists.addGoal(pendingWiki.id, pendingWiki.displayLabel || pendingWiki.label);
-          return true;
-        });
-        if (!added) return;
-        mapScope = null;
-        programPickerMode = null;
-        catalogOpen = false;
-        pendingWiki = null;
-        if (selectedScope !== scope) activeList = undefined;
-        openTask = openPart = null;
-        if (standaloneHost && window.history?.replaceState) window.history.replaceState(null, '', '#' + selectedScope);
-        redrawSearch();
+        if (!enterProgram(selectedScope)) return;
       } else if (action === 'browse' || (go && catalogs[scope].paths.get(go)?.at(-1)?.children)) {
         if (go === 'root') {
           catalogOpen = false;
@@ -1454,7 +1544,7 @@
       return lists.addPapers(event.dataTransfer.files);
     };
   }
-  window.addEventListener('cw:planchange', () => {
+  function refreshPlan() {
     if (updating) return;
     const plan = lists.plan();
     if (!plan) {
@@ -1478,7 +1568,8 @@
       input?.focus?.({ preventScroll: true });
       input?.setSelectionRange?.(...range);
     }
-  });
+  }
+  window.addEventListener('cw:planchange', refreshPlan);
   (window.WIKI_WIDGETS ||= {})['development-planner'] = mount;
   setUser(window.CodeWikiAuth?.getCurrentUser?.() || null);
   const initial = document.querySelector?.(selector);

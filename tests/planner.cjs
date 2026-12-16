@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const window = { WIKI_WIDGETS:{}, CODEWIKI_PLANNER_STANDALONE: true, addEventListener() {} };
 const model = vm.createContext({ window, document: {querySelector: () => null} });
 for (const name of ['data','class-notes','exam-reviews','lesson-days','decision-tree-data','decision-tree','selection-tree-data',
-  'selection-tree','learning-tools','exam-workflows','planner-topics','planner-wiki-sync','exam-guidance']) {
+  'selection-tree','learning-tools','exam-workflows','planner-topics','planner-alv','planner-wiki-sync','exam-guidance']) {
   vm.runInContext(fs.readFileSync('js/' + name + '.js','utf8'), model);
 }
 // Use the same task IDs, shared checks and saved progress as the real checklist.
@@ -130,16 +130,30 @@ async function visit(node) {
   assert.match(slot.innerHTML, /참고 자료가 있나요\?[\s\S]*data-paper-files hidden multiple/);
   assert.doesNotMatch(slot.innerHTML, /cp-program-picker|dp-search-input/);
   await click({action: 'papers-next'});
-  assert.match(slot.innerHTML, /cp-program-picker[\s\S]*어떤 프로그램을 만들까요/);
-  assert.match(slot.innerHTML, /data-scope="report"[\s\S]*data-scope="screen"[\s\S]*data-go="wiki-sync"/);
-  assert.doesNotMatch(slot.innerHTML, /dp-search-input|검색으로 돌아가기|data-action="start"/);
-  assert.equal(lists.plan().items.length, 0);
+  assert.match(slot.innerHTML, /cp-landing[\s\S]*Executable Program[\s\S]*dp-search-input[\s\S]*data-action="start"/);
+  assert.doesNotMatch(slot.innerHTML, /cp-program-picker|data-scope=|data-remove=/);
+  assert.deepEqual(addedGoals(), ['report-start', 'screen-report']);
+  assert.ok(lists.plan().items.every(item => item.setup));
+  assert.match(slot.innerHTML, /data-action="papers"/);
+  await click({sample: 'Screen 100'});
   await click({action: 'papers'});
   assert.match(slot.innerHTML, /data-action="papers-next"[\s\S]*없음/);
   await click({action: 'papers-next'});
+  assert.match(slot.innerHTML, /dp-search-input" value="Screen 100"/);
+  assert.deepEqual(addedGoals(), ['report-start', 'screen-report']);
+  assert.match(slot.innerHTML, /data-add-topic="screen-report" disabled[\s\S]*기본 포함/);
+  await click({addTopic: 'screen-report'});
+  await click({sample: 'GUI Status'});
+  assert.match(slot.innerHTML, /data-add-topic="wiki-bc410-02-r83a9t" disabled[\s\S]*기본 포함/);
+  assert.doesNotMatch(slot.innerHTML, /data-add-topic="screen-report"/);
+  await click({addTopic: 'wiki-bc410-02-r83a9t'});
+  assert.doesNotMatch(slot.innerHTML, /data-filled|data-remove=|cp-basket/);
+  await click({action: 'clear-query'});
+  await click({action: 'browse'});
   await go('wiki-sync');
   await visit(tree.children.find(n => n.id === 'wiki-sync'));
   await click({ action: 'close-catalog' });
+  await changeProgram();
   await click({ scope: 'screen' });
   assert.match(slot.innerHTML, /class="dp-wrap cp-wrap cp-landing"/);
   assert.match(slot.innerHTML, /data-action="change-program"/);
@@ -204,7 +218,7 @@ async function visit(node) {
   elements.get('examClose').onclick();
   await changeProgram();
   await click({ scope: 'report' });
-  assert.deepEqual(addedGoals(), ['report-start']);
+  assert.deepEqual(addedGoals(), ['report-start', 'screen-report']);
   assert.doesNotMatch(slot.innerHTML, /Report Program 만들기|cp-basket/);
   assert.match(slot.innerHTML, /data-action="start">체크리스트 시작/);
   assert.equal(lists.plan().active, 0, 'changing an untouched default leaves one list');
@@ -357,7 +371,7 @@ async function visit(node) {
   await changeProgram();
   await click({scope: 'report'});
   assert.equal(lists.plan().program, 'report');
-  assert.deepEqual(addedGoals(), ['report-start']);
+  assert.deepEqual(addedGoals(), ['report-start', 'screen-report']);
   assert.match(slot.innerHTML, /cp-landing[\s\S]*dp-search-input" value=""/);
   assert.equal(lists.plan().active, 1);
   assert.deepEqual(savedLists().lists[0], previous.lists[0], 'a different Program preserves the existing work');
@@ -438,7 +452,8 @@ async function visit(node) {
       CodeWikiFiStudy: { leave: () => peerLeaves.push('fi') },
       CodeWikiObjectGame: { leave: () => peerLeaves.push('object-game') },
       CodeWikiKnowledgeMap: { leave: () => peerLeaves.push('map') },
-      CodeWikiExamChecklist: { plan: () => ({ title: '목록', items: [] }), taskID: (t, k) => t + ':' + k }
+      CodeWikiExamChecklist: { plan: () => ({ title: '목록', items: [] }), taskID: (t, k) => t + ':' + k,
+        paperStatus: () => ({}), papers: () => [] }
     };
     const pageCtx = vm.createContext({
       window: pageWin, URL,
@@ -451,7 +466,7 @@ async function visit(node) {
       history: { replaceState: (_s, _t, u) => { hash = u; } }
     });
     for (const name of ['data', 'class-notes', 'exam-reviews', 'lesson-days', 'decision-tree-data', 'decision-tree', 'selection-tree-data',
-      'selection-tree', 'learning-tools', 'exam-workflows', 'planner-topics', 'planner-wiki-sync', 'exam-guidance', 'planner']) {
+      'selection-tree', 'learning-tools', 'exam-workflows', 'planner-topics', 'planner-alv', 'planner-wiki-sync', 'exam-guidance', 'planner']) {
       vm.runInContext(fs.readFileSync('js/' + name + '.js', 'utf8'), pageCtx);
     }
     return {
@@ -494,8 +509,8 @@ async function visit(node) {
   assert.equal(h.nodes.openPlannerBtn.classList.contains('active'), true);
   assert.equal(h.nodes.openPlannerBtn.getAttribute('aria-current'), 'page');
   assert.equal(h.nodes.brandHomeLink.classList.contains('is-inactive'), true, '코드위키 brand dims while 코드플래너 is active');
-  assert.ok(h.nodes.plannerPage.innerHTML.includes('코드플래너'));
-  assert.match(h.nodes.plannerPage.innerHTML, /cp-program-picker/, 'the wiki route also starts with Program selection');
+  assert.ok(h.nodes.plannerPage.innerHTML.includes('참고 자료가 있나요'));
+  assert.match(h.nodes.plannerPage.innerHTML, /cp-paper-picker/, 'the wiki route starts with optional files');
   assert.deepEqual(h.peerLeaves, ['board', 'admin', 'study', 'mentoring', 'foundation', 'fi', 'object-game', 'map']);
   assert.equal(h.getCleared(), 0, 'the hidden sidebar retains its article selection');
   assert.equal(h.titles.at(-1), '코드플래너');

@@ -34,6 +34,7 @@
   let viewVersion = 0;
   let badgeVersion = 0;
   let modalVersion = 0;
+  let suspendedPost = null;
 
   function formatPostTime(value) {
     const raw = String(value ?? "");
@@ -59,6 +60,26 @@
   const openBoardBtn = document.getElementById("openBoardBtn");
   const boardOpenCountBadge = document.getElementById("boardOpenCountBadge");
 
+  const boardLocked = () => window.CodeWikiTelemetry?.isMenuEnabled?.('page:board') === false;
+
+  // Keep the form in memory only. A dismissed, submitted or replaced draft
+  // must not reappear when a later settings refresh unlocks the board.
+  function syncMenuLock() {
+    if (!writeModal || !document.getElementById('boardWriteForm')) return;
+    const submit = document.getElementById('submitPostBtn');
+    if (boardLocked()) {
+      if (!writeModal.classList.contains('hidden')) suspendedPost = modalVersion;
+      submit.disabled = true;
+      writeModal.classList.add('hidden');
+    } else if (suspendedPost === modalVersion && !writeModal._saving &&
+               !document.body?.classList.contains('maintenance-locked')) {
+      suspendedPost = null;
+      submit.disabled = false;
+      writeModal.classList.remove('hidden');
+      document.getElementById('postTitle')?.focus?.();
+    }
+  }
+
   // 상단 게시판 미반영 건수 배지 업데이트
   async function refreshBadge() {
     const version = ++badgeVersion, token = window.CodeWikiAuth?.getSessionToken();
@@ -82,6 +103,7 @@
 
   // 게시판 뷰 열기 (중앙 메인 영역을 건의 게시판으로 전환)
   async function openBoardView() {
+    if (boardLocked()) return;
     window.CodeWikiObjectGame?.leave();
     window.CodeWikiAdminMembers?.leave();
     window.CodeWikiStudy?.leave();
@@ -445,10 +467,12 @@
 
   // 건의글 작성 모달 열기 (특정 문서 하단에서 누르면 preselectedDocId가 자동 선택됨!)
   function openWriteModal(preselectedDocId, missingTitle = "") {
+    if (boardLocked() || suspendedPost === modalVersion) return;
     const modalRequest = ++modalVersion;
     const currentUser = window.CodeWikiAuth?.getCurrentUser();
     const isAdmin = currentUser?.role === "admin";
-    const docs = Object.values(window.WIKI_DOCS || {}).filter(d => d.track !== "ui5" && !((d.studentOnly || d.isHome) && isAdmin));
+    const docs = Object.values(window.WIKI_DOCS || {}).filter(d => d.track !== "ui5" && !((d.studentOnly || d.isHome) && isAdmin) &&
+      window.CodeWikiTelemetry?.isMenuEnabled?.(d.id) !== false);
     const authorName = currentUser?.full_name || "익명 학생";
     const normalizedPreselect = window.WIKI_DOC_REDIRECTS?.[preselectedDocId] || preselectedDocId;
 
@@ -528,7 +552,8 @@
 
     form.addEventListener("submit", async e => {
       e.preventDefault();
-      if (saving) return;
+      if (saving || modalRequest !== modalVersion || writeModal.classList.contains('hidden')) return;
+      if (boardLocked()) return syncMenuLock();
       saving = true;
       writeModal._saving = true;
       const submit = document.getElementById('submitPostBtn'), errorBox = document.getElementById('postError');
@@ -547,7 +572,7 @@
         const client = window.CodeWikiAuth?.getSupabaseClient();
         if (!client) throw new Error("서버 연결을 확인해 주세요.");
         const {error} = await runTimedRpc(client, "cw_create_post", {
-          p_token: window.CodeWikiAuth?.getSessionToken(),
+          p_token: token,
           p_category: category,
           p_target_doc_id: targetDocId || null,
           p_target_doc_title: targetDocTitle || null,
@@ -561,13 +586,23 @@
           await refreshAfterChange(version, token, false);
           return;
         }
+        const interrupted = suspendedPost === modalRequest;
+        suspendedPost = null;
         writeModal.classList.add("hidden");
-        await refreshAfterChange(version,token,true);
+        await refreshAfterChange(version, token, !interrupted);
       } catch (error) {
+        if (modalRequest !== modalVersion || token !== window.CodeWikiAuth?.getSessionToken()) return;
         errorBox.textContent = (error?.code === "TIMEOUT" || error?.message === "TIMEOUT")
           ? '응답 시간이 초과되었습니다. 작성 내용은 유지됩니다. 다시 시도해 주세요.'
           : '등록하지 못했습니다. 작성 내용은 유지됩니다. 다시 시도해 주세요.';
-      } finally { saving = false; if (modalRequest === modalVersion) writeModal._saving = false; submit.disabled = closeBtn.disabled = false; }
+      } finally {
+        saving = false;
+        if (modalRequest === modalVersion) {
+          writeModal._saving = false;
+          submit.disabled = closeBtn.disabled = false;
+          syncMenuLock();
+        }
+      }
     });
   }
 
@@ -610,6 +645,7 @@
     loadedPosts = null;
     ++badgeVersion;
     ++modalVersion;
+    suspendedPost = null;
     if (writeModal) writeModal._saving = false;
     if (boardOpenCountBadge) {
       boardOpenCountBadge.textContent = "0";
@@ -631,6 +667,7 @@
   window.CodeWikiBoard = {
     openBoardView,
     openWriteModal,
+    syncMenuLock,
     closeIfActive,
     setUser,
     refreshBadge

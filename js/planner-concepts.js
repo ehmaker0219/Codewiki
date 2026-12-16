@@ -14,6 +14,8 @@
     const item = {
       id: scope + '/' + stage.id + (branch ? '/' + branch.id : ''),
       scope, stageId: stage.id, step: stage.step, kind: branch ? 'branch' : 'stage',
+      // The Screen map's setup and launch instructions are specific to Type M.
+      dynpro: scope === 'screen' && stage.id !== 'setup' && branch?.id !== 'activate-all',
       label: node.label || node.title, context: stage.prompt, link: node.link
     };
     const fields = [item.label, node.prompt, node.overviewLabel, node.link.label, node.link.term].filter(Boolean);
@@ -41,6 +43,7 @@
     radio: 'inputs/radio', structure: 'types/field-type', required: 'events/validation',
     length: 'events/validation', salv: 'alv/display',
     'screen-start': 'setup', 'screen-fields': 'layout/layout-fields',
+    'screen-report': 'top/top-activate',
     'screen-radio': 'layout/layout-fields', screen: 'pai/ok-code-case',
     'screen-validate': 'pai/field-check', 'screen-chain': 'pai/field-check',
     'screen-tabs': 'navigation/subscreen-tabstrip'
@@ -62,10 +65,12 @@
     const stripped = compact(terms.join(''));
     if (!phrase || !stripped) return [];
     const hits = [];
+    const visible = item => item && (scope === 'all' || scope === item.scope || scope === 'report' && item.dynpro) &&
+      window.CodeWikiTelemetry?.isMenuEnabled?.(item.link.docId, item.link.tab, item.link.mode) !== false;
     const radioScreen = /radio\s*button|라디오버튼/i.test(text) && /화면|표시|바뀌|변경|PAI|Layout/i.test(text);
     for (const entry of index) {
       const { item, keywords, phrases, parent } = entry;
-      if (scope !== 'all' && scope !== item.scope) continue;
+      if (!visible(item)) continue;
       const exact = phrases.includes(phrase) || phrases.includes(stripped);
       let score = parent ? 2 : 0;
       let own = 0, coverage = 0;
@@ -85,7 +90,12 @@
     // Prefer a complete phrase or the most words covered. The parent supplies
     // context (e.g. 입력칸 + 배치), but cannot match all of its children alone.
     const starters = window.CodeWikiExamGuidance?.starterGoals?.(text, scope) || [];
-    const preferred = starters.map(id => byId.get(scope + '/' + starterReading[id])).filter(Boolean);
+    const preferred = starters.map(id => {
+      const source = id.startsWith('screen') ? 'screen' : scope;
+      const path = id === 'screen-report' && /^(?:pbo|pai|flowlogic)$/.test(phrase) ? 'activate/pbo-pai-cycle' :
+        id === 'screen-report' && phrase === 'callscreen' ? 'navigation' : starterReading[id];
+      return byId.get(source + '/' + path);
+    }).filter(visible);
     const best = preferred.length ? terms.length + 1 : Math.max(...hits.map(hit => hit.coverage));
     const ranked = hits.filter(hit => hit.coverage === best).sort((a, b) => b.score - a.score).map(hit => hit.item);
     if (scope === 'report') {

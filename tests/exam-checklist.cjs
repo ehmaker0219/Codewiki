@@ -10,7 +10,7 @@ const storage = new Map();
 const user = { id: 'first', role: 'student', status: 'approved' };
 const model = vm.createContext({ window: {} });
 for (const name of ['data', 'class-notes', 'exam-reviews', 'decision-tree-data', 'decision-tree',
-  'selection-tree-data', 'selection-tree', 'learning-tools', 'exam-workflows', 'planner-topics', 'planner-wiki-sync', 'exam-guidance']) {
+  'selection-tree-data', 'selection-tree', 'learning-tools', 'exam-workflows', 'planner-topics', 'planner-alv', 'planner-wiki-sync', 'exam-guidance']) {
   vm.runInContext(fs.readFileSync('js/' + name + '.js', 'utf8'), model);
 }
 const guide = model.window.CodeWikiExamGuidance;
@@ -227,7 +227,7 @@ function mount(loadPaper = () => { throw Error('unexpected paper load'); }, pape
   let saves = 0;
   a.localStorage.setItem = (id, raw) => { saves++; writes(id, raw); };
   const events = a.events.length;
-  const choices = ['report-start','screen-radio','parameter','select','select'].map(id => ({id}));
+  const choices = ['report-start','screen-start','parameter','select','select'].map(id => ({id}));
   assert.deepEqual(Array.from(a.api.addGoals(choices)), ['parameter', 'select']);
   assert.equal(a.api.addGoals(choices).length, 0);
   assert.equal(saves, 1, 'bulk addition writes a single snapshot');

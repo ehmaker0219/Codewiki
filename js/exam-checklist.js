@@ -14,7 +14,8 @@
     new Set(guide.topicsFor(program).map(topic => topic.id))]));
   const accepts = (program, id) => {
     const scope = topics.get(id)?.scope;
-    return !program || scope === 'both' || scope === program || allowedTopics.get(program).has(id);
+    return !program || scope === 'both' || scope === program || allowedTopics.get(program).has(id) ||
+      (program === 'report' && topics.get(id)?.dynpro === true);
   };
   const phaseNames = new Map(guide.phases);
   const blank = title => ({ title, draft: '', items: [] });
@@ -91,7 +92,18 @@
     // Older lists may already have finished the preparation in another
     // goal. Reconcile within each list without writing over its saved copy.
     for (const list of data.lists) {
-      const program = programOf(list);
+      // A legacy list must not inherit the active list's Program during restore.
+      const program = programOf(list) || null;
+      // An untouched starter from an earlier version can use the new defaults.
+      // Leave all saved work, including manually selected Screens, in place.
+      const [first, screen] = list.items;
+      if (program === 'report' && first?.planner && first.topic === 'report-start' &&
+          !list.draft && list.items.every(item => !item.done && !item.completed && !item.extra?.length)) {
+        if (list.items.length === 1) list.items.push(screenSetupItem());
+        else if (list.items.length === 2 && screen.topic === 'screen-report' && screen.setup === true && !screen.template) {
+          screen.template = 'alv';
+        }
+      }
       const goals = list.items.filter(item => hasGuide(item, program));
       if (goals.length < 2) continue;
       const done = completedChecks(goals, program);
@@ -255,6 +267,11 @@
     progress();
   }
 
+  function itemHint(info) {
+    const setup = current().items[1];
+    return guide.hint({ ...info, alvSetup: setup?.template === 'alv' && isSetup(setup) });
+  }
+
   function renderItems(focusIndex, field, expand = false) {
     const expanded = new Set(Array.from(items.children)
       .filter(row => row.querySelector('.exam-help').open)
@@ -286,7 +303,7 @@
       const details = row.querySelector('.exam-help');
       details.querySelector('summary').textContent = guide.summary(info);
       const body = details.querySelector('.exam-body');
-      const fill = () => { body.innerHTML = guide.hint(info); };
+      const fill = () => { body.innerHTML = itemHint(info); };
       details.ontoggle = () => {
         if (details.open && !body.hasChildNodes()) fill();
       };
@@ -322,7 +339,7 @@
     nameForm.hidden = true;
     lists.parentElement.hidden = false;
     lists.replaceChildren(...state.lists.map((list, i) => new Option(
-      list.title + (programOf(list) ? (list.program === 'report' ? ' · Report' : ' · Screen') : ''), i)));
+      list.title + (programOf(list) ? (list.program === 'report' ? ' · Report' : ' · Module Pool') : ''), i)));
     lists.selectedIndex = state.active;
     text.value = current().draft;
     el('Submit').disabled = !text.value.trim();
@@ -466,10 +483,23 @@
   let plannerWorkspace = null, otherPanel = null, switchingWorkspace = false;
   const inPlanner = () => window.CODEWIKI_PLANNER_STANDALONE ||
     (plannerWorkspace ?? (window.location?.hash === '#planner' || window.CodeWikiPlanner?.isActive?.()));
-  const isSetup = item => !!item && !!programOf(current()) && item === current().items[0] && item.topic === current().program + '-start';
+  const isSetup = item => {
+    const list = current();
+    if (!item || !programOf(list)) return false;
+    return (item === list.items[0] && item.topic === list.program + '-start') ||
+      (list.program === 'report' && item === list.items[1] && item.topic === 'screen-report' && item.setup === true);
+  };
+  function setupTopics() {
+    const ids = new Set(current().items.filter(isSetup).map(item => item.topic));
+    // The BC410 GUI Status / Title exercise repeats the default PBO and PAI steps.
+    if (ids.has('screen-report')) ids.add('wiki-bc410-02-r83a9t');
+    if (ids.has('screen-report') && current().items[1].template === 'alv') ids.add('screen-grid');
+    return ids;
+  }
   const isPlanned = (item, program = programOf(current())) => !!item && (isGoal(item) || isDirect(item) || !!program || inPlanner());
   const resolve = (item, program = programOf(current())) => guide.resolve(item, program);
-  const topicOf = (item, program) => isGoal(item) ? topics.get(item.topic) : isDirect(item) ? undefined : resolve(item, program).topic;
+  const topicOf = (item, program = programOf(current())) => isGoal(item) ? guide.topicFor(item.topic, program) :
+    isDirect(item) ? undefined : resolve(item, program).topic;
   const hasGuide = (item, program) => isPlanned(item, program) && !!topicOf(item, program);
   function completedChecks(goals, program = programOf(current())) {
     const values = new Map();
@@ -478,7 +508,7 @@
       const topic = topicOf(item, program);
       if (!topic) continue;
       for (const task of guide.work(item, topic).tasks) {
-        if (task.done) values.set(taskID(topic.id, task.key), true);
+        if (task.done) values.set(taskID(guide.checkTopic(topic, task.key).id, task.key), true);
       }
     }
     return values;
@@ -488,7 +518,7 @@
     if (!topic || !values.size) return false;
     let changed = false;
     for (const task of guide.work(item, topic).tasks) {
-      const checked = values.get(taskID(topic.id, task.key));
+      const checked = values.get(taskID(guide.checkTopic(topic, task.key).id, task.key));
       if (checked === undefined || checked === task.done) continue;
       guide.updateWork(item, topic, { key: task.key, checked });
       changed = true;
@@ -502,7 +532,7 @@
     guide.updateWork(item, topic, task ? { key: task, checked } : { all: checked });
     if (hasGuide(item)) {
       const values = new Map(guide.work(item, topic).tasks.filter(t => !task || t.key === task)
-        .map(t => [taskID(topic.id, t.key), checked]));
+        .map(t => [taskID(guide.checkTopic(topic, t.key).id, t.key), checked]));
       for (const other of current().items) {
         if (other !== item && hasGuide(other) && copyChecks(other, values)) changed.add(other);
       }
@@ -581,7 +611,7 @@
   function refreshWork(row, item) {
     const info = { item, ...resolve(item) };
     const body = row.querySelector('.exam-body');
-    body.innerHTML = guide.hint(info);
+    body.innerHTML = itemHint(info);
     syncTasks(row, item, info.topic);
     save();
     progress();
@@ -622,7 +652,7 @@
         }
         item.topic = e.target.value;
         delete item.direct;
-        guide.updateWork(item, topics.get(item.topic), { restore: true });
+        guide.updateWork(item, topicOf(item), { restore: true });
         copyChecks(item, checks);
         save();
         renderItems(index, null, true);
@@ -649,7 +679,8 @@
   };
   const coversArticle = () => window.matchMedia?.('(max-width: 1119px)').matches;
   panel.onclick = e => {
-    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !e.target.closest('a[data-doc]')) return;
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (!e.target.closest('a[data-doc]') && !e.target.closest('button[data-snippet]')) return;
     // On the planner route switchWorkspace captures the selected paper first.
     // A wiki link can point inside the current article without a hash change.
     if (plannerWorkspace) return;
@@ -1258,9 +1289,10 @@
       const tasks = groups.flatMap(group => group.tasks.map(t =>
         ({ key: t.key, text: t.text, done: t.done, group: group.title })));
       if (!resolved && !tasks.length) tasks.push({ key: 'direct', text, done, group: '직접 추가' });
-      goals.push({ topic: resolved?.id || 'direct-' + index, text, done, index, tasks, setup: isSetup(item) });
+      goals.push({ topic: resolved?.id || 'direct-' + index, text, done, index, tasks, setup: isSetup(item),
+        alvSetup: item.setup === true && item.template === 'alv' && resolved?.id === 'screen-report' });
     });
-    return { ...listContext(), title: list.title, items: goals,
+    return { ...listContext(), title: list.title, items: goals, setupTopics: [...setupTopics()],
       newListFor: programs.filter(needsNewList), warning: storageWarning || resumeWarning || restoreError || paperError };
   }
 
@@ -1281,6 +1313,12 @@
     return item;
   }
 
+  function screenSetupItem(shared = new Map(), includeGrid = true) {
+    const item = { ...goalItem('screen-report', 'Screen 0100 준비', shared), setup: true };
+    if (includeGrid) item.template = 'alv';
+    return item;
+  }
+
   function chooseProgram(program) {
     if (!key || !programs.includes(program)) return false;
     const previous = current();
@@ -1294,7 +1332,7 @@
       }
       state.active = state.lists.push(next) - 1;
     } else if (programOf(previous)) {
-      if (isSetup(previous.items[0])) previous.items.shift();
+      previous.items = previous.items.filter(item => !isSetup(item));
     }
     const list = current();
     editingItems = false;
@@ -1305,6 +1343,9 @@
     const setup = index < 0 ? goalItem(id) : list.items.splice(index, 1)[0];
     setup.planner = true;
     list.items.unshift(setup);
+    if (program === 'report' && !list.items.some(item => item.topic === 'screen-report')) {
+      list.items.splice(1, 0, screenSetupItem(completedChecks(list.items), !list.items.some(item => item.topic === 'screen-grid')));
+    }
     pending.checked = false;
     save();
     render();
@@ -1316,10 +1357,11 @@
     if (!key) return [];
     const { items } = current();
     const program = programOf(current());
+    const setup = setupTopics();
     const existing = new Set(items.filter(item => isPlanned(item)).map(item => topicOf(item)?.id));
     const selected = choices.filter(({id}) => {
       if (!topics.has(id) || !accepts(program, id)) return false;
-      if (existing.has(id) && (!repeat || id === program + '-start')) return false;
+      if (setup.has(id) || (existing.has(id) && !repeat)) return false;
       existing.add(id);
       return true;
     });

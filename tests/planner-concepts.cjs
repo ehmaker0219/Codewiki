@@ -70,7 +70,19 @@ assert.ok(search('화면').length > 6, 'do not truncate broad searches in the da
 assert.ok(search('IN').every(hit => hit.stageId !== 'events'));
 assert.ok(search('SELECT').every(hit => hit.stageId !== 'inputs'));
 assert.ok(search('LOOP AT SCREEN').every(hit => hit.id.startsWith('screen/pbo')));
-assert.equal(search('PBO', 'report').length, 0);
+for (const [query, path] of [
+  ['Screen 생성', 'top/top-activate'], ['PBO', 'activate/pbo-pai-cycle'], ['PAI', 'activate/pbo-pai-cycle'],
+  ['CALL SCREEN', 'navigation'], ['SET CURSOR FIELD', 'pbo/cursor-position'],
+  ['PAI Scrolling', 'navigation/subscreen-tabstrip'], ['LEAVE TO SCREEN', 'navigation/set-vs-leave']
+]) {
+  const hits = search(query, 'report');
+  assert.ok(hits.some(hit => hit.id === 'screen/' + path), 'Report + Dynpro · ' + query);
+  assert.ok(hits.every(hit => hit.scope === 'report' || hit.dynpro), query);
+}
+for (const query of ['Module Pool', 'SE93', 'Type M', 'T-Code', 'Activate']) {
+  const hits = search(query, 'report');
+  assert.ok(!hits.some(hit => hit.stageId === 'setup' || hit.id === 'screen/activate/activate-all'), query);
+}
 for (const query of ['', '   ', '????', 'NOT_A_REAL_IDENTIFIER', 'constructor']) assert.equal(search(query).length, 0);
 
 // A reading link can have no checklist. Don't turn a loose overlap (e.g.
@@ -84,7 +96,7 @@ for (const [queries, reportTask, reportPath, screenTask, screenPath] of [
   [['입력', '입력칸', '입력 칸', '입력칸 만들기', '입력값'], 'parameter', 'inputs/parameter', 'screen-fields', 'layout/layout-fields'],
   [['버튼', '버튼을 추가', 'Button'], 'radio', 'inputs/radio', 'screen', 'pai/ok-code-case'],
   [['프로그램 만들기', '프로그램 생성', 'Program 만들기', '프로그램을 만들고 싶어요'], 'report-start', 'events', 'screen-start', 'setup'],
-  [['화면', '화면 만들기'], 'parameter', 'inputs/parameter', 'screen-start', 'setup'],
+  [['화면', '화면 만들기'], 'screen-report', 'top/top-activate', 'screen-start', 'setup'],
   [['필드', '입력 필드', '필드 추가'], 'parameter', 'inputs/parameter', 'screen-fields', 'layout/layout-fields'],
   [['필드 검사', '입력값 검증'], 'required', 'events/validation', 'screen-validate', 'pai/field-check']
 ]) {
@@ -92,8 +104,8 @@ for (const [queries, reportTask, reportPath, screenTask, screenPath] of [
     for (const query of queries) {
       assert.equal(ids(query, scope)[0], task, scope + ' · ' + query);
       const links = search(query, scope);
-      assert.equal(links[0]?.id, scope + '/' + path, query);
-      assert.ok(links.every(hit => hit.scope === scope && all.includes(hit)));
+      assert.equal(links[0]?.id, (task.startsWith('screen') ? 'screen' : scope) + '/' + path, query);
+      assert.ok(links.every(hit => (hit.scope === scope || scope === 'report' && hit.dynpro) && all.includes(hit)));
       assert.equal(new Set(links).size, links.length);
     }
   }
@@ -105,7 +117,9 @@ for (const topic of topics) {
   const isScreen = topic.id.startsWith('screen') || topic.course === 'BC410';
   for (const scope of ['report', 'screen']) {
     const allowed = topicsFor(scope);
-    assert.equal(allowed.includes(topic), shared || isScreen === (scope === 'screen'), topic.id);
+    const expected = scope === 'report' ? topic.id !== 'screen-start' :
+      shared || (isScreen && topic.id !== 'screen-report');
+    assert.equal(allowed.includes(topic), expected, scope + ' · ' + topic.id);
     for (const result of matchAll(topic.displayLabel || topic.label, scope)) {
       assert.ok(allowed.includes(result), scope + ' · ' + result.id);
     }
@@ -126,18 +140,21 @@ for (const [query, recipe] of [
   ['NO INTERVALS NO-EXTENSION', 'single-option'], ['JOIN', 'join'], ['SALV', 'salv'],
   ['입력칸 배치', 'screen-fields'], ['버튼 동작', 'screen'], ['OK_CODE', 'screen'],
   ['탭 전환', 'screen-tabs'], ['Local Scrolling', 'screen-tabs-local'], ['PAI Scrolling', 'screen-tabs-pai'],
-  ['Checkbox', 'screen-toggle'], ['CALL SCREEN', 'screen-dialog'], ['READ TABLE WITH KEY', 'lookup']
+  ['Checkbox', 'screen-toggle'], ['READ TABLE WITH KEY', 'lookup']
 ]) assert.deepEqual(ids(query), [recipe], query);
+assert.deepEqual(ids('CALL SCREEN'), ['screen-dialog']);
+assert.deepEqual(ids('CALL SCREEN', 'report'), ['screen-report', 'screen-dialog']);
+assert.deepEqual(ids('CALL SCREEN', 'screen'), ['screen-dialog']);
 assert.deepEqual(ids('Radio Button', 'report'), ['radio']);
 assert.deepEqual(ids('Radio Button', 'screen'), ['screen-radio']);
 assert.deepEqual(ids('기간 입력', 'screen'), []);
-assert.deepEqual(ids('입력칸 배치', 'report'), []);
-assert.deepEqual(ids('Local Scrolling', 'report'), []);
+assert.ok(ids('입력칸 배치', 'report').includes('screen-fields'));
+assert.ok(ids('Local Scrolling', 'report').includes('screen-tabs-local'));
 assert.deepEqual(ids('커서 위치'), []);
 assert.deepEqual(ids('SET CURSOR FIELD'), []);
 for (const query of ['LOOP AT SCREEN', 'MODIFY SCREEN']) {
   assert.deepEqual(ids(query, 'screen'), ['screen-toggle']);
-  assert.deepEqual(ids(query, 'report'), ids('MODIF ID'));
+  assert.ok(ids(query, 'report').includes(ids('MODIF ID')[0]));
   assert.equal(matchAll(query, 'report')[0].course, 'BC405');
   assert.equal(matchAll(query).length, 2);
 }

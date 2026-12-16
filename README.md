@@ -55,7 +55,10 @@ node scripts/preview.cjs
 - `js/practice.js`: 퇴역한 연습문제의 문제은행 보관용 (6개 주제 × 10문제). 시작 화면에서 로드하지 않으며, 현재 SQL 연습문제는 `js/sql-practice.js`가 담당합니다.
 - `js/progress.js`: 계정별 학습 완료 저장·동기화
 - `js/auth.js`, `auth/transport.mjs`, `js/secure-auth.js`: JWE 암호화 인증·세션 관리와 기능별 세션 전달
-- `js/program-review.js`: Program Review 문서 목록·학생 사이드바·탭별 원격 잠금의 공통 기준. 새 문서는 `programReview: true`로 등록하면 자동 포함됩니다.
+- `js/program-review.js`는 스포트라이트의 문서·하위 탭 목록과 기능 탭을 합쳐 학생 메뉴 잠금 대상을 만듭니다. Program Review 문서는 `programReview: true`로 등록합니다.
+- 학생 메뉴 원격 잠금은 학생 화면의 메뉴 표시와 탐색을 제어합니다. 상위 문서 잠금을 풀어도 하위 탭의 개별 설정은 유지됩니다. 정적 파일 접근 권한은 별도로 관리해야 합니다.
+- `migrations/20261202-program-review-tab-locks.sql` 이후 `migrations/20261216-student-menu-locks.sql`을 적용하면 메뉴 설정을 최대 1,024개까지 저장할 수 있습니다. 한 번에 변경할 수 있는 항목은 최대 200개입니다.
+- 코드플래너에서 참고 자료를 선택하거나 건너뛰면 새 과제는 Executable Program (Report)으로 시작합니다. 기본 체크리스트는 Include 4개, Screen 0100, GUI Status와 GUI Title, 버튼 처리, O01의 INIT_ALV, F8로 빈 ALV 확인까지 안내합니다. 마지막에 START-OF-SELECTION에서 CALL SCREEN 앞에 PERFORM get_data를 넣고 F01에서 조회합니다. 파운데이션의 Screen 0100 · ALV 탭에서 단계별 코드를 볼 수 있습니다. Module Pool Program은 할 일 입력란 위의 Program 이름을 눌러 선택하거나 Screen Program 지도에서 시작합니다. 기존에 진행 중인 목록의 단계와 저장 식별자(`report`, `screen`)는 유지합니다.
 - `js/admin.js`, `js/admin-members.js`, `js/presence.js`: 관리자 승인 관리·학생 목록/로그인 내역·비밀번호 재설정·접속 현황
 - `js/study.js`, `js/study-store.js`, `js/study-folders.js`, `editor/study-editor.js`: 학생 개인 공부방·폴더·리치 에디터
 - `js/mentoring.js`, `js/mentoring-model.js`, `js/mentoring-store.js`, `js/mentoring-team-store.js`: 멘토 전용 로컬 활동 기록·결과보고서

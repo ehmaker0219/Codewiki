@@ -19,6 +19,11 @@
   // Keep lesson identifiers in the source index and link destination only.
   // ABAP terms such as OK_CODE, CL_SALV_TABLE and GETWA_NOT_ASSIGNED remain searchable.
   const exampleName = /\b(?:G[STVORX]?|L[STVORC]|T[STY]?|PA?|SO?|WA|[RIEC][STV]|ZZ)_\w+|SBOOK|SFLIGHT|SCARR|SPFLI|SAPLANE|SCUSTOM|SDYN_CONN|ZBC\d/i;
+  // A Report can own Dynpros, but doesn't need a Module Pool or its start transaction.
+  const poolSetup = /\b(?:Module Pool|Type M|Dialog Transaction|SE93)\b|Screen Program (?:생성 절차|전체 구조)|Report Program이랑 비유|Create a Dialog Program/i;
+  const isDynpro = (scope, title) => scope === 'screen' && !poolSetup.test(title);
+  const menuEnabled = ({docId, tab, mode}) => window.CodeWikiTelemetry?.isMenuEnabled?.(docId, tab, mode) !== false;
+  const available = topic => !['wiki-auto', 'wiki-search'].includes(topic.source) || topic.links.some(menuEnabled);
 
   function scopeFor(doc, section) {
     const source = section.sourceDocId || doc.id;
@@ -40,7 +45,7 @@
 
   function makeTopic(id, scope, link, label, stage, hint) {
     return {
-      id, source: 'wiki-search', scope, label, displayLabel: label, wikiStage: stage,
+      id, source: 'wiki-search', scope, dynpro: isDynpro(scope, link.term), label, displayLabel: label, wikiStage: stage,
       phase: phase[stage], links: [link], keywords: [exampleName.test(link.term) ? label : link.term],
       groups: [{ title: label, checks: { apply: label }, doc: [link.docId, link.tab, link.term, link.label] }],
       hint: { title: label, ...hint }
@@ -136,7 +141,7 @@
         // examples. Do not offer variable names or exercise-specific values.
         const terms = new Set(fields.filter(value => value.length <= 36 && value.length > 1));
         for (const keyword of bodyText.match(/\b[A-Z][A-Z-]{2,}\b/g) || []) terms.add(keyword);
-        records.push({ doc, link, topic, scope, key,
+        records.push({ doc, link, topic, scope, key, dynpro: isDynpro(scope, term),
           titles: record.headings.map(compact), titleWords: new Set(words(headingText).map(stem)),
           terms: [...terms].map(value => [value, compact(value)]),
           body: new Set(words(bodyText).map(stem)), content: record.body.map(compact).join('|') });
@@ -147,6 +152,7 @@
     // Do not let one common term recursively pull in the whole course.
     function search(text, scope, primary) {
       const phrase = compact(text);
+      primary = primary.filter(available);
       const empty = { tasks: primary, reading: [], related: [] };
       if (!phrase || !['screen','report'].includes(scope)) return empty;
       const tokens = [...new Set(intentWords(text))];
@@ -157,11 +163,16 @@
       const normalized = compact(tokens.join(''));
       const mentions = value => value.includes(phrase) ||
         (sentence && normalized.length >= 2 && value.includes(normalized));
-      const fits = value => value === 'both' || value === scope;
-      const allowed = new Set(topicsFor(scope));
+      const fits = item => item.scope === 'both' || item.scope === scope || scope === 'report' && item.dynpro;
+      const allowed = new Set(topicsFor(scope).filter(available));
       const direct = [], partial = [], context = [], synonyms = new Set();
       const fragments = new Set();
-      const otherProgram = scope === 'report' ? /^(?:screenprogram|pbo|pai|dynpro|modulepool)$/ : /^(?:reportprogram|selectionscreen|selectoptions|parameters)$/;
+      // Keep the map and references readable without offering procedure steps
+      // from the other Program Type for a "create Program" request.
+      const requested = phrase.replace(/(?:을|를)?(?:만들기?|추가(?:하기)?|생성(?:하기)?)$/, '');
+      const otherProgram = scope === 'report'
+        ? /^(?:screenprogram|modulepool(?:program)?|모듈풀|typem)$/.test(requested)
+        : /^(?:report(?:program)?|리포트(?:프로그램)?|selectionscreen|selectoptions|parameters)$/.test(requested);
       const suggestions = new Map();
       function offer(value, score) {
         const key = compact(value);
@@ -178,7 +189,7 @@
         (/[가-힣]/.test(phrase) && compact(value).includes(phrase));
       for (const {topic, names, values, parts} of actions) {
         const extra = topic.source === 'wiki-search';
-        if (extra ? !fits(topic.scope) : !allowed.has(topic)) continue;
+        if (extra ? !fits(topic) || !available(topic) : !allowed.has(topic)) continue;
         const exact = names.includes(phrase);
         const contains = values.some(startsWord);
         // Match a complete action phrase even with the object placed between
@@ -215,7 +226,7 @@
       // the same reading destination, or a more specific branch ranks first.
       const mapHits = [];
       for (const item of window.CodeWikiPlannerConcepts?.all || []) {
-        if (item.scope !== scope) continue;
+        if (!fits(item) || !menuEnabled(item.link)) continue;
         const fields = [...item.keywords, item.label, item.link.term, item.link.label];
         if (!fields.some(value => value && mentions(compact(value)))) continue;
         mapHits.push(item);
@@ -226,12 +237,19 @@
             synonyms.add(compact(value));
         }
       }
+      // A Report can use both Selection Screen and Dynpro tabs, field layout,
+      // etc. Prefer Selection Screen when only a loose match distinguishes them.
+      if (scope === 'report') {
+        const preference = t => Number(t.course === 'BC405' || t.scope === 'report');
+        for (const tier of [partial, context]) tier.sort((a,b) => preference(b) - preference(a));
+      }
       const tasks = new Set([...direct, ...primary, ...partial, ...context]);
       const expansions = [...synonyms];
       const hits = [];
       for (const record of records) {
         const {scope: area, doc, titles, titleWords, body, link, content, topic} = record;
-        if (!fits(area) || (doc.programReview && window.CodeWikiTelemetry?.isProgramReviewEnabled?.(doc.id) === false)) continue;
+        if (!fits(record) || !menuEnabled(link) ||
+            (doc.programReview && window.CodeWikiTelemetry?.isProgramReviewEnabled?.(doc.id) === false)) continue;
         const exact = titles.includes(phrase);
         const heading = titles.some(mentions);
         const covered = tokens.every(word => titleWords.has(word) || body.has(word));
@@ -262,11 +280,11 @@
         return false;
       }
       for (const {record, score, literal} of hits) {
-        const {doc, key, link, topic, terms} = record;
+        const {doc, key, link, topic, terms, scope: area} = record;
         // Lists of associated readings are not limited to one hit per document.
         // Keep every matching section, respecting its tab and syntax mode.
         const headline = mentions(compact(link.term));
-        if (literal && !otherProgram.test(phrase) && topic && taskMatch(record, headline) &&
+        if (literal && !otherProgram && topic && taskMatch(record, headline) &&
             (topic.source === 'wiki-search' || allowed.has(topic))) {
           tasks.add(topic);
         }
@@ -280,7 +298,7 @@
             for (const alias of doc.aliases || []) offer(alias, 50);
           }
         }
-        reading.push({ id: 'read-' + doc.id + '-' + (key || 'title'), scope, step: '참고',
+        reading.push({ id: 'read-' + doc.id + '-' + (key || 'title'), scope: area === 'both' ? scope : area, step: '참고',
           label: key ? link.term : plain(doc.subtitle || ''), link });
       }
       const related = [...suggestions.values()].sort((a,b) => b.score - a.score).map(entry => entry.value);

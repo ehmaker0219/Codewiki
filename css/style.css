@@ -1,6 +1,11 @@
 /* ==========================================================================
    Toss Design System (TDS) Seed / Foundation Tokens & Semantic System
    ========================================================================== */
+/* Authentication and remote menu visibility are independent. */
+[data-menu-locked], [data-planner-locked] [data-planner-scope],
+[data-planner-locked] .cp-standalone-sep,
+.doc-tab-btn[hidden], .doc-syntax-btn[hidden] { display: none !important; }
+
 :root {
   /* 1. Seed Primitive Palette: Cool Grey Scale (순수 블랙 대신 네이비 틴트가 섞인 쿨그레이) */
   --tds-grey-50: #f9fafb;
@@ -353,6 +358,7 @@ code, pre {
 .sidebar-menu-group[open]>summary>.sidebar-group-chevron {transform:rotate(90deg);}
 .sidebar-menu-group>.sidebar-split-summary {display:flex;align-items:stretch;}
 .sidebar-split-summary>.sb-menu-item {flex:1;min-width:0;}
+.sidebar-split-summary>a:not([data-menu-locked])+.sidebar-map-name {display:none;}
 .sidebar-group-toggle {display:flex;align-items:center;justify-content:center;flex:0 0 34px;border-radius:9px;color:var(--text-sub);}
 .sidebar-group-toggle>.sidebar-group-chevron {margin-left:0;}
 .sidebar-group-toggle:hover {background:var(--bg-subtle);color:var(--text-strong);}
@@ -3397,6 +3403,8 @@ body.maintenance-locked {
 
 .foundation-mode-tabs {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   align-items: center;
   gap: 6px;
   margin-top: 12px;
@@ -3408,6 +3416,7 @@ body.maintenance-locked {
 
 .foundation-mode-tab {
   padding: 7px 14px;
+  overflow-wrap: anywhere;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -3442,6 +3451,10 @@ body.maintenance-locked {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+}
+
+.foundation-snippet {
+  scroll-margin-top: 76px;
 }
 
 .foundation-snippet,
@@ -3571,6 +3584,15 @@ body.maintenance-locked {
   font-size: 12.5px;
   line-height: 1.6;
   overflow-wrap: anywhere;
+}
+
+.foundation-steps {
+  padding-inline-start: 20px;
+  list-style: decimal;
+}
+
+.foundation-steps li + li {
+  margin-top: 4px;
 }
 
 .foundation-snippet-code.block-code-wrap {

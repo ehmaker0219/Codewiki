@@ -29,10 +29,12 @@
   const tabs = link('bc410-06', 'l1', 'Tabstrip Control 선언과 2가지 방식 비교', '탭 전환 방식 비교');
   const input = link('unit-07', 'l2', 'SELECT-OPTIONS 입력 검사 · 첫 행과 전체 조건', '입력 조건 검사');
   const patterns = {
+    'screen-report': /(?:^|report|에서|에|내|본문)(?:screen|스크린|dynpro|화면)(?:을|를)?(?:생성|만들|추가|호출)|callscreen(?!.*(?:modal|팝업|startingat))|^(?:pbo|pai|pbopai|dynpro|screen|processbeforeoutput|processafterinput)$/,
     'report-start': /(?:report|리포트)(?:program|프로그램)?(?:만들|생성)/,
     'screen-start': /(?:screenprogram|modulepool|모듈풀|스크린프로그램|스크린)(?:을|를)?(?:만들|생성)/,
     'screen-fields': /getfromprogram|getfromdictionary|입력칸(?:을)?배치|화면.*(?:입력칸|필드).*(?:배치|넣|추가)/,
     'screen-icon': /icon_create|statusicon|상태아이콘|신호등/,
+    'screen-grid': /grid|그리드|^alv$|alvcontrol|(?:screen|화면|dynpro).*alv|customcontrol|container|컨테이너|set_table_for_first_display|refresh_table_display/,
     'screen-back': /atexit-?command|exit-?command|필수입력.*(?:뒤로|돌아가|건너뛰|취소|나가)|(?:취소|뒤로|종료).*검증.*(?:무시|건너뛰)/,
     'screen-validate': /field.*module.*onrequest|화면.*항공사코드검사|단일필드.*검증|입력필드하나검사/,
     'screen-chain': /chain|묶음.*검증|복합.*(?:키|필드).*검증|여러필드.*검증|시작일.*종료일|carrid.*connid.*fldate/,
@@ -146,6 +148,17 @@ START-OF-SELECTION.
   SELECT * FROM scarr INTO TABLE gt_output
     WHERE carrid IN so_carr.`, [input]);
   }
+  const gridTableLink = link('unit-05', 'l2', 'Internal Table 타입과 변수 선언', 'Internal Table 선언');
+  const gridTerms = ['ALV Grid', 'CL_GUI_ALV_GRID', 'Custom Control', 'Custom Container',
+    'CL_GUI_CUSTOM_CONTAINER', 'SET_TABLE_FOR_FIRST_DISPLAY', 'REFRESH_TABLE_DISPLAY', 'IT_OUTTAB'];
+  const gridSyntax = {
+    table: 'DATA <출력 Table> TYPE TABLE OF <DDIC Structure>.',
+    refs: 'DATA <Container> TYPE REF TO cl_gui_custom_container.\nDATA <Grid> TYPE REF TO cl_gui_alv_grid.',
+    guard: 'IF <Grid> IS INITIAL.',
+    create: "CREATE OBJECT <Container> EXPORTING container_name = '<Control 이름>'.\nCREATE OBJECT <Grid> EXPORTING i_parent = <Container>.",
+    first: "<Grid>->set_table_for_first_display( EXPORTING i_structure_name = '<DDIC Structure>'\n  CHANGING it_outtab = <출력 Table> ).",
+    refresh: 'ELSE.\n  <Grid>->refresh_table_display( ).'
+  };
   window.CodeWikiPlannerTopics = [
     option(false), option(true),
     topic('report-start', 'prepare', 'Report Program 만들기',
@@ -166,7 +179,27 @@ START-OF-SELECTION.
       [link('unit-02', 'ex', 'Exercise 2: Develop a Simple ABAP Program', 'Program 생성'),
         link('abap-thinking-flow', 'flow', 'Report 구조별 사고 프로세스', 'Report 전체 흐름')]),
 
-    topic('screen-start', 'prepare', 'Screen Program 만들기',
+    topic('screen-report', 'display', 'Report에서 Screen 생성',
+      ['CALL SCREEN', 'Dynpro', 'Screen 생성', 'PBO', 'PAI', 'Flow Logic', 'OK_CODE'],
+      '조회와 계산이 끝난 곳에서 Screen을 호출하고 Back으로 Report에 복귀하세요.',
+      [
+        linkedGroup(routine, 'ABAP Editor · Report Include 연결',
+          ['dynproTop', '선언부에서 TOP Include를 연결했나요?'], 'o01', 'i01'),
+        linkedGroup(routine, 'TOP Include · 명령 준비', 'command', 'saveOk', 'activate'),
+        linkedGroup(flow, 'START-OF-SELECTION · Screen 호출',
+          ['callScreen', '조회와 계산 뒤에 CALL SCREEN을 작성했나요?']),
+        linkedGroup(routine, 'Screen · 시작 화면 연결',
+          ['create0100', 'CALL SCREEN 뒤의 번호를 더블클릭해 Normal Screen을 만들었나요?'], 'screen', 'ok'),
+        linkedGroup(flow, 'Flow Logic · PBO와 PAI 연결', 'before', 'after', 'modules'),
+        linkedGroup(gui, 'O01 · GUI Status', 'status'),
+        { ...linkedGroup(gui, 'O01 · GUI Title', ['titlebar', 'SET TITLEBAR로 Screen 제목을 지정했나요?']), setupOnly: true },
+        linkedGroup(flow, 'I01 · 명령 처리', 'keep', 'clear',
+          ['backNormal', 'Back에서 LEAVE TO SCREEN 0으로 Report에 복귀하나요?'])
+      ],
+      commandTop + '\nSTART-OF-SELECTION.\n  CALL SCREEN 0100.',
+      [flow, routine, gui]),
+
+    topic('screen-start', 'prepare', 'Module Pool Program 만들기',
       ['SE80', 'Module Pool', 'SE51', 'SE93'],
       '먼저 Screen 0100을 열고 Back으로 돌아오는 Program을 만드세요. 입력칸과 조회 버튼이 필요하면 ‘입력칸과 조회 결과 배치하기’도 담으세요.',
       [
@@ -242,6 +275,26 @@ MODULE user_command_0100 INPUT.
         INTO gv_name WHERE carrid = gv_carrid.
   ENDCASE.
 ENDMODULE.`, [layout, flow]),
+
+    topic('screen-grid', 'display', 'Screen에 ALV Grid 표시하기', gridTerms,
+      'Layout에 Custom Control을 배치하고 PBO에서 처음 한 번만 Grid를 만드세요. 같은 구조의 데이터가 바뀌면 기존 Grid를 갱신하세요.',
+      [
+        linkedGroup(gridTableLink, 'TOP Include · ALV Grid 선언',
+          ['gridTable', '조회 결과를 담을 전역 Internal Table을 준비했나요?'],
+          ['gridRefs', 'Container와 Grid의 Reference Variable을 전역으로 선언했나요?']),
+        linkedGroup(layout, 'Layout · ALV Grid 영역',
+          ['gridControl', 'Custom Control을 배치하고 Name을 지정했나요?']),
+        linkedGroup(flow, 'O01 · ALV Grid 표시',
+          ['gridGuard', 'PBO에서 Grid의 최초 생성 여부를 구분했나요?'],
+          ['gridCreate', 'Custom Control에 Container를 연결하고 그 안에 Grid를 만들었나요?'],
+          ['gridFirst', 'SET_TABLE_FOR_FIRST_DISPLAY에 출력용 Internal Table을 전달했나요?'],
+          ['gridRefresh', '같은 Grid의 데이터가 바뀌면 REFRESH_TABLE_DISPLAY를 호출하나요?']),
+        group('실행 · ALV Grid 확인',
+          ['gridTest', '조회 조건을 바꾸면 같은 Grid에 새 결과가 보이나요?'])
+      ],
+      ['" 전역 선언부', gridSyntax.table, gridSyntax.refs, '', '" PBO MODULE', gridSyntax.guard,
+        gridSyntax.create, gridSyntax.first, gridSyntax.refresh, 'ENDIF.'].join('\n'),
+      [gridTableLink, layout, flow], gridTerms),
 
     topic('screen-back', 'check', '필수 입력을 건너뛰고 돌아가기',
       ['Function Type E', 'AT EXIT-COMMAND', 'LEAVE TO SCREEN'],
@@ -676,7 +729,30 @@ ENDMODULE.`,
   const airline = (id) => step(userCommand + ' · WHEN gv_' + id.toLowerCase(),
     `선택한 ${id}에 해당하는 CARRNAME을 읽어 화면과 이름이 같은 GV_NAME에 넣으세요.`,
     `SELECT SINGLE carrname FROM scarr INTO gv_name\n  WHERE carrid = '${id}'.`);
+  const gridDeclaration = 'Program · 전역 선언부';
+  const gridPbo = 'PBO · 화면 표시 전 MODULE';
+  const gridSteps = {
+    gridTable: titled('출력용 Internal Table 확인', step(gridDeclaration,
+      '조회 결과를 담을 전역 Internal Table이 없을 때만 선언하세요.', gridSyntax.table)),
+    gridRefs: titled('Container와 Grid 선언', step(gridDeclaration,
+      'PBO가 다시 실행돼도 같은 객체를 쓰도록 두 참조 변수를 전역으로 선언하세요.', gridSyntax.refs)),
+    gridControl: titled('Custom Control 배치', step('Screen · Layout',
+      'Grid를 표시할 영역에 Custom Control을 그리고 Name을 지정하세요.')),
+    gridGuard: titled('Grid 생성 조건 작성', step(gridPbo,
+      'Grid가 비어 있을 때만 생성하도록 IF와 ENDIF를 작성하세요.', gridSyntax.guard + '\nENDIF.')),
+    gridCreate: titled('Container와 Grid 생성', step(gridPbo + ' · IF 안',
+      'Control 이름으로 Container를 만들고 Grid의 I_PARENT에 연결하세요.', gridSyntax.create)),
+    gridFirst: titled('ALV Grid 최초 표시', step(gridPbo + ' · Grid 생성 직후',
+      '출력 Table을 넘기고 DDIC Structure가 없으면 Field Catalog를 지정하세요.', gridSyntax.first)),
+    gridRefresh: titled('ALV Grid 갱신', step(gridPbo + ' · ENDIF 앞',
+      'ELSE에서 같은 출력 Table의 변경 내용을 기존 Grid에 반영하세요.', gridSyntax.refresh)),
+    gridTest: titled('ALV Grid 결과 확인', step('SAP GUI · 실행한 Screen',
+      '데이터를 바꿔 다시 조회한 뒤 Grid의 열과 행이 새 결과와 맞는지 확인하세요.'))
+  };
   const screenSteps = {
+    dynproTop: step('Report · REPORT 문 바로 아래', 'TOP Include가 없으면 INCLUDE 문을 쓰고 이름을 더블클릭해 생성하세요.', 'INCLUDE <TOP 이름>.'),
+    callScreen: step('Report · START-OF-SELECTION', '조회와 계산을 마친 뒤 지정된 Screen 번호로 호출하세요.', 'CALL SCREEN 0100.'),
+    ...gridSteps,
     pool: step('SE80 · 과제에서 지정한 Package',
       '작업할 Module Pool을 여세요. 없으면 Package 우클릭 → Create → Program을 선택하세요. 과제에서 지정한 이름을 입력하고 Create with TOP Include를 선택해 Type M으로 저장하세요.',
       undefined, 'Main Program의 첫 INCLUDE 문에서 TOP Include 이름을 더블클릭하면 선언부가 열려요.'),
@@ -865,7 +941,7 @@ ENDIF.`),
         return step(o01 + 'FILL_DYNNR', "WHEN 'FC2' 아래에 dynnr = '0120'.이 있는지 확인하세요.");
     }
   }
-  const needsCommandCase = ids => (ids.has('screen-start') && !ids.has('screen-back')) ||
+  const needsCommandCase = ids => ((ids.has('screen-start') || ids.has('screen-report')) && !ids.has('screen-back')) ||
     (ids.has('screen-tabs-pai') && !ids.has('screen-tabs-local')) ||
     ['screen','screen-fields','screen-radio','screen-dialog'].some(id => ids.has(id));
   window.CodeWikiExamWorkflows.screenStep = (topic, task, stage, plan) => {
@@ -966,6 +1042,12 @@ ENDIF.`),
     '입력 검사 앞에 MODULE을 적고 이름을 더블클릭해 I01 Include에 만드세요.',
     'MODULE <이탈 처리 이름> AT EXIT-COMMAND.');
   const screenHints = {
+    dynproTop: hintAt('Report · REPORT 문 바로 아래')('TOP Include 연결',
+      'TOP Include가 없으면 INCLUDE 문을 쓰고 이름을 더블클릭해 만드세요.', 'INCLUDE <TOP 이름>.'),
+    callScreen: hintAt('Report · START-OF-SELECTION 끝')('CALL SCREEN 작성',
+      '조회와 계산 뒤에 요구사항의 Screen 번호로 호출하세요.', 'CALL SCREEN <Screen 번호>.'),
+    ...Object.fromEntries(Object.entries(gridSteps).map(([key, s]) =>
+      [key, hintAt(s.where)(s.title, s.instruction, s.code)])),
     pool: hintAt('SE80 · Package → Create → Program')('Module Pool 준비',
       '지정된 이름으로 Create with TOP Include를 선택해 Type M으로 저장하세요.'),
     o01: includeHint('PBO용 O01 Include 준비', 'O01의 INCLUDE 문 앞에 있는 *를 지우고 이름을 더블클릭하세요.', 'INCLUDE <PBO용 이름>.'),
@@ -1083,12 +1165,46 @@ ENDIF.`),
     activeDyn: atDyn('탭별 Subscreen 번호 결정', 'ACTIVETAB이 비었으면 Default 탭을 지정하고 탭에 맞는 Subscreen 번호를 정하세요.'),
     paiTest: testAt('PAI Scrolling 확인', '탭을 누르면 PAI를 거쳐 공용 영역에 올바른 Subscreen이 뜨는지 확인하세요.')
   };
+  // Concrete starting values for the default Report, kept separate from
+  // the generic hints for existing exercises and Module Pools.
+  const defaultScreenHints = {
+    command: atTop('OK_CODE 선언', 'Screen의 Function Code를 받을 OK_CODE를 선언하세요.', 'DATA ok_code TYPE sy-ucomm.'),
+    saveOk: atTop('SAVE_OK 선언', 'PAI에서 OK_CODE를 비우기 전에 값을 보관할 변수를 선언하세요.', 'DATA save_ok TYPE sy-ucomm.'),
+    callScreen: hintAt('Report · START-OF-SELECTION 끝')('CALL SCREEN 0100 작성',
+      '조회와 계산 뒤에 호출하고 과제에 다른 번호가 있으면 그 번호를 사용하세요.', 'CALL SCREEN 0100.'),
+    create0100: hintAt('Report · CALL SCREEN 뒤의 번호')('Screen 0100 생성',
+      '번호를 더블클릭해 Normal Screen을 만들고 Short Description을 입력하세요.'),
+    screen: hintAt('Screen · Attributes → Sequence')('Next Screen 지정',
+      '같은 Screen에 머물도록 Next Screen에 현재 번호를 입력하세요.'),
+    ok: hintAt('Screen · Element List → OK')('OK Field에 OK_CODE 연결',
+      'OK 행의 Name에 TOP Include에서 선언한 OK_CODE를 입력하세요.'),
+    keep: atCommand('OK_CODE를 SAVE_OK에 복사', 'PAI의 명령 처리 MODULE 첫 줄에서 Function Code를 보관하세요.', 'save_ok = ok_code.'),
+    clear: atCommand('OK_CODE 초기화와 CASE 분기',
+      'OK_CODE를 CLEAR한 뒤 SAVE_OK로 분기하고 ENDCASE로 닫으세요.', 'CLEAR ok_code.\nCASE save_ok.\n  WHEN \'BACK\'.\n    LEAVE TO SCREEN 0.\nENDCASE.'),
+    status: atStatus('GUI Status 만들기', 'SET PF-STATUS의 이름을 더블클릭해 Back(F3)에 BACK을 등록하고 Activate하세요.',
+      "SET PF-STATUS '<이름>'."),
+    backNormal: atCase('Back으로 Report 복귀', 'BACK 분기에서 현재 Screen 호출을 종료하세요.', "WHEN 'BACK'.\n  LEAVE TO SCREEN 0.")
+  };
   window.CodeWikiExamWorkflows.screenHint = (topic, task, stage, plan) => {
     if (!/^screen(?:-|$)/.test(topic?.id) || topic.source === 'wiki-auto' || task?.custom || stage === 16) return null;
     const key = task?.key;
     if (!Object.hasOwn(screenHints, key)) return null;
     const base = screenHints[key];
     const ids = plan?.ids || new Set([topic.id]);
+    if (plan?.defaultScreen && Object.hasOwn(defaultScreenHints, key) &&
+        !(ids.has('screen-back') && ['status', 'clear', 'backNormal'].includes(key))) return defaultScreenHints[key];
+    if (plan?.program === 'report' || topic.id === 'screen-report') {
+      if (key === 'create0100') return hintAt('Report · CALL SCREEN 뒤의 번호')('Normal Screen 생성',
+        '번호를 더블클릭해 생성하고 Short Description과 Screen Type을 확인하세요.');
+      if (key === 'o01' || key === 'i01') {
+        const role = key === 'o01' ? 'PBO' : 'PAI';
+        return hintAt('Report · Event Block 아래')(base.title,
+          '기존 Include가 없으면 Program 끝에 INCLUDE 문을 쓰고 이름을 더블클릭해 만드세요.', 'INCLUDE <' + role + '용 이름>.');
+      }
+      if (key === 'backNormal' && !ids.has('screen-back')) return atCase('Back으로 Report 복귀',
+        'Back의 Function Code에서 현재 Screen 호출을 종료하세요.',
+        "WHEN '<Back 코드>'.\n  LEAVE TO SCREEN 0.");
+    }
     const local = ids.has('screen-tabs-local');
     const paiTabs = ids.has('screen-tabs-pai');
     if (local && paiTabs && scrollingKey(key)) {
@@ -1096,7 +1212,7 @@ ENDIF.`),
     }
     switch (key) {
       case 'status':
-        if (ids.has('screen-start') && !ids.has('screen-back')) return { ...base,
+        if ((ids.has('screen-start') || ids.has('screen-report')) && !ids.has('screen-back')) return { ...base,
           instruction: 'SET PF-STATUS의 이름을 더블클릭해 Function Keys에 Back(F3)을 등록하세요.' };
         break;
       case 'clear':

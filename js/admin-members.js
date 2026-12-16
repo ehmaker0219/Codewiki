@@ -676,7 +676,9 @@
       getApprovalCtrl()?.handleInput(e);
       return;
     }
-    if((['adminDmRecipientSearch','adminSpotlightSearch'].includes(e.target.id)&&currentTab()==='notices')||(e.target.id==='adminSecEventSearch'&&currentTab()==='security')){
+    if((['adminDmRecipientSearch','adminSpotlightSearch'].includes(e.target.id)&&currentTab()==='notices')||
+       (e.target.id==='adminSecEventSearch'&&currentTab()==='security')||
+       (e.target.id==='adminFlagSearch'&&currentTab()==='controls')){
       getInsightsCtrl()?.handleInput?.(e);
       return;
     }

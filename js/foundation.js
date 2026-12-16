@@ -245,6 +245,206 @@ ENDTRY.`
   }
 ];
 
+  // Screen 0100 runs inside an Executable Program. Keep its events and
+  // Include bodies separate from the SALV and Module Pool examples.
+  const ALV_PERFORM = 'PERFORM get_data.';
+  const ALV_CONTROL = 'MY_CONTROL_AREA';
+  const alvEvents = withData => `INITIALIZATION.
+
+START-OF-SELECTION.
+${withData ? '  ' + ALV_PERFORM + '\n' : ''}  CALL SCREEN 100.`;
+  const ALV_GROUPS = [
+  {
+    id: "planner-alv-program",
+    title: "Executable Program 생성",
+    note: "실습 Package를 우클릭하고 Create → Program을 선택하세요. 과제의 이름과 Title을 입력하고 Type은 Executable Program으로 지정하세요. Package와 Change Request를 확인하고 저장하세요.",
+    features: []
+  },
+  {
+    id: "planner-alv-main",
+    title: "Main Program · Event Block 작성",
+    note: "자동 생성된 REPORT 문 아래에 작성하세요. 데이터 조회는 6단계에서 빈 ALV Grid를 확인한 뒤 추가합니다.",
+    features: [
+      {
+        id: "planner-alv-events",
+        title: "INITIALIZATION과 START-OF-SELECTION",
+        note: "CALL SCREEN 100.으로 Screen 0100을 호출합니다.",
+        doc: "abap-thinking-flow",
+        tab: "flow",
+        term: "START-OF-SELECTION",
+        code: alvEvents(false)
+      }
+    ]
+  },
+  {
+    id: "planner-alv-connect",
+    title: "Main Program · Include 4개 연결",
+    note: "REPORT 아래, INITIALIZATION 앞에 넣으세요. 이미 연결된 Include는 한 번만 작성하세요.",
+    features: [
+      {
+        id: "planner-alv-includes",
+        title: "TOP · O01 · I01 · F01",
+        note: "각각 과제에서 쓰는 Include 이름으로 바꾸세요.",
+        doc: "screen-program-structure",
+        tab: "structure",
+        term: "TOP Include",
+        code: `INCLUDE <TOP 이름>.
+INCLUDE <O01 이름>.
+INCLUDE <I01 이름>.
+INCLUDE <F01 이름>.`
+      }
+    ]
+  },
+  {
+    id: "planner-alv-create",
+    title: "Include 생성",
+    note: "Main Program에서 각 Include 이름을 더블클릭해 생성하고 저장하세요. F3으로 돌아와 나머지 Include도 같은 방법으로 만드세요.",
+    features: []
+  },
+  {
+    id: "planner-alv-top",
+    title: "TOP Include · 변수 선언",
+    note: "출력 한 행에 맞는 ABAP Dictionary의 Structure 또는 Table을 사용하세요. INIT_ALV에서도 같은 이름을 씁니다.",
+    features: [
+      {
+        id: "planner-alv-data",
+        title: "OK_CODE · 출력용 Internal Table · ALV Grid",
+        note: "Layout에서 Get from Program으로 불러올 변수도 선언한 뒤 TOP Include를 Activate하세요.",
+        doc: "bc410-01",
+        tab: "l3",
+        term: "Get from Program",
+        code: `DATA: ok_code      TYPE sy-ucomm,
+      save_ok      TYPE sy-ucomm,
+      gt_output    TYPE STANDARD TABLE OF <DDIC Structure>,
+      go_container TYPE REF TO cl_gui_custom_container,
+      go_grid      TYPE REF TO cl_gui_alv_grid.`
+      }
+    ]
+  },
+  {
+    id: "planner-alv-screen",
+    title: "Screen 0100 · Layout과 Flow Logic",
+    note: "CALL SCREEN 옆의 100을 더블클릭해 Normal Screen을 생성하세요. Short Description을 입력하고 Next Screen이 0100인지 확인하세요. Element List의 OK 행에 OK_CODE를 입력한 뒤 Layout을 여세요.",
+    features: [
+      {
+        id: "planner-alv-control",
+        title: "Layout · Custom Control의 Name",
+        note: "왼쪽 도구 모음 아래에서 두 번째 Custom Control을 드래그해 배치하세요. 영역을 더블클릭해 아래 이름을 대문자로 입력하고 Attributes의 Vertical과 Horizontal을 모두 체크한 뒤 Ctrl + S로 저장하세요.",
+        doc: "bc410-01",
+        tab: "l3",
+        term: "Layout Editor",
+        code: ALV_CONTROL
+      },
+      {
+        id: "planner-alv-flow",
+        title: "Screen 0100 · Flow Logic",
+        note: "기존 MODULE의 주석을 풀고 아래 순서로 맞추세요. 같은 MODULE은 두 번 쓰지 마세요.",
+        doc: "screen-program-structure",
+        tab: "structure",
+        term: "Flow Logic",
+        code: `PROCESS BEFORE OUTPUT.
+  MODULE status_0100.
+  MODULE clear_ok_code.
+  MODULE init_alv.
+
+PROCESS AFTER INPUT.
+  MODULE user_command_0100.`
+      },
+      {
+        id: "planner-alv-status",
+        title: "O01 Include · STATUS_0100",
+        note: "STATUS_0100을 더블클릭해 O01에 생성하세요. MODULE 안의 두 줄을 주석 해제하고 아래와 같이 바꾸세요.",
+        steps: [
+          "S100을 더블클릭해 GUI Status를 만드세요. Function Keys에 BACK, EXIT, CANCEL을 등록하고 Activate하세요.",
+          "T100을 더블클릭해 GUI Title을 만드세요. 제목을 입력하고 All Titles에서 Activate하세요."
+        ],
+        doc: "bc410-02",
+        tab: "l2",
+        term: "SET PF-STATUS",
+        code: `SET PF-STATUS 'S100'.
+SET TITLEBAR 'T100'.`
+      },
+      {
+        id: "planner-alv-buttons",
+        title: "I01 Include · USER_COMMAND_0100 버튼 처리",
+        note: "PAI의 USER_COMMAND_0100을 더블클릭해 I01에 생성하세요. MODULE과 ENDMODULE 사이에 넣고 S100의 Function Code와 대소문자를 맞추세요.",
+        doc: "bc410-02",
+        tab: "l2",
+        term: "GUI Status",
+        code: `save_ok = ok_code.
+CLEAR ok_code.
+
+CASE save_ok.
+  WHEN 'BACK'.
+    LEAVE TO SCREEN 0.
+  WHEN 'EXIT' OR 'CANCEL'.
+    LEAVE PROGRAM.
+ENDCASE.`
+      },
+      {
+        id: "planner-alv-clear",
+        title: "O01 Include · CLEAR_OK_CODE",
+        note: "PBO에서 STATUS_0100 바로 아래의 CLEAR_OK_CODE를 더블클릭해 O01에 생성하세요. MODULE 안의 기본 주석 두 줄을 아래 코드로 바꾸세요.",
+        doc: "screen-program-structure",
+        tab: "structure",
+        term: "OK_CODE",
+        code: "CLEAR ok_code."
+      },
+      {
+        id: "planner-alv-init",
+        title: "O01 Include · INIT_ALV에서 ALV Grid 표시",
+        note: "PBO에서 CLEAR_OK_CODE 아래의 INIT_ALV를 더블클릭해 O01에 생성하세요. MODULE 안의 기본 주석 두 줄을 아래 코드로 바꾸고 gt_output에 사용한 DDIC 이름을 대문자로 입력하세요.",
+        doc: "screen-program-structure",
+        tab: "structure",
+        term: "PBO",
+        code: `IF go_grid IS INITIAL.
+  CREATE OBJECT go_container
+    EXPORTING container_name = '${ALV_CONTROL}'.
+  CREATE OBJECT go_grid
+    EXPORTING i_parent = go_container.
+  go_grid->set_table_for_first_display(
+    EXPORTING i_structure_name = '<DDIC Structure>'
+    CHANGING  it_outtab        = gt_output ).
+ELSE.
+  go_grid->refresh_table_display( ).
+ENDIF.`
+      }
+    ]
+  },
+  {
+    id: "planner-alv-check",
+    title: "F8 · 빈 ALV Grid 확인",
+    note: "Main Program에서 Ctrl + F2로 검사하고 Ctrl + F3으로 Include, Screen과 GUI 객체를 함께 Activate하세요. F8로 실행해 빈 ALV Grid와 제목이 표시되는지 확인한 뒤 Back으로 돌아오세요.",
+    features: []
+  },
+  {
+    id: "planner-alv-query",
+    title: "데이터 조회 연결",
+    note: "빈 ALV Grid가 보이면 조회를 추가하세요. 데이터를 가져온 후 Screen 0100이 열려야 합니다.",
+    features: [
+      {
+        id: "planner-alv-perform",
+        title: "Main Program · PERFORM 추가",
+        note: "START-OF-SELECTION 아래, CALL SCREEN 100. 바로 앞에 한 줄만 추가하세요. get_data를 더블클릭해 F01 Include에 FORM을 생성하세요.",
+        doc: "abap-modularization",
+        term: "PERFORM",
+        code: ALV_PERFORM
+      },
+      {
+        id: "planner-alv-select",
+        title: "F01 Include · GET_DATA에서 SQL 조회",
+        note: "FORM get_data와 ENDFORM 사이의 주석을 아래 코드로 바꾸세요. 조건이 없으면 WHERE를 빼고 gt_output 뒤에 마침표를 붙이세요. Activate 후 F8로 결과를 확인하세요.",
+        doc: "unit-06",
+        term: "SELECT",
+        code: `SELECT <필드 목록>
+  FROM <Table>
+  INTO CORRESPONDING FIELDS OF TABLE gt_output
+  WHERE <조회 조건>.`
+      }
+    ]
+  }
+];
+
   const SCREEN_GROUPS = [
   {
     id: "screen-top-group",
@@ -478,6 +678,7 @@ ENDIF.`
 
   const SNIPPETS = GROUPS.flatMap(group => group.features);
   const SCREEN_SNIPPETS = SCREEN_GROUPS.flatMap(group => group.features);
+  const ALV_SNIPPETS = ALV_GROUPS.flatMap(group => group.features);
   const FULL_CODE = [
     ...GROUPS[0].features.map(feature => feature.code),
     ...SNIPPETS.filter(feature => !feature.optional && feature.declarations).map(feature => feature.declarations),
@@ -494,9 +695,32 @@ ENDIF.`
     '" [3. O01 Include: MZSCREEN_F##O01 — PBO]\n' + SCREEN_GROUPS[2].features.filter(f => !f.optional || f.id === 'screen-clear-ok').map(f => f.code).join('\n\n'),
     '" [4. I01 Include: MZSCREEN_F##I01 — PAI]\n' + SCREEN_GROUPS[3].features.filter(f => !f.optional || f.id === 'screen-exit-command').map(f => f.code).join('\n\n')
   ].join('\n\n');
+  // SAP creates the MODULE / FORM wrappers on double-click. Individual
+  // copies contain only their bodies. The full reference shows both.
+  const alvCode = name => ALV_SNIPPETS.find(item => item.id === 'planner-alv-' + name).code;
+  const alvBody = name => alvCode(name).split('\n').map(line => line ? '  ' + line : '').join('\n');
+  const ALV_FULL_CODE = [
+    '" [Main Program · REPORT 문 아래]',
+    alvCode('includes'),
+    alvEvents(true),
+    '" [TOP Include]',
+    alvCode('data'),
+    '" [Screen 0100 · Flow Logic]',
+    alvCode('flow'),
+    '" [O01 Include · PBO]',
+    `MODULE status_0100 OUTPUT.\n${alvBody('status')}\nENDMODULE.`,
+    `MODULE clear_ok_code OUTPUT.\n${alvBody('clear')}\nENDMODULE.`,
+    `MODULE init_alv OUTPUT.\n${alvBody('init')}\nENDMODULE.`,
+    '" [I01 Include · PAI]',
+    `MODULE user_command_0100 INPUT.\n${alvBody('buttons')}\nENDMODULE.`,
+    '" [F01 Include]',
+    `FORM get_data.\n${alvBody('select')}\nENDFORM.`
+  ].join('\n\n');
   const COPY_TARGETS = new Map([
     ['full', { title: '전체 코드', code: FULL_CODE }],
     ['screen-full', { title: 'Screen Program 기본 뼈대 전체 코드', code: SCREEN_FULL_CODE }],
+    ['planner-alv-full', { title: 'Screen 0100 · ALV 전체 코드', code: ALV_FULL_CODE }],
+    ...ALV_SNIPPETS.map(feature => [feature.id, feature]),
     ...SNIPPETS.map(feature => [feature.id, feature]),
     ...SNIPPETS.filter(feature => feature.declarations).map(feature => [
       feature.id + '-declarations', { title: feature.title + ' 변수 선언', code: feature.declarations }
@@ -514,6 +738,7 @@ ENDIF.`
   let session = null;
   let mounted = false;
   let activeMode = 'report';
+  let pendingSnippet = null;
   const copyTimers = new WeakMap();
 
   function esc(value) {
@@ -559,7 +784,22 @@ ENDIF.`
   }
 
   function visible() {
-    return Boolean(session) && window.location.hash === '#foundation';
+    return Boolean(session) && window.location.hash === '#foundation' &&
+      window.CodeWikiTelemetry?.isMenuEnabled?.('page:foundation') !== false &&
+      (!window.CodeWikiAuth?.getSessionToken || Boolean(window.CodeWikiAuth.getSessionToken()));
+  }
+
+  function openSnippet(id) {
+    const target = COPY_TARGETS.get(id);
+    if (!target || !ALV_SNIPPETS.includes(target) || !host || !trigger || !session ||
+        window.CodeWikiTelemetry?.isMenuEnabled?.('page:foundation') === false) return false;
+    const current = resolveAccess(window.CodeWikiAuth?.getCurrentUser?.());
+    if (!current || current.id !== session.id || current.preview !== session.preview) return false;
+    // Keep the destination scoped to this session and use the normal tab URL.
+    pendingSnippet = target;
+    if (window.location.hash === '#foundation') route();
+    else window.location.hash = '#foundation';
+    return true;
   }
 
   async function copyText(text) {
@@ -623,29 +863,41 @@ ENDIF.`
           </div>
         ` : ''}
         <div class="block-code-wrap foundation-snippet-code"><pre><code>${renderCodeHtml(feature.code)}</code></pre></div>
+        ${feature.steps ? `<ol class="foundation-snippet-note foundation-steps">${feature.steps.map(step => `<li>${esc(step)}</li>`).join('')}</ol>` : ''}
         <a class="foundation-snippet-link wiki-link" href="#doc/${feature.doc}${feature.tab ? '/' + feature.tab : ''}" data-doc="${feature.doc}"${feature.tab ? ' data-doc-tab="' + feature.tab + '"' : ''} data-doc-term="${esc(feature.term)}">개념 보기 →</a>
       </article>
     `;
   }
 
+  const modes = {
+    report: {
+      label: 'Report Program', groups: GROUPS, fullTargetId: 'full', fullTitle: '전체 복사 코드',
+      intro: '이벤트 순서대로, 필요한 기능만 골라 복사하세요.',
+      fullNote: '새 Program의 REPORT 문 아래 붙여넣으세요. 기본 선언·검색조건·SELECT·LOOP·ALV를 포함합니다. SFLIGHT와 필드명, 기본값 AA를 바꾸세요.'
+    },
+    screen: {
+      label: 'Screen Program (Module Pool)', groups: SCREEN_GROUPS, fullTargetId: 'screen-full', fullTitle: 'Screen Program 기본 뼈대 전체 복사',
+      intro: 'Screen Program(Module Pool)에서 매번 쓰는 TOP · Flow Logic · PBO(O01) · PAI(I01) 코드를 골라 복사하세요.',
+      fullNote: 'TOP · Screen 0100 Flow Logic · O01(PBO) · I01(PAI) 기본 뼈대를 한 번에 참고·복사하세요. 각 블록 주석 위치에 맞춰 Include에 나눠 붙여넣으세요.'
+    },
+    alv: {
+      label: 'Screen 0100 · ALV', groups: ALV_GROUPS, fullTargetId: 'planner-alv-full', fullTitle: 'Screen 0100 · ALV 전체 코드',
+      intro: 'Executable Program에서 Screen 0100을 열고 ALV Grid를 표시합니다. 0~6단계에서 빈 Grid를 확인한 후 7단계에서 조회를 연결하세요.',
+      fullNote: '주석에 표시된 위치별로 나눠 사용하세요. < >는 괄호까지 과제에 맞게 바꾸세요. 이미 생성한 MODULE이나 FORM에는 아래 단계의 본문만 복사하세요.'
+    }
+  };
+
   function render() {
     if (!host || !session) return;
     mounted = true;
-    const isScreen = activeMode === 'screen';
-    const currentGroups = isScreen ? SCREEN_GROUPS : GROUPS;
-    const fullTargetId = isScreen ? 'screen-full' : 'full';
-    const fullCode = isScreen ? SCREEN_FULL_CODE : FULL_CODE;
-    const fullTitle = isScreen ? 'Screen Program 기본 뼈대 전체 복사' : '전체 복사 코드';
-    const fullNote = isScreen
-      ? 'TOP · Screen 0100 Flow Logic · O01(PBO) · I01(PAI) 기본 뼈대를 한 번에 참고·복사하세요. 각 블록 주석 위치에 맞춰 Include에 나눠 붙여넣으세요.'
-      : '새 Program의 REPORT 문 아래 붙여넣으세요. 기본 선언·검색조건·SELECT·LOOP·ALV를 포함합니다. SFLIGHT와 필드명, 기본값 AA를 바꾸세요.';
+    const { groups: currentGroups, fullTargetId, fullTitle, fullNote, intro } = modes[activeMode];
+    const fullCode = COPY_TARGETS.get(fullTargetId).code;
     host.innerHTML = `
       <header class="foundation-header">
         <h1>파운데이션</h1>
-        <p>${isScreen ? 'Screen Program(Module Pool)에서 매번 쓰는 TOP · Flow Logic · PBO(O01) · PAI(I01) 코드를 골라 복사하세요.' : '이벤트 순서대로, 필요한 기능만 골라 복사하세요.'}</p>
+        <p>${esc(intro)}</p>
         <div class="foundation-mode-tabs" role="tablist" aria-label="파운데이션 프로그램 유형">
-          <button type="button" class="foundation-mode-tab${!isScreen ? ' active' : ''}" role="tab" aria-selected="${!isScreen}" data-foundation-mode="report">Report Program</button>
-          <button type="button" class="foundation-mode-tab${isScreen ? ' active' : ''}" role="tab" aria-selected="${isScreen}" data-foundation-mode="screen">Screen Program (Module Pool)</button>
+          ${Object.entries(modes).map(([id, mode]) => `<button type="button" class="foundation-mode-tab${activeMode === id ? ' active' : ''}" role="tab" aria-selected="${activeMode === id}" data-foundation-mode="${id}">${esc(mode.label)}</button>`).join('')}
         </div>
         <span id="foundationCopyStatus" class="foundation-copy-status" role="status" aria-live="polite"></span>
       </header>
@@ -654,7 +906,7 @@ ENDIF.`
           <h2 id="foundation-full-title">${fullTitle}</h2>
           <button type="button" class="toss-chip-btn" data-copy-target="${fullTargetId}" aria-label="${fullTitle} 복사">전체 코드 복사</button>
         </div>
-        <p class="foundation-snippet-note">${fullNote}</p>
+        <p class="foundation-snippet-note">${esc(fullNote)}</p>
         <details class="foundation-full">
           <summary>전체 코드 보기</summary>
           <div class="block-code-wrap foundation-snippet-code"><pre><code>${renderCodeHtml(fullCode)}</code></pre></div>
@@ -663,7 +915,7 @@ ENDIF.`
       ${currentGroups.map((group, index) => `
         <section class="foundation-group" aria-labelledby="foundation-group-${group.id}">
           <header class="foundation-group-head">
-            <h2 id="foundation-group-${group.id}">${String(index + 1).padStart(2, '0')} · ${group.event ? `<code class="foundation-group-code">${esc(group.event)}</code>` : esc(group.title)}</h2>
+            <h2 id="foundation-group-${group.id}">${activeMode === 'alv' ? index : String(index + 1).padStart(2, '0')} · ${group.event ? `<code class="foundation-group-code">${esc(group.event)}</code>` : esc(group.title)}</h2>
             <p>${esc(group.note)}</p>
           </header>
           <div class="foundation-snippets">${group.features.map(renderFeature).join('')}</div>
@@ -674,6 +926,8 @@ ENDIF.`
 
   function route() {
     if (!host || !trigger) return;
+    const snippet = pendingSnippet;
+    pendingSnippet = null;
     const open = visible();
     const entering = open && host.hidden;
     host.hidden = !open;
@@ -692,8 +946,24 @@ ENDIF.`
     window.CodeWikiApp?.clearDocumentSelection?.();
     window.CodeWikiApp?.setPageTitle?.('파운데이션');
     document.getElementById('quizModeBtn')?.classList.add('hidden');
+    if (snippet && activeMode !== 'alv') {
+      mounted = false;
+      activeMode = 'alv';
+    }
     if (!mounted) render();
-    if (entering) window.scrollTo?.({ top: 0, behavior: 'instant' });
+    const heading = snippet && host.querySelector('#foundation-' + snippet.id);
+    if (heading) {
+      // The Planner closes its modal later in the same hashchange. Until then
+      // the destination is inert and scrolling would also change Planner history.
+      const reveal = () => {
+        if (!visible() || heading.isConnected === false) return;
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+        heading.closest('article').scrollIntoView({ block: 'start', behavior: 'instant' });
+      };
+      if (window.requestAnimationFrame) window.requestAnimationFrame(reveal);
+      else reveal();
+    } else if (entering) window.scrollTo?.({ top: 0, behavior: 'instant' });
   }
 
   function setUser(user) {
@@ -704,6 +974,7 @@ ENDIF.`
       return;
     }
     session = next;
+    pendingSnippet = null;
     mounted = false;
     if (trigger) {
       trigger.hidden = !session;
@@ -740,9 +1011,10 @@ ENDIF.`
     const modeBtn = e.target?.closest?.('[data-foundation-mode]');
     if (modeBtn) {
       const nextMode = modeBtn.dataset.foundationMode;
-      if ((nextMode === 'report' || nextMode === 'screen') && nextMode !== activeMode) {
+      if (Object.hasOwn(modes, nextMode) && nextMode !== activeMode) {
         activeMode = nextMode;
         render();
+        host.querySelector(`[data-foundation-mode="${nextMode}"]`)?.focus?.({ preventScroll: true });
       }
       return;
     }
@@ -781,6 +1053,7 @@ ENDIF.`
   window.CodeWikiFoundation = {
     OWNER_ID,
     setUser,
+    openSnippet,
     leave,
     isOwnerUser: isEligible
   };

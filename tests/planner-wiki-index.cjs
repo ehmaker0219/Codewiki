@@ -7,7 +7,8 @@ const vm = require('node:vm');
 const modules = new Set(['data', 'class-notes', 'exam-reviews', 'error-guide', 'lesson-days',
   'textbook', 'example-notes', 'learning-tools', 'table-build-tree', 'decision-tree-data',
   'decision-tree', 'selection-tree-data', 'selection-tree', 'exam-workflows', 'planner-topics',
-  'planner-wiki-sync', 'planner-actions', 'planner-wiki-index', 'exam-guidance']);
+  'planner-wiki-sync', 'planner-actions', 'planner-wiki-index', 'exam-guidance',
+  'report-map-data', 'screen-map-data', 'planner-concepts']);
 
 function load(page, { legacy = false, fixtures = false } = {}) {
   const html = fs.readFileSync(page, 'utf8');
@@ -128,9 +129,10 @@ for (const app of [primary, fallback]) {
     assert.ok(hint.where && hint.instruction, query);
     assert.match(hint.syntax, syntax, query);
     if (id === 'for-all-entries') assert.match(hint.instruction, /비어 있지|초기값이 아닌|IS NOT INITIAL/i);
-    if (topic.scope !== 'both') {
-      const other = scope === 'report' ? 'screen' : 'report';
-      assert.ok(!g.suggest(query, other).tasks.includes(topic), query);
+    if (topic.scope === 'report') assert.ok(!g.suggest(query, 'screen').tasks.includes(topic), query);
+    if (topic.scope === 'screen') {
+      assert.ok(topic.dynpro, query);
+      assert.equal(g.suggest(query, 'report').tasks[0], topic, query);
     }
   }
   assert.equal(g.suggest('para', 'report').tasks[0].id, 'parameter');
@@ -151,7 +153,32 @@ for (const app of [primary, fallback]) {
     const topic = g.byId.get(id);
     assert.equal(g.suggest(topic.displayLabel || topic.label, 'report').tasks[0].id, id);
   }
-  assert.ok(!g.suggest('Screen Program', 'report').tasks.some(t => t.id === 'screen-start' || t.scope === 'screen'));
+  for (const query of ['Screen 생성', 'CALL SCREEN', 'PBO', 'PAI', 'ALV Grid', 'SET SCREEN', 'Tabstrip', 'Screen Program', 'Module Pool']) {
+    const result = g.suggest(query, 'report');
+    assert.ok(!result.tasks.some(t => t.id === 'screen-start' || t.scope === 'screen' && !t.dynpro), query);
+    assert.ok(!result.reading.some(r => r.stageId === 'setup' || /Screen Program 생성 절차/.test(r.link.term)), query);
+  }
+  for (const [query, action] of [['Screen 생성', 'screen-report'], ['CALL SCREEN', 'screen-report'],
+    ['Screen 100', 'screen-report'], ['Screen 0100 만들기', 'screen-report'], ['200번 화면', 'screen-report'],
+    ['ALV', 'screen-grid'], ['Screen 0100에 ALV Grid 표시', 'screen-grid'], ['SALV', 'salv'],
+    ['ALV Grid', 'screen-grid'], ['SET SCREEN', 'action-set-screen'], ['ON INPUT', 'action-on-input']]) {
+    assert.equal(g.suggest(query, 'report').tasks[0]?.id, action, query);
+  }
+  assert.ok(g.suggest('ALV', 'report').tasks.some(t => t.id === 'salv'));
+  assert.equal(g.resolve({text:'ALV'}, 'report').topic.id, 'salv', 'search priority must not alter saved tasks');
+  for (const query of ['PBO', 'PAI', 'CALL SCREEN', 'Tabstrip']) {
+    const result = g.suggest(query, 'report');
+    assert.ok(result.reading.some(r => r.scope === 'screen' && /^bc410-/.test(r.link.docId)), query);
+  }
+  const tabs = g.suggest('탭', 'report').tasks;
+  assert.equal(tabs[0].course, 'BC405');
+  assert.ok(tabs.some(t => t.id === 'screen-tabs'));
+  assert.ok(g.suggest('CALL SCREEN', 'screen').tasks.every(t => t.id !== 'screen-report'));
+  for (const [query, scope] of [['Module Pool 만들기', 'report'], ['Module Pool Program', 'report'],
+    ['Report Program 만들기', 'screen'], ['Selection Screen 만들기', 'screen']]) {
+    assert.equal(g.suggest(query, scope).tasks.length, 0, query);
+  }
+  assert.equal(g.suggest('SAP Memory', 'report').tasks[0].id, 'action-memory-id');
   assert.ok(g.suggest('SCREEN-INPUT', 'screen').reading.some(r => r.link.docId === 'bc410-01'));
   assert.ok(g.suggest('SCREEN-INPUT', 'report').reading.some(r => r.link.docId === 'bc405-02'));
 
@@ -208,6 +235,25 @@ assert.ok(!guide.suggest(review.title, 'report').tasks.some(t => t.links.some(l 
 locked.delete(review.id);
 assert.ok(reviewHit());
 
+// A menu can be hidden after the learner has already opened the planner.
+// Both direct actions and section/map hits must respect the same live flag.
+const cursor = guide.byId.get('action-set-cursor');
+const gui = guide.topics.find(t => t.course === 'BC410' && t.keywords.includes('GUI Title'));
+const menu = ({docId, tab, mode}) => [docId, tab, mode].join('/');
+const disabled = new Set([menu(cursor.links[0]), ...gui.links.map(menu)]);
+window.CodeWikiTelemetry.isMenuEnabled = (docId, tab, mode) => !disabled.has(menu({docId, tab, mode}));
+for (const scope of ['report', 'screen']) {
+  for (const query of ['SET CURSOR FIELD', 'GUI Title']) {
+    const result = guide.suggest(query, scope);
+    assert.ok(!result.tasks.includes(cursor) && !result.tasks.includes(gui), query);
+    assert.ok(!result.reading.some(r => disabled.has(menu(r.link))), query);
+    assert.ok(!window.CodeWikiPlannerConcepts.search(query, scope).some(r => disabled.has(menu(r.link))), query);
+  }
+}
+disabled.clear();
+assert.ok(guide.suggest('SET CURSOR FIELD', 'report').tasks.includes(cursor));
+assert.ok(guide.suggest('GUI Title', 'report').tasks.includes(gui));
+
 const fixture = load('index.html', { fixtures: true }).guide;
 const sample = fixture.suggest('RT_PROBE', 'report');
 assert.ok(sample.reading.some(r => r.link.term.includes('RT_PROBE_MARKER')));
@@ -263,17 +309,25 @@ for (const term of ['ProbeReportNotes', 'ProbeReportAlias', 'ZPROBETCODE', 'Prob
   assert.ok(fixture.suggest(term, 'report').reading.some(r => r.link.docId === 'bc405-probe'), term);
   assert.ok(!fixture.suggest(term, 'screen').reading.some(r => r.link.docId === 'bc405-probe'), term);
 }
-for (const [scope, docId, otherDoc, tab] of [
-  ['report', 'bc405-probe', 'bc410-probe', 'l1'], ['screen', 'bc410-probe', 'bc405-probe', 'l2']
+for (const [scope, docId, tab] of [
+  ['report', 'bc405-probe', 'l1'], ['report', 'bc410-probe', 'l2'], ['screen', 'bc410-probe', 'l2']
 ]) {
   const { tasks, reading } = fixture.suggest('ZZ_PROBE_MARKER', scope);
   assert.ok(reading.some(r => r.link.docId === docId), scope);
-  assert.ok(!reading.some(r => r.link.docId === otherDoc), scope);
-  assert.ok(!tasks.some(t => t.links.some(l => l.docId === otherDoc)), scope);
+  if (scope === 'screen') {
+    assert.ok(!reading.some(r => r.link.docId === 'bc405-probe'));
+    assert.ok(!tasks.some(t => t.links.some(l => l.docId === 'bc405-probe')));
+  }
   const topic = tasks.find(t => t.links.some(l => l.docId === docId && l.tab === tab));
   assert.ok(topic, scope + ' should include the matching section as a task');
+  assert.equal(topic.dynpro, docId === 'bc410-probe');
   assert.doesNotMatch(JSON.stringify(topic), /zz_probe_marker/i, 'example content is searchable only');
   assert.equal(fixture.byId.get(topic.id), topic);
-  assert.equal(fixture.resolve({ text: topic.label, topic: topic.id }, scope).topic, topic);
+  const resolved = fixture.resolve({ text: topic.label, topic: topic.id }, scope).topic;
+  assert.equal(resolved.id, topic.id);
+  if (scope === 'report' && topic.dynpro) {
+    assert.ok(resolved.groups.some(group => group.checks.callScreen));
+    assert.ok(resolved.groups.every(group => !group.checks.pool && !group.checks.transaction));
+  } else assert.equal(resolved, topic);
 }
 console.log(`PASS: planner search across ${index.length} wiki documents, ${window.CodeWikiPlannerActions.length} action links, Program scopes, review locks and automatic classification`);

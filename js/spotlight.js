@@ -85,14 +85,16 @@
     // End generated Spotlight order
   ];
   const rank = new Map(released.map((key, i) => [key, i]));
-  function catalog(flags) {
+  function catalog(flags, { ignoreLocks = false } = {}) {
+    const enabled = key => ignoreLocks || window.CodeWikiProgramReview?.isEnabled?.(key, flags) !== false;
     const rows = [];
     for (const [id, title] of window.CodeWikiTelemetry.spotlightPages()) {
+      if (!enabled(id)) continue;
       rows.push({ key: id, id, title, section: '', page: true, primary: true });
     }
     for (const doc of Object.values(window.WIKI_DOCS || {})) {
       if (!doc?.id || doc.track === 'ui5' || doc.adminOnly ||
-          (doc.programReview && !window.CodeWikiProgramReview?.isEnabled(doc.id, flags))) continue;
+          !enabled(doc.id)) continue;
       const title = doc.isHome ? '코드위키 홈' : doc.title || doc.id;
       const modes = doc.syntaxModes?.length ? doc.syntaxModes : [null];
       const primaryMode = modes.find(m => m?.id === doc.defaultSyntaxMode) || modes[0];
@@ -103,6 +105,7 @@
         const primaryTab = tabs.find(t => t?.id === doc.defaultTab) || first;
         for (const tab of tabs) {
           const suffix = [mode?.id, tab?.id].filter(Boolean).join('/');
+          if (suffix && !enabled(doc.id + '/' + suffix)) continue;
           const label = tab?.labelByMode?.[mode?.id] || tab?.label;
           const detail = tab?.kind === 'lesson' && tab.badge ? tab.badge + ' · ' + label : label;
           rows.push({

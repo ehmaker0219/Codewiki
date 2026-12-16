@@ -619,7 +619,7 @@ DATA: ok_code TYPE sy-ucomm,
       'join', 'sum', 'options', 'parameter', 'parameter-like', 'no-extension', 'no-intervals',
       'single-option', 'year', 'ranges', 'radio', 'select'].find(has);
     const table = producer === 'join' ? 'GT_DATA' : producer === 'sum' ? 'GT_COUNT' : 'GT_OUTPUT';
-    const building = has('report-start') && (!!producer || ['salv', 'initial', 'required', 'length', 'data', 'output', 'view', 'structure'].some(has)
+    const building = has('report-start') && (!!producer || ['salv', 'initial', 'required', 'length', 'data', 'output', 'view', 'structure', 'screen-report'].some(has)
       || !!lessons?.some(topic => has(topic.id) && topic.source === 'wiki-auto' && topic.course !== 'BC410'));
     const plan = { ids, producer, table, dates, building, display: has('salv'), warnings: [], steps: new Map() };
     const { warnings, steps } = plan;
@@ -1167,6 +1167,13 @@ DATA: ok_code TYPE sy-ucomm,
   function reportHint(topic, task, stage, plan) {
     if (!topic || !task || topic.source === 'wiki-auto' || !Object.hasOwn(taskHints, topic.id) || stage === 16 || task.custom) return null;
     if (task.key === 'reportName') return reportHeader;
+    if (task.key === 'reportCheck' && plan?.defaultScreen) {
+      return hint('Syntax Check와 Activate', 'ABAP Editor · Main Program',
+        'Ctrl + F2로 검사한 뒤 Ctrl + F3으로 Include, Screen과 GUI 객체를 함께 Activate하세요.');
+    }
+    if (task.key === 'reportRun' && plan?.ids?.has('screen-report')) {
+      return checkRun('Report 실행과 Back 확인', 'F8로 실행해 Screen이 열리는지 확인하세요. Back으로 닫으면 CALL SCREEN 다음으로 돌아와야 해요.');
+    }
     if (task.key === 'reportVerify') return resultHints[topic.id] || null;
     switch (reportTaskID(topic.id, task.key, plan)) {
       case 'report:source': return plan.ids.has('join') ? taskHints.join[0] : taskHints.select[0];

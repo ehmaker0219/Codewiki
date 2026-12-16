@@ -96,6 +96,7 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   vm.runInContext(fs.readFileSync('js/foundation.js', 'utf8'), ctx);
   return {
     api: ctx.window.CodeWikiFoundation,
+    window: ctx.window,
     nodes,
     location,
     copied,
@@ -236,6 +237,94 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   await copy('carrier-f4');
   assert.match(h.copied.at(-1), /ON VALUE-REQUEST FOR so_carr-low\.[\s\S]*F4IF_INT_TABLE_VALUE_REQUEST[\s\S]*dynprofield\s*= 'SO_CARR-LOW'[\s\S]*value_tab\s*= gt_carr/);
 
+  // Screen 0100 in an Executable Program is separate from both prior modes.
+  assert.doesNotMatch(h.nodes.foundationPage.innerHTML, /data-copy-target="planner-alv-/);
+  switchMode('alv');
+  const alvHtml = h.nodes.foundationPage.innerHTML;
+  assert.match(alvHtml, /aria-selected="true" data-foundation-mode="alv">Screen 0100 · ALV/);
+  assert.deepEqual([...alvHtml.matchAll(/<h2 id="foundation-group-planner-alv-\w+">(\d+) · /g)].map(m => Number(m[1])), [0,1,2,3,4,5,6,7]);
+  assert.match(alvHtml, /Vertical과 Horizontal[\s\S]*Function Keys에 BACK, EXIT, CANCEL[\s\S]*All Titles/);
+  assert.match(alvHtml, /6 · F8 · 빈 ALV Grid 확인[\s\S]*7 · 데이터 조회 연결/);
+  assert.match(alvHtml, /&lt;DDIC Structure&gt;/);
+  assert.doesNotMatch(alvHtml, /<DDIC Structure>|data-copy-target="(?:screen-full|full)"/);
+  for (const suffix of ['events','includes','data','control','flow','status','buttons','clear','init','perform','select','full']) {
+    const target = 'planner-alv-' + suffix;
+    assert.ok(alvHtml.includes('data-copy-target="' + target + '"'), target);
+    const count = h.copied.length;
+    await copy(target);
+    assert.equal(h.copied.length, count + 1);
+    const code = h.copied.at(-1);
+    if (suffix === 'events') assert.match(code, /INITIALIZATION\.\s+START-OF-SELECTION\.\s+CALL SCREEN 100\./);
+    if (suffix === 'includes') assert.equal(code.match(/^INCLUDE /gm).length, 4);
+    if (['status','buttons','clear','init','select'].includes(suffix)) {
+      assert.doesNotMatch(code, /\b(?:MODULE|ENDMODULE|FORM|ENDFORM)\b/i, 'only copy the body of auto-created blocks');
+    }
+    if (suffix === 'control') assert.equal(code, 'MY_CONTROL_AREA');
+    if (suffix === 'perform') assert.equal(code, 'PERFORM get_data.');
+  }
+  const assembled = h.copied.at(-1);
+  assert.match(assembled, /START-OF-SELECTION\.\s+PERFORM get_data\.\s+CALL SCREEN 100\./);
+  assert.match(assembled, /PROCESS BEFORE OUTPUT\.\s+MODULE status_0100\.\s+MODULE clear_ok_code\.\s+MODULE init_alv\.\s+PROCESS AFTER INPUT\.\s+MODULE user_command_0100\./);
+  assert.match(assembled, /O01 Include · PBO[\s\S]*SET PF-STATUS 'S100'\.\s+SET TITLEBAR 'T100'\.[\s\S]*MODULE clear_ok_code OUTPUT\.\s+CLEAR ok_code\.[\s\S]*MODULE init_alv OUTPUT\.[\s\S]*'MY_CONTROL_AREA'[\s\S]*set_table_for_first_display[\s\S]*I01 Include · PAI[\s\S]*MODULE user_command_0100 INPUT\.[\s\S]*'BACK'[\s\S]*'EXIT' OR 'CANCEL'/);
+  assert.match(assembled, /F01 Include[\s\S]*FORM get_data\.\s+SELECT <필드 목록>[\s\S]*TABLE gt_output[\s\S]*ENDFORM\./);
+  assert.doesNotMatch(assembled, /MODULE get_data|SFLIGHT|SBOOK|cl_salv|MODULE init_alv INPUT/i);
+  switchMode('report');
+  await copy('full');
+  assert.equal(h.copied.at(-1), fullCode);
+
+  // A Planner deep link must respect current identity, grant, session and menu locks.
+  const jump = createHarness('#planner');
+  const student = { id: 'active', role: 'student', status: 'approved', tools: { foundation: true } };
+  let current = student;
+  jump.window.CodeWikiAuth.getCurrentUser = () => current;
+  jump.api.setUser(student);
+  let enabled = false;
+  jump.window.CodeWikiTelemetry = { isMenuEnabled: key => key !== 'page:foundation' || enabled };
+  const open = () => jump.api.openSnippet('planner-alv-init');
+  assert.equal(open(), false, 'remote lock');
+  enabled = true;
+  assert.equal(jump.api.openSnippet('screen-full'), false);
+  assert.equal(jump.api.openSnippet('unknown'), false);
+  jump.setToken('');
+  assert.equal(open(), false, 'expired token');
+  jump.setToken('live');
+  current = { ...student, id: 'another' };
+  assert.equal(open(), false, 'different signed-in student');
+  current = { ...student, tools: { foundation: false } };
+  assert.equal(open(), false, 'revoked grant');
+  assert.equal(jump.location.hash, '#planner');
+  current = student;
+  let scrolled = '';
+  let reveal;
+  jump.window.requestAnimationFrame = callback => { reveal = callback; };
+  const page = jump.nodes.foundationPage;
+  page.querySelector = selector => page.innerHTML.includes('id="' + selector.slice(1) + '"') ? {
+    focus() {},
+    closest: () => ({ scrollIntoView() { scrolled = selector; } })
+  } : null;
+  assert.equal(open(), true);
+  assert.equal(jump.location.hash, '#foundation');
+  jump.fireHashchange();
+  assert.equal(scrolled, '', 'Planner closes its dialog before focus moves');
+  reveal();
+  assert.equal(scrolled, '#foundation-planner-alv-init');
+  const planner = { window: {} };
+  vm.runInNewContext(fs.readFileSync('js/planner-alv.js', 'utf8'), planner);
+  const targets = [...planner.window.CodeWikiReportAlv.steps.values()].map(step => step.snippet).filter(Boolean);
+  for (const key of ['includes', 'data', 'buttons', 'init', 'select']) assert.ok(targets.includes('planner-alv-' + key));
+  for (const key of targets) {
+    assert.equal(jump.api.openSnippet(key), true, key);
+    reveal();
+    assert.equal(scrolled, '#foundation-' + key);
+  }
+  scrolled = '';
+  assert.equal(open(), true);
+  jump.api.setUser(null);
+  reveal();
+  assert.equal(scrolled, '', 'logout cancels a pending jump');
+  assert.equal(open(), false);
+  assert.equal(page.innerHTML, '');
+
   // 4. Leave & logout cleanup
   h.api.leave();
   assert.equal(h.nodes.foundationPage.hidden, true);
@@ -272,7 +361,7 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   const telemetryJs = fs.readFileSync('js/telemetry.js', 'utf8');
   assert.match(telemetryJs, /\['page:foundation', '파운데이션', 'foundation-hidden'\]/);
 
-  console.log('PASS: owner-only Foundation gating, short standalone snippets, clipboard copy, reload flow, static wiring');
+  console.log('PASS: Foundation grants, Report / Module Pool / Screen 0100 ALV, Planner links, clipboard copy, reload flow, static wiring');
 })().catch(err => {
   console.error(err);
   process.exitCode = 1;

@@ -129,6 +129,9 @@ async function testTelemetryAndLiveNotice() {
     innerWidth: 1280,
     location: { hash: '#doc/abap-basics' },
     WIKI_DOCS: {
+      'abap-sql-guide': { id: 'abap-sql-guide', title: 'ABAP SQL',
+        syntaxModes: [{ id:'classic', label:'구문법' }, { id:'new', label:'신문법' }],
+        sectionTabs: [{ id:'select', label:'SELECT' }, { id:'filter', label:'WHERE' }] },
       'basic-session-review': { id: 'basic-session-review', title: 'Basic Session Review', programReview: true, sections:[{},{}] },
       'exam-2026-12-01': { id: 'exam-2026-12-01', title: '11/30 Exam 1-1', programReview: true }
     },
@@ -169,6 +172,7 @@ async function testTelemetryAndLiveNotice() {
   const storage = new Map();
   const ctx = {
     window,
+    history: { replaceState(_a, _b, hash) { window.location.hash = hash; } },
     navigator: { userAgent: 'Mozilla/5.0 (Windows NT 10.0)' },
     localStorage: { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v) },
     crypto: { randomUUID: () => '12345678-1234-4234-8234-1234567890ab' },
@@ -262,6 +266,28 @@ async function testTelemetryAndLiveNotice() {
   syncResponse.data.spotlight = { active: false };
   await tel.syncNow(true);
   assert.equal(switchTab('#doc/abap-basics'), false, 'a stopped announcement is never restored');
+
+  // A live feature lock closes only the active route. A child lock leaves siblings accessible.
+  let plannerClosed = 0;
+  window.CodeWikiPlanner.leave = () => { plannerClosed++; };
+  const flagId = window.CodeWikiProgramReview.flagId;
+  const locks = syncResponse.data.feature_flags.programReviewTabs;
+  switchTab('#planner');
+  locks[flagId('page:planner')] = false;
+  locks[flagId('abap-sql-guide/new/select')] = false;
+  await tel.syncNow(true);
+  assert.equal(plannerClosed, 1);
+  assert.equal(window.location.hash, '#doc/welcome-abap');
+  assert.equal(tel.isMenuEnabled('page:planner'), false);
+  assert.equal(tel.isMenuEnabled('abap-sql-guide', 'select', 'new'), false);
+  assert.equal(tel.isMenuEnabled('abap-sql-guide', 'filter', 'new'), true);
+  assert.equal(tel.isMenuEnabled('abap-sql-guide', 'select', 'classic'), true);
+  assert.equal(await show('page:planner', '', 'planner-locked'), false);
+  locks[flagId('page:planner')] = true;
+  syncResponse.data.spotlight = { active: false };
+  await tel.syncNow(true);
+  assert.equal(tel.isMenuEnabled('page:planner'), true);
+  assert.equal(tel.isMenuEnabled('abap-sql-guide', 'select', 'new'), false);
 
   // Anonymous search empty + quiz answer + sanitized client error telemetry.
   tel.trackSearch('없는키워드', 0);
@@ -902,7 +928,7 @@ async function testProgramReviewLocks() {
   assert.equal(checked('basic-session-review'), false);
   assert.equal(checked('exam-2026-12-01'), true);
   assert.ok(!table.innerHTML.includes('data-feature-flag='), 'retired menu controls are absent');
-  assert.ok(!table.innerHTML.includes('data-program-review-flag="abap-sql-guide"'), 'only reviews can be remotely locked');
+  assert.ok(!table.innerHTML.includes('data-program-review-flag="abap-sql-guide"'), 'legacy review-only catalog still works without Spotlight');
 
   docs['review-next'] = { id: 'review-next', title: '12/02 Review <img src=x onerror=alert(1)>', programReview: true };
   ctrl.renderTab('controls');
@@ -936,7 +962,7 @@ async function testProgramReviewLocks() {
   const beforeInvalid = calls.length;
   assert.equal(await ctrl.handleChange({ target: checkbox('abap-sql-guide', false) }), false);
   assert.equal(await ctrl.handleChange({ target: checkbox('__proto__', false) }), false);
-  assert.equal(calls.length, beforeInvalid, 'unknown and non-review keys never reach the setting RPC');
+  assert.equal(calls.length, beforeInvalid, 'unknown and unprefixed non-review keys never reach the setting RPC');
 
   nextReply = 'pending';
   const pending = ctrl.handleChange({ target: checkbox('review-next', false) });
@@ -990,6 +1016,124 @@ async function testProgramReviewLocks() {
   ctrl.ensureLoaded('security');
   await flush();
   assert.ok(table.innerHTML.includes('잠금: 12/02 Review &lt;img'), 'audit logs resolve dynamic review names safely');
+}
+
+async function testStudentMenuLocks() {
+  const window = require('../scripts/spotlight-order.cjs').loadCatalog();
+  // If the map destination is locked, the native summary still needs a
+  // label for the independently accessible child documents.
+  const html = read('index.html');
+  for (const title of ['Report Program', 'Screen Program']) {
+    assert.ok(html.includes(`<span class="sb-menu-item sidebar-map-name">${title}</span>`));
+  }
+  const app = read('js/app.js');
+  const sync = app.slice(app.indexOf('  const menuTriggers ='), app.indexOf('  window.CodeWikiApp ='));
+  const unlocked = new Set(['welcome-abap']);
+  const redirected = [];
+  const sandbox = {
+    window: { CodeWikiTelemetry: { isMenuEnabled: id => unlocked.has(id) } },
+    document: { getElementById: () => null, querySelectorAll: () => [], documentElement: { toggleAttribute() {} } },
+    history: { replaceState() {} }, closeGuideLightbox() {}, isDocumentViewHidden: () => false,
+    articleContainer: {}, currentDocId: 'unit-02', navigateTo: id => redirected.push(id)
+  };
+  vm.runInNewContext(sync + '\nsyncMenuLocks(true);', sandbox);
+  assert.deepEqual(redirected, ['welcome-abap'], 'the visible locked article closes even without a matching URL');
+  const catalog = window.CodeWikiProgramReview;
+  const menu = catalog.getMenu();
+  const keys = new Set(menu.map(row => row.key));
+  assert.equal(new Set(menu.map(row => row.setting)).size, menu.length, 'every menu has a unique setting');
+  for (const row of menu) {
+    assert.match(row.setting, /^[a-z0-9][a-z0-9_-]{0,119}$/);
+    assert.ok(!row.parent || keys.has(row.parent), 'missing parent for ' + row.key);
+    assert.equal(catalog.flagId(row.key), row.setting);
+    assert.equal(catalog.isEnabled(row.key, { programReviewTabs: { [row.setting]: false } }), false);
+  }
+  for (const row of window.CodeWikiSpotlight.catalog()) {
+    if (row.id !== 'welcome-abap') assert.ok(keys.has(row.key), row.key);
+  }
+  for (const id of ['page:planner', 'page:fi', 'page:mentoring', 'page:foundation', 'abap-sql-guide/new', 'unit-02/l1']) {
+    assert.ok(keys.has(id), id);
+  }
+  assert.ok(!keys.has('page:admin') && !keys.has('welcome-abap'));
+  const doc = window.WIKI_DOCS['unit-02'];
+  const future = { id: 'future_tab', label: '추가 <img src=x>' };
+  doc.sectionTabs.push(future);
+  const childId = catalog.flagId('unit-02/future_tab');
+  assert.ok(catalog.getMenu().some(row => row.setting === childId), 'future children are discovered without a second list');
+  assert.equal(catalog.keyFor('abap-sql-guide', 'select', 'new'), 'abap-sql-guide/new/select');
+  const settings = { feature_flags: { programReviewTabs: { 'basic-session-review': false } } };
+  const table = { innerHTML: '' }, calls = [], session = {};
+  let tab = 'controls', signals = 0;
+  window.CodeWikiTelemetry.notifyRuntimeUpdate = () => { signals++; };
+  vm.runInNewContext(read('js/admin-insights.js'), { window, document: {}, setTimeout, clearTimeout });
+  const ctrl = window.CodeWikiAdminInsights.create({
+    host: { querySelector: selector => selector === '#membersTable' ? table : null },
+    callRpc: async (name, args) => {
+      if (name === 'cw_admin_controls_state') return { settings: structuredClone(settings) };
+      if (name === 'cw_admin_update_setting') {
+        calls.push(args.p_value.programReviewTabs);
+        Object.assign(settings.feature_flags.programReviewTabs, args.p_value.programReviewTabs);
+        return { ok: true, value: structuredClone(settings.feature_flags) };
+      }
+      if (name === 'cw_admin_insights_and_security') return {
+        audit_logs: calls.map(programReviewTabs => ({ action: 'update_feature_flags', details: { menuPatch: true, programReviewTabs } }))
+      };
+      return {};
+    },
+    getSession: () => session, getStudents: () => [], isActive: () => true, getCurrentTab: () => tab, onMessage() {}
+  });
+  const change = (id, checked) => ctrl.handleChange({ target: {
+    dataset: { programReviewFlag: id }, checked, closest: sel => sel === '[data-program-review-flag]' ? { dataset: { programReviewFlag: id }, checked } : null
+  } });
+  const search = value => ctrl.handleInput({ target: { id: 'adminFlagSearch', value } });
+  const planner = catalog.flagId('page:planner');
+  ctrl.ensureLoaded('controls');
+  await flush();
+  assert.ok(table.innerHTML.includes(`data-program-review-flag="${planner}" checked`));
+  assert.ok(!table.innerHTML.includes(childId), 'the first panel stays compact');
+  await change(planner, false);
+  assert.deepEqual(Object.keys(calls[0]), [planner], 'send exactly one patch');
+  assert.equal(calls[0][planner], false);
+  assert.equal(settings.feature_flags.programReviewTabs['basic-session-review'], false);
+  assert.ok(table.innerHTML.includes(`data-program-review-flag="${planner}"`), 'locked pages remain available to admins');
+  assert.equal(catalog.isEnabled('page:planner', settings.feature_flags), false);
+  assert.equal(catalog.isEnabled('page:study', settings.feature_flags), true);
+  assert.ok(!window.CodeWikiSpotlight.catalog(settings.feature_flags).some(row => row.key === 'page:planner'));
+  assert.ok(window.CodeWikiSpotlight.catalog(settings.feature_flags, {ignoreLocks:true}).some(row => row.key === 'page:planner'));
+  assert.equal(await change('page_admin', false), false);
+  assert.equal(await change('doc_welcome-abap', false), false);
+  assert.equal(await change('doc_unit-02_unknown', false), false);
+  assert.equal(calls.length, 1);
+  search('future_tab');
+  assert.match(table.innerHTML, /추가 &lt;img/);
+  assert.ok(!table.innerHTML.includes('<img') && table.innerHTML.includes(childId));
+  await change(childId, false);
+  const parent = catalog.flagId('unit-02');
+  await change(parent, false);
+  assert.equal(catalog.isEnabled('unit-02/l1', settings.feature_flags), false);
+  assert.match(table.innerHTML, /상위 메뉴 잠김/);
+  await change(childId, true);
+  assert.equal(calls.length, 3, 'a locked parent prevents edits to descendants');
+  await change(parent, true);
+  assert.equal(catalog.isEnabled('unit-02/l1', settings.feature_flags), true);
+  assert.equal(catalog.isEnabled('unit-02/future_tab', settings.feature_flags), false);
+  search('');
+  await ctrl.handleChange({ target: { id: 'adminFlagGroup', value: '학습 가이드' } });
+  const mode = catalog.flagId('abap-sql-guide/new');
+  assert.ok(table.innerHTML.includes(mode));
+  await change(mode, false);
+  assert.equal(catalog.isEnabled('abap-sql-guide/new/select', settings.feature_flags), false);
+  assert.equal(catalog.isEnabled('abap-sql-guide/classic/select', settings.feature_flags), true);
+  const available = window.CodeWikiSpotlight.catalog(settings.feature_flags);
+  assert.ok(!available.some(row => row.key.startsWith('abap-sql-guide/new/')));
+  assert.ok(available.some(row => row.key === 'abap-sql-guide/classic/select'));
+  assert.equal(signals, calls.length);
+  tab = 'security';
+  ctrl.ensureLoaded(tab);
+  await flush();
+  assert.match(table.innerHTML, /코드플래너 잠금/);
+  assert.match(table.innerHTML, /ABAP Workbench 공개/);
+  assert.match(table.innerHTML, /추가 &lt;img src=x&gt; 잠금/);
 }
 
 async function testTelemetrySessionIsolation() {
@@ -1049,7 +1193,8 @@ async function testTelemetrySessionIsolation() {
   testStaticWiring();
   await testReorganizedAdminViews();
   await testProgramReviewLocks();
-  console.log('PASS: admin command center CSV sanitization, telemetry sync, sub-tab presence and stable document metrics, live notice, spotlight, 1:1 DM, maintenance, feature flags, unified feed, multi-DM, split analytics & security views');
+  await testStudentMenuLocks();
+  console.log('PASS: admin command center CSV sanitization, telemetry sync, sub-tab presence and stable document metrics, live notice, spotlight, 1:1 DM, maintenance, student menu locks, unified feed, multi-DM, split analytics & security views');
 })().catch(e => {
   console.error(e);
   process.exitCode = 1;

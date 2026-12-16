@@ -27,7 +27,8 @@ for (const [goal, scope, inputs] of [
   for (const input of inputs) {
     assert.equal(ids(input)[0], goal, input);
     assert.equal(ids(input, scope)[0], goal, input);
-    assert.ok(!ids(input, scope === 'report' ? 'screen' : 'report').includes(goal), input);
+    const shared = ['screen-tabs','screen-toggle'].includes(goal);
+    assert.equal(ids(input, scope === 'report' ? 'screen' : 'report').includes(goal), shared, input);
   }
 }
 assert.ok(matchAll('Function Mod').some(t => t.displayLabel?.startsWith('Function Module')));
@@ -51,7 +52,7 @@ const saved = JSON.stringify(list);
 assert.equal(resolve(automatic).topic.id, 'screen-radio');
 assert.equal(resolve({ text: '프로그램 만들기' }).topic, undefined);
 for (const [scope, radio, field, excluded] of [
-  ['report', 'radio', 'parameter', 'screen-fields'],
+  ['report', 'radio', 'parameter', 'screen-start'],
   ['screen', 'screen-radio', 'screen-fields', 'parameter']
 ]) {
   const [inferred, direct, selected] = order(list, false, scope);

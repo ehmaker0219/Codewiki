@@ -12,7 +12,7 @@
     knowledgeMap: '개념 지도', practice: '연습문제'
   };
 
-  function hasReviewTabSettings(flags) {
+  function hasMenuSettings(flags) {
     const tabs = flags?.programReviewTabs;
     return Boolean(tabs && typeof tabs === 'object' && !Array.isArray(tabs));
   }
@@ -209,7 +209,11 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  function summarizeAuditDetails(action, details) {
+  function menuLabels() {
+    return new Map(window.CodeWikiProgramReview?.getMenu().map(row => [row.setting, row.title]));
+  }
+
+  function summarizeAuditDetails(action, details, labels) {
     if (!details || typeof details !== 'object') return '—';
     if (action === 'set_status') return `${details.from || '?'} → ${details.to || '?'}`;
     if (action === 'update_username') return `${details.from || '?'} → ${details.to || '?'}`;
@@ -223,8 +227,10 @@
     if (action === 'update_feature_flags') {
       const tabs = details.programReviewTabs;
       if (tabs && typeof tabs === 'object' && !Array.isArray(tabs)) {
-        const off = Object.entries(tabs).filter(([, enabled]) => enabled === false).map(([id]) => docTitle(id));
-        return off.length ? `잠금: ${off.join(', ')}` : 'Program Review 하위 탭 모두 공개';
+        if (details.menuPatch === true) return Object.entries(tabs).map(([id, enabled]) =>
+          `${labels.get(id) || docTitle(id)} ${enabled ? '공개' : '잠금'}`).join(', ');
+        const off = Object.entries(tabs).filter(([, enabled]) => enabled === false).map(([id]) => labels.get(id) || docTitle(id));
+        return off.length ? `잠금: ${off.join(', ')}` : '모든 메뉴 공개';
       }
       const off = Object.entries(LEGACY_FEATURE_LABELS).filter(([key]) => details[key] === false).map(([, label]) => label);
       return off.length ? `잠금: ${off.join(', ')}` : '모든 메뉴 공개';
@@ -255,6 +261,7 @@
     let ctrlData = null, ctrlLoading = false, ctrlError = '', ctrlVersion = 0;
     let ctrlBusy = false;
     let flagWriteVersion = 0;
+    let flagGroup = '', flagQuery = '';
     let noticeFeedFilter = 'all'; // 'all' | 'broadcast' | 'dm'
     let fallbackStudents = [], studentsLoading = false, studentsVersion = 0;
     let dmSearchQuery = '', dmClassFilter = 'ALL';
@@ -453,6 +460,7 @@
       dashVersion++; ctrlVersion++; insVersion++; studentsVersion++;
       dashData = null; dashLoading = false; dashError = '';
       ctrlData = null; ctrlLoading = false; ctrlError = ''; ctrlBusy = false;
+      flagGroup = flagQuery = '';
       noticeFeedFilter = 'all';
       fallbackStudents = []; studentsLoading = false;
       dmSearchQuery = ''; dmClassFilter = 'ALL'; dmSelectedIds.clear();
@@ -1155,6 +1163,53 @@
         </div>`;
     }
 
+    function menuList(menu, flags) {
+      const words = flagQuery.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      const children = new Map();
+      for (const row of menu) {
+        if (!words.length && row.group !== flagGroup) continue;
+        if (!children.has(row.parent)) children.set(row.parent, []);
+        children.get(row.parent).push(row);
+      }
+      const disabled = ctrlBusy || !hasMenuSettings(flags);
+      function render(row, parent) {
+        const text = [row.group, row.key, row.title].join(' ').toLowerCase();
+        const nested = (children.get(row.key) || []).map(child => render(child, row)).join('');
+        if (!nested && !words.every(word => text.includes(word))) return '';
+        const label = parent && row.title.startsWith(parent.title + ' › ') ? row.title.slice(parent.title.length + 3) : row.title;
+        const inherited = parent && !window.CodeWikiProgramReview.isEnabled(parent.key, flags);
+        const on = window.CodeWikiProgramReview.isEnabled(row.key, flags);
+        const state = inherited ? '상위 메뉴 잠김' : on ? '공개 중' : '잠김';
+        return `<div class="admin-flag-row">
+          <label class="admin-flag-item${on ? '' : ' is-locked'}">
+            <strong>${esc(label)}</strong><span>${state}</span>
+            <input type="checkbox" aria-label="${esc(row.title)} 학생에게 공개" data-program-review-flag="${esc(row.setting)}" ${on ? 'checked' : ''} ${disabled || inherited ? 'disabled' : ''}>
+          </label>
+          ${nested ? `<details data-flag-children="${esc(row.setting)}" ${words.length ? 'open' : ''}>
+            <summary>하위 탭 보기</summary>${nested}</details>` : ''}
+        </div>`;
+      }
+      return (children.get('') || []).map(row => render(row)).join('') || '<p class="members-reset-note">일치하는 메뉴가 없습니다.</p>';
+    }
+
+    // Keep the search field and the maintenance message in place when changing a single lock.
+    function refreshMenu(keepView = false, refocus = '') {
+      if (!ctrlData || (typeof isActive === 'function' && !isActive()) || getCurrentTab?.() !== 'controls') return;
+      const list = host.querySelector('#adminFlagList');
+      if (!list) return renderTab('controls');
+      const expanded = keepView && new Set(Array.from(list.querySelectorAll('details[open]'), el => el.dataset.flagChildren));
+      const scroll = keepView ? list.scrollTop : 0;
+      const group = host.querySelector('#adminFlagGroup');
+      group.disabled = !!flagQuery.trim();
+      list.innerHTML = menuList(window.CodeWikiProgramReview.getMenu(), ctrlData.settings?.feature_flags);
+      if (expanded) list.querySelectorAll('[data-flag-children]').forEach(el => { el.open = expanded.has(el.dataset.flagChildren); });
+      list.scrollTop = scroll;
+      if (refocus && document.activeElement === document.body) {
+        list.querySelector(`[data-program-review-flag="${refocus}"]`)?.focus({ preventScroll: true });
+      }
+      host.querySelectorAll('[data-toggle-maintenance], #adminMaintenanceForm button').forEach(el => { el.disabled = ctrlBusy; });
+    }
+
     function renderControlsHtml() {
       if (ctrlLoading && !ctrlData) return '<p class="members-reset-note">원격 제어 상태를 불러오는 중…</p>';
       if (ctrlError) return `<p class="members-reset-note" role="alert">${esc(ctrlError)}</p>`;
@@ -1163,7 +1218,9 @@
       const settings = ctrlData.settings || {};
       const maint = settings.maintenance || { enabled: false, message: '' };
       const flags = settings.feature_flags || {};
-      const reviewLocksReady = hasReviewTabSettings(flags);
+      const menu = window.CodeWikiProgramReview?.getMenu() || [];
+      const groups = [...new Set(menu.map(row => row.group))];
+      if (!groups.includes(flagGroup)) flagGroup = groups.includes('기능 탭') ? '기능 탭' : groups[0] || '';
 
       return `
         <div class="admin-panel-grid">
@@ -1191,15 +1248,15 @@
           </section>
 
           <section class="admin-panel">
-            <div class="admin-panel-head"><div><h3>학생 메뉴 원격 잠금</h3><p>Program Review 하위 탭별로 공개 여부를 설정합니다. 새 탭도 이 목록에 자동으로 추가됩니다.</p></div></div>
-            ${reviewLocksReady ? '' : '<p class="members-reset-note" role="status">탭별 잠금 설정을 사용하려면 서버 업데이트가 필요합니다.</p>'}
-            <div class="admin-flag-list">
-              ${(window.CodeWikiProgramReview?.getDocuments() || []).map(doc => {
-                const on = window.CodeWikiProgramReview.isEnabled(doc.id, flags);
-                const label = doc.title || doc.id;
-                return `<label class="admin-flag-item"><div><strong>${esc(label)}</strong><span>${on ? '공개 중' : '잠김'}</span></div><input type="checkbox" aria-label="${esc(label)} 학생에게 공개" data-program-review-flag="${esc(doc.id)}" ${on ? 'checked' : ''} ${ctrlBusy || !reviewLocksReady ? 'disabled' : ''}></label>`;
-              }).join('') || '<p class="members-reset-note">Program Review에 등록된 하위 탭이 없습니다.</p>'}
+            <div class="admin-panel-head"><div><h3>학생 메뉴 원격 잠금</h3><p>체크를 해제하면 학생 화면에서 숨겨집니다. 상위 메뉴를 다시 공개하면 기존 하위 탭 설정이 복원됩니다.</p></div></div>
+            ${hasMenuSettings(flags) ? '' : '<p class="members-reset-note" role="status">탭별 잠금 설정을 사용하려면 서버 업데이트가 필요합니다.</p>'}
+            <div class="admin-flag-filters">
+              <select id="adminFlagGroup" aria-label="메뉴 분류" ${flagQuery.trim() ? 'disabled' : ''}>
+                ${groups.map(group => `<option value="${esc(group)}" ${group === flagGroup ? 'selected' : ''}>${esc(group)}</option>`).join('')}
+              </select>
+              <input type="search" id="adminFlagSearch" aria-label="전체 메뉴 검색" placeholder="전체 메뉴 검색" value="${esc(flagQuery)}">
             </div>
+            <div class="admin-flag-list" id="adminFlagList">${menuList(menu, flags)}</div>
           </section>
         </div>`;
     }
@@ -1559,6 +1616,7 @@
       const limits = Array.isArray(insData.rate_limits) ? insData.rate_limits : [];
       const errors = Array.isArray(insData.client_errors) ? insData.client_errors : [];
       const auditAll = Array.isArray(insData.audit_logs) ? insData.audit_logs : [];
+      const labels = menuLabels();
       const audits = auditFilter ? auditAll.filter(a => a.action === auditFilter) : auditAll;
       const blockedLimits = limits.filter(l => l.blocked).length;
       const deviceLabels = { desktop: 'PC', mobile: '모바일', tablet: '태블릿' };
@@ -1778,7 +1836,7 @@
               <td>${esc(a.admin_name)}</td>
               <td><span class="admin-meta-pill">${esc(ACTION_LABELS[a.action] || a.action)}</span></td>
               <td>${esc(a.target_label || '—')}</td>
-              <td>${esc(summarizeAuditDetails(a.action, a.details))}</td>
+              <td>${esc(summarizeAuditDetails(a.action, a.details, labels))}</td>
             </tr>`).join('')}</tbody>
           </table></div>` : '<p class="members-reset-note">표시할 관리자 작업 로그가 없습니다.</p>'}
         </section>`;
@@ -2008,8 +2066,9 @@
       }
       if (e.target.closest('[data-export-audit]')) {
         const list = (insData?.audit_logs || []).filter(a => !auditFilter || a.action === auditFilter);
+        const labels = menuLabels();
         downloadCsv('codewiki-admin-audit.csv', ['시각(KST)', '관리자', '작업', '대상', '상세'],
-          list.map(a => [formatDateTime(a.created_at), a.admin_name, ACTION_LABELS[a.action] || a.action, a.target_label, summarizeAuditDetails(a.action, a.details)]));
+          list.map(a => [formatDateTime(a.created_at), a.admin_name, ACTION_LABELS[a.action] || a.action, a.target_label, summarizeAuditDetails(a.action, a.details, labels)]));
         return true;
       }
       const alertLogout = e.target.closest('[data-logout-alert-user]');
@@ -2025,6 +2084,11 @@
     }
 
     function handleInput(e) {
+      if (e.target?.id === 'adminFlagSearch' && ctrlData) {
+        flagQuery = e.target.value || '';
+        refreshMenu();
+        return true;
+      }
       if (e.target?.id === 'adminSpotlightSearch') {
         const select = host.querySelector('#adminSpotlightTarget');
         if (select) {
@@ -2058,6 +2122,11 @@
     async function handleChange(e) {
       const s = getSession();
       if (!s) return false;
+      if (e.target.id === 'adminFlagGroup' && ctrlData) {
+        flagGroup = e.target.value;
+        refreshMenu();
+        return true;
+      }
       if (e.target.id === 'adminSpotlightTarget') {
         showSpotlightTitle(e.target);
         return true;
@@ -2084,48 +2153,48 @@
       }
       const flagBox = e.target.closest?.('[data-program-review-flag]');
       if (flagBox) {
-        const docId = flagBox.dataset.programReviewFlag;
-        if (!ctrlData || (typeof isActive === 'function' && !isActive()) || getCurrentTab?.() !== 'controls' ||
-            !window.CodeWikiProgramReview?.getDocuments().some(doc => doc.id === docId)) return false;
-        if (!hasReviewTabSettings(ctrlData.settings?.feature_flags)) {
-          flagBox.checked = window.CodeWikiProgramReview.isEnabled(docId, ctrlData.settings?.feature_flags);
-          onMessage('탭별 잠금 설정을 사용하려면 서버 업데이트가 필요합니다.');
-          return true;
-        }
-        if (ctrlBusy) {
-          flagBox.checked = window.CodeWikiProgramReview.isEnabled(docId, ctrlData.settings?.feature_flags);
+        const id = flagBox.dataset.programReviewFlag;
+        if (!ctrlData || (typeof isActive === 'function' && !isActive()) || getCurrentTab?.() !== 'controls') return false;
+        const catalog = window.CodeWikiProgramReview;
+        const item = catalog?.getMenu().find(row => row.setting === id);
+        if (!item) return false;
+        const flags = ctrlData.settings?.feature_flags;
+        if (!hasMenuSettings(flags) || ctrlBusy || (item.parent && !catalog.isEnabled(item.parent, flags))) {
+          flagBox.checked = catalog.isEnabled(item.key, flags);
+          if (!hasMenuSettings(flags)) onMessage('탭별 잠금 설정을 사용하려면 서버 업데이트가 필요합니다.');
           return true;
         }
         const enabled = Boolean(flagBox.checked);
+        const refocus = document.activeElement === flagBox ? id : '';
         const v = ++ctrlVersion;
         const writeVersion = ++flagWriteVersion;
         const current = () => getSession() === s && ctrlVersion === v;
         const visible = () => (typeof isActive !== 'function' || isActive()) && getCurrentTab?.() === 'controls';
         ctrlBusy = true;
-        renderTab('controls');
+        refreshMenu(true);
         try {
           // Patch one tab only; the server merges other tabs under a row lock.
           const res = await callRpc('cw_admin_update_setting', {
-            p_key: 'feature_flags', p_value: { programReviewTabs: { [docId]: enabled } }
+            p_key: 'feature_flags', p_value: { programReviewTabs: { [id]: enabled } }
           }, s);
           if (!current()) return true;
           if (res?.ok !== true) throw new Error();
-          if (!hasReviewTabSettings(res.value) || !Object.hasOwn(res.value.programReviewTabs, docId) || res.value.programReviewTabs[docId] !== enabled) {
+          if (!hasMenuSettings(res.value) || !Object.hasOwn(res.value.programReviewTabs, id) || res.value.programReviewTabs[id] !== enabled) {
             throw new Error('review-tab-setting-unavailable');
           }
           if (ctrlData?.settings) ctrlData.settings.feature_flags = res.value;
           void window.CodeWikiTelemetry?.notifyRuntimeUpdate?.();
-          if (visible()) onMessage('Program Review 탭 공개 설정을 반영했습니다.');
+          if (visible()) onMessage(`${item.title} 메뉴를 ${enabled ? '공개' : '잠금 처리'}했습니다.`);
         } catch (error) {
           if (current() && visible()) {
             onMessage(error?.message === 'review-tab-setting-unavailable'
-              ? 'Program Review 탭별 잠금 기능이 아직 서버 DB에 적용되지 않았습니다.'
+              ? '탭별 잠금 기능이 아직 서버 DB에 적용되지 않았습니다.'
               : '탭 공개 설정을 저장하지 못했습니다. 다시 시도해 주세요.');
           }
         } finally {
           if (getSession() === s && flagWriteVersion === writeVersion) {
             ctrlBusy = false;
-            renderTab('controls');
+            refreshMenu(true, refocus);
           }
         }
         return true;

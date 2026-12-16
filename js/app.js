@@ -520,6 +520,7 @@
       })
       .join("");
 
+    syncMenuLocks();
     categoryNav.querySelectorAll("[data-toggle-cat]").forEach(btn => {
       btn.addEventListener("click", () => {
         const catId = btn.getAttribute("data-toggle-cat");
@@ -827,6 +828,7 @@
       expandedCategories.add(doc.categoryId);
     }
     articleContainer._applyDocView = null;
+    articleContainer._refreshMenu = false;
     articleContainer._syncTocVisibility = null;
 
     articleContainer.classList.toggle('calendar-article', Boolean(doc.isCalendar));
@@ -1067,8 +1069,17 @@
 
       const matchesMode = (secMode, modeId) => !hasSyntaxModes || !secMode || secMode === "both" || secMode === modeId;
 
+      const enabledTab = (tab, mode) => window.CodeWikiTelemetry?.isMenuEnabled?.(doc.id, tab, mode) !== false;
+      const availableTab = mode => doc.sectionTabs?.some(tab => enabledTab(tab.id, mode));
       const syncTocVisibility = () => {
-        if (!doc.filterTocByTab || !tocList) return;
+        if (!tocList) return;
+        if (!doc.filterTocByTab) {
+          tocList.querySelectorAll(".toc-link").forEach(link => {
+            const target = document.getElementById(link.getAttribute("data-target"));
+            link.hidden = !enabledTab(target?.dataset.sectionTab, currentMode);
+          });
+          return;
+        }
         const inlineTocSlot = sectionNodes.filter(sec => !sec.hidden)
           .map(sec => sec.querySelector('[data-section-toc-slot]')).find(Boolean);
         const tocTarget = inlineTocSlot || document.getElementById("documentTocSlot");
@@ -1084,12 +1095,16 @@
       const applyDocView = (nextTabId, nextModeId, focusEl = null) => {
         let activeModeMeta = null;
         if (hasSyntaxModes) {
+          const modeAvailable = mode => enabledTab(null, mode.id) && (mode.widgetId || !hasSectionTabs || availableTab(mode.id));
           currentMode = syntaxModeMap.has(nextModeId) ? nextModeId : initialMode;
+          if (!modeAvailable(syntaxModeMap.get(currentMode))) currentMode = doc.syntaxModes.find(modeAvailable)?.id;
+          if (!currentMode) return navigateTo("welcome-abap");
           activeDocModes.set(doc.id, currentMode);
           activeModeMeta = syntaxModeMap.get(currentMode);
           if (syntaxPanel) syntaxPanel.dataset.syntaxMode = currentMode;
           if (sectionsWrap) sectionsWrap.dataset.activeMode = currentMode;
           modeButtons.forEach(btn => {
+            btn.hidden = !modeAvailable(syntaxModeMap.get(btn.dataset.docMode));
             const active = btn.dataset.docMode === currentMode;
             btn.classList.toggle("active", active);
             btn.setAttribute("aria-selected", String(active));
@@ -1135,12 +1150,14 @@
           return;
         }
 
-        const modeSections = sections.filter(sec => matchesMode(sec.mode || "both", currentMode));
+        const modeSections = sections.filter(sec => matchesMode(sec.mode || "both", currentMode) && enabledTab(sec.tab, currentMode));
         const tabbedModeSections = modeSections.filter(sec => sec.tab);
         const totalAllCount = tabbedModeSections.length || modeSections.length;
 
         if (hasSectionTabs) {
           currentTab = (allowAllTab && nextTabId === "all") || tabMap.has(nextTabId) ? nextTabId : defaultTabId;
+          if (!enabledTab(currentTab, currentMode)) currentTab = doc.sectionTabs.find(t => enabledTab(t.id, currentMode))?.id;
+          if (!currentTab || !availableTab(currentMode)) return navigateTo("welcome-abap");
           activeDocTabs.set(doc.id, currentTab);
           if (doc.sidebarTabs) {
             syncSidebarTabs();
@@ -1151,6 +1168,7 @@
           }
           tabButtons.forEach(btn => {
             const id = btn.dataset.docTab;
+            btn.hidden = !enabledTab(id, currentMode);
             const active = id === currentTab;
             btn.classList.toggle("active", active);
             btn.setAttribute("aria-selected", String(active));
@@ -1179,7 +1197,7 @@
         sectionNodes.forEach(sec => {
           const modeOk = matchesMode(sec.dataset.sectionMode || "both", currentMode);
           const tabOk = !hasSectionTabs || currentTab === "all" || sec.dataset.sectionTab === currentTab;
-          sec.hidden = !(modeOk && tabOk);
+          sec.hidden = !(modeOk && tabOk && enabledTab(sec.dataset.sectionTab, currentMode));
         });
         syncTocVisibility();
         if (typeof setPageTitle === "function") setPageTitle(resolveDocumentPageTitle(doc, currentTab, currentMode));
@@ -1188,32 +1206,32 @@
       articleContainer._applyDocView = (tabId, modeId) => applyDocView(tabId ?? currentTab, modeId ?? currentMode);
       articleContainer._syncTocVisibility = syncTocVisibility;
 
-      modeButtons.forEach((btn, idx) => {
+      const arrowTarget = (e, buttons, btn) => {
+        const visible = buttons.filter(b => !b.hidden);
+        const idx = visible.indexOf(btn);
+        if (e.key === "ArrowRight") return visible[(idx + 1) % visible.length];
+        if (e.key === "ArrowLeft") return visible[(idx + visible.length - 1) % visible.length];
+        if (e.key === "Home") return visible[0];
+        if (e.key === "End") return visible.at(-1);
+      };
+      modeButtons.forEach(btn => {
         btn.addEventListener("click", () => applyDocView(currentTab, btn.dataset.docMode));
         btn.addEventListener("keydown", e => {
-          let nextIdx = -1;
-          if (e.key === "ArrowRight") nextIdx = (idx + 1) % modeButtons.length;
-          else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + modeButtons.length) % modeButtons.length;
-          else if (e.key === "Home") nextIdx = 0;
-          else if (e.key === "End") nextIdx = modeButtons.length - 1;
-          if (nextIdx >= 0) {
+          const next = arrowTarget(e, modeButtons, btn);
+          if (next) {
             e.preventDefault();
-            applyDocView(currentTab, modeButtons[nextIdx].dataset.docMode, "mode");
+            applyDocView(currentTab, next.dataset.docMode, "mode");
           }
         });
       });
 
-      tabButtons.forEach((btn, idx) => {
+      tabButtons.forEach(btn => {
         btn.addEventListener("click", () => applyDocView(btn.dataset.docTab, currentMode));
         btn.addEventListener("keydown", e => {
-          let nextIdx = -1;
-          if (e.key === "ArrowRight") nextIdx = (idx + 1) % tabButtons.length;
-          else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + tabButtons.length) % tabButtons.length;
-          else if (e.key === "Home") nextIdx = 0;
-          else if (e.key === "End") nextIdx = tabButtons.length - 1;
-          if (nextIdx >= 0) {
+          const next = arrowTarget(e, tabButtons, btn);
+          if (next) {
             e.preventDefault();
-            applyDocView(tabButtons[nextIdx].dataset.docTab, currentMode, "tab");
+            applyDocView(next.dataset.docTab, currentMode, "tab");
           }
         });
       });
@@ -1362,6 +1380,7 @@
     const previewing = Boolean(window.CodeWikiAuth?.isAdminPreviewMode?.());
     if ((doc.studentOnly || doc.isHome) && role === "admin" && !previewing) return false;
     if (role === "student") {
+      if (window.CodeWikiTelemetry?.isMenuEnabled?.(doc.id) === false) return false;
       if (doc.programReview && window.CodeWikiTelemetry?.isProgramReviewEnabled?.(doc.id) === false) return false;
     }
     return true;
@@ -1561,7 +1580,40 @@
     showDocument(getHomeDocId(currentTrack));
   }
 
+  const menuTriggers = {
+    openPlannerBtn: 'planner', openKnowledgeMapBtn: 'map', openScreenMapBtn: 'screen-map',
+    openBoardBtn: 'board', suggestDocEditBtn: 'board', openObjectGameBtn: 'data-game', openStudyBtn: 'study',
+    openMentoringBtn: 'mentoring', openFoundationBtn: 'foundation', openFiStudyBtn: 'fi'
+  };
+  function syncMenuLocks(changed = false) {
+    const enabled = window.CodeWikiTelemetry?.isMenuEnabled;
+    if (!enabled) return;
+    for (const [id, page] of Object.entries(menuTriggers)) {
+      document.getElementById(id)?.toggleAttribute('data-menu-locked', !enabled('page:' + page));
+    }
+    document.documentElement.toggleAttribute('data-planner-locked', !enabled('page:planner'));
+    document.querySelectorAll('.docked-sidebar [data-doc], .sidebar-right [data-doc]').forEach(link => {
+      const { doc, docTab, docMode } = link.dataset;
+      link.toggleAttribute('data-menu-locked', !enabled(doc, docTab, docMode));
+    });
+    for (const id of ['sbSqlGuideItem', 'sbProgramCatalogItem', 'sbThinkingFlowItem', 'sbScreenProgramItem', 'sbProgramReviewGroup']) {
+      const group = document.getElementById(id);
+      if (group) group.toggleAttribute('data-menu-locked', !group.querySelector('a.sb-menu-item:not([data-menu-locked]):not([hidden])'));
+    }
+    if (changed) {
+      closeGuideLightbox(false);
+      document.getElementById('searchDropdown')?.classList.add('hidden');
+      if (isDocumentViewHidden()) articleContainer._refreshMenu = true;
+      else if (currentDocId && !enabled(currentDocId)) {
+        // An open article may no longer match the URL (for example, an empty hash).
+        history.replaceState(null, '', '#doc/welcome-abap');
+        navigateTo('welcome-abap');
+      } else articleContainer._applyDocView?.();
+    }
+  }
+
   window.CodeWikiApp = {
+    syncMenuLocks,
     openDoc: navigateTo,
     getSearchIndex: () => searchIndex,
     clearDocumentSelection,
@@ -1783,7 +1835,8 @@
         return;
       }
 
-      const results = window.CodeWikiLearning.search(searchIndex, q).filter(({doc: d}) => isDocAccessible(d));
+      const results = window.CodeWikiLearning.search(searchIndex, q).filter(({doc: d, sectionTab, sectionMode}) =>
+        isDocAccessible(d) && window.CodeWikiTelemetry?.isMenuEnabled?.(d.id, sectionTab, sectionMode) !== false);
       window.CodeWikiTelemetry?.trackSearch?.(q, results.length);
       if (!results.length) {
         searchDropdown.innerHTML = '<div class="search-item">일치하는 문서가 없습니다.</div>';
@@ -1879,6 +1932,10 @@
           isDocAccessible(window.WIKI_DOCS[currentDocId]) &&
           window.CodeWikiPlanner?.resumeDocument?.(h)) {
         // Reusing an article skips renderDocument's normal view update.
+        if (articleContainer._refreshMenu) {
+          articleContainer._refreshMenu = false;
+          articleContainer._applyDocView?.();
+        }
         window.CodeWikiTelemetry?.trackDocView?.(currentDocId, window.WIKI_DOCS[currentDocId].title, window.CodeWikiApp.getCurrentDocView());
         return;
       }

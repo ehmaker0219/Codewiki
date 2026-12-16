@@ -340,11 +340,16 @@
     const flags = runtimeState.feature_flags || DEFAULT_FLAGS;
     window.CodeWikiProgramReview?.syncSidebar({ flags });
     if (session?.role !== 'student') return;
+    window.CodeWikiBoard?.syncMenuLock?.();
     const h = String(window.location?.hash || '');
-    const rawDocId = h.startsWith('#doc/') ? h.slice(5).split('/')[0] : '';
+    const rawDocId = h.startsWith('#doc/') ? h.slice(5).split(/[/?]/)[0] : '';
     const docId = window.WIKI_DOC_REDIRECTS?.[rawDocId] || rawDocId;
-    const blocked = window.CodeWikiProgramReview?.isEnabled(docId, flags) === false;
+    const page = window.CodeWikiTelemetry?.studentPages?.().find(([id]) => h === '#' + id.slice(5));
+    const board = window.document?.getElementById('appShell')?.classList.contains('board-mode-shell');
+    const blocked = window.CodeWikiProgramReview?.isEnabled(page?.[0] || docId, flags) === false ||
+      (board && window.CodeWikiProgramReview?.isEnabled('page:board', flags) === false);
     if (blocked) {
+      window.CodeWikiBoard?.closeIfActive?.();
       window.CodeWikiStudy?.leave?.();
       window.CodeWikiMentoring?.leave?.();
       window.CodeWikiFoundation?.leave?.();
@@ -507,6 +512,7 @@
 
   function applyRuntimeState(data) {
     if (!data || typeof data !== 'object') return;
+    const previousFlags = runtimeState.feature_flags;
     runtimeState = {
       maintenance: data.maintenance || { enabled: false, message: '' },
       feature_flags: { ...DEFAULT_FLAGS, ...(data.feature_flags || {}) },
@@ -519,6 +525,9 @@
     if (session?.role === 'student' && data.student_tools && typeof data.student_tools === 'object') {
       window.CodeWikiAuth?.applyStudentTools?.(data.student_tools);
     }
+    const changed = JSON.stringify(previousFlags) !== JSON.stringify(runtimeState.feature_flags);
+    window.CodeWikiApp?.syncMenuLocks?.(changed);
+    if (changed) window.CodeWikiPlanner?.refreshMenu?.();
 
     if (session?.role === 'student' && !runtimeState.maintenance?.enabled) {
       if (data.active_notice?.id) pendingLiveNotice = data.active_notice;
@@ -760,6 +769,7 @@
     };
     session = null;
     window.CodeWikiProgramReview?.syncSidebar({ flags: DEFAULT_FLAGS });
+    window.CodeWikiApp?.syncMenuLocks?.(true);
     renderMaintenance();
     renderSpotlight();
 
@@ -802,6 +812,13 @@
   function isProgramReviewEnabled(docId) {
     if (!session || session.role !== 'student') return true;
     return window.CodeWikiProgramReview?.isEnabled(docId, runtimeState.feature_flags) !== false;
+  }
+
+  function isMenuEnabled(docId, tab, mode) {
+    if (!session || !docId) return true;
+    const menu = window.CodeWikiProgramReview;
+    const key = menu?.keyFor?.(docId, tab, mode === 'both' ? null : mode) || docId;
+    return menu?.isEnabled(key, runtimeState.feature_flags) !== false;
   }
 
   document.addEventListener('visibilitychange', () => {
@@ -861,12 +878,14 @@
   });
 
   window.CodeWikiTelemetry = {
+    isMenuEnabled,
     setUser,
     syncNow,
     notifyRuntimeUpdate,
     trackDocView,
     tabVisitLabel,
     spotlightPages: () => featurePages.filter(([, , , shared]) => shared).map(([id, title]) => [id, title]),
+    studentPages: () => featurePages.map(([id, title]) => [id, title]),
     trackSearch,
     trackCodeCopy,
     trackQuizAnswer,
