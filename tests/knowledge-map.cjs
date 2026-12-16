@@ -438,9 +438,21 @@ assert.equal(level(), 'overview');
 function checkPlannerLink(scope) {
   const links = h.all('a.kmap-planner-link');
   assert.equal(links.length, 1);
-  assert.equal(links[0].getAttribute('href'), 'planner.html#' + scope);
-  assert.ok(links[0].textContent.includes('코드플래너에서 찾기'));
-  assert.equal(h.interact('click', links[0]), false, 'planner link supports normal browser navigation');
+  const [link] = links;
+  assert.equal(link.getAttribute('href'), '#planner');
+  assert.equal(link.dataset.plannerScope, scope);
+  assert.ok(link.textContent.includes('코드플래너에서 찾기'));
+  assert.equal(h.interact('click', link), false, 'the anchor still works without the planner API');
+  const opened = [];
+  h.window.CodeWikiPlanner = { open: program => opened.push(program) };
+  for (const key of ['ctrlKey', 'metaKey', 'shiftKey', 'altKey', 'defaultPrevented']) {
+    assert.equal(h.interact('click', link, { [key]: true }), false, key);
+  }
+  assert.equal(h.interact('click', link, {button: 1}), false);
+  assert.deepEqual(opened, []);
+  assert.equal(h.interact('click', link.querySelector('svg'), {button: 0}), true);
+  assert.deepEqual(opened, [scope]);
+  delete h.window.CodeWikiPlanner;
   assert.equal(h.all('input, [data-kmap-prompt-stage], #kmapIntentResults').length, 0);
 }
 checkPlannerLink('report');

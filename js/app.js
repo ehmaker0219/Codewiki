@@ -121,7 +121,7 @@
     }
     const brandHomeLink = document.getElementById("brandHomeLink");
 
-    if (brandHomeLink) {
+    if (brandHomeLink && window.location.hash !== "#planner") {
       brandHomeLink.setAttribute("href", `#doc/${homeId}`);
     }
   }
@@ -1401,7 +1401,9 @@
     const tabId = doc.sectionTabs?.find(tab => tab.id === requestedTab)?.id || window.WIKI_DOC_REDIRECT_TABS?.[rawId];
     const modeId = doc.syntaxModes?.find(mode => mode.id === modeHint)?.id;
     const term = params.get("term")?.slice(0, 300);
-    const point = term && window.CodeWikiLearning.resolveLinkTarget(searchIndex, docId, term, { tabId, modeId });
+    const point = term && window.CodeWikiLearning.resolveLinkTarget(searchIndex, docId, term, {
+      tabId, modeId, sectionId: params.get("section")
+    });
     const tab = point?.tabId || tabId || redirectTab;
     if (tab) activeDocTabs.set(docId, tab);
     const view = doc.sidebarTabs ? tab : (point?.modeId || modeId || doc.defaultSyntaxMode);
@@ -1562,6 +1564,7 @@
 
   window.CodeWikiApp = {
     openDoc: navigateTo,
+    getSearchIndex: () => searchIndex,
     clearDocumentSelection,
     renderEditorCode,
     setPageTitle,
@@ -1697,7 +1700,7 @@
         const explicitMode = modeId || (targetDoc?.syntaxModes?.some(mode => mode.id === parsed.modeHint) ? parsed.modeHint : null);
         const point = term && window.CodeWikiLearning?.resolveLinkTarget?.(
           typeof searchIndex !== 'undefined' ? searchIndex : [], parsed.docId, term,
-          { tabId: explicitTab, modeId: explicitMode }
+          { tabId: explicitTab, modeId: explicitMode, sectionId: link.getAttribute('data-doc-section') }
         );
         navigateTo(docId, point?.tabId || tabId, point?.modeId || modeId, point?.sectionId || null, point || null);
       }
@@ -1832,7 +1835,10 @@
 
     brandHomeLink?.addEventListener("click", e => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      // The wiki tab points back to the last workspace while the planner is open.
+      if (window.CodeWikiPlanner?.isActive?.()) return;
       e.preventDefault();
+      if (document.getElementById("openPlannerBtn")?.hidden === false) return;
       navigateTo(getHomeDocId(currentTrack));
     });
 
@@ -1865,6 +1871,11 @@
         return;
       }
       const appHidden = isDocumentViewHidden();
+      // A tab switch can reveal the existing article, including open sections
+      // and unsaved exercises. An explicit document/section link still navigates.
+      if (appHidden && !requested && !pendingSectionTarget && !isAdmin &&
+          isDocAccessible(window.WIKI_DOCS[currentDocId]) &&
+          window.CodeWikiPlanner?.resumeDocument?.(h)) return;
       if (h.startsWith("#doc/")) {
         const target = incomingDocTarget(h);
         const parsed = parseDocHash(target);
@@ -1915,6 +1926,7 @@
     // close it after choosing a destination.
     const narrow = window.matchMedia?.("(max-width: 820px)");
     setSidebarCollapsed(Boolean(narrow?.matches));
+    narrow?.addEventListener?.("change", event => setSidebarCollapsed(event.matches));
     toggleBtn?.addEventListener("click", () => {
       setSidebarCollapsed(!appLayout?.classList.contains("sidebar-collapsed"));
     });

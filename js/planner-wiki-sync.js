@@ -156,6 +156,19 @@
     return { phase: 'prepare', stage: 0, groupPrefix: '위키 절차' };
   }
 
+  const sapTerms = [
+    'Change Request', 'CTS', 'Package', 'Parameter Transaction', 'Transaction Code',
+    'Text Element', 'Text Symbol', 'Selection Text', 'Message Class',
+    'Function Group', 'Function Module', 'CALL FUNCTION', 'Pattern', 'Global Class', 'Local Class', 'Method',
+    'Domain', 'Data Element', 'Table Type', 'Transparent Table', 'Foreign Key', 'Check Table',
+    'Text Table', 'Where-Used List', 'Database Utility', 'Append Structure',
+    'Maintenance View', 'Table Maintenance Generator', 'Search Help', 'Lock Object',
+    'GUI Status', 'GUI Title', 'SET PF-STATUS', 'SET TITLEBAR', 'Subscreen', 'Tabstrip',
+    'OK_CODE', 'PBO', 'PAI', 'Flow Logic', 'Layout Editor', 'Screen',
+    'CL_GUI_ALV_GRID', 'CL_SALV_TABLE', 'ALV Grid', 'ALV', 'Field Catalog', 'Layout Variant',
+    'Background Processing', 'Logical Database', 'INNER JOIN', 'GROUP BY', 'HAVING', 'SUBMIT'
+  ];
+
   function extractKeywords(doc, section, rawTitle, stepsText) {
     const primary = `${rawTitle} ${section.title || ''}`;
     const secondary = `${stepsText} ${doc.title || ''}`;
@@ -165,19 +178,6 @@
       if (!clean) return;
       if (!found.some(v => v.toLowerCase() === clean.toLowerCase())) found.push(clean);
     };
-
-    const sapTerms = [
-      'Change Request', 'CTS', 'Package', 'Parameter Transaction', 'Transaction Code',
-      'Text Element', 'Text Symbol', 'Selection Text', 'Message Class',
-      'Function Group', 'Function Module', 'CALL FUNCTION', 'Pattern', 'Global Class', 'Local Class', 'Method',
-      'Domain', 'Data Element', 'Table Type', 'Transparent Table', 'Foreign Key', 'Check Table',
-      'Text Table', 'Where-Used List', 'Database Utility', 'Append Structure',
-      'Maintenance View', 'Table Maintenance Generator', 'Search Help', 'Lock Object',
-      'GUI Status', 'GUI Title', 'SET PF-STATUS', 'SET TITLEBAR', 'Subscreen', 'Tabstrip',
-      'OK_CODE', 'PBO', 'PAI', 'Flow Logic', 'Layout Editor', 'Screen',
-      'CL_GUI_ALV_GRID', 'CL_SALV_TABLE', 'ALV Grid', 'ALV', 'Field Catalog', 'Layout Variant',
-      'Background Processing', 'Logical Database', 'INNER JOIN', 'GROUP BY', 'HAVING', 'SUBMIT'
-    ];
 
     for (const source of [primary, secondary]) {
       const tcodes = source.match(/\b(?:SE\d{2}|SM\d{2}|ST\d{2}|SU\d{2})\b/gi) || [];
@@ -310,6 +310,17 @@
       code: part(/SELECTION-SCREEN BEGIN OF LINE\.[\s\S]*?SELECTION-SCREEN END OF BLOCK [^.]+\./i)
     };
     if (/^COMMENT/.test(title)) return { where: 'Report · BEGIN OF LINE과 END OF LINE 사이', code: part(/SELECTION-SCREEN COMMENT [^.]+\./i) };
+    if (/^(구분할 입력칸|같은 줄에 놓을 입력칸)/.test(title)) return { where: declaration };
+    if (/^구분선 넣기/.test(title)) return {
+      where: 'Report · 나눌 두 입력칸의 선언 사이', code: part(/SELECTION-SCREEN ULINE\./i)
+    };
+    if (/^한 줄 배치 시작/.test(title)) return {
+      where: 'Report · 첫 항목의 선언 바로 위', code: part(/SELECTION-SCREEN BEGIN OF LINE\./i)
+    };
+    if (/^한 줄 배치 끝/.test(title)) return {
+      where: 'Report · 마지막 항목의 선언 바로 아래', code: part(/SELECTION-SCREEN END OF LINE\./i)
+    };
+    if (/^(구분선 위치|한 줄 배치) 확인/.test(title)) return { where: 'Report · Activate 후 F8 → Selection Screen' };
     if (/^입력 항목을 Subscreen/.test(title)) return {
       where: declaration, code: part(/SELECTION-SCREEN BEGIN OF SCREEN [\s\S]*?(?=SELECTION-SCREEN BEGIN OF TABBED BLOCK)/i)
     };
@@ -349,8 +360,8 @@
   }
 
   function screenHelp(title, code) {
-    const o01 = 'MZSCREEN_F##O01';
-    const i01 = 'MZSCREEN_F##I01';
+    const o01 = '현재 Program의 O01 Include';
+    const i01 = '현재 Program의 I01 Include';
     const flow = 'Screen 0100 → Flow Logic';
     if (/^Attributes/.test(title)) return { where: 'Program → Screens → 해당 Screen → Attributes' };
     if (/^Subscreen 생성/.test(title)) return {
@@ -369,8 +380,8 @@
       before: 'TOP Include를 Activate한 뒤 방금 선언한 변수를 불러와 배치하세요.'
     };
     if (/^(TOP Include에 gv_dynnr|화면에 쓸 이름을 TOP)/.test(title)) return {
-      where: 'Main Program → MZSCREEN_F##TOP',
-      before: 'INCLUDE 뒤의 MZSCREEN_F##TOP을 더블클릭하세요.',
+      where: '현재 Program의 TOP Include',
+      before: 'Main Program에서 INCLUDE 뒤에 있는 TOP Include 이름을 더블클릭하세요.',
       code: title.includes('gv_dynnr') ? 'DATA gv_dynnr TYPE sy-dynnr.' : undefined
     };
     if (/^Main Screen Flow Logic/.test(title)) return {
@@ -430,7 +441,7 @@
     if (topic.docId === 'unit-02' && /Package 만들기/.test(topic.label)) {
       if (/^SE80/.test(action)) return {
         title: '실습 Package 이름 입력하기', where: 'Repository Browser → Package',
-        instruction: '왼쪽 목록에서 Package를 선택하고 ZBC400_F##를 입력한 뒤 Enter를 누르세요. Screen Program 실습이면 ZBC410_F##를 사용하세요. ##는 본인 번호예요.'
+        instruction: '왼쪽 목록에서 Package를 선택하고 과제에서 지정한 Package 이름을 입력한 뒤 Enter를 누르세요.'
       };
       if (/^Change Request/.test(action)) return {
         where: 'Package → Save', instruction: 'Own Requests에서 실습용 Workbench Request를 선택하고 저장하세요.'
@@ -455,8 +466,8 @@
     if (topic.docId === 'unit-03' && /Message Class/.test(topic.label)) {
       if (/^SE91/.test(action)) return {
         title: 'REPORT 문에서 Message Class 만들기', where: 'Report · 맨 위 REPORT 문',
-        instruction: '기존 Program 이름과 마침표 사이에 아래 구문을 넣고 ##를 본인 번호로 바꾸세요. zmsg_f## 이름을 더블클릭하고 생성 창에서 Yes를 누르세요.',
-        code: 'MESSAGE-ID zmsg_f##',
+        instruction: '기존 Program 이름과 마침표 사이에 아래 구문을 넣으세요. <Message Class 이름>을 과제에 맞게 바꾸고 그 이름을 더블클릭한 뒤 Yes를 누르세요.',
+        code: 'MESSAGE-ID <Message Class 이름>',
         check: 'MESSAGE-ID가 이미 있다면 기존 이름을 더블클릭하세요. 다른 사람의 Message Class는 수정하지 마세요.'
       };
       if (/^Short Text/.test(action)) return {
@@ -601,6 +612,236 @@
     };
   }
 
+  // The planner uses the existing procedure ID and sN keys for saved work.
+  // Keep these short exam prompts apart from the full examples in wikiStep.
+  const examGuides = new Map();
+  function examGuide(id, displayLabel, rows) {
+    const hints = new Map(rows.map(([title, where, instruction, syntax], index) =>
+      ['s' + (index + 1), syntax ? { title, where, instruction, syntax } : { title, where, instruction }]));
+    examGuides.set(id, { displayLabel, hints });
+  }
+
+  // Selection Screen
+  const declarations = 'REPORT 아래 선언부';
+  examGuide('wiki-bc405-02-1j2pn40', '제외 범위를 초기값으로 넣기', [
+    ['Multiple Selection 허용하기', '선언부 · SELECT-OPTIONS', '제외 범위를 입력할 항목에 NO-EXTENSION이 없는지 확인하세요.'],
+    ['제외 범위 넣기', 'INITIALIZATION', '제외할 시작값과 끝값을 LOW와 HIGH에 넣고 제외 조건으로 한 행을 추가하세요.'],
+    ['제외 구간 확인하기', 'Multiple Selection → Exclude Ranges', '실행 후 제외 범위의 시작값과 끝값이 요구사항과 일치하는지 확인하세요.']
+  ]);
+  examGuide('wiki-bc405-02-13l9ixf', 'Block 제목과 입력칸 설명 붙이기', [
+    ['Text Symbol 만들기', declarations, '제목과 설명에 쓸 Text Symbol을 작성하고 각각 더블클릭해 문구를 등록하세요.', 'WITH FRAME TITLE text-…'],
+    ['Block 범위 정하기', declarations, '함께 묶은 입력칸을 같은 이름의 Block 시작과 끝 사이에 두세요.', 'BEGIN OF BLOCK … / END OF BLOCK …'],
+    ['설명과 입력칸 연결하기', 'Block 안 · COMMENT', '설명의 시작 위치와 길이를 정하고 FOR FIELD 뒤에 해당 입력칸을 지정하세요.', 'COMMENT … FOR FIELD …']
+  ]);
+  examGuide('wiki-bc405-02-orw2ot', 'Selection Screen에 구분선 그리기', [
+    ['구분할 입력칸 찾기', declarations, '나눌 입력칸을 확인하고 한 PARAMETERS 문에 묶여 있다면 두 문장으로 나누세요.'],
+    ['구분선 넣기', '선언부 · 나눌 두 입력칸의 선언 사이', '앞쪽 선언의 마침표 다음 줄에 SELECTION-SCREEN ULINE을 쓰세요.', 'SELECTION-SCREEN ULINE.'],
+    ['구분선 위치 확인하기', 'Selection Screen', 'Activate 후 F8로 실행해 두 입력칸 사이에 가로선이 보이는지 확인하세요.']
+  ]);
+  examGuide('wiki-bc405-02-1yfxmug', 'Selection Screen 입력칸을 같은 줄에 배치하기', [
+    ['같은 줄에 놓을 입력칸 정하기', declarations, '함께 놓을 입력칸의 선언을 화면에 표시할 순서대로 모으세요.'],
+    ['한 줄 배치 시작하기', '선언부 · 첫 항목 바로 위', '첫 항목의 선언 앞에 BEGIN OF LINE을 쓰세요.', 'SELECTION-SCREEN BEGIN OF LINE.'],
+    ['한 줄 배치 끝내기', '선언부 · 마지막 항목 바로 아래', '마지막 항목의 선언 뒤에 END OF LINE을 쓰세요.', 'SELECTION-SCREEN END OF LINE.'],
+    ['한 줄 배치 확인하기', 'Selection Screen', 'Activate 후 F8로 실행해 입력칸이 같은 줄에 순서대로 보이는지 확인하세요.']
+  ]);
+  examGuide('wiki-bc405-02-1z0u9mv', 'Report 탭 구성과 첫 탭 지정', [
+    ['Subscreen 나누기', declarations, '탭별 입력칸을 각각 해당 Subscreen 안에 선언하세요.', 'BEGIN OF SCREEN … AS SUBSCREEN'],
+    ['탭과 화면 연결하기', '선언부 · TABBED BLOCK', '탭마다 USER-COMMAND와 연결할 Subscreen 번호를 지정하세요.'],
+    ['첫 탭 지정하기', 'INITIALIZATION', '탭 제목을 정하고 처음 열릴 탭과 화면 번호를 지정하세요.'],
+    ['탭 전환 확인하기', 'Selection Screen', '다른 탭을 눌렀다가 돌아왔을 때 입력값이 유지되는지 확인하세요.']
+  ]);
+  examGuide('wiki-bc405-02-10535cy', 'F4 선택값을 입력칸에 돌려주기', [
+    ['F4 연결하기', 'AT SELECTION-SCREEN', 'F4가 필요한 칸마다 Event를 연결하고 PERFORM 뒤 이름을 더블클릭하세요.', 'ON VALUE-REQUEST FOR …'],
+    ['반환할 필드 고르기', 'FORM 안 · F4 호출부', '목록에 표시할 필드와 선택 후 돌려줄 필드를 구분하세요.'],
+    ['입력 대상 확인하기', 'EXPORTING · DYNPROFIELD', '대상 필드명을 대문자로 지정하고 F4를 누른 칸만 바뀌는지 확인하세요.']
+  ]);
+  examGuide('wiki-bc405-02-1u9jb6n', 'MODIF ID로 입력칸 제어하기', [
+    ['입력칸 묶기', declarations, '같은 조건으로 제어할 입력칸에 같은 MODIF ID를 지정하세요.', 'MODIF ID …'],
+    ['선택 변경 연결하기', '선언부 · Checkbox', '선택이 바뀌면 화면을 다시 그리도록 Checkbox에 USER-COMMAND를 붙이세요.'],
+    ['입력 가능 여부 바꾸기', 'AT SELECTION-SCREEN OUTPUT', '해당 그룹만 찾아 조건에 맞게 바꾸고 MODIFY SCREEN으로 반영하세요.']
+  ]);
+
+  // Screen Program
+  const pbo = 'Flow Logic · PBO';
+  const pai = 'Flow Logic · PAI';
+  const layout = 'Screen · Layout Editor';
+  examGuide('wiki-bc410-02-r83a9t', 'GUI Status와 GUI Title 연결하기', [
+    ['PBO에 MODULE 적기', pbo, '화면을 표시하기 전에 실행할 MODULE 이름을 작성하세요.', 'MODULE …'],
+    ['OUTPUT MODULE 만들기', pbo, '작성한 MODULE 이름을 더블클릭하고 O01 Include를 선택하세요.'],
+    ['상태와 제목 지정하기', 'O01 Include · OUTPUT MODULE', 'SET PF-STATUS와 SET TITLEBAR의 대상을 지정하세요.'],
+    ['GUI Status와 GUI Title 만들기', 'O01 Include · SET 문', '각 이름을 더블클릭해 지정된 버튼과 제목을 등록하고 Activate하세요.'],
+    ['INPUT MODULE 연결하기', pai, '입력을 처리할 MODULE 이름을 적고 더블클릭해 I01 Include에 연결하세요.'],
+    ['버튼별 동작 나누기', 'I01 Include · INPUT MODULE', '버튼의 Function Code에 따라 동작을 나누고 처리한 값을 비우세요.', 'CASE … WHEN …']
+  ]);
+  examGuide('wiki-bc410-05-1vjwvg7', 'Main Screen에 Subscreen 넣기', [
+    ['Subscreen 지정하기', 'Screen · Attributes', '지정된 하위 화면의 Screen Type을 Subscreen으로 설정하세요.'],
+    ['Subscreen Area 배치하기', 'Main Screen · Layout Editor', '지정된 위치에 Subscreen Area를 그린 뒤 이름을 지정하세요.'],
+    ['화면 번호 준비하기', 'TOP Include', '표시할 Subscreen 번호를 담을 변수를 선언하고 Activate하세요.'],
+    ['Subscreen 호출하기', 'Main Screen · Flow Logic', 'PBO와 PAI에서 같은 영역을 호출하고 PBO에만 표시할 화면을 지정하세요.', 'CALL SUBSCREEN …'],
+    ['하위 화면 확인하기', '최상위 Program', '관련 객체를 함께 Activate하고 지정한 영역의 표시와 입력을 확인하세요.']
+  ]);
+  examGuide('wiki-screen-program-structure-1dygz9m', '새 Screen 구성 확인하기', [
+    ['화면 종류와 순서 정하기', 'Screen · Attributes', '요구한 화면 흐름에 맞춰 Screen Type과 Next Screen을 지정하세요.'],
+    ['버튼 입력 연결하기', 'Screen · Element List', '버튼 입력을 처리하는 화면이면 OK 칸에 Function Code를 받을 이름을 적으세요.'],
+    ['화면 항목 구분하기', layout, '값을 표시할 칸과 입력받을 칸, 버튼을 구분해 배치하세요.'],
+    ['화면 항목 선언하기', 'TOP Include', '화면과 값을 주고받을 항목을 화면의 필드명과 같은 이름으로 선언하세요.'],
+    ['화면 속성 확인하기', layout, '각 입력칸의 필수 여부와 버튼의 Function Code를 요구사항과 대조하세요.'],
+    ['처리할 MODULE 연결하기', 'Screen · Flow Logic', 'PBO와 PAI에 필요한 MODULE 이름을 적고 더블클릭해 생성하세요.'],
+    ['화면 표시와 동작 나누기', 'O01 · I01 Include', 'O01에 GUI Status와 GUI Title을 지정하고 I01에 버튼별 동작을 작성하세요.'],
+    ['화면 실행하기', '최상위 Program', '관련 객체를 함께 Activate한 뒤 지정한 순서대로 화면이 이동하는지 확인하세요.']
+  ]);
+
+  // ABAP Dictionary
+  const dictionary = 'Package → Create → Dictionary object';
+  const tableFields = 'Table · Fields';
+  const openType = ['타입 열기', '선언부 · TYPE 뒤', '지정한 타입 이름을 적고 더블클릭해 정의를 여세요.'];
+  const activate = ['저장 후 Activate하기', 'ABAP Dictionary · 도구 모음', '입력한 속성을 저장한 뒤 Activate해서 다른 객체에서 참조할 수 있게 하세요.'];
+  examGuide('wiki-bc430-02-1161bmd', 'Domain 조회 · 만들기', [
+    ['Domain 열기', 'Data Element · Data Type', 'Domain 칸에 지정한 이름을 적고 더블클릭하세요.'],
+    ['조회와 생성 구분하기', 'ABAP Dictionary · Domain', '기존 Domain은 조회하고 과제에서 새로 요구한 경우에만 생성하세요.'],
+    ['기술 속성 지정하기', 'Domain · Definition', '요구사항과 대조해 Data Type과 길이, 필요한 소수 자릿수를 지정하세요.'],
+    activate
+  ]);
+  examGuide('wiki-bc430-02-1tkf5l9', 'Data Element 조회 · 만들기', [
+    ['Data Element 열기', tableFields, '대상 필드의 Data Element 칸에 지정된 이름을 적고 더블클릭하세요.'],
+    ['이름과 설명 확인하기', 'ABAP Dictionary · Data Element', '기존 정의를 확인하고 새로 만드는 경우 용도에 맞게 설명을 적으세요.'],
+    ['Domain 연결하기', 'Data Type → Elementary Type', '지정된 Domain을 연결하고 새로 필요하면 이름을 더블클릭해 생성하세요.'],
+    ['표시 문구 등록하기', 'Data Element · Field Label', '주어진 필드 설명을 표시 길이별로 입력하세요.'],
+    activate
+  ]);
+  examGuide('wiki-bc430-02-1q0s732', 'Table Type 조회 · 만들기', [
+    openType,
+    ['Table Type 확인하기', dictionary, '기존 Table Type은 조회하고 새로 필요하면 지정된 이름으로 생성하세요.'],
+    ['객체 종류 선택하기', 'Data Type · 생성 창', 'Table Type을 선택하고 용도에 맞게 Short Description을 적으세요.'],
+    ['한 행의 타입 정하기', 'Table Type · Line Type', '한 행을 구성하는 필드에 맞는 타입을 지정하세요.'],
+    ['접근 방식 정하기', 'Initialization and Access', '정렬과 검색 조건에 맞춰 Access Mode를 선택하세요.'],
+    ['Primary Key 정하기', 'Table Type · Primary Key', '키를 구성할 필드와 중복 허용 여부를 지정한 뒤 Activate하세요.']
+  ]);
+  examGuide('wiki-bc430-03-1sem55e', 'Transparent Table 만들기', [
+    ['Table 만들기', dictionary, 'Database Table을 선택하고 지정된 이름으로 생성하세요.'],
+    ['데이터 관리 방식 지정하기', 'Delivery and Maintenance', '용도에 맞는 Delivery Class와 데이터 조회·수정 허용 범위를 지정하세요.'],
+    ['필드와 키 정의하기', tableFields, '지정된 순서대로 필드와 타입을 입력하고 키에 해당하는 필드를 표시하세요.'],
+    ['통화와 단위 연결하기', 'Currency/Quantity Fields', '금액이나 수량이 있으면 대응하는 통화나 단위 필드를 연결하세요.'],
+    ['저장 속성 지정하기', 'Table · Technical Settings', 'Data Class와 Size Category를 정하고 Logging과 Buffering을 확인하세요.'],
+    ['데이터 입력하기', 'Utilities → Table Contents', 'Table을 Activate한 뒤 과제에서 요구한 경우에만 주어진 데이터를 입력하세요.']
+  ]);
+  examGuide('wiki-bc430-05-smekwj', 'Foreign Key 설정하기', [
+    ['대상 Table 열기', 'Program · TYPE 또는 FROM 뒤', 'Table 이름을 더블클릭해 변경할 대상을 확인하고 Fields를 여세요.'],
+    ['검사할 필드 고르기', tableFields, '값을 검사할 필드에 커서를 두고 Foreign Keys를 누르세요.'],
+    ['Check Table 연결하기', 'Foreign Keys · Check Table', '지정한 Check Table을 넣고 Create Proposal을 누르세요.'],
+    ['필드 관계 확인하기', 'Foreign Keys · Cardinality', '필드 연결과 관계를 대조하고 Field Type과 Cardinality를 지정해 적용하세요.']
+  ]);
+  examGuide('wiki-bc430-05-sdhymq', 'Text Table 만들기', [
+    ['Text Table 만들기', dictionary, '언어별 설명을 저장할 Table을 지정한 이름으로 만드세요.'],
+    ['기준 키 옮기기', tableFields, '설명을 연결할 원본 Table의 Key Field를 같은 타입으로 선언하세요.'],
+    ['언어와 설명 추가하기', tableFields, '언어 필드를 키에 포함하고 언어별 설명을 담을 필드를 추가하세요.'],
+    ['원본 Table 연결하기', 'Fields → Foreign Keys', '원본 Table을 연결하고 Key fields of a text table을 선택하세요.']
+  ]);
+  examGuide('wiki-bc430-06-z8staf', 'Where-Used List 확인하기', [
+    ['정의 열기', 'Table · Fields → Data Element', '사용처를 확인할 Data Element나 Domain의 이름을 더블클릭하세요.'],
+    ['검색 범위 고르기', '도구 모음 · Where-Used List', '사용처를 찾을 객체 종류를 선택하고 실행하세요.'],
+    ['변경 영향 확인하기', 'Where-Used List · 결과', '목록에서 해당 정의를 참조하는 객체를 열어 어떤 항목이 영향을 받는지 확인하세요.']
+  ]);
+  examGuide('wiki-bc430-07-193g6oy', 'Database Utility로 Table 변경 반영하기', [
+    ['Database Utility 열기', 'Table → Utilities → Database Object', '변경할 Table이 맞는지 확인하고 Database Utility를 여세요.'],
+    ['기존 데이터 보존 확인하기', 'Database Utility · Save data', '기존 데이터를 유지하는 Save data 옵션이 선택되어 있는지 확인하세요.'],
+    ['변경 반영하기', 'Database Utility', '변경이 허용된 대상에만 Activate and adjust database를 실행하세요.']
+  ]);
+  examGuide('wiki-bc430-07-1b7941j', 'Append Structure로 필드 추가하기', [
+    ['확장할 Table 확인하기', 'Program · TYPE 또는 FROM 뒤', '지정한 Standard Table 이름을 더블클릭해 필드를 확인하세요.'],
+    ['Append Structure 만들기', 'Table · Append Structure', '지정한 이름으로 Append Structure를 생성하세요.'],
+    ['추가 필드 정의하기', 'Append Structure · Components', '추가할 필드명과 Component Type을 입력한 뒤 저장하고 Activate하세요.']
+  ]);
+  examGuide('wiki-bc430-08-16pevzl', 'Table Maintenance Generator 설정하기', [
+    ['설정 창 열기', 'Table 또는 View → Utilities', '지정된 대상에서 Table Maintenance Generator를 여세요.'],
+    ['권한과 소속 정하기', 'Table Maintenance Generator', '지정된 Authorization Group과 Function Group을 입력하세요.'],
+    ['유지보수 화면 만들기', 'Maintenance type · Screen No.', 'One Step과 Two Step 중 하나를 선택하고 사용할 화면 번호를 지정하세요.'],
+    ['생성된 화면 확인하기', 'Table View Maintenance', '지정한 대상의 목록과 상세 화면이 설정대로 열리는지 확인하세요.']
+  ]);
+  examGuide('wiki-bc430-08-vvotd6', '유지보수용 Parameter Transaction 만들기', [
+    ['시작 유형 정하기', 'Package → Create → Transaction', '지정된 이름을 넣고 Transaction with parameters를 선택하세요.'],
+    ['시작 화면 설정하기', 'Transaction · Default values for', '호출할 Transaction을 지정하고 첫 화면을 건너뛸지 설정하세요.'],
+    ['대상과 실행 방식 지정하기', 'Transaction · Default Values', '지정한 유지보수 대상과 조회 또는 수정 여부에 맞게 기본값을 입력하세요.']
+  ]);
+  examGuide('wiki-bc430-09-9kfnpc', 'Search Help 만들기', [
+    ['Search Help 만들기', dictionary, 'Search Help를 선택하고 지정한 이름으로 생성하세요.'],
+    ['유형 고르기', 'Search Help · 생성 창', '검색 기준을 직접 정하면 Elementary를, 여러 도움말을 묶으면 Collective를 고르세요.'],
+    ['검색 대상 지정하기', 'Elementary · Selection Method', '목록에 표시할 값이 들어 있는 Table 또는 View를 지정하세요.'],
+    ['목록 표시 방식 정하기', 'Search Help · Dialog Behavior', 'F4를 눌렀을 때 조건 입력과 결과 목록 중 무엇을 먼저 보여 줄지 정하세요.'],
+    ['필드 순서 지정하기', 'Search Help · Parameters', '결과 목록 순서는 LPos에, 조건 입력 순서는 SPos에 지정하세요.']
+  ]);
+
+  // Workbench
+  const browserPackage = 'Repository Browser → Package';
+  const saveDialog = '저장 창 · Package와 Change Request';
+  examGuide('wiki-unit-02-wjxfsj', 'Change Request 만들기', [
+    ['생성 창 열기', 'Transport Organizer', '기존 요청을 먼저 확인하고 새 요청이 필요하면 Create를 누르세요.'],
+    ['요청 유형 선택하기', 'Create Request · 유형 선택', 'Program 등 개발 객체를 저장할 Workbench Request를 선택하세요.'],
+    ['설명 적기', 'Create Request · Short Description', '주어진 이름 규칙에 맞춰 설명을 적고 저장하세요.'],
+    ['하위 Task 확인하기', 'Transport Organizer · 요청 목록', '생성된 Change Request 아래에 본인의 Task가 있는지 확인하세요.']
+  ]);
+  examGuide('wiki-unit-02-5turye', 'Package 만들기', [
+    ['Package 이름 입력하기', browserPackage, '지정한 Package 이름을 입력하고 Enter를 누르세요.'],
+    ['새 Package 생성하기', 'Package · 생성 확인 창', '입력한 이름이 요구사항과 일치하는지 확인하고 생성을 선택하세요.'],
+    ['Package 속성 확인하기', 'Package · Attributes', '설명을 적고 Software Component와 Transport Layer를 확인하세요.'],
+    ['Change Request 연결하기', '저장 창 · Own Requests', '본인의 Workbench Request를 선택해 Package를 저장하세요.']
+  ]);
+  examGuide('wiki-unit-02-1a2q1sc', 'Report Transaction 만들기', [
+    ['Report에서 생성 시작하기', 'Repository Browser → Program', '실행할 Report를 우클릭해 Create → Transaction을 선택하세요.'],
+    ['시작 유형 선택하기', 'Transaction · Start Object', '설명을 적고 Program and selection screen을 선택하세요.'],
+    ['실행 대상 연결하기', 'Report Transaction · Program', '실행할 Program과 Selection Screen을 지정하세요.'],
+    ['저장 후 실행 확인하기', saveDialog, '저장한 뒤 생성한 Transaction Code로 지정한 Report가 열리는지 확인하세요.']
+  ]);
+  examGuide('wiki-unit-03-ok8o1c', 'Text Element 만들기', [
+    ['Text Symbol 열기', 'Program · 문구를 사용할 줄', 'Text Symbol을 적고 그 이름을 더블클릭하세요.', 'text-…'],
+    ['출력 문구 입력하기', 'Text Elements → Text Symbols', '사용한 ID 옆에 지정한 문구를 입력하세요.'],
+    ['입력칸 설명 적기', 'Text Elements → Selection Texts', '입력 항목마다 지정된 설명을 적으세요.'],
+    ['문구 적용하기', 'Text Elements · 도구 모음', 'Text Elements를 따로 Activate한 뒤 실행 화면의 문구를 확인하세요.']
+  ]);
+  examGuide('wiki-unit-03-1isztyh', 'Message Class 생성 절차', [
+    ['Message Class 만들기', 'Report · REPORT 문', 'MESSAGE-ID 뒤에 지정된 Message Class 이름을 적고 더블클릭하세요.', 'MESSAGE-ID …'],
+    ['설명 등록하기', 'Message Class · Attributes', 'Short Text를 적고 Messages 탭을 여세요.'],
+    ['번호별 문구 작성하기', 'Message Class · Messages', '주어진 번호별 문구를 입력하고 바뀌는 값의 자리에 &를 넣으세요.'],
+    ['문구 저장하기', saveDialog, '지정된 Package와 Change Request를 선택해 문구를 저장하세요.']
+  ]);
+  examGuide('wiki-unit-04-1m4lkxy', 'Function Group 만들기', [
+    ['Function Group 생성하기', browserPackage, 'Package를 우클릭해 Create → Function Group을 선택하세요.'],
+    ['소속 지정하기', saveDialog, '설명을 적고 지정된 Package와 Change Request에 저장하세요.'],
+    ['전체 활성화하기', 'Repository Browser → Function Group', 'Function Group을 우클릭해 관련 Include까지 함께 Activate하세요.']
+  ]);
+  examGuide('wiki-unit-04-hdcgq4', 'Function Module 만들고 호출하기', [
+    ['Function Module 생성하기', 'Repository Browser → Function Group', '지정된 Function Group을 우클릭해 Create → Function Module을 선택하세요.'],
+    ['소속과 설명 확인하기', 'Function Module · 생성 창', 'Function Group이 맞는지 확인하고 용도에 맞게 Short Text를 적으세요.'],
+    ['Interface 정하기', 'Function Builder · Interface', '받을 값과 돌려줄 값, 변경할 값과 예외를 구분해 등록하세요.'],
+    ['처리 내용 작성하기', 'Function Builder · Source Code', '요구한 동작과 예외 처리를 작성한 뒤 관련 객체를 함께 Activate하세요.'],
+    ['결과 확인 후 호출하기', 'Test/Execute → Report · 호출할 줄', '테스트 결과를 확인한 뒤 Pattern에서 CALL FUNCTION을 선택하세요.']
+  ]);
+  examGuide('wiki-unit-04-dbh13l', 'Pattern으로 Function Module 연결하기', [
+    ['호출문 넣기', 'Program · 호출할 줄 → Pattern', 'CALL FUNCTION을 선택하고 지정된 Function Module을 찾으세요.'],
+    ['타입 확인하기', '호출문 → Function Module', '호출할 이름을 더블클릭해 각 Parameter의 방향과 Associated Type을 확인하세요.'],
+    ['단독 실행 확인하기', 'Function Builder → Test/Execute', '데이터를 바꾸지 않는 기능만 주어진 입력값으로 테스트하세요.'],
+    ['값 연결하기', '선언부 → CALL FUNCTION', '확인한 타입에 맞게 변수를 선언하고 각 Parameter의 오른쪽에 연결하세요.'],
+    ['예외 확인하기', 'CALL FUNCTION 바로 다음 줄', '예외 처리 결과를 확인하고 호출에 성공한 경우에만 반환값을 사용하세요.']
+  ]);
+  examGuide('wiki-unit-04-19zurtj', 'Global Class와 Method 만들기', [
+    ['Global Class 생성하기', browserPackage, 'Package를 우클릭해 Create → Class Library → Class를 선택하세요.'],
+    ['생성 조건 정하기', 'Class Builder · Properties', '설명과 Instantiation을 확인하고 지정된 Package에 저장하세요.'],
+    ['Method 선언하기', 'CLASS … DEFINITION', 'Visibility와 Level을 확인하고 해당 영역에 Method를 선언하세요.'],
+    ['Method 구현하기', '선언부 → CLASS … IMPLEMENTATION', 'Parameter를 지정한 뒤 Method 이름을 더블클릭해 처리 내용을 작성하세요.'],
+    ['테스트하기', 'Class Builder → Test', 'Class를 Activate한 뒤 주어진 입력 조건으로 Method 결과를 확인하세요.']
+  ]);
+
+  function wikiHint(topic, task, _stage, _plan) {
+    if (topic?.source !== 'wiki-auto' || !Object.hasOwn(topic.wikiSteps || {}, task?.key)) return null;
+    const hint = examGuides.get(topic.id)?.hints.get(task.key);
+    // Never leak authored examples into the checklist for a newly imported lesson.
+    return hint ? { ...hint } : {
+      title: '요구사항 확인하기',
+      where: '연결된 문서 · ' + task.key.slice(1) + '단계',
+      instruction: '연결된 문서에서 해당 순서를 확인하고 주어진 조건을 적용하세요.'
+    };
+  }
+
   function resolveDocTerm(doc, section, practiceTitle) {
     const docTitleLower = plain(doc.title || '').toLowerCase();
     const secTitle = plain(section.title || '');
@@ -700,7 +941,7 @@
       children: g.topics.map(t => ({
         id: t.id,
         label: t.displayLabel,
-        note: t.keywords.slice(0, 3).join(' · ') || t.docTitle,
+        note: examGuides.has(t.id) ? t.keywords.filter(k => k !== 'OK_CODE').slice(0, 3).join(' · ') : t.courseLabel,
         topic: t
       }))
     }));
@@ -781,8 +1022,10 @@
           const { phase, stage, groupPrefix } = proc.planner || inferPhaseAndStage(doc, section, proc.title, stepsText);
           const keywords = proc.planner?.keywords || extractKeywords(doc, section, proc.title, stepsText);
           const code = pickClassicCode(doc, section, label, proc.steps, course.code);
+          // Keep "line" as an exact search term without matching Header Line or LIKE LINE OF.
           const pattern = proc.planner?.keywords
-            ? new RegExp([...keywords, label].map(term => escapeRegExp(term.replace(/\s+/g, ''))).join('|'), 'i')
+            ? new RegExp([...keywords.filter(term => !/^line$/i.test(term)), label]
+              .map(term => escapeRegExp(term.replace(/\s+/g, ''))).join('|'), 'i')
             : buildPattern(label, section.title || '', keywords, doc.aliases);
 
           let id = `wiki-${doc.id}-${hashKey(proc.title)}`;
@@ -794,7 +1037,11 @@
 
           const checks = {};
           const wikiSteps = {};
-          steps.forEach((step, idx) => {
+          steps.forEach((source, idx) => {
+            // The wiki can use a sample name. The planner follows the open Program.
+            const step = course.code === 'BC410' ? { ...source,
+              detail: source.detail.replace(/\s*\(MZSCREEN_F##(?:TOP|O01|I01|F01)\)/gi, '')
+            } : source;
             const text = buildCheckText(step);
             if (!text) return;
             const key = `s${idx + 1}`;
@@ -809,6 +1056,11 @@
             doc: [linkRef.docId, linkRef.tab || '', linkRef.term, linkRef.label]
           };
 
+          // A new lesson may use its example data in the title. Keep the
+          // authored title searchable, but only surface known terms as hints.
+          const term = keywords.find(k => k !== 'OK_CODE' && sapTerms.includes(k));
+          const displayLabel = examGuides.get(id)?.displayLabel ||
+            (term ? term + ' 적용하기' : course.code + ' 실습 절차 확인하기');
           autoTopics.push({
             id,
             source: 'wiki-auto',
@@ -823,7 +1075,7 @@
             wikiSteps,
             phase,
             label,
-            displayLabel: label.replace(/^SE\d\d(?:에서)?\s+/, ''),
+            displayLabel,
             pattern,
             keywords,
             note: `${plain(doc.title)} 문서에서 자동 연동된 ${Object.keys(checks).length}단계 절차예요.`,
@@ -862,5 +1114,5 @@
     };
   }
 
-  window.CodeWikiPlannerWikiSync = { sync, wikiStep };
+  window.CodeWikiPlannerWikiSync = { sync, wikiStep, wikiHint };
 })();

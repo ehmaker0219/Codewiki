@@ -119,7 +119,18 @@
   function resolveLinkTarget(index, docId, input, options = {}) {
     const indexed = index.find(entry => entry.doc.id === docId);
     const term = linkTerm(input);
-    if (!indexed || !term || term.toLowerCase() === plain(indexed.doc.title).toLowerCase()) return null;
+    if (!indexed || !term) return null;
+    // Search results already identify their section. Check its title before
+    // using a positional hint, as sections can move between wiki updates.
+    if (options.sectionId) {
+      const exact = indexed.entries.find(e => e.isSectionTitle && e.sectionId === options.sectionId &&
+        plain(e.sectionTitle) === plain(input));
+      if (exact) return {
+        sectionId: exact.sectionId, tabId: exact.sectionTab,
+        modeId: exact.sectionMode === 'both' ? null : exact.sectionMode, term
+      };
+    }
+    if (term.toLowerCase() === plain(indexed.doc.title).toLowerCase()) return null;
     const query = term.toUpperCase();
     const prefix = LINK_KEYWORD_PREFIXES.find(keyword => query.startsWith(keyword + ' ') || query.startsWith(keyword + '…'));
     const terms = [...new Set([term, prefix].filter(Boolean))];

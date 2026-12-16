@@ -156,59 +156,46 @@ code, pre {
 }
 
 .brand-app-bar {
-  display: flex;
+  --brand-width: 110px;
+  --brand-gap: 23px;
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 155;
+  width: 276px;
+  height: 58px;
+  padding-left: 16px;
+  display: grid;
+  grid-template-columns: var(--brand-width) var(--brand-gap) var(--brand-width);
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
+  background: #183b67;
 }
 
-.brand-logo {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  text-decoration: none;
-  color: var(--text-strong);
-  flex-shrink: 0;
-}
-
-.brand-planner-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  font-size: 12.5px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  text-decoration: none;
-  white-space: nowrap;
-  flex-shrink: 0;
-  color: var(--toss-blue);
-  background: var(--toss-blue-soft);
-  border: 1px solid transparent;
-  transition: background 0.16s, color 0.16s, border-color 0.16s, box-shadow 0.16s;
-}
-
-.brand-planner-icon {
-  flex-shrink: 0;
-}
-
-.brand-symbol {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  background: var(--toss-blue-soft);
-  color: var(--toss-blue);
+.brand-app-bar > a {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
+  height: 36px;
+  border-radius: 7px;
+  color: #cdd9ec;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -.03em;
+  white-space: nowrap;
 }
-
-.brand-name {
-  font-size: 15.5px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+.brand-app-bar > a:hover { background: #ffffff14; color: #fff; }
+.brand-app-bar > a[aria-current] { background: transparent; color: #0f2242; }
+.brand-app-bar .cp-standalone-sep { text-align: center; }
+.brand-app-bar:has(#openPlannerBtn[hidden]) .cp-standalone-sep { display: none; }
+.brand-app-bar .brand-logo.is-inactive .cp-brand-selection {
+  transform: translateX(calc(100% + var(--brand-gap)));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .brand-app-bar .cp-brand-selection { transition: transform .24s cubic-bezier(.22,.75,.24,1); }
+  .brand-app-bar > a { transition: color .16s; }
 }
 
 .brand-track-toggle {

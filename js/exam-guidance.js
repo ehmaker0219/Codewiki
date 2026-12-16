@@ -225,21 +225,42 @@ ENDMODULE.`,
     window.WIKI_CATEGORIES
   ) || { topics: [], branches: [], meta: { syncedDocs: 0, coreCount: topics.length, autoCount: 0, totalCount: topics.length, enrichedCoreCount: 0, courses: [], latestLesson: null } };
   for (const autoTopic of wikiSync.topics) topics.push(autoTopic);
-  const byId = new Map(topics.map(topic => [topic.id, topic]));
   const rank = new Map(phases.map(([id], index) => [id, index]));
-  function resolve(item) {
-    const text = item.text.toLowerCase().replace(/\s+/g, '');
-    const matches = topics.filter(t => t.pattern.test(text));
-    if (matches[0]?.id === 'screen-radio' && /report|selectionscreen|성별|검색조건|range|parameter|rt_gesch/.test(text)
-      && !/dynpro|layout|ok_code|pai|modulepool|즉시/.test(text)) {
-      matches.unshift(matches.splice(matches.indexOf(byId.get('radio')), 1)[0]);
+  const compact = text => text.toLowerCase().replace(/\s+/g, '');
+  const shared = t => t.course === 'BC430' || t.id === 'structure' || t.id === 'view';
+  const screenTask = t => t.id.startsWith('screen') || t.course === 'BC410';
+  const programTopics = {
+    report: topics.filter(t => shared(t) || !screenTask(t)),
+    screen: topics.filter(t => shared(t) || screenTask(t))
+  };
+  const topicsFor = scope => Object.hasOwn(programTopics, scope) ? programTopics[scope] : topics;
+  // Extra goals are available for explicit selection and restoring saved IDs.
+  // A new lesson must never reclassify a previously typed checklist item.
+  function suggest(query, scope) {
+    const primary = matchAll(query, scope, Boolean(wikiIndex));
+    return wikiIndex?.search(query, scope, primary) || { tasks: primary, reading: [], related: [] };
+  }
+
+  function resolve(item, scope = 'all') {
+    const scoped = Object.hasOwn(programTopics, scope);
+    let matches;
+    if (scoped) {
+      matches = matchAll(item.text, scope);
+    } else {
+      // Keep the original wiki checklist's automatic classification independent
+      // of planner search aliases and partial queries.
+      const text = compact(item.text);
+      matches = topics.filter(t => t.pattern.test(text));
+      if (matches[0]?.id === 'screen-radio' && /report|selectionscreen|성별|검색조건|range|parameter|rt_gesch/.test(text)
+        && !/dynpro|layout|ok_code|pai|modulepool|즉시/.test(text)) {
+        matches.unshift(matches.splice(matches.indexOf(byId.get('radio')), 1)[0]);
+      }
     }
     const topic = byId.get(item.topic) || (item.direct ? undefined : matches[0]);
     const phase = rank.has(item.phase) ? item.phase : topic?.phase || 'other';
-    return { topic, phase, matches };
+    return scoped ? { topic, phase, matches, scope } : { topic, phase, matches };
   }
-  // Students describe the result before they know the SAP keyword. These
-  // phrases belong to the planner search, not automatic exam classification.
+  // Students often describe the result before they know the SAP keyword.
   const actions = {
     options: /(?:날짜|기간)(?:를|을)?(?:입력|받|선택)|기간에맞|시작일.*종료일.*(?:입력|받|선택)/,
     salv: /표(?:로|형태로)(?:보|출력|표시)|목록으로보여/,
@@ -249,22 +270,93 @@ ENDMODULE.`,
     'screen-back': /뒤로가기(?:버튼)?(?:를|을)?(?:만들|추가|눌|누르)/,
     required: /(?:비워|빈칸|입력하지않|입력안하).*(?:막|오류|에러|안되|경고)/
   };
-  function matchAll(rawQuery, scope = 'all') {
+  // Search-only names. A partial query must never classify a legacy exam item.
+  const plannerNames = [
+    { id: 'report-start', aliases: ['리포트 프로그램 만들기', '레포트 프로그램 만들기', '리포트 만들기', '레포트 만들기'] },
+    { id: 'screen-start', aliases: ['스크린 프로그램 만들기', '스크린 만들기', '모듈 풀', 'Dynpro'] },
+    { id: 'parameter', aliases: ['파라미터', 'PARAMETERS'] },
+    { id: 'options', aliases: ['셀렉트 옵션', '기간 입력', 'SELECT-OPTIONS'] },
+    { id: 'radio', aliases: ['라디오 버튼', 'Radio Button'] },
+    { id: 'screen-radio', aliases: ['라디오 버튼'] },
+    { id: 'screen-tabs', aliases: ['탭스트립', '탭 전환'] },
+    { id: 'screen-toggle', aliases: ['체크박스'] },
+    { id: 'screen-fields', aliases: ['입력칸 배치'] },
+    { id: 'screen-dialog', aliases: ['팝업 화면'] },
+    { id: 'salv', aliases: ['SALV', 'ALV', '표로 출력'] },
+    { id: 'output', aliases: ['Internal Table', 'Work Area'] },
+    { id: 'lookup', aliases: ['READ TABLE'] }
+  ];
+  // The same beginner request can mean a Selection Screen input or a field
+  // on a Dynpro. Only resolve a whole short request here. Longer tasks still
+  // use the specific patterns and compound-query ranking below.
+  const starterQueries = [
+    { aliases: ['프로그램', '새 프로그램', 'Program', '새 Program'], report: ['report-start'], screen: ['screen-start'] },
+    { aliases: ['Report', 'Report Program', '리포트', '레포트'], report: ['report-start'] },
+    { aliases: ['Screen', 'Screen Program', '스크린'], screen: ['screen-start'] },
+    { aliases: ['입력', '입력칸', '입력값', '값 입력', '사용자 입력', '입력 필드', 'Input'],
+      report: ['parameter', 'options', 'radio'], screen: ['screen-fields'] },
+    { aliases: ['검색조건', '조건', 'Selection Screen'], report: ['parameter', 'options', 'radio'] },
+    { aliases: ['기간', '날짜', '범위'], report: ['options'] },
+    { aliases: ['라디오', '라디오 버튼', 'Radio Button'], report: ['radio'], screen: ['screen-radio'] },
+    { aliases: ['버튼', 'Button'], report: ['radio'], screen: ['screen'] },
+    { aliases: ['버튼 동작', '버튼 클릭', 'Pushbutton'], screen: ['screen'] },
+    { aliases: ['화면'], report: ['parameter', 'options', 'salv'], screen: ['screen-start', 'screen-fields', 'screen'] },
+    { aliases: ['필드'], report: ['parameter', 'structure'], screen: ['screen-fields', 'screen-validate'] },
+    { aliases: ['필드 배치', '입력칸 배치', 'Layout'], screen: ['screen-fields'] },
+    { aliases: ['검사', '검증', '필드 검사', '필드 검증', '입력값 검사', '입력값 검증'],
+      report: ['required', 'length'], screen: ['screen-validate', 'screen-chain'] },
+    { aliases: ['결과 출력', '출력 화면'], report: ['salv'], screen: ['screen-fields'] },
+    { aliases: ['탭', '탭 전환'], screen: ['screen-tabs'] }
+  ];
+  const requests = new Map(starterQueries.flatMap(entry => entry.aliases.map(term => [compact(term), entry])));
+  const wikiIndex = window.CodeWikiPlannerWikiIndex?.build(
+    window.CodeWikiApp?.getSearchIndex?.() || window.CodeWikiLearning.indexDocuments(Object.values(window.WIKI_DOCS)),
+    topics, topicsFor, plannerNames);
+  const byId = new Map([...topics, ...(wikiIndex?.topics || [])].map(topic => [topic.id, topic]));
+  function starterGoals(query, scope) {
+    if (!Object.hasOwn(programTopics, scope)) return [];
+    const request = compact(query).replace(/(?:을|를)?(?:만들(?:기|고싶어(?:요)?|어줘)?|추가(?:하기)?|생성(?:하기)?)$/, '');
+    return requests.get(request)?.[scope] || [];
+  }
+  const prefixes = new Map(topics.map(topic => {
+    const aliases = plannerNames.find(entry => entry.id === topic.id)?.aliases || [];
+    const names = [topic.displayLabel || topic.label, ...(topic.exactTerms || [])];
+    return [topic, { aliases: aliases.map(compact), names: names.map(compact), keywords: topic.keywords.map(compact) }];
+  }));
+  function prefixMatches(candidates, query, expanded) {
+    if (query.length < 2) return [];
+    const primary = [], named = [], keyword = [];
+    const starts = term => term.startsWith(query);
+    for (const topic of candidates) {
+      const index = prefixes.get(topic);
+      if (index.aliases.some(starts)) primary.push(topic);
+      else if (index.names.some(starts)) named.push(topic);
+      else if (query.length >= 3 && index.keywords.some(starts)) keyword.push(topic);
+    }
+    // Don't mix unrelated wiki exercises into a short, known task name.
+    if (expanded) return [...primary, ...named, ...keyword];
+    return (primary.length ? primary : [...named, ...keyword]).slice(0, 6);
+  }
+
+  function matchAll(rawQuery, scope = 'all', expanded = false) {
     // Keep compound identifiers together so SELECT OPTIONS is not ranked as SELECT.
     const clean = String(rawQuery || '').trim()
+      .replace(/^(?:selection[ -]?screen(?:에서|에)?\s*)?(?:line|라인|가로줄|밑줄)(?:을|를)?\s*(?:그리|그려|긋|넣|추가|표시).*$/i, '구분선')
+      .replace(/^(?:가로줄|밑줄)$/, '구분선')
+      .replace(/^(?:selection[ -]?screen\s+)?라인$/i, 'line')
+      .replace(/^screen[-_ ]input$/i, 'MODIFY SCREEN')
       .replace(/\bselect\s+options?\b/gi, 'SELECT-OPTIONS')
       .replace(/\bno\s+extension\b/gi, 'NO-EXTENSION')
       .replace(/\bno-intervals\b/gi, 'NO INTERVALS')
       .replace(/\bok\s+code\b/gi, 'OK_CODE');
     if (!clean) return [];
-    const normalized = clean.toLowerCase().replace(/\s+/g, '');
+    const normalized = compact(clean);
     // Apply the scope before ranking and disambiguating Radio Button recipes.
-    const candidates = scope === 'all' ? topics : topics.filter(t => {
-      if (t.course === 'BC430' || t.id === 'structure' || t.id === 'view') return true;
-      return (t.id.startsWith('screen') || t.course === 'BC410') === (scope === 'screen');
-    });
-    const exact = candidates.filter(t => t.exactTerms?.some(term => term.toLowerCase().replace(/\s+/g, '') === normalized));
+    const candidates = topicsFor(scope);
+    const exact = candidates.filter(t => t.exactTerms?.some(term => compact(term) === normalized));
     if (exact.length) return exact;
+    const starters = starterGoals(clean, scope);
+    if (starters.length) return starters.map(id => byId.get(id)).filter(t => candidates.includes(t));
     const clauses = clean
       .split(/[,·/\n]|(?:\s+(?:하고|그리고|및|와|과)\s+)|(?:하고|면서|인데|으면|고\s+)/)
       .map(part => part.trim())
@@ -273,17 +365,33 @@ ENDMODULE.`,
     const scores = new Map();
     const direct = new Set();
     const bump = (topic, pts) => scores.set(topic.id, (scores.get(topic.id) || 0) + pts);
+    function matchesPattern(topic, value) {
+      if (actions[topic.id]?.test(value)) return true;
+      const hit = topic.pattern.exec(value);
+      if (!hit) return false;
+      // Whitespace removal can join two identifiers into an unrelated
+      // acronym (e.g. the CTS across SELECT SINGLE).
+      if (expanded && topic.source === 'wiki-auto' && /^[a-z]{2,3}$/i.test(hit[0])) {
+        return tokens.includes(hit[0]) || !/[a-z]/.test(value[hit.index - 1] || '') &&
+          !/[a-z]/.test(value[hit.index + hit[0].length] || '');
+      }
+      return true;
+    }
 
     for (const topic of candidates) {
-      if (topic.pattern.test(normalized) || actions[topic.id]?.test(normalized)) bump(topic, 10);
+      if (matchesPattern(topic, normalized)) bump(topic, 10);
       for (const clause of clauses) {
         const c = clause.toLowerCase().replace(/\s+/g, '');
-        if (c && (topic.pattern.test(c) || actions[topic.id]?.test(c))) bump(topic, 6);
+        if (c && matchesPattern(topic, c)) bump(topic, 6);
       }
       if (scores.has(topic.id)) direct.add(topic.id);
       const haystack = (topic.label + ' ' + topic.keywords.join(' ') + ' ' + (topic.course || '') + ' ' + (topic.docTitle || '')).toLowerCase();
       // A single shared word (e.g. Local in Local Scrolling) is not a recipe.
       if (!direct.has(topic.id)) {
+        // A labelled procedure needs at least one identifying keyword. Words
+        // such as 입력칸 and 배치 also occur together in other program types.
+        if (topic.exactTerms?.length && !topic.exactTerms.some(term =>
+          compact(term).startsWith(normalized) || tokens.includes(compact(term)))) continue;
         const identifiers = haystack.match(/[a-z0-9][a-z0-9_-]*/g) || [];
         if (!tokens.every(tok => /^[a-z0-9_-]+$/.test(tok) ? identifiers.includes(tok) : haystack.includes(tok))) continue;
       }
@@ -314,17 +422,18 @@ ENDMODULE.`,
       .filter(([, score]) => score >= 4)
       .sort((a, b) => b[1] - a[1])
       .map(([id]) => byId.get(id));
-    if (strong.length) return strong.slice(0, 8);
-    return [...scores.entries()]
+    if (strong.length) return expanded ? strong : strong.slice(0, 8);
+    const matches = [...scores.entries()]
       .filter(([, score]) => score >= 3)
       .sort((a, b) => b[1] - a[1])
-      .slice(0, 6)
       .map(([id]) => byId.get(id));
+    if (matches.length) return expanded ? matches : matches.slice(0, 6);
+    return prefixMatches(candidates, normalized, expanded);
   }
   // Convert each row before accumulating it, then grade the completed totals.
   const calculationOrder = new Map([['api', 0], ['aggregate', 2], ['collect', 3], ['condition', 4]]);
-  function order(list, pending) {
-    const rows = list.items.map((item, index) => ({ item, index, ...resolve(item) }))
+  function order(list, pending, scope = 'all') {
+    const rows = list.items.map((item, index) => ({ item, index, ...resolve(item, scope) }))
       .filter(row => !pending || !row.item.done);
     if (list.grouped === true) rows.sort((a, b) => {
       if (a.phase !== b.phase) return rank.get(a.phase) - rank.get(b.phase);
@@ -334,7 +443,7 @@ ENDMODULE.`,
     return rows;
   }
   const escape = window.CodeWikiLearning.escape;
-  function documentLink({ docId, term, label, tab, mode }) {
+  function documentLink({ docId, term, label, tab, mode, sectionId }) {
     const doc = window.WIKI_DOCS[docId];
     if (!doc || (doc.programReview && window.CodeWikiTelemetry?.isProgramReviewEnabled?.(docId) === false)) return '';
     const suffix = mode || (doc.sidebarTabs && tab);
@@ -345,10 +454,12 @@ ENDMODULE.`,
     const hints = [];
     if (standalone && tab && !doc.sidebarTabs) hints.push('tab=' + encodeURIComponent(tab));
     if (standalone && term) hints.push('term=' + encodeURIComponent(term));
+    if (standalone && sectionId) hints.push('section=' + encodeURIComponent(sectionId));
     const href = standalone ? 'index.html' + hash + (hints.length ? '?' + hints.join('&') : '') : hash;
     const external = standalone ? ' target="_blank" rel="noopener noreferrer"' : '';
     return `<a class="wiki-link" href="${escape(href)}"${external} data-doc="${escape(docId)}" data-doc-term="${escape(term)}"
       ${tab ? 'data-doc-tab="' + escape(tab) + '"' : ''} ${mode ? 'data-doc-mode="' + escape(mode) + '"' : ''}
+      ${sectionId ? 'data-doc-section="' + escape(sectionId) + '"' : ''}
       title="${escape(term)}">${escape(label)} ↗</a>`;
   }
 
@@ -411,35 +522,55 @@ ENDMODULE.`,
     item.done = completed.length === tasks.length;
   }
 
-  function summary({ topic, item }) {
+  function taskHint(topic, task, stage, plan) {
+    if (!topic || task.custom || stage === 16 || task.key.startsWith('extra-')) return { title: task.text };
+    if (topic.source === 'wiki-search') return topic.hint;
+    const workflows = window.CodeWikiExamWorkflows;
+    const getHint = topic.source === 'wiki-auto' ? window.CodeWikiPlannerWikiSync.wikiHint
+      : topic.id.startsWith('screen') ? workflows.screenHint : workflows.reportHint;
+    return getHint?.(topic, task, stage, plan) || {
+      title: topic.displayLabel || topic.label,
+      instruction: '요구사항에 맞는지 확인하세요.'
+    };
+  }
+  const isPlanner = (item, scope) => item.planner || window.CODEWIKI_PLANNER_STANDALONE ||
+    window.CodeWikiPlanner?.isActive?.() || Object.hasOwn(programTopics, scope);
+
+  function summary({ topic, item, scope }) {
     const { tasks, count } = work(item, topic);
+    if (isPlanner(item, scope)) return tasks.length ? `세부 작업 ${count}/${tasks.length}` : '세부 작업 추가';
     const label = topic?.id === 'screen-radio' ? 'Radio Button · 화면 변경' :
       topic ? highlights[topic.id] || topic.keywords[0] : '직접 작성';
     return tasks.length ? `작업 ${count}/${tasks.length} · ${label}` : '세부 작업 추가';
   }
 
-  function checklist(item, topic) {
+  function checklist(item, topic, compact = false, scope) {
     const { groups } = work(item, topic);
     const firstPending = groups.findIndex(g => g.tasks.some(t => !t.done));
     return groups.map(({title, tasks, doc, code}, i) => {
       const done = tasks.filter(t => t.done).length;
       const wiki = topic?.source === 'wiki-auto' && !tasks[0]?.custom;
-      const groupTitle = wiki ? topic.displayLabel : title.replace(/^SE\d\d · /, '');
-      const taskText = task => wiki ? window.CodeWikiPlannerWikiSync.wikiStep(topic, task)?.title || task.text : task.text;
+      const hints = compact && !tasks[0]?.custom ? new Map(tasks.map(t => [t, taskHint(topic, t, undefined, { program: scope })])) : null;
+      const groupTitle = hints ? (hints.get(tasks[0])?.where || topic.displayLabel || topic.label) :
+        wiki ? topic.displayLabel : title.replace(/^SE\d\d · /, '');
+      const taskText = task => hints ? hints.get(task).title :
+        wiki ? window.CodeWikiPlannerWikiSync.wikiStep(topic, task)?.title || task.text : task.text;
       const target = doc && topic.links.find(ref => ref.term === doc[2] && ref.docId === doc[0]);
       return `<details class="exam-step" ${i === firstPending || tasks[0]?.custom ? 'open' : ''}>
         <summary><span>${i + 1}. ${escape(groupTitle)}</span><small>${done}/${tasks.length}</small></summary>
         ${tasks.map(t => `<div class="exam-check"><label><input type="checkbox" data-task="${escape(t.key)}" ${t.done ? 'checked' : ''}><span>${escape(taskText(t))}</span></label>
           ${t.custom ? '<button type="button" data-remove-task="' + t.key + '" aria-label="세부 작업 삭제">×</button>' : ''}</div>`).join('')}
-        ${code ? '<details><summary>이 단계 코드</summary><pre><code>' + escape(code) + '</code></pre></details>' : ''}
+        ${!compact && code ? '<details><summary>이 단계 코드</summary><pre><code>' + escape(code) + '</code></pre></details>' : ''}
         ${target ? '<div class="exam-links">' + documentLink(target) + '</div>' : ''}
       </details>`;
     }).join('') + '<form class="exam-extra"><input type="text" placeholder="세부 작업 직접 추가" aria-label="세부 작업 직접 추가" required><button>추가</button></form>';
   }
 
-  function hint({ item, topic, matches }) {
+  function hint({ item, topic, matches, scope }) {
     if (!topic && !matches.length) return checklist(item);
-    const choices = [...matches, ...topics.filter(t => !matches.includes(t))];
+    const choices = [...new Set([...matches, ...topicsFor(scope)])];
+    // Keep an explicitly selected guide available on lists saved before scopes.
+    if (topic && !choices.includes(topic)) choices.push(topic);
     const topicOptions = [['', item.direct ? '직접 입력' : '자동 · ' + (matches[0]?.displayLabel || matches[0]?.label || '직접 작성')],
       ...choices.map(t => [t.id, (matches.includes(t) ? '추천 · ' : '') + (t.displayLabel || t.label)])];
     const phaseName = phases.find(([id]) => id === topic?.phase)?.[1] || '직접 분류';
@@ -448,14 +579,16 @@ ENDMODULE.`,
       <label>단계<select data-field="phase">${selectOptions([['', '자동 · ' + phaseName], ...phases], item.phase)}</select></label>
     </div>`;
     if (item.direct) return '<p>풀이를 선택하면 입력한 문구를 유지한 채 세부 단계가 연결돼요.</p>' + settings + checklist(item);
+    const config = item.planner ? '' : `<details class="exam-config"><summary>풀이와 구현 단계 변경</summary>${settings}</details>`;
+    if (isPlanner(item, scope)) return config + checklist(item, topic, true, scope);
     return `<strong>${escape(topic.displayLabel || topic.label)}</strong>
       <div class="exam-keywords">${topic.keywords.map(k => '<code>' + escape(k) + '</code>').join('')}</div>
       ${topic.id === 'screen-radio' ? '<p>' + escape(topic.note) + '</p>' : ''}
-      ${item.planner ? '' : `<details class="exam-config"><summary>풀이와 구현 단계 변경</summary>${settings}</details>`}
+      ${config}
       ${checklist(item, topic)}
       ${topic.id === 'screen-radio' ? '' : `<details><summary>구문법 예시</summary>${topic.note ? '<p>' + escape(topic.note) + '</p>' : ''}<pre><code>${escape(topic.code)}</code></pre></details>
       <div class="exam-links">${topic.links.map(documentLink).join('')}</div>`}`;
   }
 
-  window.CodeWikiExamGuidance = { phases, topics, wikiSync, resolve, matchAll, order, summary, hint, work, updateWork, documentLink };
+  window.CodeWikiExamGuidance = { phases, topics, topicsFor, byId, wikiSync, resolve, matchAll, suggest, starterGoals, order, summary, hint, taskHint, work, updateWork, documentLink };
 })();

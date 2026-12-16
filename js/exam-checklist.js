@@ -4,14 +4,24 @@
   const panel = el('Panel'), toggle = el('Toggle'), reader = el('Reader');
   const lists = el('Lists'), text = el('Text'), items = el('Items'), pending = el('Pending');
   const nameForm = el('NameForm'), name = el('Name');
+  const steps = el('Plan'), edit = el('Edit');
+  let editingItems = false;
   const guide = window.CodeWikiExamGuidance;
-  const topics = new Map(guide.topics.map(topic => [topic.id, topic]));
+  const topics = guide.byId;
+  const programs = ['report', 'screen'];
+  const programOf = list => programs.includes(list?.program) ? list.program : undefined;
+  const allowedTopics = new Map(programs.map(program => [program,
+    new Set(guide.topicsFor(program).map(topic => topic.id))]));
+  const accepts = (program, id) => {
+    const scope = topics.get(id)?.scope;
+    return !program || scope === 'both' || scope === program || allowedTopics.get(program).has(id);
+  };
   const phaseNames = new Map(guide.phases);
   const blank = title => ({ title, draft: '', items: [] });
-  const initial = () => ({ active: 0, lists: [blank('문제 1')] });
-  let key = '', state, saved, hasPaper = false, readVersion = 0;
+  const initial = () => ({ active: 0, lists: [blank('과제 1')] });
+  let key = '', state, saved, readVersion = 0;
   let storageWarning = '';
-  const current = () => state.lists[state.active];
+  const current = () => state?.lists[state.active];
 
   function message(value = '') {
     el('Alert').textContent = value || storageWarning;
@@ -24,33 +34,112 @@
     message();
   }
 
-  function load() {
-    state = initial();
-    saved = null;
-    storageStatus();
+  function readLists(raw) {
+    const data = JSON.parse(raw);
+    if (!Array.isArray(data.lists) || !Number.isInteger(data.active) || !data.lists[data.active] ||
+        !data.lists.every(list => typeof list.title === 'string' && typeof list.draft === 'string' &&
+          Array.isArray(list.items) && list.items.every(item =>
+            typeof item.text === 'string' && typeof item.done === 'boolean' &&
+            (item.extra === undefined || (Array.isArray(item.extra) && item.extra.every(t =>
+              typeof t.text === 'string' && /^extra-[\w-]+$/.test(t.key))))))) throw Error();
+    // Older lists may already have finished the preparation in another
+    // goal. Reconcile within each list without writing over its saved copy.
+    for (const list of data.lists) {
+      const program = programOf(list);
+      const goals = list.items.filter(item => hasGuide(item, program));
+      if (goals.length < 2) continue;
+      const done = completedChecks(goals, program);
+      for (const goal of goals) copyChecks(goal, done, program);
+    }
+    return data;
+  }
+
+  // A failed save belongs to this account and tab. Never replace another
+  // tab's copy, even when it changes while a recovered list is being edited.
+  const recoveryPrefix = () => 'cw.exam.recovery.v1:' + encodeURIComponent(key) + ':';
+  const copies = new Map();
+  let recovered = new WeakMap(), copyKey = '', unsaved = false;
+  function resetRecovery() {
+    copyKey = '';
+    unsaved = false;
+    recovered = new WeakMap();
+    copies.clear();
+  }
+
+  function recoveryStores() {
+    const stores = [];
+    try { stores.push([localStorage, false]); } catch {}
+    try { if (window.sessionStorage) stores.push([window.sessionStorage, true]); } catch {}
+    return stores;
+  }
+
+  function removeCopy(id, copy) {
     try {
-      const raw = localStorage.getItem(key);
-      if (!raw) return;
-      const data = JSON.parse(raw);
-      if (!Array.isArray(data.lists) || !Number.isInteger(data.active) || !data.lists[data.active] ||
-          !data.lists.every(list => typeof list.title === 'string' && typeof list.draft === 'string' &&
-            Array.isArray(list.items) && list.items.every(item =>
-              typeof item.text === 'string' && typeof item.done === 'boolean' &&
-              (item.extra === undefined || (Array.isArray(item.extra) && item.extra.every(t =>
-                typeof t.text === 'string' && /^extra-[\w-]+$/.test(t.key))))))) throw Error();
-      // Older lists may already have finished the preparation in another
-      // goal. Reconcile within each list without writing over its saved copy.
-      for (const list of data.lists) {
-        const goals = list.items.filter(isGoal);
-        if (goals.length < 2) continue;
-        const done = completedChecks(goals);
-        for (const goal of goals) copyChecks(goal, done);
-      }
-      state = data;
+      if (copy.store.getItem(id) === copy.raw) copy.store.removeItem(id);
+    } catch { /* Keep the recovery copy if cleanup is blocked. */ }
+  }
+
+  function restoreCopies(store) {
+    const prefix = recoveryPrefix();
+    for (let i = 0; i < store.length; i++) {
+      const id = store.key(i);
+      if (!id?.startsWith(prefix)) continue;
+      try {
+        const raw = store.getItem(id);
+        const copy = readLists(raw);
+        copies.set(id, { store, raw });
+        for (const list of copy.lists) {
+          if (!list.title.startsWith('복구본 · ')) list.title = '복구본 · ' + list.title;
+          recovered.set(list, JSON.stringify(list));
+          state.lists.push(list);
+        }
+      } catch { /* Ignore a damaged copy without deleting it or hiding the main list. */ }
+    }
+  }
+
+  function load(raw) {
+    try {
+      if (raw === undefined) raw = localStorage.getItem(key);
+      state = raw === null ? initial() : readLists(raw);
       saved = raw;
+      storageStatus();
     } catch {
       storageStatus('저장된 목록을 읽을 수 없어요. 브라우저 저장 설정을 확인해 주세요.');
+      if (state) return;
+      state = initial();
     }
+    resetRecovery();
+    for (const [store] of recoveryStores()) {
+      try { restoreCopies(store); } catch { /* The browser can block either store independently. */ }
+    }
+    if (copies.size) message([storageWarning, '저장하지 못한 내용은 목록의 ‘복구본’에서 확인하세요.'].filter(Boolean).join(' '));
+  }
+
+  function preserveChanges(reason) {
+    unsaved = true;
+    const previous = saved ? readLists(saved).lists : initial().lists;
+    const changed = state.lists.filter((list, i) =>
+      JSON.stringify(list) !== (recovered.get(list) ?? JSON.stringify(previous[i])));
+    if (changed.length) {
+      const raw = JSON.stringify({ active: 0, lists: changed });
+      for (const [store, temporary] of recoveryStores()) {
+        try {
+          copyKey ||= recoveryPrefix() + crypto.randomUUID();
+          store.setItem(copyKey, raw);
+          const old = copies.get(copyKey);
+          if (old && old.store !== store) removeCopy(copyKey, old);
+          copies.set(copyKey, { store, raw });
+          storageStatus(reason + (temporary ? ' 이 탭에서만 새로고침 후 복구할 수 있어요.' :
+            ' 새로고침하면 목록에서 복구본을 볼 수 있어요.'));
+          return;
+        } catch { /* Try tab storage if the browser's persistent storage is full. */ }
+      }
+    } else if (copies.has(copyKey)) {
+      // The learner undid the unsaved edit. Do not restore that discarded text later.
+      removeCopy(copyKey, copies.get(copyKey));
+      copies.delete(copyKey);
+    }
+    storageStatus(reason + ' 닫기 전에 작성 내용을 복사해 두세요.');
   }
 
   function notifyPlan() {
@@ -58,25 +147,40 @@
   }
 
   function save(announce = true) {
+    if (!key || !state) return;
     const lastWarning = storageWarning;
     try {
       if (localStorage.getItem(key) !== saved) {
-        storageStatus('다른 탭의 변경과 겹쳐 저장하지 못했어요. 작성 내용을 복사하고 새로고침해 주세요.');
+        preserveChanges('다른 탭의 변경과 겹쳐 저장하지 못했어요.');
         return;
       }
       const raw = JSON.stringify(state);
       localStorage.setItem(key, raw);
+      if (localStorage.getItem(key) !== raw) {
+        preserveChanges('다른 탭의 변경과 겹쳐 저장하지 못했어요.');
+        return;
+      }
       saved = raw;
+      for (const [id, copy] of copies) removeCopy(id, copy);
+      resetRecovery();
       storageStatus();
     } catch {
-      storageStatus('브라우저에 저장할 수 없어요. 닫기 전에 작성 내용을 복사해 두세요.');
+      preserveChanges('브라우저에 저장할 수 없어요.');
     } finally {
       if (announce || lastWarning !== storageWarning) notifyPlan();
     }
   }
 
   function progress() {
-    const all = current().items;
+    const planner = window.CodeWikiPlanner;
+    const guided = !!(programOf(current()) && inPlanner() && planner?.renderPanel);
+    const showSteps = guided && !editingItems;
+    edit.hidden = !guided;
+    el('Program').hidden = !guided || !editingItems;
+    edit.textContent = editingItems ? '편집 완료' : '할 일 편집';
+    panel.classList.toggle('exam-guided', showSteps);
+    steps.hidden = !showSteps;
+    const all = showSteps ? planner.renderPanel(steps, plan(), pending.checked) : current().items;
     const done = all.filter(item => item.done).length;
     el('Count').textContent = done + ' / ' + all.length + ' 완료';
     el('Progress').max = all.length || 1;
@@ -84,6 +188,21 @@
     el('Empty').textContent = !all.length ? '할 일을 직접 쓰거나 읽고 있는 문구를 드래그해 추가하세요.' :
       pending.checked && done === all.length ? '모두 완료했어요.' : '';
   }
+  edit.onclick = () => {
+    editingItems = !editingItems;
+    renderItems();
+    items.parentElement.scrollTop = 0;
+    if (editingItems) text.focus();
+    else edit.focus();
+    remember();
+  };
+  el('Program').onclick = () => {
+    if (!key || !inPlanner() || !programOf(current())) return;
+    editingItems = false;
+    open(false);
+    progress();
+    window.CodeWikiPlanner.changeProgram();
+  };
 
   function renderItems(focusIndex, field, expand = false) {
     const expanded = new Set(Array.from(items.children)
@@ -94,7 +213,7 @@
     el('Grouped').setAttribute('aria-pressed', String(grouped));
     items.replaceChildren();
     let previous, target;
-    for (const info of guide.order(current(), pending.checked)) {
+    for (const info of guide.order(current(), pending.checked, programOf(current()))) {
       const { item, index: i, phase } = info;
       const row = document.createElement('li');
       row.dataset.index = i;
@@ -109,6 +228,10 @@
       box.setAttribute('aria-label', item.text + ' 완료');
       row.querySelector('.exam-task').textContent = item.text;
       row.lastElementChild.setAttribute('aria-label', item.text + ' 삭제');
+      if (isSetup(item)) {
+        row.querySelector('.exam-task').title = '기본 생성 절차 펼치기';
+        row.lastElementChild.hidden = true;
+      }
       const details = row.querySelector('.exam-help');
       details.querySelector('summary').textContent = guide.summary(info);
       const body = details.querySelector('.exam-body');
@@ -147,7 +270,8 @@
   function render() {
     nameForm.hidden = true;
     lists.parentElement.hidden = false;
-    lists.replaceChildren(...state.lists.map((list, i) => new Option(list.title, i)));
+    lists.replaceChildren(...state.lists.map((list, i) => new Option(
+      list.title + (programOf(list) ? (list.program === 'report' ? ' · Report' : ' · Screen') : ''), i)));
     lists.selectedIndex = state.active;
     text.value = current().draft;
     el('Submit').disabled = !text.value.trim();
@@ -158,17 +282,20 @@
 
   function select(index) {
     state.active = index;
+    editingItems = false;
     pending.checked = false;
     save();
     render();
-    text.focus();
+    if (steps.hidden) text.focus();
+    else lists.focus();
+    remember();
   }
 
   function editName(create) {
     lists.parentElement.hidden = true;
     nameForm.hidden = false;
     nameForm.dataset.action = create ? 'new' : 'rename';
-    name.value = create ? '문제 ' + (state.lists.length + 1) : current().title;
+    name.value = create ? '과제 ' + (state.lists.length + 1) : current().title;
     name.select();
   }
 
@@ -201,6 +328,7 @@
     current().draft = text.value;
     el('Submit').disabled = !text.value.trim();
     save(false);
+    remember();
   };
   text.onkeydown = e => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
@@ -209,7 +337,12 @@
     }
   };
   function append(lines) {
-    for (const line of lines) current().items.push({ text: line, done: false });
+    const added = lines.map(text => ({ text, done: false }));
+    if (inPlanner() || programOf(current())) {
+      const shared = completedChecks(current().items);
+      for (const item of added) copyChecks(item, shared);
+    }
+    current().items.push(...added);
     save();
     renderItems(current().items.length - 1);
   }
@@ -239,7 +372,7 @@
     window.getSelection().removeAllRanges();
   };
 
-  pending.onchange = () => renderItems();
+  pending.onchange = () => { renderItems(); remember(); };
   function syncTasks(row, item, topic) {
     const help = row.querySelector('.exam-help');
     const { count, tasks } = guide.work(item, topic);
@@ -265,29 +398,42 @@
   const commonOptions = new Set(['soCarr', 'noIntervals', 'whereIn']);
   function taskID(topic, task) {
     if (task === 'reportName') return 'report:reportName';
+    const screen = window.CodeWikiExamWorkflows?.screenTaskID?.(topic, task);
+    if (screen) return screen;
     if ((topic === 'screen' || topic.startsWith('screen-')) && commonScreen.has(task)) return 'dynpro:' + task;
     if ((topic === 'no-intervals' || topic === 'single-option') && commonOptions.has(task)) return 'criteria:' + task;
     return topic + ':' + task;
   }
   const isGoal = item => item?.planner === true && topics.has(item.topic);
-  // Plain Enter submissions are independent, even when their words or
-  // suggestions overlap. Only explicitly chosen guides share completion.
+  // The landing input stays literal. The exam panel retains its existing
+  // automatic suggestions and manual overrides, including for saved lists.
   const isDirect = item => item?.planner === true && item.direct === true && !item.topic;
-  const isPlanned = item => isGoal(item) || isDirect(item);
-  function completedChecks(goals) {
+  let plannerWorkspace = null, otherPanel = null, switchingWorkspace = false;
+  const inPlanner = () => window.CODEWIKI_PLANNER_STANDALONE ||
+    (plannerWorkspace ?? (window.location?.hash === '#planner' || window.CodeWikiPlanner?.isActive?.()));
+  const isSetup = item => !!item && !!programOf(current()) && item === current().items[0] && item.topic === current().program + '-start';
+  const isPlanned = (item, program = programOf(current())) => !!item && (isGoal(item) || isDirect(item) || !!program || inPlanner());
+  const resolve = (item, program = programOf(current())) => guide.resolve(item, program);
+  const topicOf = (item, program) => isGoal(item) ? topics.get(item.topic) : isDirect(item) ? undefined : resolve(item, program).topic;
+  const hasGuide = (item, program) => isPlanned(item, program) && !!topicOf(item, program);
+  function completedChecks(goals, program = programOf(current())) {
     const values = new Map();
     for (const item of goals) {
-      for (const task of guide.work(item, topics.get(item.topic)).tasks) {
-        if (task.done) values.set(taskID(item.topic, task.key), true);
+      if (!isPlanned(item, program)) continue;
+      const topic = topicOf(item, program);
+      if (!topic) continue;
+      for (const task of guide.work(item, topic).tasks) {
+        if (task.done) values.set(taskID(topic.id, task.key), true);
       }
     }
     return values;
   }
-  function copyChecks(item, values) {
-    const topic = topics.get(item.topic);
+  function copyChecks(item, values, program = programOf(current())) {
+    const topic = topicOf(item, program);
+    if (!topic || !values.size) return false;
     let changed = false;
     for (const task of guide.work(item, topic).tasks) {
-      const checked = values.get(taskID(item.topic, task.key));
+      const checked = values.get(taskID(topic.id, task.key));
       if (checked === undefined || checked === task.done) continue;
       guide.updateWork(item, topic, { key: task.key, checked });
       changed = true;
@@ -296,16 +442,59 @@
   }
 
   function updateChecks(item, task, checked) {
-    const topic = guide.resolve(item).topic;
+    const topic = topicOf(item);
     const changed = new Set([item]);
     guide.updateWork(item, topic, task ? { key: task, checked } : { all: checked });
-    if (isGoal(item)) {
+    if (hasGuide(item)) {
       const values = new Map(guide.work(item, topic).tasks.filter(t => !task || t.key === task)
-        .map(t => [taskID(item.topic, t.key), checked]));
+        .map(t => [taskID(topic.id, t.key), checked]));
       for (const other of current().items) {
-        if (other !== item && isGoal(other) && copyChecks(other, values)) changed.add(other);
+        if (other !== item && hasGuide(other) && copyChecks(other, values)) changed.add(other);
       }
     }
+    finishChecks(changed);
+  }
+
+  function setGoalTask(index, task, checked) {
+    const item = goalAt(index);
+    if (!item || typeof checked !== 'boolean') return false;
+    const topic = topicOf(item);
+    const direct = !topic && task === 'direct' && !item.extra?.length;
+    if (!direct && !guide.work(item, topic).tasks.some(t => t.key === task)) return false;
+    const merged = window.CodeWikiPlanner?.orderedTasks?.(plan().items)
+      .find(row => row.members.some(m => m.index === index && m.key === task));
+    if (merged) return setTaskGroup(merged.members, checked);
+    updateChecks(item, direct ? null : task, checked);
+    return true;
+  }
+
+  // A consolidated step can cover several original checkboxes. Validate the
+  // whole set first and notify all views only once, after every key is saved.
+  function setTaskGroup(members, checked) {
+    if (!members?.length || typeof checked !== 'boolean') return false;
+    const updates = new Map();
+    for (const { index, key: task } of members) {
+      const item = goalAt(index);
+      if (!item) return false;
+      if (!updates.has(item)) {
+        const topic = topicOf(item);
+        const tasks = guide.work(item, topic).tasks;
+        updates.set(item, { topic, tasks, keys: new Set() });
+      }
+      const update = updates.get(item);
+      if (task === 'direct' ? update.tasks.length : !update.tasks.some(t => t.key === task)) return false;
+      update.keys.add(task);
+    }
+    for (const [item, {topic, keys}] of updates) {
+      for (const task of keys) {
+        guide.updateWork(item, topic, task === 'direct' ? { all: checked } : { key: task, checked });
+      }
+    }
+    finishChecks(new Set(updates.keys()));
+    return true;
+  }
+
+  function finishChecks(changed) {
     save();
     // Preserve focus and any open snippets while updating related rows in place.
     if (pending.checked) {
@@ -318,7 +507,7 @@
     }
     for (const row of items.children) {
       const target = current().items[row.dataset.index];
-      if (changed.has(target)) syncTasks(row, target, guide.resolve(target).topic);
+      if (changed.has(target)) syncTasks(row, target, topicOf(target));
     }
     progress();
   }
@@ -335,7 +524,7 @@
   }
 
   function refreshWork(row, item) {
-    const info = { item, ...guide.resolve(item) };
+    const info = { item, ...resolve(item) };
     const body = row.querySelector('.exam-body');
     body.innerHTML = guide.hint(info);
     syncTasks(row, item, info.topic);
@@ -349,7 +538,7 @@
     const item = current().items[row.dataset.index];
     const value = form.querySelector('input').value.trim();
     if (!value) return;
-    const topic = guide.resolve(item).topic;
+    const topic = topicOf(item);
     if (item.done) guide.updateWork(item, topic, { all: true });
     (item.extra ||= []).push({ key: 'extra-' + crypto.randomUUID(), text: value });
     item.done = false;
@@ -364,13 +553,14 @@
     const field = e.target.dataset?.field;
     if (field === 'phase' || field === 'topic') {
       if (isGoal(item)) return;
+      if (field === 'topic' && e.target.value && !accepts(programOf(current()), e.target.value)) return;
       if (isDirect(item) && field === 'topic' && e.target.value) {
         if (!topics.has(e.target.value) || current().items.some(i => isGoal(i) && i.topic === e.target.value)) {
           e.target.value = '';
           message('이미 담은 안내예요. 기존 할 일에서 확인하세요.');
           return;
         }
-        const checks = completedChecks(current().items.filter(isGoal));
+        const checks = completedChecks(current().items);
         // Carry manual checks into the new topic without completing its new steps.
         for (const task of guide.work(item).tasks) {
           if (task.custom && task.done) checks.set(taskID(e.target.value, task.key), true);
@@ -383,10 +573,10 @@
         renderItems(index, null, true);
         return;
       }
-      const before = guide.resolve(item).topic;
+      const before = topicOf(item);
       if (e.target.value) item[field] = e.target.value;
       else delete item[field];
-      const after = guide.resolve(item).topic;
+      const after = topicOf(item);
       if (before !== after) guide.updateWork(item, after, { restore: true });
       save();
       renderItems(index, field);
@@ -395,14 +585,17 @@
     if (e.target.type !== 'checkbox') return;
     const task = e.target.dataset?.task;
     const next = row.nextElementSibling || row.previousElementSibling;
-    updateChecks(item, task, e.target.checked);
+    const single = task || (!topicOf(item) && !item.extra?.length ? 'direct' : null);
+    if (single && isPlanned(item)) setGoalTask(index, single, e.target.checked);
+    else updateChecks(item, task, e.target.checked);
     if (pending.checked && item.done) {
       (items.querySelector('[data-index="' + next?.dataset.index + '"] input') || pending).focus();
     }
   };
   items.onclick = e => {
     if (e.target.closest('.exam-links a') && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
-      returnToWiki();
+      // A planner link changes the workspace. Capture the reader before closing it.
+      if (!plannerWorkspace) returnToWiki();
       return;
     }
     const button = e.target.closest('button');
@@ -414,10 +607,15 @@
     if (button.dataset.removeTask) {
       if (!confirm('이 세부 작업을 삭제할까요?')) return;
       item.extra = item.extra.filter(t => t.key !== button.dataset.removeTask);
-      const topic = guide.resolve(item).topic;
+      const topic = topicOf(item);
       guide.updateWork(item, topic, { restore: true });
       refreshWork(row, item);
       if (pending.checked && item.done) renderItems();
+      return;
+    }
+    if (isSetup(item)) {
+      const details = row.querySelector('.exam-help');
+      details.open = !details.open;
       return;
     }
     if (button.classList.contains('exam-remove')) {
@@ -442,9 +640,9 @@
     input.onblur = () => {
       if (!row.isConnected || !key) return;
       const changed = input.value.trim() && item.text !== input.value.trim();
-      const before = guide.resolve(item).topic;
+      const before = topicOf(item);
       item.text = input.value.trim() || item.text;
-      const after = guide.resolve(item).topic;
+      const after = topicOf(item);
       if (before !== after) guide.updateWork(item, after, { restore: true });
       button.textContent = item.text;
       row.firstElementChild.setAttribute('aria-label', item.text + ' 완료');
@@ -476,69 +674,390 @@
     return '';
   }
 
-  function discardPaper() {
-    readVersion++;
-    window.CodeWikiExamPdf.close();
-    el('Filename').textContent = '';
-    hasPaper = false;
-    el('Open').textContent = '시험지 열기';
+  // Persist original files per account. Preview URLs and decoders belong to
+  // the current document and must be dropped immediately when it is locked.
+  const papers = [];
+  let resume = null, revision = null, restoring = false, reloadRequested = false;
+  let resumeWarning = '', restoreError = '', previewOnlyOpen = false;
+  let paperId = 0, previewCount = 0;
+  let shown = null, paperError = '', readingFiles = false, restoreHidden = false;
+  const paperWarning = () => restoreError || paperError || resumeWarning;
+  function paperInfo({ id, name, file, url, pages, failed }) {
+    const kind = file.type === 'application/pdf' ? 'PDF' : file.type.slice(6).toUpperCase();
+    return { id, name, kind, url, pages, failed };
+  }
+  function releasePreview(entry) {
+    entry.preview?.abort();
+    if (entry.url) URL.revokeObjectURL(entry.url);
+  }
+  async function renderPreview(entry, signal) {
+    try {
+      const result = await window.CodeWikiExamPdf.thumbnail(entry.file, signal);
+      if (signal.aborted) return;
+      if (result?.blob) {
+        entry.url = URL.createObjectURL(result.blob);
+        entry.pages = result.pages;
+      } else entry.failed = true;
+    } catch {
+      entry.failed = true;
+    } finally {
+      previewCount--;
+      if (!signal.aborted) window.dispatchEvent(new CustomEvent('cw:paperpreview', { detail: entry.id }));
+      queuePreviews();
+    }
+  }
+  function queuePreviews() {
+    if (!window.CodeWikiExamPdf.thumbnail) return;
+    // Limit concurrent PDF decoders even when the user selects many files.
+    while (previewCount < 2) {
+      const entry = papers.find(paper => !paper.preview);
+      if (!entry) return;
+      entry.preview = new AbortController();
+      previewCount++;
+      void renderPreview(entry, entry.preview.signal);
+    }
+  }
+  function syncPapers() {
+    const select = el('Files');
+    select.replaceChildren(...papers.map(({ name }, i) => new Option((i + 1) + ' · ' + name, i)));
+    select.hidden = papers.length < 2;
+    select.selectedIndex = Math.max(0, papers.indexOf(shown));
+    el('Filename').hidden = !select.hidden;
+    el('Filename').textContent = shown?.name || '';
+    el('Open').textContent = papers.length ? (shown ? '참고 자료 다시 보기' : '참고 자료 보기') : '참고 자료 열기';
+    el('Replace').disabled = readingFiles;
+    el('Open').disabled = el('RemoveFile').disabled = el('Back').disabled = readingFiles;
   }
 
-  function showPaper() {
-    if (reader.open) return;
-    reader.append(panel);
-    el('Open').hidden = true;
-    reader.showModal();
-    text.focus();
+  function saveView() {
+    if (!shown || !reader.open) return;
+    const next = window.CodeWikiExamPdf.view?.();
+    // A background tab closing must not replace a newer position saved elsewhere.
+    if (JSON.stringify(shown.view) === JSON.stringify(next)) return;
+    shown.view = next;
+    if (shown.view && shown.fileId) resume?.put('view:' + shown.fileId, shown.view);
+  }
+  window.addEventListener('cw:paperview', saveView);
+  window.addEventListener('pagehide', saveView);
+  function remember() {
+    if (resume && inPlanner() && !restoring && !switchingWorkspace) window.CodeWikiPlanner?.remember?.();
+  }
+  function panelState() {
+    const mode = reader.open ? (previewOnlyOpen ? 'preview' : 'reader') : !panel.hidden ? 'panel' : null;
+    return { mode, editing: editingItems, pending: pending.checked, scroll: items.parentElement.scrollTop };
+  }
+  function restorePanel(view) {
+    if (!key || !view || !inPlanner() || reader.open) return;
+    pending.checked = !!view.pending;
+    editingItems = !!view.editing;
+    renderItems();
+    if (view.mode === 'preview' && papers.length) openPaper(undefined, true);
+    else if (view.mode === 'reader' && papers.length) openPaper();
+    else if (view.mode === 'panel' || view.mode === 'reader') open(true);
+    if (Number.isFinite(view.scroll)) items.parentElement.scrollTop = view.scroll;
+  }
+  // Both tabs share one checklist and its drafts. Only the panel presentation
+  // is local to the tab. The first planner visit still uses its saved screen.
+  function switchWorkspace(planner) {
+    if (!key || !!plannerWorkspace === planner) return;
+    const target = otherPanel;
+    otherPanel = { ...panelState(), active: state.active, program: programOf(current()),
+      docked: reader.open ? !restoreHidden : !panel.hidden, paperId: shown?.id };
+    plannerWorkspace = planner;
+    switchingWorkspace = true;
+    try {
+      returnToWiki();
+      const view = target?.active === state.active && target.program === programOf(current()) ? target : null;
+      pending.checked = !!view?.pending;
+      editingItems = planner && !!view?.editing;
+      renderItems();
+      setDocked(Boolean((planner ? view : target)?.docked));
+      if (planner && (view?.mode === 'reader' || view?.mode === 'preview')) {
+        const index = papers.findIndex(entry => entry.id === view.paperId);
+        if (index >= 0) openPaper(index, view.mode === 'preview');
+        else if (view.mode === 'reader') setDocked(true);
+      }
+      items.parentElement.scrollTop = view?.scroll || 0;
+    } finally {
+      switchingWorkspace = false;
+    }
+  }
+  if (items.parentElement) {
+    items.parentElement.onscroll = () => {
+      if (!panel.hidden && !document.hidden && !previewOnlyOpen) remember();
+    };
+  }
+  function applyPapers(snapshot) {
+    if (!Array.isArray(snapshot.files)) throw Error('invalid-file-list');
+    const previous = new Map(papers.map(entry => [entry.fileId, entry]));
+    const next = snapshot.files.map(({ id, name, file }) => {
+      if (!id || typeof id !== 'string' || typeof name !== 'string' || !(file instanceof Blob)) throw Error('invalid-file');
+      return previous.get(id) || { id: ++paperId, fileId: id, name, file, view: resume.get('view:' + id) };
+    });
+    const index = papers.indexOf(shown);
+    const removedCurrent = shown && !next.includes(shown);
+    for (const paper of papers) if (!next.includes(paper)) releasePreview(paper);
+    papers.splice(0, papers.length, ...next);
+    revision = snapshot.revision;
+    restoreError = '';
+    if (removedCurrent) {
+      shown = null;
+      window.CodeWikiExamPdf.close();
+      if (reader.open && papers.length) openPaper(Math.min(index, papers.length - 1));
+      else if (reader.open) returnToWiki();
+    }
+    syncPapers();
+    queuePreviews();
+  }
+
+  function finishFileOperation() {
+    const initial = restoring;
+    restoring = readingFiles = false;
+    syncPapers();
+    if (!initial || paperWarning()) message(paperWarning());
+    notifyPlan();
+    if (reloadRequested) {
+      reloadRequested = false;
+      void restorePapers();
+    }
+  }
+  async function restorePapers(initial = false) {
+    if (!resume) return;
+    if (readingFiles) { reloadRequested = true; return; }
+    const version = ++readVersion;
+    const session = resume;
+    restoring = initial;
+    readingFiles = true;
+    syncPapers();
+    try {
+      const snapshot = await session.read();
+      if (version !== readVersion || session !== resume) return;
+      if (initial || restoreError || snapshot.revision !== revision) applyPapers(snapshot);
+    } catch {
+      if (version !== readVersion || session !== resume) return;
+      restoreError = '저장한 참고 자료를 불러오지 못했어요. 이 브라우저의 저장 권한을 확인해 주세요.';
+    } finally {
+      if (version === readVersion && session === resume) finishFileOperation();
+    }
+  }
+  window.addEventListener('storage', event => {
+    if (resume && event.key === resume.revisionKey && resume.get('revision') !== revision) void restorePapers();
+  });
+  function refreshPapers() {
+    if (resume && !readingFiles && (restoreError || resume.get('revision') !== revision)) void restorePapers();
+  }
+  window.addEventListener('focus', refreshPapers);
+  window.addEventListener('pageshow', refreshPapers);
+  window.addEventListener('beforeunload', event => {
+    if (key && ((readingFiles && !restoring) || storageWarning || resumeWarning)) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  });
+
+  function discardPapers() {
+    readVersion++;
+    restoring = reloadRequested = previewOnlyOpen = false;
+    revision = null;
+    readingFiles = false;
+    restoreError = paperError = '';
+    shown = null;
+    papers.forEach(releasePreview);
+    papers.length = 0;
+    el('File').value = '';
+    window.CodeWikiExamPdf.close();
+    syncPapers();
+  }
+
+  function openPaper(index, previewOnly = false) {
+    if (index === undefined) {
+      const selected = shown?.fileId || resume?.get('selected');
+      index = Math.max(0, shown ? papers.indexOf(shown) : papers.findIndex(p => p.fileId === selected));
+    }
+    const paper = papers[index];
+    if (!key || !paper) return false;
+    if (!reader.open) {
+      restoreHidden = panel.hidden;
+      previewOnlyOpen = previewOnly;
+      panel.hidden = false;
+      reader.append(panel);
+      el('Open').hidden = true;
+      reader.classList.toggle('exam-preview', previewOnly);
+      reader.showModal();
+      if (!previewOnly && steps.hidden) text.focus();
+      else el('Resume').focus();
+    }
+    if (shown !== paper) {
+      if (shown) saveView();
+      shown = paper;
+      if (paper.fileId) resume?.put('selected', paper.fileId);
+      el('Selection').hidden = true;
+      syncPapers();
+      window.CodeWikiExamPdf.load(paper.file, paper.view);
+    }
+    remember();
+    return true;
   }
 
   function returnToWiki() {
     if (!reader.open) return;
+    saveView();
     reader.close();
+    previewOnlyOpen = false;
     reader.before(panel);
     el('Open').hidden = false;
-    el('Open').focus();
+    if (restoreHidden) panel.hidden = true;
+    else if (!switchingWorkspace) el('Open').focus();
+    remember();
   }
 
-  el('Open').onclick = () => hasPaper ? showPaper() : el('File').click();
-  el('Replace').onclick = () => el('File').click();
-  el('Resume').onclick = returnToWiki;
-  el('Back').onclick = () => { returnToWiki(); discardPaper(); };
-  reader.oncancel = e => { e.preventDefault(); returnToWiki(); };
-  el('File').onchange = async e => {
-    const file = e.target.files[0];
-    e.target.value = '';
-    if (!key || !file) return;
+  function closePapers() {
+    returnToWiki();
+    discardPapers();
+    message();
+    notifyPlan();
+  }
+
+  async function deleteSavedPapers(entries) {
+    if (!resume || readingFiles || !entries.length) return false;
     const version = ++readVersion;
+    readingFiles = true;
+    paperError = '';
+    syncPapers();
+    notifyPlan();
     try {
-      const type = await paperType(file);
-      if (version !== readVersion) return;
-      if (!type) throw Error();
-      message();
-      hasPaper = true;
-      el('Filename').textContent = file.name;
-      el('Open').textContent = '시험지 다시 보기';
-      showPaper();
-      el('Selection').hidden = true;
-      window.CodeWikiExamPdf.load(file.type === type ? file : file.slice(0, file.size, type));
+      const snapshot = await resume.commit([], new Set(entries.map(entry => entry.fileId)));
+      if (version !== readVersion) return false;
+      applyPapers(snapshot);
+      return true;
     } catch {
-      if (version === readVersion) message('시험지를 열 수 없어요. PDF 또는 이미지(PNG, JPG, WebP, GIF, BMP, AVIF)를 선택해 주세요.');
+      if (version === readVersion) paperError = '자료 삭제를 저장하지 못했어요. 기존 파일을 유지합니다.';
+      return false;
+    } finally {
+      if (version === readVersion) finishFileOperation();
+    }
+  }
+  function removePaper(index) {
+    if (!key || !Number.isInteger(index) || !papers[index]) return false;
+    if (resume) {
+      if (!confirm('‘' + papers[index].name + '’을 이 브라우저의 참고 자료에서 삭제할까요?')) return false;
+      return deleteSavedPapers([papers[index]]);
+    }
+    const [removed] = papers.splice(index, 1);
+    releasePreview(removed);
+    if (!papers.length) {
+      closePapers();
+      return true;
+    }
+    if (removed === shown) {
+      shown = null;
+      window.CodeWikiExamPdf.close();
+      if (reader.open) openPaper(Math.min(index, papers.length - 1));
+    }
+    syncPapers();
+    notifyPlan();
+    return true;
+  }
+
+  async function addPapers(files, preview = false) {
+    const batch = Array.from(files || []);
+    if (!key || !batch.length || readingFiles) return 0;
+    const version = ++readVersion;
+    const workspace = plannerWorkspace;
+    readingFiles = true;
+    paperError = '';
+    syncPapers();
+    notifyPlan();
+    const found = await Promise.all(batch.map(async file => {
+      try {
+        const type = await paperType(file);
+        if (type) return { name: file.name || '참고 자료', file: file.type === type ? file : file.slice(0, file.size, type) };
+      } catch { /* A single unreadable file must not discard the rest. */ }
+      return null;
+    }));
+    if (version !== readVersion) return 0;
+    if (resume) {
+      try {
+        const added = found.filter(Boolean).map(({ name, file }) =>
+          ({ id: crypto.randomUUID(), name, file: file.slice(0, file.size, file.type) }));
+        if (added.length) {
+          const snapshot = await resume.commit(added);
+          if (version !== readVersion) return 0;
+          applyPapers(snapshot);
+          if (preview && workspace === plannerWorkspace) openPaper(papers.findIndex(entry => entry.fileId === added[0].id));
+        }
+        const skipped = batch.length - added.length;
+        if (skipped) paperError = '파일 ' + skipped + '개를 열 수 없어요. PDF 또는 이미지를 선택해 주세요.';
+        return added.length;
+      } catch (error) {
+        if (version === readVersion) paperError = error?.name === 'QuotaExceededError'
+          ? '기기 저장 공간이 부족해 새 파일을 저장하지 못했어요. 공간을 확보한 뒤 다시 선택해 주세요.'
+          : '새 파일을 저장하지 못했어요. 브라우저 저장 권한을 확인하고 다시 선택해 주세요.';
+        return 0;
+      } finally {
+        if (version === readVersion) finishFileOperation();
+      }
+    }
+    readingFiles = false;
+    const start = papers.length;
+    for (const entry of found) if (entry) papers.push({ ...entry, id: ++paperId });
+    const skipped = batch.length - (papers.length - start);
+    if (skipped) paperError = '파일 ' + skipped + '개를 열 수 없어요. PDF 또는 이미지(PNG, JPG, WebP, GIF, BMP, AVIF)를 선택해 주세요.';
+    message(paperError);
+    syncPapers();
+    if (preview && workspace === plannerWorkspace && papers.length > start) openPaper(start);
+    notifyPlan();
+    queuePreviews();
+    return papers.length - start;
+  }
+
+  el('Open').onclick = () => papers.length ? openPaper() : el('File').click();
+  el('Replace').onclick = () => el('File').click();
+  el('Files').onchange = e => openPaper(e.target.selectedIndex);
+  el('RemoveFile').onclick = () => removePaper(papers.indexOf(shown));
+  el('Resume').onclick = returnToWiki;
+  el('Back').onclick = () => {
+    if (!resume) return closePapers();
+    if (confirm('이 계정에 저장된 참고 자료 ' + papers.length + '개를 이 브라우저에서 삭제할까요? 체크리스트는 유지됩니다.')) {
+      return deleteSavedPapers(papers);
     }
   };
+  reader.oncancel = e => { e.preventDefault(); returnToWiki(); };
+  el('File').onchange = e => {
+    const batch = Array.from(e.target.files);
+    e.target.value = '';
+    return addPapers(batch, true);
+  };
 
-  function open(visible) {
-    if (!visible) {
-      readVersion++;
-      returnToWiki();
-    }
+  function setDocked(visible) {
     panel.hidden = !visible;
     el('Selection').hidden = true;
     document.getElementById('appLayout').classList.toggle('exam-docked', visible);
     toggle.setAttribute('aria-expanded', String(visible));
-    if (visible) text.focus();
-    else if (!toggle.hidden) toggle.focus();
   }
-  toggle.onclick = () => { if (key) open(panel.hidden); };
+  function open(visible) {
+    if (!visible) returnToWiki();
+    setDocked(visible);
+    if (visible && steps.hidden) text.focus();
+    else if (visible) lists.focus();
+    else if (!toggle.hidden) toggle.focus();
+    remember();
+  }
+  function startChecklist() {
+    if (!key || restoring) return;
+    editingItems = false;
+    progress();
+    if (papers.length && !steps.hidden) openPaper();
+    else open(true);
+    items.parentElement.scrollTop = 0;
+    if (!steps.hidden) steps.querySelector('.cp-step.is-open .cp-step-toggle, .cp-finished')?.focus?.();
+    remember();
+  }
+  toggle.onclick = () => {
+    if (!key || restoring) return;
+    if (panel.hidden && inPlanner() && programOf(current())) startChecklist();
+    else open(panel.hidden);
+  };
   el('Close').onclick = () => open(false);
   panel.onkeydown = e => {
     if (e.key !== 'Escape' || e.isComposing) return;
@@ -547,17 +1066,41 @@
     else if (reader.open) returnToWiki();
     else open(false);
   };
-  window.addEventListener('storage', event => {
-    if (!key || event.key !== key || saved !== event.oldValue) return;
-    if (storageWarning || !nameForm.hidden || panel.contains(document.activeElement)) {
-      storageStatus('다른 탭에서 목록을 변경했어요. 입력 내용을 복사한 뒤 새로고침해 주세요.');
+  // A suspended tab can miss several storage events. Always compare the
+  // latest value, and never redraw over a draft or an unfinished edit.
+  function refreshLists() {
+    if (!key || unsaved) return;
+    let raw;
+    try { raw = localStorage.getItem(key); }
+    catch {
+      storageStatus('저장된 목록을 읽을 수 없어요. 브라우저 저장 설정을 확인해 주세요.');
       notifyPlan();
       return;
     }
-    load();
+    if (raw === saved) {
+      if (storageWarning) {
+        storageStatus();
+        notifyPlan();
+      }
+      return;
+    }
+    const editing = document.activeElement;
+    if (!nameForm.hidden || text.value !== current().draft || (editing === text && text.value.trim()) ||
+        (panel.contains(editing) && editing?.matches?.('input[type="text"]')) ||
+        (editing?.classList?.contains?.('dp-search-input') && editing.value)) {
+      storageStatus('다른 탭에서 목록을 변경했어요. 편집 중인 내용을 유지했어요.');
+      notifyPlan();
+      return;
+    }
+    load(raw);
     render();
     notifyPlan();
+  }
+  window.addEventListener('storage', event => {
+    if (event.key === key || event.key === null) refreshLists();
   });
+  window.addEventListener('focus', refreshLists);
+  window.addEventListener('pageshow', refreshLists);
 
   function plan() {
     if (!key) return null;
@@ -565,21 +1108,69 @@
     const goals = [];
     list.items.forEach((item, index) => {
       if (!isPlanned(item)) return;
-      const { topic, text, done } = item;
-      const { groups } = guide.work(item, topics.get(topic));
+      const { text, done } = item;
+      const resolved = topicOf(item);
+      const { groups } = guide.work(item, resolved);
       const tasks = groups.flatMap(group => group.tasks.map(t =>
         ({ key: t.key, text: t.text, done: t.done, group: group.title })));
-      if (isDirect(item) && !tasks.length) tasks.push({ key: 'direct', text, done, group: '직접 추가' });
-      goals.push({ topic: topic || 'direct-' + index, text, done, index, tasks });
+      if (!resolved && !tasks.length) tasks.push({ key: 'direct', text, done, group: '직접 추가' });
+      goals.push({ topic: resolved?.id || 'direct-' + index, text, done, index, tasks, setup: isSetup(item) });
     });
-    return { active: state.active, title: list.title, items: goals, warning: storageWarning };
+    return { active: state.active, program: programOf(list), title: list.title, items: goals,
+      newListFor: programs.filter(needsNewList), warning: storageWarning || resumeWarning || restoreError || paperError };
   }
 
-  function addGoal(topic, label) {
-    if (!key || !topics.has(topic) || current().items.some(i => isGoal(i) && i.topic === topic)) return false;
+  // Never replace a learner's work when switching Program types. A fresh,
+  // untouched default is the one case where a switch can reuse the list.
+  function needsNewList(program) {
+    const list = current();
+    if (!programOf(list)) return list.items.some(item => item.topic && !accepts(program, item.topic));
+    if (program === list.program) return false;
+    return !!list.draft || list.items.some(item => !isSetup(item) || item.done || item.extra?.length ||
+      guide.work(item, topicOf(item)).count > 0);
+  }
+
+  function goalItem(topic, label) {
     const text = typeof label === 'string' && label.trim() || topics.get(topic).label;
     const item = { text, topic, planner: true, done: false };
-    copyChecks(item, completedChecks(current().items.filter(isGoal)));
+    copyChecks(item, completedChecks(current().items));
+    return item;
+  }
+
+  function chooseProgram(program) {
+    if (!key || !programs.includes(program)) return false;
+    const previous = current();
+    if (programOf(previous) === program && isSetup(previous.items[0])) return true;
+    if (needsNewList(program)) {
+      const next = blank('과제 ' + (state.lists.length + 1));
+      // A list saved before Program selection may contain both kinds of goals.
+      // Carry over compatible items independently, leaving the original intact.
+      if (!programOf(previous)) {
+        next.items = JSON.parse(JSON.stringify(previous.items.filter(item => !item.topic || accepts(program, item.topic))));
+      }
+      state.active = state.lists.push(next) - 1;
+    } else if (programOf(previous)) {
+      if (isSetup(previous.items[0])) previous.items.shift();
+    }
+    const list = current();
+    editingItems = false;
+    list.program = program;
+    const id = program + '-start';
+    const index = list.items.findIndex(item => item.topic === id);
+    const setup = index < 0 ? goalItem(id) : list.items.splice(index, 1)[0];
+    setup.planner = true;
+    list.items.unshift(setup);
+    pending.checked = false;
+    save();
+    render();
+    return true;
+  }
+
+  function addGoal(topic, label, repeat = false) {
+    if (!key || !topics.has(topic) || !accepts(programOf(current()), topic) ||
+        ((!repeat || topic === current().program + '-start') &&
+          current().items.some(i => hasGuide(i) && topicOf(i).id === topic))) return false;
+    const item = goalItem(topic, label);
     current().items.push(item);
     save();
     renderItems();
@@ -600,26 +1191,26 @@
   }
 
   window.CodeWikiExamChecklist = {
-    plan, addGoal, addText, taskID,
-    setGoalTask(index, task, checked) {
-      const item = goalAt(index);
-      if (!item || typeof checked !== 'boolean') return false;
-      if (isDirect(item) && task === 'direct' && !item.extra?.length) {
-        updateChecks(item, null, checked);
-        return true;
-      }
-      if (!guide.work(item, topics.get(item.topic)).tasks.some(t => t.key === task)) return false;
-      updateChecks(item, task, checked);
-      return true;
+    addPapers, openPaper, removePaper, startChecklist,
+    papers: () => papers.map(paperInfo),
+    paperStatus: () => ({ busy: readingFiles, restoring, error: paperWarning(), accept: el('File').accept }),
+    readScreen: () => resume?.get('screen'),
+    saveScreen(view) {
+      if (!resume || restoring || !key || !inPlanner()) return;
+      resume.put('screen', { ...view, panel: panelState(), active: state.active, program: programOf(current()) });
     },
+    restorePanel, switchWorkspace,
+    plan, chooseProgram, addGoal, addText, taskID, setTaskGroup, setGoalTask,
     removeGoal(index) {
-      if (!goalAt(index)) return false;
+      if (!goalAt(index) || isSetup(goalAt(index))) return false;
       removeAt(index);
       return true;
     },
     showGoal(index) {
       if (!key || (index !== undefined && !goalAt(index))) return false;
-      open(true);
+      editingItems = index !== undefined;
+      progress();
+      if (!reader.open) open(true);
       if (index !== undefined) {
         if (current().items[index].done) pending.checked = false;
         renderItems(index, null, true);
@@ -629,19 +1220,36 @@
     setUser(user) {
       const next = user?.id ? 'cw.exam.v1:' + user.id : '';
       if (key === next) return;
+      saveView();
+      resume = null;
+      plannerWorkspace = otherPanel = null;
+      resumeWarning = '';
       toggle.hidden = true;
       open(false);
-      discardPaper();
+      discardPapers();
+      steps.replaceChildren();
+      steps.onclick = steps.onchange = null;
+      steps.hidden = edit.hidden = el('Program').hidden = true;
+      panel.classList.toggle('exam-guided', false);
+      editingItems = false;
       key = next;
       pending.checked = false;
       name.value = text.value = '';
       lists.replaceChildren();
       items.replaceChildren();
+      resetRecovery();
       storageStatus();
       state = saved = null;
       if (key) {
+        const session = window.CodeWikiPlannerResume?.create(key, () => {
+          if (resume !== session) return;
+          resumeWarning = '현재 작업 위치를 저장할 수 없어요. 브라우저 저장 공간과 권한을 확인해 주세요.';
+          message(resumeWarning);
+        });
+        resume = session;
         load();
         render();
+        if (resume) void restorePapers(true);
         toggle.hidden = false;
       }
       notifyPlan();

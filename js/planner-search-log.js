@@ -2,6 +2,7 @@
  * Keep only the current search in memory. No drafts, checklist text or files. */
 (() => {
   'use strict';
+  const maxLoggedCount = 8;
   let session = null;
   let search = null;
 
@@ -57,12 +58,14 @@
         added: new Set(), sent: -1
       };
     }
+    // A user can pick any result. Only the two RPC counts are limited to eight.
     for (const id of added) if (search.matches.has(id)) search.added.add(id);
-    if (search.sent === search.added.size) return;
-    search.sent = search.added.size;
+    const count = Math.min(search.added.size, maxLoggedCount);
+    if (search.sent === count) return;
+    search.sent = count;
     void send(session, {
       p_search_id: search.id, p_query: search.query,
-      p_match_count: search.matches.size, p_added_count: search.sent
+      p_match_count: Math.min(search.matches.size, maxLoggedCount), p_added_count: count
     });
   }
 

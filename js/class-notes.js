@@ -3742,7 +3742,8 @@ START-OF-SELECTION.
   putBc405(2, 'Selection Screens', 'Selection Screens', 27,
     '값 하나인지 범위인지 정하고, 입력칸을 Block과 탭에 배치합니다. F1·F4로 입력을 돕고 실행 전에 검사하는 시점을 구분합니다.',
     ['BC405 Selection Screens', 'Multiple Selection Screens', 'Selection Screen Variants',
-      'SELECTION-SCREEN BEGIN OF BLOCK', 'COMMENT FOR FIELD', 'AS SUBSCREEN', 'TABBED BLOCK',
+      'SELECTION-SCREEN BEGIN OF BLOCK', 'COMMENT FOR FIELD', 'SELECTION-SCREEN ULINE',
+      'SELECTION-SCREEN BEGIN OF LINE', 'SELECTION-SCREEN END OF LINE', 'AS SUBSCREEN', 'TABBED BLOCK',
       'SELECTION-SCREEN TAB', 'MODIF ID', 'OBLIGATORY', 'LOWER CASE', 'VALUE CHECK',
       'ON HELP-REQUEST', 'ON VALUE-REQUEST', 'F4IF_INT_TABLE_VALUE_REQUEST', 'F4IF_FIELD_VALUE_REQUEST',
       'Exclude Ranges', '범위 제외', 'Multiple Selection', 'F4IF_FIELD_TABLE_REQUEST'],
@@ -3847,6 +3848,40 @@ START-OF-SELECTION.
     PARAMETERS pa_carr TYPE scarr-carrid.
   SELECTION-SCREEN END OF LINE.
 SELECTION-SCREEN END OF BLOCK b1.`)
+        ]
+      },
+      { tab: 'l1', badge: 'Lesson 1', page: 'p. 29', title: 'SELECTION-SCREEN ULINE · 입력 조건 사이 구분선',
+        blocks: [
+          text('Selection Screen에서 두 조건을 가로선으로 나눌 때는 두 선언 사이에 `SELECTION-SCREEN ULINE.`을 넣습니다. 아래 예제는 항공사와 항공편 번호 사이에 선을 긋습니다.'),
+          { type: 'practice', title: 'Selection Screen에 구분선 그리기',
+            planner: { phase: 'declare', stage: 2, groupPrefix: 'SELECTION-SCREEN',
+              keywords: ['SELECTION-SCREEN ULINE', 'ULINE', '구분선', '가로선', '줄 긋기', '선 긋기', 'line'] },
+            steps: [
+              { step: '1', action: '구분할 입력칸 찾기', detail: 'REPORT 아래에서 앞뒤 입력칸의 선언을 찾습니다. 한 PARAMETERS 문에 묶여 있다면 두 문장으로 나눕니다.' },
+              { step: '2', action: '구분선 넣기', detail: '앞쪽 선언의 마침표 다음 줄에 SELECTION-SCREEN ULINE.을 씁니다. BEGIN OF LINE과 END OF LINE 바깥에 둡니다.' },
+              { step: '3', action: '구분선 위치 확인하기', detail: 'Activate 후 F8로 실행해 두 입력칸 사이에 가로선이 보이는지 확인합니다.' }
+            ] },
+          code('Selection Screen · 입력칸 사이에 가로선 넣기', `PARAMETERS pa_carr TYPE scarr-carrid.
+SELECTION-SCREEN ULINE.
+PARAMETERS pa_conn TYPE spfli-connid.`)
+        ]
+      },
+      { tab: 'l1', badge: 'Lesson 1', page: 'p. 29', title: 'SELECTION-SCREEN BEGIN OF LINE · 한 줄 배치',
+        blocks: [
+          text('입력칸을 가로로 나란히 놓을 때는 첫 선언 위에 `SELECTION-SCREEN BEGIN OF LINE.`을 쓰고 마지막 선언 아래에서 `SELECTION-SCREEN END OF LINE.`으로 닫습니다. 이때 Selection Text는 자동으로 표시되지 않습니다. 설명이 필요하면 앞의 Block 예제처럼 `COMMENT … FOR FIELD`를 사용하세요.'),
+          { type: 'practice', title: 'Selection Screen 입력칸을 같은 줄에 배치하기',
+            planner: { phase: 'declare', stage: 2, groupPrefix: 'SELECTION-SCREEN',
+              keywords: ['SELECTION-SCREEN BEGIN OF LINE', 'BEGIN OF LINE', 'SELECTION-SCREEN END OF LINE', 'END OF LINE', '같은 줄', '한 줄 배치', '한 줄에 배치', 'line'] },
+            steps: [
+              { step: '1', action: '같은 줄에 놓을 입력칸 정하기', detail: 'REPORT 아래에서 함께 놓을 항목의 선언을 표시할 순서대로 모읍니다. 이미 선언한 항목은 옮겨서 사용합니다.' },
+              { step: '2', action: '한 줄 배치 시작하기', detail: '첫 항목 바로 위에 SELECTION-SCREEN BEGIN OF LINE.을 씁니다.' },
+              { step: '3', action: '한 줄 배치 끝내기', detail: '마지막 항목 바로 아래에 SELECTION-SCREEN END OF LINE.을 씁니다.' },
+              { step: '4', action: '한 줄 배치 확인하기', detail: 'Activate 후 F8로 실행해 항목이 원하는 순서대로 한 줄에 보이는지 확인합니다.' }
+            ] },
+          code('Selection Screen · 항공사와 항공편 번호를 같은 줄에 놓기', `SELECTION-SCREEN BEGIN OF LINE.
+  PARAMETERS pa_carr TYPE scarr-carrid.
+  PARAMETERS pa_conn TYPE spfli-connid.
+SELECTION-SCREEN END OF LINE.`)
         ]
       },
       { tab: 'l2', badge: 'Lesson 2', page: 'p. 47', title: 'Selection Screen을 나누는 Subscreen · TABBED BLOCK',

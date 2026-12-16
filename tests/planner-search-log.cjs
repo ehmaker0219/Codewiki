@@ -9,7 +9,7 @@ for (const file of ['index.html', 'planner.html']) {
 }
 const student = { id: 'student-a', status: 'approved', role: 'student' };
 const calls = [], items = [], timers = [], personal = [];
-let token = 'session-a', offline = false;
+let token = 'session-a', offline = false, program = 'screen';
 const client = {
   async rpc(name, args) {
     assert.equal(name, 'cw_log_planner_search');
@@ -21,7 +21,7 @@ const client = {
 const window = {
   crypto: webcrypto, addEventListener() {},
   CodeWikiExamChecklist: {
-    plan: () => ({ title: 'private title', items }),
+    plan: () => ({ title: 'private title', items, program }),
     taskID: (topic, key) => topic + key,
     addText(value) { personal.push(value); return true; },
     addGoal(topic, text) {
@@ -68,7 +68,7 @@ const pause = () => new Promise(resolve => setImmediate(resolve));
   assert.equal(last().p_match_count, 0);
   assert.equal(last().p_added_count, 0);
   assert.equal(last().p_query, '결과없는검색어xyz');
-  await click({addTopic: 'parameter'});
+  await click({addTopic: 'screen-fields'});
   assert.equal(calls.length, 1, 'independent browsing does not count as a result');
 
   const query = '스크린 만들고 탭 2개 PAI로 전환하고 취소 시 확인 팝업';
@@ -76,7 +76,7 @@ const pause = () => new Promise(resolve => setImmediate(resolve));
   submit();
   const preview = last();
   assert.equal(preview.p_query, query);
-  assert.equal(preview.p_match_count, window.CodeWikiExamGuidance.matchAll(query).length);
+  assert.equal(preview.p_match_count, Math.min(8, window.CodeWikiExamGuidance.matchAll(query, program).length));
   assert.equal(preview.p_added_count, 0);
   await click({addTopic: 'screen-tabs-pai'});
   assert.equal(last().p_search_id, preview.p_search_id);
@@ -86,6 +86,7 @@ const pause = () => new Promise(resolve => setImmediate(resolve));
   if (preview.p_match_count > 2) await click({action: 'add-all'});
   assert.equal(last().p_added_count, preview.p_match_count);
   assert.equal(last().p_search_id, preview.p_search_id);
+  await click({ action: 'clear-query' });
   type(query); submit();
   assert.notEqual(last().p_search_id, preview.p_search_id);
   assert.equal(last().p_added_count, 0, 'an existing checklist item is not a new addition');
@@ -103,6 +104,34 @@ const pause = () => new Promise(resolve => setImmediate(resolve));
   type('가'.repeat(310)); submit();
   assert.equal(last().p_query.length, 300);
 
+  const log = window.CodeWikiPlannerSearchLog;
+  const results = Array.from({length: 15}, (_, i) => ({id: 'private-result-' + i}));
+  const record = (...added) => log.record('정렬 user@example.org', results, added);
+  log.reset();
+  record();
+  const broad = last();
+  assert.equal(broad.p_match_count, 8);
+  assert.equal(broad.p_added_count, 0);
+  record(results[8].id, results[14].id, results[8].id, 'unrelated');
+  assert.equal(last().p_added_count, 2, 'count unique additions from anywhere in the result list');
+  assert.equal(last().p_search_id, broad.p_search_id);
+  offline = true;
+  record(...results.slice(0, 10).map(t => t.id));
+  await pause();
+  const capped = last();
+  assert.equal(capped.p_match_count, 8);
+  assert.equal(capped.p_added_count, 8);
+  assert.equal(capped.p_query, '정렬 [가림]');
+  assert.doesNotMatch(JSON.stringify(capped), /private-result|example\.org/);
+  const sent = calls.length;
+  record(results[11].id);
+  assert.equal(calls.length, sent, 'no duplicate payload after both counts reach the RPC limit');
+  assert.equal(timers.length, 1);
+  offline = false;
+  timers.shift()(); await pause();
+  assert.deepEqual(last(), capped, 'retry keeps the same capped counts, masked query and search ID');
+  log.reset();
+
   const before = calls.length;
   type('계정 변경 전'); token = 'session-b'; submit();
   planner.unmountStandalone();
@@ -116,6 +145,7 @@ const pause = () => new Promise(resolve => setImmediate(resolve));
     getSupabaseClient: () => client, getSessionToken: () => token, isAdminPreviewMode: () => false
   };
   planner.setUser({ ...student, id: 'student-b' });
+  program = 'report';
   planner.mount(slot);
   offline = true;
   type('Exclude Ranges'); await click({action:'add-all'});
@@ -133,5 +163,5 @@ const pause = () => new Promise(resolve => setImmediate(resolve));
   const atLogout = calls.length;
   timers.shift()(); await pause();
   assert.equal(calls.length, atLogout, 'pending retries do not survive logout');
-  console.log('PASS: CodePlanner search submission, result attribution, redaction, retry and session boundaries');
+  console.log('PASS: CodePlanner search submission, result attribution beyond eight, redaction, retry and session boundaries');
 })().catch(error => { console.error(error); process.exitCode = 1; });

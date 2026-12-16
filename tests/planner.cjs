@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const window = { WIKI_WIDGETS:{}, addEventListener() {} };
+const window = { WIKI_WIDGETS:{}, CODEWIKI_PLANNER_STANDALONE: true, addEventListener() {} };
 const model = vm.createContext({ window, document: {querySelector: () => null} });
 for (const name of ['data','class-notes','exam-reviews','lesson-days','decision-tree-data','decision-tree','selection-tree-data',
   'selection-tree','learning-tools','exam-workflows','planner-topics','planner-wiki-sync','exam-guidance']) {
@@ -11,20 +11,27 @@ for (const name of ['data','class-notes','exam-reviews','lesson-days','decision-
 class Element {
   children = []; dataset = {}; parentElement = {}; classList = { toggle() {} };
   firstElementChild = { setAttribute() {} }; lastElementChild = { setAttribute() {} };
+  innerHTML = '';
   setAttribute() {}
+  contains(target) { return Boolean(target); }
+  focus() {}
+  scrollIntoView() {}
   append(child) { this.children.push(child); child.remove = () => this.children.splice(this.children.indexOf(child), 1); }
   replaceChildren(...nodes) { this.children = nodes; }
   querySelector() { return new Element(); }
   querySelectorAll() { return []; }
 }
 const elements = new Map();
+const panel = new Element();
+elements.set('examPlan', panel);
+model.document.getElementById = id => elements.get(id) || null;
 const storage = new Map([['cw.exam.v1:planner-test', JSON.stringify({
   active: 0, lists: [{ title: '<img src=x>', draft: '', items: [] }]
 })]]);
 window.CodeWikiExamPdf = { close() {} };
 window.dispatchEvent = () => {};
 vm.runInNewContext(fs.readFileSync('js/exam-checklist.js', 'utf8'), {
-  window, Option: class {}, CustomEvent: class {},
+  window, Option: class { constructor(text, value) { this.textContent = text; this.value = String(value); } }, CustomEvent: class {},
   localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
   document: {
     addEventListener() {}, createElement: () => new Element(),
@@ -57,17 +64,13 @@ for (const [query, stage, tab, fragment] of [
 }
 const slot = {querySelectorAll: () => [],querySelector: () => ({focus(){}}),contains: e => !!e,
   getBoundingClientRect:()=>({top:70})};
-mount(slot);
-// The landing page has one search field and no duplicate checklist or catalog.
-assert.match(slot.innerHTML, /class="dp-wrap cp-wrap cp-landing"/, 'empty CodePlanner opens in Google-style landing mode');
-assert.doesNotMatch(slot.innerHTML, /cp-brand|cpSearchNotice|<h1/);
-assert.match(slot.innerHTML, /하고 싶은 일을 담으면/);
-assert.equal((slot.innerHTML.match(/<input\b/g) || []).length, 1, 'landing page has strictly one input field');
-assert.doesNotMatch(slot.innerHTML, /class="cp-tool"|class="cp-empty"|class="dp-quick"|class="cp-catalog/, 'landing page omits checklists, examples, and catalog clutter');
-const click = (dataset, expanded = false) => slot.onclick({
+window.CodeWikiPlanner.mountStandalone(slot, {id:'planner-test'});
+const clickOn = (host, dataset, expanded = false) => host.onclick({
   target: { closest: selector => selector === 'button' ? { dataset, getAttribute: () => String(expanded) } : null }
 });
-const tick = (row, checked) => slot.onchange({ target: {
+const click = dataset => clickOn(slot, dataset);
+const panelClick = (dataset, expanded) => clickOn(panel, dataset, expanded);
+const tick = (row, checked) => panel.onchange({ target: {
   matches: selector => selector === 'input[data-key]', checked,
   dataset: { owner: String(row.goal.index), key: row.key }
 } });
@@ -82,9 +85,11 @@ const noDetails = () => assert.doesNotMatch(slot.innerHTML, /cp-step-detail|data
 const rows = () => orderedTasks(lists.plan().items);
 const addedGoals = () => Array.from(lists.plan().items, g => g.topic);
 const oneOpen = () => {
-  assert.equal((slot.innerHTML.match(/data-part="[^"]+" aria-expanded="true"/g) || []).length, 1);
-  assert.equal((slot.innerHTML.match(/data-step="\d+" aria-expanded="true"/g) || []).length, 1);
-  assert.equal((slot.innerHTML.match(/class="cp-step-detail"/g) || []).length, 1);
+  assert.match(slot.innerHTML, /cp-landing[\s\S]*dp-search-input/);
+  noDetails();
+  assert.equal((panel.innerHTML.match(/data-part="[^"]+" aria-expanded="true"/g) || []).length, 1);
+  assert.equal((panel.innerHTML.match(/data-step="\d+" aria-expanded="true"/g) || []).length, 1);
+  assert.equal((panel.innerHTML.match(/class="cp-step-detail"/g) || []).length, 1);
 };
 const seen = new Set();
 const goals = new Map();
@@ -115,48 +120,83 @@ async function visit(node) {
   noDetails();
 }
 (async()=>{
+  assert.match(slot.innerHTML, /참고 자료가 있나요\?[\s\S]*data-paper-files hidden multiple/);
+  assert.doesNotMatch(slot.innerHTML, /cp-program-picker|dp-search-input/);
+  await click({action: 'papers-next'});
+  assert.match(slot.innerHTML, /cp-program-picker[\s\S]*어떤 프로그램을 만들까요/);
+  assert.match(slot.innerHTML, /data-scope="report"[\s\S]*data-scope="screen"[\s\S]*data-go="wiki-sync"/);
+  assert.doesNotMatch(slot.innerHTML, /dp-search-input|검색으로 돌아가기|data-action="start"/);
+  assert.equal(lists.plan().items.length, 0);
+  await click({action: 'papers'});
+  assert.match(slot.innerHTML, /data-action="papers-next"[\s\S]*없음/);
+  await click({action: 'papers-next'});
+  await go('wiki-sync');
+  await visit(tree.children.find(n => n.id === 'wiki-sync'));
+  await click({ action: 'close-catalog' });
+  await click({ scope: 'screen' });
+  assert.match(slot.innerHTML, /class="dp-wrap cp-wrap cp-landing"/);
+  assert.doesNotMatch(slot.innerHTML, /cp-brand|cpSearchNotice|<h1|data-filled|data-remove/);
+  assert.match(slot.innerHTML, /Screen Program 만들기/);
+  assert.equal((slot.innerHTML.match(/<input\b/g) || []).length, 1);
+  assert.deepEqual(addedGoals(), ['screen-start']);
+  assert.equal(lists.removeGoal(0), false);
+  assert.equal(lists.addGoal('radio'), false);
+  const notes = () => Array.from(lists.plan().items.slice(1), item => item.text);
+  const directRows = () => rows().filter(row => row.stage === 16);
+
   // Enter collects one literal item, regardless of how many suggested actions match.
   const multi = '스크린 만들고 탭 2개 PAI로 전환하고 취소 시 확인 팝업';
   const note = '복습메모  "A&B" <img src=x>';
   assert.ok(guide.matchAll(multi).length > 1);
   assert.equal(guide.matchAll(note).length, 0);
   enterText('   ');
-  assert.equal(lists.plan().items.length, 0);
+  assert.equal(notes().length, 0);
   enterText(multi);
-  assert.deepEqual(Array.from(lists.plan().items, item => item.text), [multi]);
+  assert.deepEqual(notes(), [multi]);
   assert.match(slot.innerHTML, /cp-landing"[^>]* data-filled/, 'the first task moves the input above the list');
   assert.match(slot.innerHTML, /dp-search-input" value=""/);
   noDetails();
   enterText(note);
   enterText('');
-  assert.deepEqual(Array.from(lists.plan().items, item => item.text), [multi, note]);
-  assert.match(slot.innerHTML, /담은 할 일 2개/);
+  assert.deepEqual(notes(), [multi, note]);
+  assert.match(slot.innerHTML, /담은 할 일 3개/);
   assert.match(slot.innerHTML, /&quot;A&amp;B&quot; &lt;img src=x&gt;/);
   assert.doesNotMatch(slot.innerHTML, /<img/);
   noDetails();
   await click({ action: 'start' });
-  const direct = rows();
+  oneOpen();
+  await panelClick({ part: '16' });
+  const direct = directRows();
   assert.equal(direct.length, 2);
   assert.ok(direct.every(row => row.stage === 16 && row.key === 'direct'));
   assert.deepEqual(Array.from(direct, row => row.text), [multi, note]);
-  assert.doesNotMatch(slot.innerHTML, /<img|dp-code|data-jump=/);
-  assert.match(slot.innerHTML, /&quot;A&amp;B&quot; &lt;img src=x&gt;/);
+  assert.doesNotMatch(panel.innerHTML, /<img|dp-code|data-jump=/);
+  assert.match(panel.innerHTML, /&quot;A&amp;B&quot; &lt;img src=x&gt;/);
   tick(direct[0], true);
-  assert.deepEqual(Array.from(rows(), row => row.done), [true, false]);
+  assert.deepEqual(Array.from(directRows(), row => row.done), [true, false]);
   tick(direct[0], false);
   tick(direct[1], true);
-  assert.deepEqual(Array.from(rows(), row => row.done), [false, true]);
+  assert.deepEqual(Array.from(directRows(), row => row.done), [false, true]);
   tick(direct[1], false);
-  await click({ action: 'edit' });
-  await click({ remove: '0' });
-  assert.deepEqual(Array.from(lists.plan().items, item => item.text), [note]);
+  await click({ remove: '1' });
+  assert.deepEqual(notes(), [note]);
   assert.match(slot.innerHTML, /cp-landing"[^>]* data-filled/);
-  await click({ remove: '0' });
-  assert.equal(lists.plan().items.length, 0);
-  assert.doesNotMatch(slot.innerHTML, /data-action="start"|data-filled/, 'the final removal returns the field to the center');
-
+  await click({ remove: '1' });
+  assert.deepEqual(addedGoals(), ['screen-start']);
+  assert.doesNotMatch(slot.innerHTML, /data-filled/, 'after the last extra task the field returns to the center');
   await click({ action: 'browse' });
-  await visit(tree);
+  assert.doesNotMatch(slot.innerHTML, /data-go="report"|data-add-topic="report-start"/);
+  await visit(tree.children.find(n => n.id === 'dynpro'));
+  await click({ action: 'close-catalog' });
+  assert.doesNotMatch(slot.innerHTML, /data-action="(?:programs|open-paper)"|참고 자료 \d+개 보기/);
+  elements.get('examEdit').onclick();
+  elements.get('examProgram').onclick();
+  await click({ scope: 'report' });
+  assert.deepEqual(addedGoals(), ['report-start']);
+  assert.equal(lists.plan().active, 0, 'changing an untouched default leaves one list');
+  await click({ action: 'browse' });
+  assert.doesNotMatch(slot.innerHTML, /data-go="dynpro"|data-add-topic="screen-start"/);
+  await visit(tree.children.find(n => n.id === 'report'));
   assert.equal(goals.size, guide.topics.length);
   const items = ['screen','screen-radio'].map(id => goals.get(id));
   const ordered = orderedTasks(items);
@@ -172,32 +212,19 @@ async function visit(node) {
   const calculation = reversed.filter(t => t.stage === 7);
   assert.equal(calculation[0].goal.topic,'api');
   assert.equal(calculation.at(-1).goal.topic,'condition');
-  // A catalog leaf places a goal in the basket and leaves the search ready for another.
-  await go('report');
-  await click({ addTopic: 'report-start' });
-  assert.deepEqual(addedGoals(), ['report-start']);
-  assert.match(slot.innerHTML, /cp-landing[\s\S]*담은 할 일 1개[\s\S]*data-action="start"/);
-  noDetails();
-  await click({ action: 'browse' });
-  await go('report');
   assert.match(slot.innerHTML, /data-add-topic="report-start" disabled/);
   await click({ action: 'close-catalog' });
-  await click({ remove: '0' });
-  assert.deepEqual(addedGoals(), []);
-  assert.doesNotMatch(slot.innerHTML, /data-action="start"/);
-
-  // Finding suggested actions is separate from collecting literal text.
+  elements.get('examEdit').onclick();
+  elements.get('examProgram').onclick();
+  await click({ scope: 'screen' });
   await click({ sample: multi });
   assert.match(slot.innerHTML, /data-action="find"/);
   await click({ action: 'find' });
   assert.match(slot.innerHTML, /data-add-topic="screen-tabs-pai"/);
   assert.match(slot.innerHTML, /data-add-topic="screen-confirm"/);
   assert.doesNotMatch(slot.innerHTML, /data-add-topic="screen-tabs"|data-go=/);
-  assert.deepEqual(addedGoals(), []);
+  assert.deepEqual(addedGoals(), ['screen-start']);
   noDetails();
-  await click({ addTopic: 'screen-confirm' });
-  assert.deepEqual(addedGoals(), ['screen-confirm']);
-  assert.match(slot.innerHTML, /data-add-topic="screen-confirm" disabled/);
   assert.match(slot.innerHTML, /data-action="add-all"/);
   await click({ action: 'add-all' });
   assert.deepEqual(addedGoals().sort(), ['screen-confirm', 'screen-start', 'screen-tabs-pai']);
@@ -205,76 +232,86 @@ async function visit(node) {
   noDetails();
 
   await click({ action: 'start' });
-  assert.match(slot.innerHTML, /cp-workspace[\s\S]*&lt;img src=x&gt;/);
-  assert.doesNotMatch(slot.innerHTML, /<img|dp-search-input|cp-basket|dp-panel|dp-code/);
+  assert.equal(elements.get('examPanel').hidden, false);
+  assert.equal(panel.hidden, false);
+  assert.match(panel.innerHTML, /class="cp-part [\s\S]*class="cp-step/);
+  assert.doesNotMatch(panel.innerHTML, /cp-list-name|cp-progress-row|&lt;img src=x&gt;|data-action="(?:guide|steps|quick-add|edit)"/);
+  assert.match(elements.get('examLists').children[0].textContent, /^<img src=x>/, 'the list title is plain option text');
+  assert.equal(elements.get('examCount').textContent, '0 / ' + rows().length + ' 완료');
+  assert.doesNotMatch(panel.innerHTML, /<img|dp-search-input|cp-basket|dp-panel|dp-code/);
   oneOpen();
-  assert.match(slot.innerHTML, /<dt>위치<\/dt>[\s\S]*SE80[\s\S]*<dt>시점<\/dt>/);
-  assert.match(slot.innerHTML, /class="dp-stage-links"[\s\S]*class="wiki-link"/);
+  assert.match(panel.innerHTML, /cp-guide-where[^>]*>[^<]*(SE80|Package)/);
+  assert.doesNotMatch(panel.innerHTML, /작성할 코드|<pre|SAPMZSCREEN/i);
+  assert.match(panel.innerHTML, /class="dp-stage-links"[\s\S]*class="wiki-link"/);
   const first = rows()[0];
   assert.equal(first.key, 'pool');
   assert.equal(first.uses, 3);
-  assert.match(slot.innerHTML, /data-action="step-done" data-task="pool"/);
+  assert.match(panel.innerHTML, /data-action="step-done" data-task="pool"/);
 
   // Look ahead, but require the first outstanding preparation before marking a task done.
   const ok = rows().find(t => t.key === 'ok');
   assert.equal(ok.before, first.index);
-  await click({ part: ok.part });
-  await click({ step: String(ok.index) });
+  await panelClick({ part: ok.part });
+  await panelClick({ step: String(ok.index) });
   oneOpen();
-  assert.match(slot.innerHTML, /<dd>[^<]*Screen 0100[^<]*Element List/);
-  assert.match(slot.innerHTML, /data-key="ok"[^>]*disabled/);
-  assert.match(slot.innerHTML, /data-jump="0"/);
-  assert.doesNotMatch(slot.innerHTML, /data-action="step-done"/);
+  assert.match(panel.innerHTML, /cp-guide-where[^>]*>[^<]*Element List/);
+  assert.match(panel.innerHTML, /data-key="ok"[^>]*disabled/);
+  assert.match(panel.innerHTML, /data-jump="0"/);
+  assert.doesNotMatch(panel.innerHTML, /data-action="step-done"/);
   tick(ok, true);
   assert.ok(rows().every(row => !row.done), 'a synthetic change cannot skip preparation');
-  await click({ jump: String(ok.before) });
+  await panelClick({ jump: String(ok.before) });
   oneOpen();
-  assert.match(slot.innerHTML, /data-action="step-done" data-task="pool"/);
-  await click({ action: 'step-done', task: first.key, owner: String(first.goal.index) });
+  assert.match(panel.innerHTML, /data-action="step-done" data-task="pool"/);
+  await panelClick({ action: 'step-done', task: first.key, owner: String(first.goal.index) });
   assert.ok(lists.plan().items.every(item => item.tasks.find(t => t.key === 'pool').done));
   assert.equal(rows().filter(t => t.done).length, 1, 'common work advances progress once');
+  assert.equal(elements.get('examCount').textContent, '1 / ' + rows().length + ' 완료');
+  assert.equal(elements.get('examProgress').value, 1);
   assert.equal(rows().find(t => t.key === 'ok').before, 1);
-  assert.match(slot.innerHTML, /data-step="1" aria-expanded="true"/);
+  assert.match(panel.innerHTML, /data-step="1" aria-expanded="true"/);
   oneOpen();
 
   const popup = rows().find(row => row.key === 'callPopup');
-  await click({ part: popup.part });
-  await click({ step: String(popup.index) });
+  await panelClick({ part: popup.part });
+  await panelClick({ step: String(popup.index) });
   oneOpen();
-  assert.match(slot.innerHTML, /<dd>[^<]*MZSCREEN_F##I01/);
-  assert.match(slot.innerHTML, /class="dp-code"[\s\S]*CALL FUNCTION [^<]*POPUP_TO_CONFIRM/);
-  assert.doesNotMatch(slot.innerHTML, /PROCESS BEFORE OUTPUT/);
-  await click({ step: String(popup.index) }, true);
-  assert.doesNotMatch(slot.innerHTML, /cp-step-detail|dp-code/);
-  await click({ part: popup.part }, true);
-  assert.doesNotMatch(slot.innerHTML, /data-key=/);
-  await click({ action: 'resume' });
+  assert.match(panel.innerHTML, /cp-guide-where[^>]*>[^<]*(I01|PAI|EXIT)/);
+  assert.match(panel.innerHTML.replace(/<[^>]+>/g, ' '), /POPUP_TO_CONFIRM|확인 팝업/);
+  assert.doesNotMatch(panel.innerHTML, /class="dp-code"|<pre/);
+  assert.doesNotMatch(panel.innerHTML, /PROCESS BEFORE OUTPUT/);
+  await panelClick({ step: String(popup.index) }, true);
+  assert.doesNotMatch(panel.innerHTML, /cp-step-detail|dp-code/);
+  await panelClick({ part: popup.part }, true);
+  assert.doesNotMatch(panel.innerHTML, /data-key=/);
+  await panelClick({ action: 'resume' });
   oneOpen();
-  assert.match(slot.innerHTML, /data-step="1" aria-expanded="true"/);
-  await click({ action: 'edit' });
-  noDetails();
-  assert.match(slot.innerHTML, /cp-landing[\s\S]*체크리스트로 돌아가기/);
+  assert.match(panel.innerHTML, /data-step="1" aria-expanded="true"/);
+  elements.get('examClose').onclick();
+  assert.equal(elements.get('examPanel').hidden, true);
+  assert.match(slot.innerHTML, /cp-landing[\s\S]*dp-search-input[\s\S]*data-action="start"/);
   await click({ action: 'start' });
-  assert.match(slot.innerHTML, /data-step="1" aria-expanded="true"/);
+  assert.equal(elements.get('examPanel').hidden, false);
+  assert.match(panel.innerHTML, /data-step="1" aria-expanded="true"/);
   tick(first, false);
-  assert.match(slot.innerHTML, /data-step="0" aria-expanded="true"/);
+  assert.match(panel.innerHTML, /data-step="0" aria-expanded="true"/);
   assert.ok(rows().every(row => !row.done));
   oneOpen();
 
   // The cursor crosses part boundaries and eventually leaves no open task.
   const allRows = rows();
   for (const row of allRows) {
-    assert.ok(slot.innerHTML.includes('data-step="' + row.index + '" aria-expanded="true"'), row.key);
-    assert.ok(slot.innerHTML.includes('data-action="step-done" data-task="' + row.key + '"'), row.key);
-    await click({ action: 'step-done', task: row.key, owner: String(row.goal.index) });
+    assert.ok(panel.innerHTML.includes('data-step="' + row.index + '" aria-expanded="true"'), row.key);
+    assert.ok(panel.innerHTML.includes('data-action="step-done" data-task="' + row.key + '"'), row.key);
+    await panelClick({ action: 'step-done', task: row.key, owner: String(row.goal.index) });
   }
   assert.ok(rows().every(row => row.done));
-  assert.match(slot.innerHTML, /class="cp-finished"/);
-  assert.doesNotMatch(slot.innerHTML, /cp-step-detail|data-action="step-done"|data-action="resume"/);
-  await click({ part: first.part });
+  assert.match(panel.innerHTML, /class="cp-finished"/);
+  assert.doesNotMatch(panel.innerHTML, /cp-step-detail|data-action="step-done"|data-action="resume"/);
+  await panelClick({ part: first.part });
   tick(first, false);
   assert.equal(rows().filter(row => !row.done).length, 1, 'undo retains other completed work');
-  assert.match(slot.innerHTML, /data-step="0" aria-expanded="true"/);
+  assert.match(panel.innerHTML, /data-step="0" aria-expanded="true"/);
   assert.ok(window.CodeWikiPlanner.stageMeta.length === 17 && window.CodeWikiPlanner.stageMeta.every(s => s.title && s.where && s.tcode && s.when), 'every stage declares WHAT/WHERE/WHEN metadata');
 
   // Dedicated full-page #planner route, access gating, and peer view transitions.
@@ -312,19 +349,25 @@ async function visit(node) {
       return el;
     };
     const nodes = {
+      appLayout: makeEl('appLayout'),
       plannerPage: makeEl('plannerPage'),
       openPlannerBtn: makeEl('openPlannerBtn'),
       brandHomeLink: makeEl('brandHomeLink'),
+      cpUserChip: makeEl('cpUserChip'),
       appShell: makeEl('appShell'),
       quizModeBtn: makeEl('quizModeBtn')
     };
     const pageWin = {
       WIKI_WIDGETS: {},
+      scrollY: 0,
+      scrollTo({top}) { this.scrollY = top; },
       location: {
         get hash() { return hash; },
         set hash(v) {
+          const oldURL = 'https://example.invalid/index.html' + hash;
           hash = v.startsWith('#') ? v : '#' + v;
-          listeners.hashchange?.forEach(fn => fn());
+          if (pageWin.CodeWikiPlanner?.resumeDocument(hash)) return;
+          listeners.hashchange?.forEach(fn => fn({oldURL}));
         }
       },
       addEventListener(ev, fn) { (listeners[ev] ||= []).push(fn); },
@@ -348,8 +391,9 @@ async function visit(node) {
       CodeWikiExamChecklist: { plan: () => ({ title: '목록', items: [] }), taskID: (t, k) => t + ':' + k }
     };
     const pageCtx = vm.createContext({
-      window: pageWin,
+      window: pageWin, URL,
       document: {
+        title: '읽던 문서',
         getElementById: id => nodes[id] || null,
         querySelector: () => null,
         activeElement: null
@@ -363,6 +407,7 @@ async function visit(node) {
     return {
       nodes,
       api: pageWin.CodeWikiPlanner,
+      pageWin,
       peerLeaves,
       titles,
       getCleared: () => clearedDocSelection,
@@ -400,9 +445,9 @@ async function visit(node) {
   assert.equal(h.nodes.openPlannerBtn.getAttribute('aria-current'), 'page');
   assert.equal(h.nodes.brandHomeLink.classList.contains('is-inactive'), true, '코드위키 brand dims while 코드플래너 is active');
   assert.ok(h.nodes.plannerPage.innerHTML.includes('코드플래너'));
-  assert.match(h.nodes.plannerPage.innerHTML, /cp-landing/, 'empty CodePlanner renders pure Google-style landing');
+  assert.match(h.nodes.plannerPage.innerHTML, /cp-program-picker/, 'the wiki route also starts with Program selection');
   assert.deepEqual(h.peerLeaves, ['board', 'admin', 'study', 'mentoring', 'foundation', 'fi', 'object-game', 'map']);
-  assert.equal(h.getCleared(), 1);
+  assert.equal(h.getCleared(), 0, 'the hidden sidebar retains its article selection');
   assert.equal(h.titles.at(-1), '코드플래너');
   assert.equal(h.nodes.quizModeBtn.classList.contains('hidden'), true);
 
@@ -430,6 +475,33 @@ async function visit(node) {
   assert.equal(reload.getHash(), '#planner');
   assert.equal(reload.nodes.plannerPage.hidden, false);
   assert.equal(reload.nodes.appShell.classList.contains('planner-hidden'), true);
+
+  const tabs = createPageHarness('#doc/abap-sql-guide/classic');
+  let profile = { id: 'stu1', role: 'student', status: 'approved', full_name: '기존 이름' };
+  tabs.pageWin.CodeWikiAuth.getCurrentUser = () => profile;
+  tabs.api.setUser(profile);
+  tabs.pageWin.scrollY = 517;
+  tabs.api.open();
+  assert.equal(tabs.nodes.cpUserChip.textContent, '기존 이름');
+  assert.equal(tabs.nodes.brandHomeLink.getAttribute('href'), '#doc/abap-sql-guide/classic');
+  assert.equal(tabs.nodes.appLayout.classList.contains('planner-active'), true);
+  assert.equal(tabs.pageWin.scrollY, 0);
+  tabs.pageWin.scrollY = 145;
+  tabs.setHash(tabs.nodes.brandHomeLink.getAttribute('href'));
+  assert.equal(tabs.pageWin.scrollY, 517);
+  assert.equal(tabs.titles.at(-1), '읽던 문서');
+  assert.equal(tabs.nodes.brandHomeLink.getAttribute('aria-current'), 'page');
+  // Saving a profile on the wiki replaces the auth cache without another sign-in.
+  profile = { ...profile, full_name: '바뀐 이름' };
+  tabs.api.open();
+  assert.equal(tabs.nodes.cpUserChip.textContent, '바뀐 이름');
+  assert.equal(tabs.nodes.cpUserChip.hidden, false);
+  assert.equal(tabs.pageWin.scrollY, 145);
+  tabs.api.setUser(null);
+  assert.equal(tabs.nodes.cpUserChip.textContent, '');
+  assert.equal(tabs.nodes.cpUserChip.hidden, true);
+  assert.equal(tabs.nodes.appLayout.classList.contains('planner-active'), false);
+  assert.equal(tabs.nodes.brandHomeLink.getAttribute('href'), '#doc/welcome-abap');
 
   // 5. Static HTML/CSS/JS hierarchy & wiring check: #openPlannerBtn sits beside 코드위키 in .brand-app-bar, NOT inside #primaryNavSection.
   const html = fs.readFileSync('index.html', 'utf8');
@@ -490,7 +562,7 @@ async function visit(node) {
   assert.match(plannerHtml, /id="examToggle"[^>]*aria-label="체크리스트"[\s\S]*?<span>체크리스트<\/span>/);
   assert.match(plannerHtml, /id="examPanel" aria-label="체크리스트"[\s\S]*?<h2>체크리스트<\/h2>/);
   assert.doesNotMatch(plannerHtml, /목록 관리/);
-  assert.match(html, /href="planner\.html"[^>]*id="openPlannerBtn"/, '코드위키 brand bar opens standalone planner.html');
+  assert.match(html, /href="#planner"[^>]*id="openPlannerBtn"/, 'switch tabs without leaving the wiki document');
   assert.match(plannerHtml, /<title>코드플래너<\/title>/);
   assert.match(plannerHtml, /id="plannerStandaloneHost"[^>]*hidden/);
   assert.match(plannerHtml, /id="plannerAuthGate"[^>]*hidden/);

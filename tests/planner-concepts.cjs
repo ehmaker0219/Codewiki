@@ -75,8 +75,46 @@ for (const query of ['', '   ', '????', 'NOT_A_REAL_IDENTIFIER', 'constructor'])
 
 // A reading link can have no checklist. Don't turn a loose overlap (e.g.
 // '입력' in a BC430 title) into an unrelated implementation task.
-const { matchAll } = model.window.CodeWikiExamGuidance;
+const { matchAll, topics, topicsFor } = model.window.CodeWikiExamGuidance;
 const ids = (query, scope) => Array.from(matchAll(query, scope), hit => hit.id);
+// The same beginner wording should lead to a task and related reading for
+// the selected Program. Keep exact textbook searches and shared tools intact.
+for (const [queries, reportTask, reportPath, screenTask, screenPath] of [
+  [['라디오 버튼', 'Radio Button'], 'radio', 'inputs/radio', 'screen-radio', 'layout/layout-fields'],
+  [['입력', '입력칸', '입력 칸', '입력칸 만들기', '입력값'], 'parameter', 'inputs/parameter', 'screen-fields', 'layout/layout-fields'],
+  [['버튼', '버튼을 추가', 'Button'], 'radio', 'inputs/radio', 'screen', 'pai/ok-code-case'],
+  [['프로그램 만들기', '프로그램 생성', 'Program 만들기', '프로그램을 만들고 싶어요'], 'report-start', 'events', 'screen-start', 'setup'],
+  [['화면', '화면 만들기'], 'parameter', 'inputs/parameter', 'screen-start', 'setup'],
+  [['필드', '입력 필드', '필드 추가'], 'parameter', 'inputs/parameter', 'screen-fields', 'layout/layout-fields'],
+  [['필드 검사', '입력값 검증'], 'required', 'events/validation', 'screen-validate', 'pai/field-check']
+]) {
+  for (const [scope, task, path] of [['report', reportTask, reportPath], ['screen', screenTask, screenPath]]) {
+    for (const query of queries) {
+      assert.equal(ids(query, scope)[0], task, scope + ' · ' + query);
+      const links = search(query, scope);
+      assert.equal(links[0]?.id, scope + '/' + path, query);
+      assert.ok(links.every(hit => hit.scope === scope && all.includes(hit)));
+      assert.equal(new Set(links).size, links.length);
+    }
+  }
+}
+assert.equal(topicsFor(), topics);
+assert.equal(topicsFor('all'), topics);
+for (const topic of topics) {
+  const shared = topic.course === 'BC430' || ['structure', 'view'].includes(topic.id);
+  const isScreen = topic.id.startsWith('screen') || topic.course === 'BC410';
+  for (const scope of ['report', 'screen']) {
+    const allowed = topicsFor(scope);
+    assert.equal(allowed.includes(topic), shared || isScreen === (scope === 'screen'), topic.id);
+    for (const result of matchAll(topic.displayLabel || topic.label, scope)) {
+      assert.ok(allowed.includes(result), scope + ' · ' + result.id);
+    }
+  }
+}
+for (const scope of ['report', 'screen']) {
+  assert.ok(matchAll('Search Help', scope).some(hit => hit.course === 'BC430'));
+  assert.ok(ids('Structure', scope).includes('structure'));
+}
 for (const [query, recipe] of [
   ['날짜를 입력받고 싶어', 'options'], ['시작일과 종료일 입력', 'options'],
   ['버튼을 눌러 다른 화면을 열고 싶어요', 'screen'], ['입력칸을 만들고 싶어요', 'screen-fields'],
@@ -103,4 +141,45 @@ for (const query of ['LOOP AT SCREEN', 'MODIFY SCREEN']) {
   assert.equal(matchAll(query, 'report')[0].course, 'BC405');
   assert.equal(matchAll(query).length, 2);
 }
-console.log(`Planner concept search passed (${count} map entries).`);
+
+// Check every distinct destination, including shared sections beyond the first three.
+model.window.CODEWIKI_PLANNER_STANDALONE = true;
+model.window.CodeWikiExamChecklist = { plan: () => ({ program: 'report', title: '연습', items: [] }) };
+vm.runInContext(fs.readFileSync('js/planner.js', 'utf8'), model, { filename: 'js/planner.js' });
+const results = {};
+const slot = { querySelector: selector => selector === '.dp-search-results' ? results : null };
+model.window.CodeWikiPlanner.mountStandalone(slot, { id: 'test', status: 'approved', role: 'student' });
+function visibleReportLinks(value) {
+  slot.oninput({ target: { value, classList: { contains: name => name === 'dp-search-input' } } });
+  const hrefs = Array.from(results.innerHTML.matchAll(/href="(index\.html#doc\/[^"]+)"/g), m => m[1]);
+  assert.equal(new Set(hrefs).size, hrefs.length, value);
+  return hrefs.map(href => {
+    const [path, params] = href.replaceAll('&amp;', '&').split('?');
+    const [, docId, tab] = path.split('/');
+    const query = new URLSearchParams(params);
+    return { docId, tab: tab || query.get('tab'), term: query.get('term') };
+  });
+}
+assert.ok(visibleReportLinks('검색조건').length > 3, 'keep all matching sections');
+// Report overview captions live in the map renderer, separately from stage titles.
+const captions = fs.readFileSync('js/knowledge-map.js', 'utf8')
+  .match(/const reportOverviewLabels\s*=\s*(\[[\s\S]*?\]);/);
+const overview = vm.runInNewContext(captions[1]);
+assert.equal(overview.length, report.stages.length);
+let reportCount = 0;
+for (const [i, stage] of report.stages.entries()) {
+  for (const node of [stage, ...stage.branches]) {
+    reportCount++;
+    const label = node.title || node.label;
+    const { docId, tab, term } = node.link;
+    const queries = [label, node.link.label, term, ...node.keywords];
+    if (node === stage) queries.push(stage.prompt, stage.overviewLabel || overview[i]);
+    for (const input of new Set(queries)) {
+      const visible = visibleReportLinks(input);
+      assert.ok(visible.some(link => link.docId === docId && link.tab === tab && link.term === term),
+        stage.id + '/' + node.id + ' not visible for ' + input);
+      if (input === label) assert.ok(results.innerHTML.includes(learning.escape(label)), label);
+    }
+  }
+}
+console.log(`Planner concept search passed (${count} map entries, ${reportCount} Report entries checked in the planner).`);

@@ -18,6 +18,7 @@
     };
     const fields = [item.label, node.prompt, node.overviewLabel, node.link.label, node.link.term].filter(Boolean);
     const keywords = node.keywords || [];
+    item.keywords = keywords;
     const content = [...fields, ...keywords];
     const entry = {
       item, parent, keywords: new Set(keywords.map(compact)),
@@ -32,6 +33,18 @@
       for (const branch of stage.branches) add(scope, stage, branch, parent);
     }
   }
+  // Use the selected Program's introductory reading for the same starter
+  // tasks the search field offers. Destinations still come from the maps.
+  const byId = new Map(index.map(({ item }) => [item.id, item]));
+  const starterReading = {
+    'report-start': 'events', parameter: 'inputs/parameter', options: 'inputs/select-options',
+    radio: 'inputs/radio', structure: 'types/field-type', required: 'events/validation',
+    length: 'events/validation', salv: 'alv/display',
+    'screen-start': 'setup', 'screen-fields': 'layout/layout-fields',
+    'screen-radio': 'layout/layout-fields', screen: 'pai/ok-code-case',
+    'screen-validate': 'pai/field-check', 'screen-chain': 'pai/field-check',
+    'screen-tabs': 'navigation/subscreen-tabstrip'
+  };
 
   // Only Korean text allows substring matches. IN and SELECT must not match
   // INITIALIZATION and SELECT-OPTIONS via a shared prefix.
@@ -71,8 +84,23 @@
     }
     // Prefer a complete phrase or the most words covered. The parent supplies
     // context (e.g. 입력칸 + 배치), but cannot match all of its children alone.
-    const best = Math.max(...hits.map(hit => hit.coverage));
-    return hits.filter(hit => hit.coverage === best).sort((a, b) => b.score - a.score).map(hit => hit.item);
+    const starters = window.CodeWikiExamGuidance?.starterGoals?.(text, scope) || [];
+    const preferred = starters.map(id => byId.get(scope + '/' + starterReading[id])).filter(Boolean);
+    const best = preferred.length ? terms.length + 1 : Math.max(...hits.map(hit => hit.coverage));
+    const ranked = hits.filter(hit => hit.coverage === best).sort((a, b) => b.score - a.score).map(hit => hit.item);
+    if (scope === 'report') {
+      // Keep exact map keywords visible before secondary starter suggestions.
+      if (preferred.length) return [...new Set([preferred[0], ...ranked, ...preferred.slice(1)])];
+      // A branch can win by borrowing several words from its stage. Include
+      // that overview beside it when the learner pasted a longer map caption.
+      const first = ranked[0];
+      if (first?.kind === 'branch' && best >= 3 && best <= terms.length) {
+        const overview = hits.find(({ item, coverage }) =>
+          item.kind === 'stage' && item.stageId === first.stageId && coverage >= 2);
+        if (overview) ranked.splice(1, 0, overview.item);
+      }
+    }
+    return [...new Set([...preferred, ...ranked])];
   }
   window.CodeWikiPlannerConcepts = { all: index.map(entry => entry.item), search };
 })();

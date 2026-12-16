@@ -244,7 +244,7 @@
     host.setAttribute('aria-label', map.data.title || 'Report Program');
     host.innerHTML = '<header class="kmap-header"><div><h1>' + esc(map.data.title) +
       '</h1><p>단계를 눌러 흐름을 따라가고, 세부 항목에서 관련 문서를 열어 보세요.</p></div>' +
-      '<a class="kmap-planner-link" href="planner.html#' + map.key + '">' +
+      '<a class="kmap-planner-link" href="#planner" data-planner-scope="' + map.key + '">' +
       '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>' +
       '코드플래너에서 찾기</a></header>' +
       '<div id="kmapStage" class="kmap-stage" tabindex="0" aria-label="' + esc('확대하며 탐색하는 ' + (map.data.title || 'Report Program')) + '">' +
@@ -338,6 +338,14 @@
 
   host?.addEventListener('click', event => {
     if (!visible()) return;
+    if (event.target.closest('a[data-planner-scope]')) {
+      if (event.defaultPrevented || event.button > 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      if (typeof window.CodeWikiPlanner?.open === 'function') {
+        event.preventDefault();
+        window.CodeWikiPlanner.open(activeMap().key);
+      }
+      return;
+    }
     if (Date.now() < suppressClickUntil) { event.preventDefault(); return; }
     const topic = event.target.closest('[data-kmap-topic]');
     if (topic) { focusView(topic.dataset.stageId, topic.dataset.kmapTopic, false, true); return; }

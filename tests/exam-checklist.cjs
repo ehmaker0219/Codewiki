@@ -110,7 +110,7 @@ assert.deepEqual(ordered(true), [0,1,4,5,3]);
 list.grouped = false;
 assert.deepEqual(ordered(false), [0,1,2,3,4,5]);
 
-function mount(loadPaper = () => { throw Error('unexpected paper load'); }) {
+function mount(loadPaper = () => { throw Error('unexpected paper load'); }, paperView, previews = {}) {
   const nodes = {};
   const events = [];
   function node() {
@@ -118,6 +118,7 @@ function mount(loadPaper = () => { throw Error('unexpected paper load'); }) {
       dataset: {}, hidden: false, value: '', children: [], parentElement: {}, classList: { toggle() {} },
       focus() {}, select() {}, scrollIntoView() {}, setAttribute() {}, contains() { return false; },
       append(n) { this.children.push(n); n.remove = () => this.children.splice(this.children.indexOf(n), 1); },
+      prepend(n) { this.children.unshift(n); },
       replaceChildren(...children) { this.children = children; },
       set innerHTML(template) {
         assert.ok(!template.includes('<img'));
@@ -133,20 +134,175 @@ function mount(loadPaper = () => { throw Error('unexpected paper load'); }) {
   }
   const document = {
     createElement: node, addEventListener() {},
+    querySelector(selector) { return selector === '.brand-app-bar' ? (nodes.workspaceTabs ||= node()) : null; },
     getElementById(id) {
       assert.ok(html.includes('id="' + id + '"'), 'missing DOM element: ' + id);
       return nodes[id] ||= node();
     }
   };
-  const window = { CodeWikiExamGuidance: guide, addEventListener() {}, dispatchEvent(e) { events.push(e.type); },
-    CodeWikiExamPdf: {close() {}, load: loadPaper} };
-  const localStorage = { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) };
-  vm.runInNewContext(source, { document, window, localStorage, crypto: { randomUUID }, confirm: () => true, Option: class {},
+  const listeners = new Map();
+  const emit = (type, event = {}) => listeners.get(type)?.forEach(fn => fn(event));
+  const window = { CodeWikiExamGuidance: guide, CodeWikiPlannerResume: previews.resume,
+    addEventListener(type, listener) {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push(listener);
+    },
+    dispatchEvent(e) { events.push(e.type); },
+    CodeWikiExamPdf: {close() {}, load: loadPaper, view: paperView, thumbnail: previews.thumbnail} };
+  const store = data => ({
+    get length() { return data.size; }, key: i => [...data.keys()][i] ?? null,
+    getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value),
+    removeItem: key => data.delete(key)
+  });
+  const localStorage = store(storage);
+  window.sessionStorage = store(new Map());
+  vm.runInNewContext(source, { document, window, localStorage, Blob, AbortController, URL: previews.URL, crypto: { randomUUID }, confirm: () => true,
+    Option: class { constructor(text, value) { this.text = this.textContent = text; this.value = String(value); } },
     CustomEvent: class { constructor(type) { this.type = type; } } });
   const api = window.CodeWikiExamChecklist;
+  Object.assign(nodes.examReader, {
+    open: false,
+    showModal() { assert.ok(!this.open); this.open = true; },
+    close() { this.open = false; },
+    before(panel) { this.children = this.children.filter(child => child !== panel); }
+  });
   api.setUser(user);
   const submit = { preventDefault() {} };
-  return { api, nodes, localStorage, submit, events };
+  return { api, nodes, localStorage, sessionStorage: window.sessionStorage, submit, events, emit, document, window };
+}
+
+{
+  const key = 'cw.exam.v1:first';
+  const a = mount(), b = mount();
+  b.api.addText('다른 탭에서 추가');
+  b.nodes.examText.value = '입력 중';
+  b.nodes.examText.oninput();
+  a.emit('focus');
+  assert.equal(a.api.plan().items[0].text, '다른 탭에서 추가');
+  assert.equal(a.nodes.examText.value, '입력 중');
+  const count = a.events.length;
+  a.emit('pageshow');
+  assert.equal(a.events.length, count, 'same snapshot does not trigger another redraw');
+  b.nodes.examText.value = '수정한 초안';
+  b.nodes.examText.oninput();
+  a.emit('pageshow', {persisted: true});
+  assert.equal(a.nodes.examText.value, '수정한 초안');
+  b.api.addText('최신 내용');
+  a.emit('storage', {key, oldValue: 'missed intermediate update'});
+  assert.equal(a.api.plan().items[1].text, '최신 내용');
+  a.nodes.examRename.onclick();
+  a.nodes.examName.value = '작성 중인 이름';
+  b.api.addText('다른 탭의 최종본');
+  a.emit('focus');
+  assert.equal(a.nodes.examName.value, '작성 중인 이름');
+  assert.equal(a.nodes.examNameForm.hidden, false);
+  a.nodes.examCancelName.onclick();
+  a.document.activeElement = a.nodes.examText;
+  a.emit('pageshow');
+  assert.equal(a.api.plan().items.length, 2, 'active non-empty input stays intact');
+  a.document.activeElement = null;
+  a.emit('focus');
+  assert.equal(a.api.plan().items[2].text, '다른 탭의 최종본');
+  a.api.setUser(null);
+  a.emit('pageshow');
+  assert.equal(a.api.plan(), null);
+  storage.clear();
+}
+
+{
+  const key = 'cw.exam.v1:first';
+  const a = mount(), b = mount();
+  b.api.addText('다른 탭 원본');
+  const original = storage.get(key);
+  a.api.addText('이 탭에서 추가');
+  a.nodes.examText.value = '작성 중인 내용';
+  a.nodes.examText.oninput();
+  a.emit('storage', {key, oldValue: null});
+  a.emit('pageshow');
+  a.emit('focus');
+  assert.match(a.nodes.examAlert.textContent, /다른 탭.*복구본/);
+  assert.equal(a.nodes.examText.value, '작성 중인 내용');
+  assert.equal(storage.get(key), original, 'the other tab owns the saved list');
+  assert.equal(storage.size, 2, 'one recovery key for this tab across multiple edits');
+  const copyKey = [...storage.keys()].find(id => id !== key);
+  const c = mount();
+  assert.equal(c.api.plan().items[0].text, '다른 탭 원본');
+  assert.equal(c.nodes.examLists.children.length, 2);
+  assert.match(c.nodes.examLists.children[1].text, /복구본/);
+  assert.equal(storage.get(key), original, 'reading a recovery copy cannot write to the main list');
+  c.api.setUser(null);
+  c.api.setUser({ id: 'fir' });
+  assert.equal(c.nodes.examLists.children.length, 1, 'a shorter account ID cannot see another user’s copy');
+  c.api.setUser(user);
+  a.nodes.examText.value = '더 최근의 초안';
+  a.nodes.examText.oninput();
+  const newer = storage.get(copyKey);
+  c.nodes.examLists.selectedIndex = 1;
+  c.nodes.examLists.onchange();
+  assert.equal(c.api.plan().items[0].text, '이 탭에서 추가');
+  assert.equal(c.nodes.examText.value, '작성 중인 내용');
+  assert.equal(storage.get(copyKey), newer, 'an older restored version cannot remove a newer recovery copy');
+  const d = mount();
+  d.nodes.examLists.selectedIndex = 2;
+  d.nodes.examLists.onchange();
+  assert.equal(d.nodes.examText.value, '더 최근의 초안');
+  assert.equal(storage.size, 1, 'the matching copy is cleaned up after a verified save');
+  assert.equal(mount().nodes.examText.value, '더 최근의 초안');
+  storage.clear();
+}
+
+{
+  const key = 'cw.exam.v1:first';
+  const a = mount();
+  const put = a.localStorage.setItem;
+  a.localStorage.setItem = (id, value) => {
+    if (id === key) throw Error('save blocked');
+    put(id, value);
+  };
+  a.api.addText('저장 실패 후 복구');
+  assert.equal(storage.has(key), false);
+  assert.match(a.api.plan().warning, /복구본/);
+  a.api.setUser(null);
+  a.api.setUser(user);
+  a.localStorage.setItem = put;
+  a.nodes.examLists.selectedIndex = 1;
+  a.nodes.examLists.onchange();
+  assert.equal(a.api.plan().items[0].text, '저장 실패 후 복구');
+  assert.equal(storage.size, 1);
+  assert.ok(storage.has(key));
+  storage.clear();
+}
+
+{
+  const a = mount();
+  const put = a.localStorage.setItem;
+  a.localStorage.setItem = () => { throw Error('quota'); };
+  a.nodes.examText.value = '임시 초안';
+  a.nodes.examText.oninput();
+  assert.match(a.api.plan().warning, /이 탭에서만/);
+  assert.equal(a.sessionStorage.length, 1);
+  assert.equal(mount().nodes.examLists.children.length, 1, 'tab-only recovery is not shared');
+  a.nodes.examText.value = '';
+  a.nodes.examText.oninput();
+  assert.equal(a.sessionStorage.length, 0, 'undoing the failed edit should not bring it back on reload');
+  a.nodes.examText.value = '임시 초안';
+  a.nodes.examText.oninput();
+  a.api.setUser(null);
+  a.api.setUser({ id: 'second' });
+  assert.equal(a.nodes.examLists.children.length, 1);
+  a.api.setUser(user);
+  a.localStorage.setItem = put;
+  a.nodes.examLists.selectedIndex = 1;
+  a.nodes.examLists.onchange();
+  assert.equal(a.nodes.examText.value, '임시 초안');
+  assert.equal(a.sessionStorage.length, 0);
+  a.localStorage.setItem = a.sessionStorage.setItem = () => { throw Error('blocked'); };
+  a.nodes.examText.value = '저장 불가';
+  a.nodes.examText.oninput();
+  a.emit('focus');
+  assert.match(a.api.plan().warning, /복사/);
+  assert.equal(a.nodes.examText.value, '저장 불가');
+  storage.clear();
 }
 
 {
@@ -259,13 +415,343 @@ for (const finishBoth of [false, true]) {
   storage.clear();
 }
 
+async function checkPreviews() {
+  const files = Array.from({length:7}, (_, i) =>
+    Object.assign(new Blob(['%PDF-' + i], {type:'application/pdf'}), {name:'자료' + i + '.pdf'}));
+  const jobs = new Map(), created = [], revoked = [], loads = [];
+  let active = 0, peak = 0;
+  const {api, nodes, events} = mount(file => loads.push(file), undefined, {
+    thumbnail(file, signal) {
+      peak = Math.max(peak, ++active);
+      // Deliberately let aborted jobs finish late to exercise the queue's own guard.
+      return new Promise((resolve, reject) => jobs.set(file, {signal, resolve, reject}))
+        .finally(() => { active--; });
+    },
+    URL: {
+      createObjectURL(blob) { return 'blob:preview-' + created.push(blob); },
+      revokeObjectURL(url) { revoked.push(url); }
+    }
+  });
+  const tick = () => new Promise(setImmediate);
+  const job = index => jobs.get(files[index]);
+  const bitmap = new Blob(['scaled image'], {type:'image/png'});
+  const preview = {blob:bitmap, pages:4};
+  const updates = () => events.filter(type => type === 'cw:paperpreview').length;
+  await api.addPapers(files.slice(0, 6));
+  assert.equal(jobs.size, 2);
+  api.removePaper(1);
+  assert.ok(job(1).signal.aborted);
+  job(1).resolve(preview);
+  await tick();
+  assert.equal(created.length, 0);
+  assert.equal(updates(), 0);
+  assert.ok(job(2));
+  assert.ok(!api.papers().some(paper => paper.name === files[1].name));
+
+  job(0).resolve(preview);
+  await tick();
+  const ready = api.papers()[0];
+  assert.equal(ready.pages, 4);
+  assert.equal(ready.url, 'blob:preview-1');
+  assert.equal(created[0], bitmap, 'only the smaller bitmap gets a preview URL');
+  assert.ok(api.papers().every(paper => !Object.values(paper).some(value => value instanceof Blob)));
+  api.removePaper(0);
+  assert.deepEqual(revoked, [ready.url]);
+  job(2).reject(new Error('invalid preview'));
+  job(3).resolve(preview);
+  await tick();
+  assert.ok(api.papers()[0].failed && !api.papers()[0].url);
+  assert.equal(api.papers()[1].url, 'blob:preview-2');
+  assert.ok(api.openPaper(0));
+  assert.equal(loads[0], files[2], 'preview failure keeps the original readable');
+  assert.equal(jobs.size, 6);
+  const beforeLogout = updates();
+  api.setUser(null);
+  assert.ok(job(4).signal.aborted && job(5).signal.aborted);
+  assert.deepEqual(revoked, [ready.url, 'blob:preview-2']);
+  assert.ok(!nodes.examReader.open && !nodes.examFilename.textContent && !api.openPaper(0));
+  assert.equal(api.papers().length, 0);
+
+  api.setUser({...user, id:'second'});
+  await api.addPapers([files[6]]);
+  job(4).resolve(preview);
+  job(5).resolve(preview);
+  await tick();
+  assert.equal(updates(), beforeLogout, 'stale previews cannot update a different account');
+  assert.equal(created.length, 2);
+  assert.deepEqual(Array.from(api.papers(), paper => paper.name), [files[6].name]);
+  job(6).resolve(null);
+  await tick();
+  assert.ok(api.papers()[0].failed);
+  assert.equal(active, 0);
+  assert.equal(peak, 2);
+  api.setUser(null);
+  assert.equal(revoked.length, created.length);
+}
+
+async function checkPaperRecovery() {
+  const tick = () => new Promise(resolve => setImmediate(resolve));
+  const files = [{ id: 'a', name: 'a.pdf', file: new Blob(['%PDF-'], { type: 'application/pdf' }) }];
+  let revision = 'one', fail = true;
+  const {api, nodes, emit} = mount(undefined, undefined, {
+    resume: { create: () => ({
+      get: key => key === 'revision' ? revision : null,
+      read: async () => {
+        if (fail) throw Error('temporary read error');
+        return { revision, files };
+      }
+    }) }
+  });
+  await tick();
+  assert.match(api.paperStatus().error, /불러오지 못했어요/);
+  fail = false;
+  emit('focus');
+  await tick();
+  assert.equal(api.papers()[0].name, 'a.pdf');
+  assert.equal(api.paperStatus().error, '');
+  assert.equal(api.plan().warning, '');
+  assert.ok(nodes.examAlert.hidden);
+
+  await api.addPapers([new Blob(['unreadable'])]);
+  assert.match(api.paperStatus().error, /파일 1개/);
+  revision = 'two';
+  emit('pageshow');
+  await tick();
+  assert.match(api.plan().warning, /파일 1개/, 'a successful refresh keeps unrelated import errors');
+  api.setUser(null);
+  storage.clear();
+}
+
+async function checkWorkspaces() {
+  const pdf = new Blob(['%PDF-'], {type:'application/pdf'});
+  const files = ['one', 'two'].map(id => ({ id, name: id + '.pdf', file: pdf }));
+  const saved = new Map([['selected', 'two']]);
+  let view;
+  const {api, nodes: n, window} = mount((file, position) => { view = position; }, () => view, {
+    resume: { create: () => ({
+      get: key => saved.get(key), put: (key, value) => saved.set(key, value),
+      read: async () => ({ revision: 1, files })
+    }) }
+  });
+  window.CodeWikiPlanner = {
+    renderPanel: (_, plan) => plan.items,
+    remember: () => api.saveScreen({query: '검색 중'})
+  };
+  await new Promise(resolve => setImmediate(resolve));
+  api.chooseProgram('report');
+  n.examToggle.onclick();
+  n.examText.value = '아직 입력 중';
+  n.examText.oninput();
+  n.examPending.checked = true;
+  n.examPending.onchange();
+  const scroll = n.examItems.parentElement;
+  scroll.scrollTop = 213;
+  api.switchWorkspace(true);
+  assert.ok(n.examPanel.hidden && !n.examPending.checked && !n.examPlan.hidden);
+  assert.equal(saved.has('screen'), false, 'the first entry must not overwrite a saved screen');
+  api.restorePanel({ mode:'reader', scroll:75, editing:false, pending:false });
+  assert.ok(n.examReader.open && !n.examPlan.hidden);
+  assert.deepEqual(n.examReader.children, [n.examPanel], 'only the checklist moves into the reader');
+  assert.equal(n.examFilename.textContent, 'two.pdf');
+  assert.equal(scroll.scrollTop, 75);
+  n.examEdit.onclick();
+  scroll.scrollTop = 317;
+  view = {page:2, zoom:1.5, scrollTop:99, scrollLeft:33};
+  const screen = saved.get('screen');
+  n.examItems.onclick({target:{closest: selector => selector === '.exam-links a'}});
+  api.switchWorkspace(false);
+  assert.ok(!n.examReader.open && !n.examPanel.hidden && n.examPlan.hidden);
+  assert.ok(n.examPending.checked && n.examEdit.hidden);
+  assert.equal(scroll.scrollTop, 213);
+  assert.equal(saved.get('view:two'), view, 'leaving via a wiki link flushes the current reader position');
+  assert.equal(saved.get('screen'), screen, 'a workspace change is not a user closing the reader');
+  assert.equal(n.examText.value, '아직 입력 중');
+  n.examClose.onclick();
+  api.switchWorkspace(false);
+  assert.ok(n.examPanel.hidden, 'a subsequent wiki route does not reopen the panel');
+  api.openPaper(0);
+  n.examResume.onclick();
+  api.switchWorkspace(true);
+  assert.ok(n.examReader.open && n.examPlan.hidden && !n.examEdit.hidden);
+  assert.equal(n.examFilename.textContent, 'two.pdf');
+  assert.equal(view.scrollTop, 99);
+  assert.equal(scroll.scrollTop, 317);
+  assert.equal(n.examPending.checked, false);
+  n.examResume.onclick();
+  api.openPaper(0, true);
+  api.switchWorkspace(false);
+  assert.ok(n.examPanel.hidden && !n.examReader.open);
+  api.switchWorkspace(true);
+  assert.ok(n.examReader.open && n.examFilename.textContent === 'one.pdf');
+  window.CodeWikiPlanner.remember();
+  assert.equal(saved.get('screen').panel.mode, 'preview');
+  api.switchWorkspace(false);
+  assert.ok(n.examPanel.hidden && !n.examReader.open);
+  api.setUser({...user, id:'second'});
+  await new Promise(resolve => setImmediate(resolve));
+  api.switchWorkspace(true);
+  assert.ok(!n.examReader.open && n.examPanel.hidden && n.examEdit.hidden);
+  assert.equal(n.examText.value, '');
+  api.setUser(null);
+  storage.clear();
+
+  const late = mount(() => assert.fail('late upload opened the reader on the wiki'));
+  late.api.switchWorkspace(true);
+  late.api.startChecklist();
+  late.api.switchWorkspace(false);
+  assert.ok(late.nodes.examPanel.hidden);
+  late.api.switchWorkspace(true);
+  assert.ok(!late.nodes.examPanel.hidden, 'a docked planner panel resumes without any files');
+  const adding = late.nodes.examFile.onchange({ target: { files: [pdf] } });
+  late.api.switchWorkspace(false);
+  await adding;
+  assert.equal(late.api.papers().length, 1);
+  assert.ok(!late.nodes.examReader.open && late.nodes.examPanel.hidden);
+  late.nodes.examNew.onclick();
+  late.nodes.examNameForm.onsubmit(late.submit);
+  late.api.switchWorkspace(true);
+  assert.ok(late.nodes.examPanel.hidden, 'another list does not inherit the previous planner panel');
+  late.api.setUser(null);
+  storage.clear();
+}
+
+async function checkPapers() {
+  const loads = [];
+  let view;
+  const {api, nodes: n} = mount((file, restored) => {
+    loads.push(file.type);
+    view = restored;
+  }, () => view);
+  const file = (name, header) => Object.assign(new Blob([Buffer.from(header, 'latin1')], {type:'application/pdf'}), {name});
+  const pdf = file('1번 문제.pdf', '%PDF-');
+  const png = file('참고 자료.png', '\x89PNG\r\n\x1a\n');
+  const jpg = file('다음 문제.jpg', '\xff\xd8\xff');
+  const bad = file('지원하지 않는 파일.pdf', '<svg />');
+  const papers = (...names) => {
+    assert.deepEqual(Array.from(api.papers(), entry => entry.name), names);
+    assert.ok(api.papers().every(entry => !('file' in entry) && entry.kind));
+  };
+  const select = index => {
+    n.examFiles.selectedIndex = index;
+    n.examFiles.value = String(index);
+    return n.examFiles.onchange({target:n.examFiles});
+  };
+  const active = (name, type) => {
+    assert.ok(n.examReader.open);
+    assert.equal(n.examFilename.textContent, name);
+    assert.equal(api.papers()[n.examFiles.selectedIndex].name, name);
+    assert.equal(n.examFiles.hidden, api.papers().length < 2);
+    assert.equal(loads.at(-1), type);
+  };
+  const cleared = () => {
+    papers();
+    assert.ok(!n.examReader.open);
+    assert.ok(!n.examFilename.textContent);
+    assert.equal(n.examFiles.children.length, 0);
+  };
+
+  n.examText.value = '현재 작성 중인 항목';
+  n.examText.oninput();
+  const saved = [...storage];
+  await api.addPapers([pdf, png]);
+  papers(pdf.name, png.name);
+  assert.equal(loads.length, 0, 'adding files to the planner does not start the reader');
+  assert.ok(!n.examReader.open);
+  assert.equal(mount().api.papers().length, 0, 'paper files are local to the open page');
+  await api.openPaper(1);
+  active(png.name, 'image/png');
+  view = {page:1, zoom:1.5};
+  await select(0);
+  active(pdf.name, 'application/pdf');
+  assert.ok(!view, 'newly opened files have their own view');
+  view = {page:3, zoom:1};
+  await select(1);
+  assert.deepEqual(view, {page:1, zoom:1.5});
+  await select(0);
+  assert.deepEqual(view, {page:3, zoom:1});
+  api.setUser({...user});
+  papers(pdf.name, png.name);
+  active(pdf.name, 'application/pdf');
+  await n.examFile.onchange({target:{files:[bad]}});
+  papers(pdf.name, png.name);
+  active(pdf.name, 'application/pdf');
+
+  // Keep old files and take only the supported members of a mixed selection.
+  n.examResume.onclick();
+  assert.ok(!n.examReader.open);
+  const gif = file('그림.gif', 'GIF89a');
+  const selection = {files:[jpg, bad, gif], value:'local files'};
+  await n.examFile.onchange({target:selection});
+  papers(pdf.name, png.name, jpg.name, gif.name);
+  assert.ok(n.examReader.open);
+  assert.equal(selection.value, '', 'selecting the same file again must be possible');
+  assert.ok(!n.examAlert.hidden);
+  assert.match(n.examAlert.textContent, /1개.*PDF.*이미지/);
+  assert.ok([jpg.name, gif.name].includes(n.examFilename.textContent));
+  await select(2);
+  active(jpg.name, 'image/jpeg');
+  await n.examRemoveFile.onclick();
+  papers(pdf.name, png.name, gif.name);
+  assert.ok(n.examReader.open && [pdf.name, png.name, gif.name].includes(n.examFilename.textContent));
+  await select(1);
+  await api.removePaper(0);
+  papers(png.name, gif.name);
+  active(png.name, 'image/png');
+  n.examBack.onclick();
+  cleared();
+  assert.equal(n.examText.value, '현재 작성 중인 항목');
+  assert.deepEqual([...storage], saved, 'files, file names and the current reader selection stay out of saved plans');
+
+  await api.addPapers([bad, pdf]);
+  papers(pdf.name);
+  assert.ok(!n.examReader.open);
+  await api.openPaper(0);
+  active(pdf.name, 'application/pdf');
+  await n.examRemoveFile.onclick();
+  cleared();
+
+  // A batch started before an account switch cannot overwrite the new reader.
+  await api.addPapers([png, jpg]);
+  await api.openPaper(0);
+  let release;
+  const wait = new Promise(resolve => { release = resolve; });
+  const slow = file('늦게 들어온 첫 계정 파일.pdf', '%PDF-');
+  const slice = slow.slice.bind(slow);
+  slow.slice = (...args) => ({arrayBuffer: async () => {
+    await wait;
+    return slice(...args).arrayBuffer();
+  }});
+  const pending = api.addPapers([slow, pdf]);
+  api.setUser({...user, id:'second'});
+  cleared();
+  await api.addPapers([gif]);
+  await api.openPaper(0);
+  release();
+  await pending;
+  papers(gif.name);
+  active(gif.name, 'image/gif');
+  api.setUser(null);
+  cleared();
+  await api.addPapers([pdf, png]);
+  cleared();
+  storage.clear();
+}
+
 (async () => {
   for (const page of [html, fs.readFileSync('planner.html', 'utf8')]) {
-    assert.match(page, /id="examFile" accept="[^"]*application\/pdf,image\/png,image\/jpeg/);
+    const input = page.match(/<input\b[^>]*\bid="examFile"[^>]*>/)?.[0];
+    assert.match(input, /accept="[^"]*application\/pdf,image\/png,image\/jpeg/);
+    assert.match(input, /\bmultiple\b/);
+    assert.match(page, /<select\b[^>]*\bid="examFiles"/);
+    assert.match(page, /<button\b[^>]*\bid="examRemoveFile"/);
+    const reader = page.slice(page.indexOf('<dialog id="examReader"'), page.indexOf('</dialog>', page.indexOf('<dialog id="examReader"')));
+    assert.doesNotMatch(reader, /brand-app-bar/);
+    const [top, bottom] = reader.split('<div class="exam-paging">');
+    assert.doesNotMatch(top, /id="exam(?:RemoveFile|Back)"/);
+    assert.match(bottom, /id="examMore"[\s\S]*?id="examRemoveFile"[\s\S]*?id="examBack"/);
   }
   const loaded = [];
   const paper = mount(file => loaded.push(file.type)).nodes;
-  paper.examReader.showModal = () => { paper.examReader.open = true; };
   const choose = header => paper.examFile.onchange({
     target: {files:[new Blob([Buffer.from(header, 'latin1')], {type:'image/png'})]}
   });
@@ -276,6 +762,10 @@ for (const finishBoth of [false, true]) {
     'GIF89a', 'BM', '1234ftypavif']) await choose(header);
   assert.deepEqual(loaded, ['application/pdf', 'image/png', 'image/jpeg', 'image/webp',
     'image/gif', 'image/bmp', 'image/avif']);
+  await checkPapers();
+  await checkPreviews();
+  await checkPaperRecovery();
+  await checkWorkspaces();
   let { api, nodes: n, submit } = mount();
   n.examToggle.onclick();
   n.examText.value = '검색조건\n\n <img src=x> \nSALV 출력';
@@ -321,5 +811,5 @@ for (const finishBoth of [false, true]) {
   other.nodes.examDelete.onclick();
   assert.equal(storage.get(key), 'concurrent write');
   assert.match(other.nodes.examAlert.textContent, /다른 탭/);
-  console.log('PASS: checklist planner bridge, shared progress, escaping, filters, drafts, account isolation, stale PDF and storage conflicts');
+  console.log('PASS: checklist planner bridge, workspace switching, shared progress, escaping, filters, drafts, multiple papers, reader switching, account isolation, stale PDF and storage conflicts');
 })().catch(e => { console.error(e); process.exitCode = 1; });

@@ -41,6 +41,13 @@ assert.ok(docs['unit-05'].sections[4].blocks[readPoint.blockIndex].rows[readPoin
   'ordinary inline keywords reach the specific explanatory table row');
 click('unit-03', '=', { 'data-doc-term': '변수 선언과 대입' });
 assert.equal(visits.at(-1)[3], 'sec-1', 'widget hints select the intended meaning of ambiguous labels');
+const syntaxIndex = docs['abap-useful-syntax'].sections.findIndex(s => s.title.startsWith('SELECT-OPTIONS 검사'));
+const syntaxId = 'sec-' + (syntaxIndex + 1);
+click('abap-useful-syntax', '유용한 함수', { 'data-doc-section': syntaxId,
+  'data-doc-term': docs['abap-useful-syntax'].sections[syntaxIndex].title });
+assert.equal(visits.at(-1)[3], syntaxId, 'planner results open the actual matching section');
+click('unit-05', 'READ TABLE', { 'data-doc-section': 'sec-1' });
+assert.equal(visits.at(-1)[3], 'sec-5', 'a stale positional hint falls back to the keyword');
 click('abap-thinking-flow', '연도를 날짜 범위로 바꾸기');
 assert.equal(visits.at(-1)[1], 'selection-conditions', 'implicit overview tab does not block a deeper matching explanation');
 assert.equal(visits.at(-1)[4].scenarioId, 'year', 'dynamic examples retain the matching scenario');

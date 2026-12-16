@@ -33,6 +33,18 @@
       placement: 'Report 선언부에 넣습니다.',
       requirements: 'Text Elements에서 Text Symbols 001과 C01을 작성하고 Activate하세요. SCARR가 필요합니다.'
     },
+    'Selection Screen · 입력칸 사이에 가로선 넣기': {
+      input: 'Activate 후 F8로 Selection Screen을 엽니다.',
+      expected: '항공사와 항공편 번호 입력칸 사이에 가로선이 표시됩니다.',
+      placement: 'Report 선언부에 넣습니다. 두 입력칸이 이미 있으면 SELECTION-SCREEN ULINE 문장만 사이에 추가하세요.',
+      requirements: 'SCARR-CARRID와 SPFLI-CONNID 타입을 사용합니다.'
+    },
+    'Selection Screen · 항공사와 항공편 번호를 같은 줄에 놓기': {
+      input: 'Activate 후 F8로 Selection Screen을 엽니다.',
+      expected: '항공사와 항공편 번호 입력칸이 한 줄에 나란히 표시됩니다.',
+      placement: 'Report 선언부에 넣습니다. 위의 구분선 예제와 같은 이름을 쓰므로 각 예제를 따로 실행하세요.',
+      requirements: 'SCARR-CARRID와 SPFLI-CONNID 타입을 사용합니다.'
+    },
     'Selection Screen · 탭 세 개와 기본 탭 지정': {
       input: '두 번째 탭에서 항공편 번호를 넣고 첫 번째와 세 번째 탭에서 항공사와 날짜를 입력합니다.',
       expected: '처음에는 0102가 열립니다. 탭마다 다른 입력칸이 나타나고 실행하면 입력한 세 값이 한 줄로 출력됩니다.',

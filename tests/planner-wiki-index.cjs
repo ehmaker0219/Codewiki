@@ -1,0 +1,247 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+// Run the learning data and search modules in the order each entry point uses.
+// The standalone page builds its own index. The wiki already has one.
+const modules = new Set(['data', 'class-notes', 'exam-reviews', 'error-guide', 'lesson-days',
+  'textbook', 'example-notes', 'learning-tools', 'table-build-tree', 'decision-tree-data',
+  'decision-tree', 'selection-tree-data', 'selection-tree', 'exam-workflows', 'planner-topics',
+  'planner-wiki-sync', 'planner-actions', 'planner-wiki-index', 'exam-guidance']);
+
+function load(page, { legacy = false, fixtures = false } = {}) {
+  const html = fs.readFileSync(page, 'utf8');
+  const names = Array.from(html.matchAll(/<script\b[^>]*\ssrc=["']js\/([\w-]+)\.js(?:\?[^"']*)?["']/g), m => m[1]);
+  for (const name of ['planner-actions', 'planner-wiki-index', 'exam-guidance']) {
+    assert.equal(names.filter(n => n === name).length, 1, page + ' loads ' + name + ' once');
+    if (name !== 'exam-guidance') assert.ok(names.indexOf(name) < names.indexOf('exam-guidance'), page + ' ' + name);
+  }
+  const locked = new Set();
+  const window = {
+    CODEWIKI_PLANNER_STANDALONE: page === 'planner.html',
+    CodeWikiTelemetry: { isProgramReviewEnabled: id => !locked.has(id) }
+  };
+  const context = vm.createContext({ window });
+  let index;
+  for (const name of names) {
+    if (!modules.has(name) || legacy && ['planner-actions', 'planner-wiki-index'].includes(name)) continue;
+    if (name === 'exam-guidance') {
+      if (fixtures) addFixtures(window.WIKI_DOCS);
+      index = window.CodeWikiLearning.indexDocuments(Object.values(window.WIKI_DOCS));
+      if (page === 'index.html') window.CodeWikiApp = { getSearchIndex: () => index };
+    }
+    const file = 'js/' + name + '.js';
+    vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
+  }
+  return { window, index, locked, guide: window.CodeWikiExamGuidance };
+}
+
+function addFixtures(docs) {
+  docs['related-lesson'] = {
+    id: 'related-lesson', title: '연관 검색 확인', track: 'abap',
+    sections: Array.from({length: 14}, (_, i) => ({
+      title: 'RelatedProbe ' + i, tab: 'tab' + i,
+      blocks: [{ type: 'text', text: '한 문서 안에 여러 절이 있습니다.' }]
+    }))
+  };
+  docs['related-lesson'].sections.push({
+    title: 'RT_PROBE_MARKER 계산', blocks: [{type: 'text', text: '계산 예제'}]
+  });
+  // The same marker exists only in Report code and only in a Screen table cell.
+  docs['bc405-probe'] = {
+    id: 'bc405-probe', track: 'abap', title: 'ProbeReportNotes', aliases: ['ProbeReportAlias'],
+    tcodes: ['ZPROBETCODE'], sections: [{
+      title: 'ProbeInput', tab: 'l1', aliases: ['ProbeSectionAlias'],
+      blocks: [{ type: 'code', code: 'DATA zz_probe_marker TYPE i.',
+        example: { requirements: 'ProbeRequirement' } }]
+    }]
+  };
+  docs['bc410-probe'] = {
+    id: 'bc410-probe', track: 'abap', title: 'ProbeScreenNotes', sections: [{
+      title: 'ProbeLayout', tab: 'l2',
+      blocks: [{ type: 'table', headers: ['Name', 'Value'], rows: [['Field', 'zz_probe_marker']] }]
+    }]
+  };
+}
+
+const ids = tasks => Array.from(tasks, t => t.id);
+const primary = load('index.html');
+const legacy = load('index.html', { legacy: true }).guide;
+const fallback = load('planner.html');
+const { guide, index, window, locked } = primary;
+assert.ok(index.some(({doc}) => doc.isDailyLesson) && index.some(({doc}) => doc.id === 'abap-textbook'));
+assert.ok(index.every(({doc}) => doc.track !== 'ui5'));
+
+for (const app of [primary, fallback]) {
+  const g = app.guide;
+  // A saved task and the source document retain their original identities.
+  // Only the visible task, its hint and related queries use generic wording.
+  const variable = g.byId.get('ref-abap-error-guide-1glwo1f');
+  assert.ok(variable, 'the saved unknown-field task must still resolve');
+  const saved = { text: '변수 이름', topic: variable.id, planner: true, completed: { [variable.id]: ['apply'] } };
+  assert.equal(g.resolve(saved, 'report').topic, variable);
+  const [check] = g.work(saved, variable).tasks;
+  assert.ok(check.done);
+  assert.match(variable.displayLabel, /변수 이름/);
+  assert.doesNotMatch(JSON.stringify([variable.label, variable.displayLabel, variable.keywords,
+    variable.groups[0].title, check, g.taskHint(variable, check, variable.wikiStage)]), /GV_CARRID/i);
+  const [source] = variable.links;
+  assert.match(source.term, /GV_CARRID/);
+  const point = app.window.CodeWikiLearning.resolveLinkTarget(app.index, source.docId, source.term,
+    { sectionId: source.sectionId, tabId: source.tab });
+  assert.equal(point?.sectionId, source.sectionId);
+  for (const scope of ['report', 'screen']) {
+    for (const query of ['변수 이름', 'GV_CARRID', 'is unknown']) {
+      const result = g.suggest(query, scope);
+      assert.ok(result.tasks.includes(variable), scope + ' ' + query);
+      assert.ok(result.reading.some(r => r.link.docId === source.docId && r.link.term === source.term));
+      assert.doesNotMatch(result.related.join(' '), /GV_CARRID/i);
+    }
+  }
+  // Header Line and other shared topics can follow the two Report actions.
+  const line = g.suggest('line', 'report').tasks.slice(0, 2);
+  assert.match(line[0].label, /구분선/);
+  assert.match(line[1].label, /같은 줄/);
+  assert.equal(g.suggest('ULINE', 'report').tasks[0].id, line[0].id);
+  assert.equal(g.suggest('같은 줄', 'report').tasks[0].id, line[1].id);
+  const reportLines = new Set(ids(line));
+  for (const query of ['line', 'ULINE', '같은 줄']) {
+    assert.ok(!g.suggest(query, 'screen').tasks.some(t => reportLines.has(t.id)), query);
+  }
+  for (const query of ['Header Line', 'LIKE LINE OF']) {
+    assert.ok(!g.suggest(query, 'report').tasks.some(t => reportLines.has(t.id)), query);
+  }
+  for (const [query, scope, id, syntax] of [
+    ['SORT', 'report', 'sort', /SORT .* BY /],
+    ['sort', 'screen', 'sort', /SORT .* BY /],
+    ['SET CURSOR FIELD', 'screen', 'set-cursor', /SET CURSOR FIELD/],
+    ['LOWER CASE', 'report', 'lower-case', /LOWER CASE/],
+    ['AS CHECKBOX', 'report', 'checkbox', /AS CHECKBOX/],
+    ['FAE', 'report', 'for-all-entries', /FOR ALL ENTRIES IN .*\s+WHERE /],
+    ['FOR ALL ENTRIES', 'screen', 'for-all-entries', /FOR ALL ENTRIES IN .*\s+WHERE /]
+  ]) {
+    const topic = g.suggest(query, scope).tasks[0];
+    assert.equal(topic?.id, 'action-' + id, query);
+    assert.equal(g.byId.get(topic.id), topic, query);
+    const task = g.work({ planner: true }, topic).tasks[0];
+    const hint = g.taskHint(topic, task, topic.wikiStage);
+    assert.ok(hint.where && hint.instruction, query);
+    assert.match(hint.syntax, syntax, query);
+    if (id === 'for-all-entries') assert.match(hint.instruction, /비어 있지|초기값이 아닌|IS NOT INITIAL/i);
+    if (topic.scope !== 'both') {
+      const other = scope === 'report' ? 'screen' : 'report';
+      assert.ok(!g.suggest(query, other).tasks.includes(topic), query);
+    }
+  }
+  assert.equal(g.suggest('para', 'report').tasks[0].id, 'parameter');
+  assert.ok(!g.suggest('Screen Program', 'report').tasks.some(t => t.id === 'screen-start' || t.scope === 'screen'));
+  assert.ok(g.suggest('SCREEN-INPUT', 'screen').reading.some(r => r.link.docId === 'bc410-01'));
+  assert.ok(g.suggest('SCREEN-INPUT', 'report').reading.some(r => r.link.docId === 'bc405-02'));
+
+  const actions = app.window.CodeWikiPlannerActions;
+  assert.equal(new Set(ids(actions)).size, actions.length, 'action IDs must be unique');
+  for (const action of actions) {
+    const topic = g.byId.get('action-' + action.id);
+    assert.ok(topic?.links.length, action.id);
+    for (const link of topic.links) {
+      const point = app.window.CodeWikiLearning.resolveLinkTarget(app.index, link.docId, link.term,
+        { tabId: link.tab, modeId: link.mode });
+      assert.ok(point?.sectionId, action.id + ' → ' + link.term);
+      if (link.tab) assert.equal(point.tabId, link.tab, action.id);
+      if (link.mode) assert.equal(point.modeId, link.mode, action.id);
+      assert.ok(g.documentLink(link).includes('data-doc="' + link.docId + '"'), action.id);
+    }
+  }
+}
+
+// Searching can add actions without changing automatic classification or Enter.
+for (const query of ['line', 'Header Line', '같은 줄', 'para', '라디오 버튼', 'Screen Program',
+  ...window.CodeWikiPlannerActions.map(action => action.terms[0])]) {
+  for (const scope of ['report', 'screen', 'all']) {
+    const original = ids(legacy.matchAll(query, scope));
+    guide.suggest(query, scope);
+    assert.deepEqual(ids(guide.matchAll(query, scope)), original, query + ' / ' + scope);
+    assert.equal(guide.resolve({ text: query, direct: true }, scope).topic, undefined, query);
+  }
+}
+
+const review = window.WIKI_DOCS['basic-session-review'];
+const reviewHit = () => guide.suggest(review.title, 'report').reading.find(r => r.link.docId === review.id);
+const link = reviewHit()?.link;
+assert.ok(link, 'an available review is searchable');
+locked.add(review.id);
+assert.equal(reviewHit(), undefined, 'a newly locked review disappears without rebuilding the index');
+assert.equal(guide.documentLink(link), '');
+assert.ok(!guide.suggest(review.title, 'report').tasks.some(t => t.links.some(l => l.docId === review.id)));
+locked.delete(review.id);
+assert.ok(reviewHit());
+
+const fixture = load('index.html', { fixtures: true }).guide;
+const sample = fixture.suggest('RT_PROBE', 'report');
+assert.ok(sample.reading.some(r => r.link.term.includes('RT_PROBE_MARKER')));
+assert.doesNotMatch([...sample.tasks.map(t => t.displayLabel), ...sample.related].join(' '), /RT_PROBE_MARKER/i);
+const allRelated = fixture.suggest('relatedpro', 'report');
+for (let i = 0; i < 14; i++) {
+  assert.ok(allRelated.related.includes('RelatedProbe ' + i), 'partial name ' + i);
+  assert.ok(allRelated.tasks.some(t => t.links[0].term === 'RelatedProbe ' + i));
+  assert.ok(allRelated.reading.some(r => r.link.docId === 'related-lesson' && r.link.tab === 'tab' + i));
+}
+for (const [text, expected] of [
+  ['line', ['ULINE', 'BEGIN OF LINE', 'Header Line']],
+  ['para', ['PARAMETERS']], ['이진 탐색', ['BINARY SEARCH']],
+  ['정렬', ['SORT']], ['소문자', ['LOWER CASE']]
+]) {
+  const result = guide.suggest(text, 'report');
+  for (const word of expected) assert.ok(result.related.includes(word), text + ' → ' + word);
+  assert.equal(new Set(result.related).size, result.related.length, 'duplicate search terms');
+}
+assert.ok(guide.suggest('이진 탐색', 'report').reading.some(x => x.link.docId === 'abap-sql-guide'));
+for (const [q, id, scope = 'report'] of [
+  ['데이터를 정렬하고 싶어요', 'action-sort'],
+  ['Internal Table 정렬', 'action-sort'],
+  ['소문자를 입력하고 싶어요', 'action-lower-case'],
+  ['중복 행을 제거하고 싶어', 'action-delete-adjacent'],
+  ['커서를 이동하고 싶어요', 'action-set-cursor', 'screen'],
+  ['한 줄에 입력칸 두 개 배치', guide.suggest('같은 줄', 'report').tasks[0].id]
+]) {
+  const result = guide.suggest(q, scope);
+  assert.equal(result.tasks[0]?.id, id, q);
+  assert.ok(result.related.length && result.reading.length, q);
+}
+const sql = guide.suggest('SELECT SINGLE', 'report');
+assert.ok(!sql.tasks.some(t => t.keywords.includes('CTS')), 'no false CTS match across word boundaries');
+const variants = sql.tasks.filter(t => t.links[0].docId === 'abap-sql-guide' && t.links[0].term.includes('SELECT SINGLE vs'));
+assert.deepEqual(Array.from(variants, t => t.links[0].mode).sort(), ['classic', 'new']);
+assert.notEqual(variants[0].displayLabel, variants[1].displayLabel);
+const pending = guide.suggest('Using ALV Functionality', 'report');
+assert.ok(pending.reading.some(t => t.link.docId === 'bc405-03' && t.link.term.includes('준비 중')));
+assert.ok(!pending.tasks.some(t => t.label.includes('준비 중')));
+const syntax = guide.suggest('SELECT-OPTIONS 검사', 'report').reading.find(t =>
+  t.link.docId === 'abap-useful-syntax' && t.link.term.startsWith('SELECT-OPTIONS 검사'));
+assert.match(guide.documentLink(syntax.link), /data-doc-section="sec-\d+"/);
+for (const {doc, entries} of index) {
+  for (const entry of entries.filter(e => e.isSectionTitle && e.entryKind !== 'section-alias')) {
+    const { sectionTitle, sectionId } = entry;
+    const point = window.CodeWikiLearning.resolveLinkTarget(index, doc.id, window.CodeWikiLearning.plain(sectionTitle), {sectionId});
+    assert.equal(point?.sectionId, sectionId, doc.id + ' ' + sectionTitle);
+  }
+}
+for (const term of ['ProbeReportNotes', 'ProbeReportAlias', 'ZPROBETCODE', 'ProbeInput',
+  'ProbeSectionAlias', 'ProbeRequirement']) {
+  assert.ok(fixture.suggest(term, 'report').reading.some(r => r.link.docId === 'bc405-probe'), term);
+  assert.ok(!fixture.suggest(term, 'screen').reading.some(r => r.link.docId === 'bc405-probe'), term);
+}
+for (const [scope, docId, otherDoc, tab] of [
+  ['report', 'bc405-probe', 'bc410-probe', 'l1'], ['screen', 'bc410-probe', 'bc405-probe', 'l2']
+]) {
+  const { tasks, reading } = fixture.suggest('ZZ_PROBE_MARKER', scope);
+  assert.ok(reading.some(r => r.link.docId === docId), scope);
+  assert.ok(!reading.some(r => r.link.docId === otherDoc), scope);
+  assert.ok(!tasks.some(t => t.links.some(l => l.docId === otherDoc)), scope);
+  const topic = tasks.find(t => t.links.some(l => l.docId === docId && l.tab === tab));
+  assert.ok(topic, scope + ' should include the matching section as a task');
+  assert.doesNotMatch(JSON.stringify(topic), /zz_probe_marker/i, 'example content is searchable only');
+  assert.equal(fixture.byId.get(topic.id), topic);
+  assert.equal(fixture.resolve({ text: topic.label, topic: topic.id }, scope).topic, topic);
+}
+console.log(`PASS: planner search across ${index.length} wiki documents, ${window.CodeWikiPlannerActions.length} action links, Program scopes, review locks and automatic classification`);

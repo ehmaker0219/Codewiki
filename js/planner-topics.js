@@ -18,7 +18,12 @@
     title, checks: Object.fromEntries(tasks.map(t => typeof t === 'string' ? [t, shared[t]] : t))
   });
   const link = (docId, tab, term, label) => ({docId, tab, term, label});
+  const linkedGroup = ({ docId, tab, term, label }, ...args) => ({
+    ...group(...args), doc: [docId, tab, term, label]
+  });
   const build = link('screen-program-structure', 'build', 'Screen Program 생성 절차 (10단계)', 'Screen Program 만들기');
+  const routine = link('screen-program-structure', 'build', '새 Screen을 만들 때마다 확인하는 8단계', '화면별 고정 루틴 8단계');
+  const gui = link('bc410-02', 'l2', 'GUI Title (SET TITLEBAR)', 'GUI Status와 GUI Title');
   const layout = link('bc410-01', 'l3', 'Layout Editor(F6)', 'Layout Editor');
   const flow = link('screen-program-structure', 'structure', '실행 시 실제 동작 순서 · PBO ↔ PAI 흐름 보기', 'PBO와 PAI');
   const tabs = link('bc410-06', 'l1', 'Tabstrip Control 선언과 2가지 방식 비교', '탭 전환 방식 비교');
@@ -29,7 +34,7 @@
     'screen-fields': /getfromprogram|getfromdictionary|입력칸(?:을)?배치|화면.*(?:입력칸|필드).*(?:배치|넣|추가)/,
     'screen-icon': /icon_create|statusicon|상태아이콘|신호등/,
     'screen-back': /atexit-?command|exit-?command|필수입력.*(?:뒤로|돌아가|건너뛰|취소|나가)|(?:취소|뒤로|종료).*검증.*(?:무시|건너뛰)/,
-    'screen-validate': /field.*module.*onrequest|화면.*항공사코드검사|단일필드.*검증/,
+    'screen-validate': /field.*module.*onrequest|화면.*항공사코드검사|단일필드.*검증|입력필드하나검사/,
     'screen-chain': /chain|묶음.*검증|복합.*(?:키|필드).*검증|여러필드.*검증|시작일.*종료일|carrid.*connid.*fldate/,
     'screen-confirm': /popup_to_confirm|확인팝업|저장.*안.*된.*팝업|취소.*팝업|종료.*팝업|물어보.*팝업/,
     'screen-dialog': /modal|dialogbox|startingat|endingat|팝업(?:화면|스크린|창)|서브팝업/,
@@ -128,7 +133,7 @@ ENDIF.`;
         group('선언부 · 입력 형태 설정', 'soCarr', 'noIntervals',
           single ? ['hideMultiple', 'NO-EXTENSION까지 붙여 Multiple Selection 버튼을 숨겼나요?']
             : ['keepMultiple', 'Multiple Selection 버튼이 남도록 NO-EXTENSION을 뺐나요?']),
-        group('SELECT · 항공사 조회', 'whereIn',
+        group('SELECT · 입력 조건 적용', 'whereIn',
           single ? ['checkSingle', '입력칸이 하나이고 Multiple Selection 버튼도 사라졌나요?']
             : ['checkMany', 'Multiple Selection에서 AA와 LH를 함께 넣고 두 항공사가 조회되는지 확인했나요?'])
       ],
@@ -145,37 +150,35 @@ START-OF-SELECTION.
     option(false), option(true),
     topic('report-start', 'prepare', 'Report Program 만들기',
       ['SE80', 'Executable Program', 'REPORT'],
-      '이름의 ##는 수업에서 정한 번호로 바꾸세요. 새 Report에 이미 있는 REPORT 문은 한 번만 둡니다.',
+      '과제에서 지정한 이름으로 Program을 만드세요. 자동으로 생성된 REPORT 문은 그대로 두고 그 아래에 예제를 작성하세요.',
       [
         group('SE80 · Program 생성',
-          ['reportPackage', 'Package ZBC400_F##에서 Create → Program을 선택했나요?'],
-          ['reportType', 'ZABAP_F##_## 이름으로 Executable Program을 만들었나요?'],
+          ['reportPackage', '실습용 Package에서 Create → Program을 선택했나요?'],
+          ['reportType', '과제에서 지정한 이름으로 Executable Program을 만들었나요?'],
           ['reportSave', 'Package와 Change Request를 확인하고 저장했나요?']),
         group('ABAP Editor · 첫 실행',
           ['reportName', 'REPORT 뒤에 방금 만든 Program 이름이 있나요?'],
           ['reportCheck', 'Syntax Check와 Activate를 마쳤나요?'],
           ['reportRun', 'F8로 실행해 출력 문구를 확인했나요?'])
       ],
-      `REPORT zabap_f##_##.
-
-START-OF-SELECTION.
+      `START-OF-SELECTION.
   WRITE / 'Flight'.`,
       [link('unit-02', 'ex', 'Exercise 2: Develop a Simple ABAP Program', 'Program 생성'),
         link('abap-thinking-flow', 'flow', 'Report 구조별 사고 프로세스', 'Report 전체 흐름')]),
 
     topic('screen-start', 'prepare', 'Screen Program 만들기',
       ['SE80', 'Module Pool', 'SE51', 'SE93'],
-      '각 코드를 해당 위치에 나눠 넣으세요. 예시는 일반 BACK을 사용해요. 필수 입력을 건너뛰려면 BACK 분기를 AT EXIT-COMMAND 쪽으로 옮기세요.',
+      '먼저 Screen 0100을 열고 Back으로 돌아오는 Program을 만드세요. 입력칸과 조회 버튼이 필요하면 ‘입력칸과 조회 결과 배치하기’도 담으세요.',
       [
         screenSetup('o01', 'i01', 'formInclude'),
-        group('TOP Include · 명령 준비', 'command', 'saveOk', 'activate'),
-        group('Screen 0100 · 시작 화면 연결', 'create0100', 'screen', 'ok', 'transaction'),
-        group('Flow Logic · PBO와 PAI 연결', 'before', 'after', 'modules'),
-        group('O01 · GUI Status와 GUI Title', 'status',
+        linkedGroup(routine, 'TOP Include · 명령 준비', 'command', 'saveOk', 'activate'),
+        linkedGroup(routine, 'Screen · 시작 화면 연결', 'create0100', 'screen', 'ok', 'transaction'),
+        linkedGroup(flow, 'Flow Logic · PBO와 PAI 연결', 'before', 'after', 'modules'),
+        linkedGroup(gui, 'O01 · GUI Status와 GUI Title', 'status',
           ['titlebar', "SET TITLEBAR 'T0100'.을 쓰고 T0100을 더블클릭해 GUI Title을 만들었나요?"]),
-        group('I01 · 명령 처리', 'keep', 'clear',
-          ['backNormal', 'Function Code BACK을 만들고 이탈할 때 LEAVE TO SCREEN 0으로 처리했나요?']),
-        group('실행 · 시작 화면 확인', 'active',
+        linkedGroup(flow, 'I01 · 명령 처리', 'keep', 'clear',
+          ['backNormal', "WHEN 'BACK'에 LEAVE TO SCREEN 0.을 작성했나요?"]),
+        linkedGroup(build, '실행 · 시작 화면 확인', 'active',
           ['launch', 'T-Code로 실행하면 Screen 0100이 열리고 BACK으로 종료되나요?'])
       ],
       `${commandTop}
@@ -201,7 +204,7 @@ MODULE user_command_0100 INPUT.
       LEAVE TO SCREEN 0.
   ENDCASE.
 ENDMODULE.`,
-      [build, link('bc410-02', 'l2', 'GUI Title (SET TITLEBAR)', 'GUI Status와 GUI Title')]),
+      [build, routine, flow, gui]),
 
     topic('screen-fields', 'declare', '화면에 입력칸과 조회 결과 배치하기',
       ['Get from Dictionary', 'TOP Include', 'F6', 'Get from Program', 'SELECT SINGLE'],
@@ -241,15 +244,15 @@ MODULE user_command_0100 INPUT.
 ENDMODULE.`, [layout, flow]),
 
     topic('screen-back', 'check', '필수 입력을 건너뛰고 돌아가기',
-      ['Function Type E', 'AT EXIT-COMMAND', 'LEAVE TO SCREEN 0'],
+      ['Function Type E', 'AT EXIT-COMMAND', 'LEAVE TO SCREEN'],
       '기존 USER_COMMAND_0100의 BACK 분기를 EXIT_0100으로 옮겨요. Screen 0으로 가면 현재 화면 호출을 마치고 호출한 곳으로 돌아갑니다.',
       [
         screenSetup('o01', 'i01'),
         group('TOP Include · 명령 준비', 'command', 'saveOk', 'activate'),
-        group('Screen 0100 · 명령 연결', 'create0100', 'ok'),
+        group('Screen · 명령 연결', 'create0100', 'ok'),
         group('Flow Logic · 이탈 처리 연결', 'before',
           ['exitLink', 'PAI에 AT EXIT-COMMAND를 쓰고 EXIT_0100을 더블클릭해 I01에 만들었나요?'], 'after'),
-        group('O01 · GUI Status와 BACK 설정', 'status',
+        group('O01 · GUI Status와 복귀 버튼', 'status',
           ['exitType', 'S0100의 BACK에 Function Type E를 지정하고 Activate했나요?']),
         group('I01 · 이탈 처리',
           ['exitCode', 'I01의 EXIT_0100에서 OK_CODE를 보관한 후 비우고 BACK이면 화면을 벗어나나요?']),
@@ -272,9 +275,9 @@ MODULE exit_0100 INPUT.
       LEAVE TO SCREEN 0.
   ENDCASE.
 ENDMODULE.`,
-      [link('bc410-04', 'l2', 'AT EXIT-COMMAND 설정 2단계', '입력 검사 건너뛰기')]),
+      [link('bc410-04', 'l2', 'AT EXIT-COMMAND 설정 2단계', '입력 검사 건너뛰기')], ['LEAVE TO SCREEN 0']),
 
-    topic('screen-validate', 'check', '입력한 항공사 코드 검사하기',
+    topic('screen-validate', 'check', '입력 필드 하나 검사하기',
       ['FIELD', 'MODULE', 'ON REQUEST', "TYPE 'E'"],
       '사용자가 값을 변경한 경우에만 검사해요. 처음부터 빈칸인 경우도 매번 검사하려면 ON REQUEST를 빼세요.',
       [
@@ -302,7 +305,7 @@ PROCESS AFTER INPUT.
 MODULE check_carrid INPUT.
 ${checkCarrid}
 ENDMODULE.`,
-      [link('bc410-04', 'l1', 'FIELD · CHAIN 입력 검증', 'FIELD와 CHAIN'), layout]),
+      [link('bc410-04', 'l1', 'FIELD · CHAIN 입력 검증', 'FIELD와 CHAIN'), layout], ['입력한 항공사 코드 검사하기']),
 
     topic('screen-chain', 'check', '여러 필드를 CHAIN으로 묶어 함께 검사하기',
       ['CHAIN', 'ENDCHAIN', 'ON CHAIN-REQUEST', 'MESSAGE E'],
@@ -335,21 +338,21 @@ ENDMODULE.`,
       [link('bc410-04', 'l1', 'FIELD · CHAIN 입력 검증', 'FIELD · CHAIN 검증')]),
 
     topic('screen-confirm', 'check', '취소·종료 전 확인 팝업 띄우기',
-      ['POPUP_TO_CONFIRM', 'AT EXIT-COMMAND', 'Function Type E', 'gv_answer'],
+      ['POPUP_TO_CONFIRM', 'AT EXIT-COMMAND', 'Function Type E'],
       '저장되지 않은 변경이 유실되기 전에 Yes/No 확인 팝업을 띄우고, Yes(answer = \'1\')일 때만 화면을 벗어나요.',
       [
         screenSetup('o01', 'i01'),
         group('TOP Include · 응답 변수 준비', 'command',
           ['answerVar', 'POPUP_TO_CONFIRM 결과를 받을 GV_ANSWER를 TYPE c LENGTH 1로 선언했나요?'], 'activate'),
-        group('Screen 0100 · 명령 연결', 'create0100', 'ok'),
+        group('Screen · 명령 연결', 'create0100', 'ok'),
         group('Flow Logic · AT EXIT-COMMAND 연결', 'before',
           ['confirmExitFlow', 'PAI에 AT EXIT-COMMAND를 쓰고 EXIT_0100을 더블클릭해 I01에 만들었나요?']),
-        group('O01 · GUI Status와 CANCEL 설정', 'status',
+        group('O01 · GUI Status와 취소 버튼', 'status',
           ['cancelTypeE', 'S0100의 CANCEL에 Function Type E를 지정하고 Activate했나요?']),
         group('I01 · POPUP_TO_CONFIRM 호출',
           ['callPopup', 'CANCEL 분기에서 POPUP_TO_CONFIRM을 호출해 answer를 GV_ANSWER로 받았나요?'],
           ['checkYes', "호출에 성공하고 GV_ANSWER = '1'일 때만 화면을 닫나요?"]),
-        group('실행 · Yes/No 분기 확인', 'active',
+        group('실행 · 응답별 동작 확인', 'active',
           ['confirmTest', 'No를 누르면 화면에 머무르고 Yes를 누를 때만 빠져나가나요?'])
       ],
       `" TOP Include
@@ -369,7 +372,7 @@ ${popupResult}
   ENDIF.
 ENDMODULE.`,
       [link('bc410-04', 'l2', 'POPUP_TO_CONFIRM', 'POPUP_TO_CONFIRM 팝업'),
-        link('bc410-04', 'l2', 'AT EXIT-COMMAND 설정 2단계', 'AT EXIT-COMMAND')]),
+        link('bc410-04', 'l2', 'AT EXIT-COMMAND 설정 2단계', 'AT EXIT-COMMAND')], ['gv_answer']),
 
     topic('screen-dialog', 'display', 'Modal Dialog Box 팝업 화면 열기',
       ['Modal dialog box', 'CALL SCREEN', 'STARTING AT', 'ENDING AT'],
@@ -379,7 +382,7 @@ ENDMODULE.`,
         group('TOP Include · 명령 준비', 'command', 'saveOk', 'activate'),
         group('Layout · 호출 버튼 배치', 'create0100', 'ok',
           ['modalBtn', 'Screen 0100에 팝업을 열 Push Button(Function Code DETAIL)을 배치했나요?']),
-        group('Flow Logic · 0100의 명령 연결', 'after'),
+        group('Flow Logic · 호출 화면의 명령 연결', 'after'),
         group('I01 · 팝업 호출과 복귀', 'keep', 'clear',
           ['callModal', "WHEN 'DETAIL'에 CALL SCREEN 110과 팝업 좌표를 작성했나요?"],
           ['modalCreate', 'CALL SCREEN의 110을 더블클릭해 Screen 0110을 Modal dialog box로 만들었나요?'],
@@ -421,7 +424,7 @@ ENDMODULE.`,
       [link('bc410-01', 'l6', 'Modal Dialog Box 동적 호출', 'Modal Dialog Box 호출')]),
 
     topic('screen-icon', 'display', 'Status Icon 동적으로 표시하기',
-      ['Status Icon', 'ICON_CREATE', 'PBO', 'ICONS-TEXT'],
+      ['Status Icon', 'ICON_CREATE', 'PBO'],
       'Layout에 Status Icon Output Field를 두고 PBO에서 Function Module ICON_CREATE로 신호등·완료 아이콘과 문구를 채워 넣어요.',
       [
         screenSetup('o01'),
@@ -447,7 +450,7 @@ PROCESS BEFORE OUTPUT.
 MODULE set_status_icon OUTPUT.
 ${iconCall}
 ENDMODULE.`,
-      [link('bc410-03', 'l1', 'Status Icon 동적 출력', 'Status Icon · ICON_CREATE')]),
+      [link('bc410-03', 'l1', 'Status Icon 동적 출력', 'Status Icon · ICON_CREATE')], ['ICONS-TEXT']),
 
     topic('screen-toggle', 'declare', '선택에 따라 입력칸 활성화하기',
       ['Checkbox', 'Group1', 'LOOP AT SCREEN', 'MODIFY SCREEN'],
@@ -499,7 +502,7 @@ ENDMODULE.`,
       ['LOOP AT SCREEN', 'MODIFY SCREEN']),
 
     topic('screen-tabs-default', 'init', '처음 보여줄 탭 지정하기',
-      ['ACTIVETAB', 'PBO', 'FC2'],
+      ['ACTIVETAB', 'PBO'],
       '예시에서는 두 번째 탭의 Function Code가 FC2예요. 처음 열 때만 FC2를 넣어야 다른 탭으로 옮겨도 선택이 유지돼요.',
       [
         screenSetup('o01'),
@@ -517,19 +520,19 @@ ENDMODULE.`,
       `" O01 · PAI Scrolling은 FILL_DYNNR의 CASE 앞에 작성
 " Local Scrolling은 첫 PBO의 MODULE 안에 작성
 ${initialTab}`,
-      [tabs, link('bc410-06', 'l2', 'PAI Tabstrip 만드는 방법', 'FILL_DYNNR 작성')]),
+      [tabs, link('bc410-06', 'l2', 'PAI Tabstrip 만드는 방법', '탭별 화면 번호 지정')], ['FC2']),
 
-    topic('screen-tabs', 'declare', 'Tabstrip과 두 개의 탭 만들기',
+    topic('screen-tabs', 'declare', 'Tabstrip과 Subscreen 연결하기',
       ['Tabstrip', 'CONTROLS', 'Subscreen'],
       '탭을 누를 때 검사나 조회가 필요하면 PAI Scrolling을, 준비된 화면끼리 전환하면 Local Scrolling을 선택하세요.',
       [
         screenSetup(),
         group('TOP Include · 탭 선언', 'tabs', 'activate'),
-        group('Layout · 두 화면 준비', 'create0100', 'subScreens', 'tabLayout',
+        group('Layout · 탭별 화면 준비', 'create0100', 'subScreens', 'tabLayout',
           ['chooseScrolling', '탭을 누를 때 PAI가 필요한지 정하고 해당 방식으로 Subscreen Area를 연결했나요?'])
       ],
       `" TOP Include
-CONTROLS my_tab_strip TYPE TABSTRIP.`, [tabs, layout]),
+CONTROLS my_tab_strip TYPE TABSTRIP.`, [tabs, layout], ['Tabstrip과 두 개의 탭 만들기']),
 
     topic('screen-tabs-local', 'declare', '탭을 누르면 SAP GUI에서 바로 전환하기',
       ['Local Scrolling', 'FctType P', 'CALL SUBSCREEN'],
@@ -540,7 +543,7 @@ CONTROLS my_tab_strip TYPE TABSTRIP.`, [tabs, layout]),
         group('Layout · 탭마다 별도 영역 배치', 'create0100', 'subScreens', 'tabLayout',
           ['localCode', '두 탭의 FctType을 모두 P로 지정했나요?'],
           ['localArea', '탭의 Reference Field를 각각 AREA1, AREA2에 연결했나요?']),
-        group('Flow Logic · 두 화면 연결',
+        group('Flow Logic · 탭별 화면 연결',
           ['localBefore', 'PBO에서 AREA1에는 0110, AREA2에는 0120을 연결했나요?'],
           ['localAfter', 'PAI에도 두 영역의 CALL SUBSCREEN을 모두 적었나요?']),
         group('실행 · 탭 전환 확인', 'active',
@@ -610,35 +613,63 @@ ENDMODULE.`,
 
   // A step is one action at one location. The key is also used by saved checklists.
   const step = (where, instruction, code, check) => ({ where, instruction, code, check });
-  const main = 'SAPMZSCREEN_F##';
-  const top = 'MZSCREEN_F##TOP · PROGRAM 아래';
+  const titled = (title, detail) => ({ ...detail, title });
+  const main = '현재 Main Program';
+  const topInclude = '현재 Program의 TOP Include';
+  const top = topInclude + ' · PROGRAM 아래';
   const attributes = 'Screen 0100 · Attributes';
   const canvas = 'Screen 0100 · Layout';
   const logic = 'Screen 0100 · Flow Logic';
   const pbo = logic + ' · PROCESS BEFORE OUTPUT';
   const pai = logic + ' · PROCESS AFTER INPUT';
-  const o01 = 'MZSCREEN_F##O01 · ';
-  const i01 = 'MZSCREEN_F##I01 · ';
+  const o01 = '현재 Program의 O01 Include · ';
+  const i01 = '현재 Program의 I01 Include · ';
   const userCommand = i01 + 'USER_COMMAND_0100';
   const status = o01 + 'STATUS_0100';
   const exit = i01 + 'EXIT_0100';
   const run = (instruction, check) => step('SAP GUI · Screen 0100 실행', instruction, undefined, check);
-  const include = suffix => step(main + ' · Main Program · TOP Include 아래',
-    `아래 줄을 추가하거나 맨 앞의 *를 지우세요. MZSCREEN_F##${suffix}을 더블클릭해 Include를 만들고 저장하세요.`,
-    `INCLUDE mzscreen_f##${suffix.toLowerCase()}.`,
-    suffix === 'F01' ? 'FORM을 쓰지 않으면 이 항목은 건너뛰어도 돼요.' : '이미 열리면 같은 Include를 다시 만들 필요가 없어요.');
+  const include = role => step(main + (role === 'F01' ? ' · I01 Include 아래' : ' · TOP Include 아래'),
+    `${role === 'F01' ? 'FORM을 쓸 때만 ' : ''}${role} Include 줄의 *를 지우세요. 줄이 없으면 <${role} Include 이름> 전체를 실제 이름으로 바꿔 입력하세요. Include 이름을 더블클릭해 생성하세요.`,
+    `INCLUDE <${role} Include 이름>.`,
+    role === 'F01' ? 'FORM을 쓰지 않으면 주석을 그대로 두고 완료하세요.' : '기존 Include가 열리면 그 이름을 그대로 사용하세요.');
   // Flow Logic holds the call. Double-clicking its name creates the matching
   // INPUT/OUTPUT block in the Include, where later steps add ABAP statements.
   const moduleCall = (where, name, instruction, code, check) => {
-    const suffix = where === pbo ? 'O01' : 'I01';
-    return step(where, `${instruction} MODULE 이름 ${name} 더블클릭 → MZSCREEN_F##${suffix}을 선택해 저장하세요.`,
+    const role = where === pbo ? 'O01' : 'I01';
+    return step(where, `${instruction} MODULE 이름 ${name}을 더블클릭해 현재 Program의 ${role} Include를 선택하고 저장하세요.`,
       code || `MODULE ${name.toLowerCase()}.`, check);
   };
   const push = (label, command) => step(canvas,
     `Push Button을 그린 뒤 Text에 ‘${label}’, Function Code에 ${command}를 대문자로 입력하세요.`);
-  const branch = (instruction, code) => step(userCommand + ' · CLEAR ok_code 다음',
-    `${instruction} 기존 CASE save_ok에는 WHEN 부분만 추가하세요.`,
-    'CASE save_ok.\n  WHEN ' + code + '\nENDCASE.');
+  // CLEAR owns the single CASE. Adding another command to a partially written
+  // program only inserts a WHEN into the existing block.
+  const commandCase = step(userCommand + ' · save_ok = ok_code 다음',
+    '명령을 보관한 다음 OK_CODE를 비우세요. CASE save_ok가 이미 있으면 그대로 두고 빠진 줄만 채우세요.',
+    'CLEAR ok_code.\nCASE save_ok.\nENDCASE.',
+    '다음 단계의 WHEN은 모두 이 ENDCASE 바로 위에 넣어요.');
+  const branch = (instruction, code) => step(userCommand + ' · CASE save_ok의 ENDCASE 바로 위',
+    instruction, 'WHEN ' + code,
+    'CASE가 없다면 CLEAR ok_code. 아래에 CASE save_ok.와 ENDCASE.를 먼저 쓰세요.');
+  const findBranch = titled("WHEN 'FIND'에서 조회 전에 GV_NAME을 비웠나요?",
+    branch('FIND에서 먼저 이전 항공사명을 비우세요.', "'FIND'.\n  CLEAR gv_name."));
+  const modalSteps = number => {
+    const target = Number(number);
+    const moduleName = 'USER_COMMAND_' + number;
+    return {
+      callModal: titled(`WHEN 'DETAIL'에 CALL SCREEN ${target}과 팝업 좌표를 작성했나요?`,
+        branch(`DETAIL을 눌렀을 때 열 팝업의 번호와 위치를 쓰세요. 이미 ${number}을 쓰고 있다면 비어 있는 번호를 고르세요.`,
+          `'DETAIL'.\n  CALL SCREEN ${target} STARTING AT 10 5 ENDING AT 70 18.`)),
+      modalCreate: titled(`CALL SCREEN의 ${target}을 더블클릭해 Screen ${number}을 Modal dialog box로 만들었나요?`,
+        step(userCommand + " · WHEN 'DETAIL'",
+          `CALL SCREEN 뒤의 ${target}을 더블클릭해 Screen ${number}을 만드세요. Attributes에서 Modal dialog box를 선택하세요.`,
+          undefined, 'Element List의 OK에 OK_CODE를 넣고 Layout에 Function Code가 OK인 닫기 버튼을 놓으세요.')),
+      closeModal: titled(`${number}의 ${moduleName}에서 닫기 버튼을 누르면 0100으로 돌아가나요?`,
+        step(i01 + moduleName,
+          `${number}의 Flow Logic에서 PROCESS AFTER INPUT 아래에 MODULE ${moduleName.toLowerCase()}.을 쓰세요. ${moduleName}을 더블클릭해 I01에 만든 뒤 MODULE 안에 작성하세요.`,
+          "save_ok = ok_code.\nCLEAR ok_code.\nIF save_ok = 'OK' OR save_ok = 'BACK'.\n  LEAVE TO SCREEN 0.\nENDIF."))
+    };
+  };
+  const tabModal = modalSteps('0130');
   const exitLink = moduleCall(pai, 'EXIT_0100', '입력 검사와 USER_COMMAND_0100 위에 한 번만 넣으세요.', 'MODULE exit_0100 AT EXIT-COMMAND.');
   const exitButton = command => step(status + ' → S0100 · Function Keys',
     `SET PF-STATUS의 S0100을 더블클릭하세요. ${command}을 지정하고 더블클릭해 Function Type을 E로 바꾼 뒤 Activate하세요.`);
@@ -646,36 +677,38 @@ ENDMODULE.`,
     `선택한 ${id}에 해당하는 CARRNAME을 읽어 화면과 이름이 같은 GV_NAME에 넣으세요.`,
     `SELECT SINGLE carrname FROM scarr INTO gv_name\n  WHERE carrid = '${id}'.`);
   const screenSteps = {
-    pool: step('SE80 · Package ZBC410_F##',
-      '##는 본인 번호예요. SAPMZSCREEN_F##가 없으면 Package 우클릭 → Create → Program에서 Create with TOP Include를 선택하고 Type M으로 저장하세요.',
-      undefined, 'Main Program의 INCLUDE 문에서 MZSCREEN_F##TOP을 더블클릭하면 선언부가 열려요.'),
+    pool: step('SE80 · 과제에서 지정한 Package',
+      '작업할 Module Pool을 여세요. 없으면 Package 우클릭 → Create → Program을 선택하세요. 과제에서 지정한 이름을 입력하고 Create with TOP Include를 선택해 Type M으로 저장하세요.',
+      undefined, 'Main Program의 첫 INCLUDE 문에서 TOP Include 이름을 더블클릭하면 선언부가 열려요.'),
     o01: include('O01'),
     i01: include('I01'),
-    formInclude: include('F01'),
-    command: step(top, '화면에서 누른 버튼의 Function Code를 받을 변수를 한 번만 선언하세요.', 'DATA ok_code TYPE sy-ucomm.'),
+    formInclude: titled('FORM을 쓴다면 F01 Include를 연결했나요?', include('F01')),
+    command: step(top, 'Main Program에서 TOP Include 이름을 더블클릭하세요. PROGRAM 아래에 버튼의 Function Code를 받을 변수를 한 번만 선언하세요.', 'DATA ok_code TYPE sy-ucomm.'),
     saveOk: step(top, 'OK_CODE 아래에 방금 받은 명령을 잠시 보관할 변수를 추가하세요.', 'DATA save_ok TYPE sy-ucomm.'),
-    activate: step('MZSCREEN_F##TOP', '추가한 선언을 저장하고 Activate하세요. 선언을 더 바꿨다면 Layout으로 돌아가기 전에 다시 Activate하세요.'),
+    activate: step(topInclude, '추가한 선언을 저장하고 Ctrl+F3으로 Activate하세요. 이후 선언을 바꾸면 Layout의 Get from Program을 누르기 전에 다시 Activate하세요.'),
     create0100: step(main + ' · Screens',
       '0100을 더블클릭하세요. 없으면 Program 우클릭 → Create → Screen에서 0100을 입력하고 Attributes의 Screen Type을 Normal로 두세요.',
-      undefined, '같은 화면에서 계속 입력받으려면 Next Screen도 0100으로 두세요.'),
-    screen: step(attributes, 'Next Screen에 0100을 입력하고 저장하세요. 다음 화면을 따로 지정하지 않으면 0100이 다시 열려요.'),
-    ok: step('Screen 0100 · Element List', '맨 아래 Type이 OK인 행의 Name에 TOP에서 선언한 OK_CODE를 쓰고 저장하세요.'),
+      undefined, 'Short Description에는 ‘항공편 조회’처럼 화면의 용도를 적으세요.'),
+    screen: step(attributes, 'Sequence의 Next Screen에 0100을 입력하고 저장하세요. 다음 화면을 따로 지정하지 않으면 0100이 다시 열려요.'),
+    ok: step('Screen 0100 · Element List', '맨 아래 Type이 OK인 행의 Name에 TOP에서 선언한 OK_CODE를 쓰고 저장하세요.',
+      undefined, '두 이름이 같아야 버튼의 Function Code가 OK_CODE로 전달돼요.'),
     transaction: step(main + ' · Transactions',
-      '실행용 T-Code가 없으면 Program 우클릭 → Create → Transaction에서 Dialog Transaction을 고르세요.',
-      undefined, 'Program에 SAPMZSCREEN_F##, Screen에 0100을 입력하고 저장하세요.'),
+      '실행용 T-Code가 없으면 Program 우클릭 → Create → Transaction에서 사용할 T-Code와 Short Text를 적고 Start object의 1번 Dialog Transaction을 선택하세요.',
+      undefined, 'Program에는 현재 Main Program 이름을, Screen에는 0100을 입력하고 저장하세요.'),
     before: moduleCall(pbo, 'STATUS_0100', '아래 줄을 쓰거나 맨 앞의 *를 지우세요.'),
-    after: moduleCall(pai, 'USER_COMMAND_0100', '입력 검사와 CALL SUBSCREEN 뒤에 아래 줄을 쓰거나 *를 지우세요.'),
+    after: moduleCall(pai, 'USER_COMMAND_0100', '아래 줄을 쓰거나 앞의 *를 지우세요. 입력 검사나 CALL SUBSCREEN이 있으면 그 뒤에 두세요.'),
     modules: step(logic, 'STATUS_0100을 더블클릭하면 O01의 OUTPUT, USER_COMMAND_0100을 더블클릭하면 I01의 INPUT이 열리는지 확인하세요.'),
-    status: step(status, 'MODULE과 ENDMODULE 사이에 작성하세요. 따옴표 안의 S0100을 더블클릭해 GUI Status를 만드세요.', statusCode,
+    status: step(status, 'MODULE과 ENDMODULE 사이에 작성하세요. SET PF-STATUS가 주석으로 있으면 *를 지우고 고치세요. S0100을 더블클릭해 GUI Status를 만드세요.', statusCode,
       '이미 열리면 기존 GUI Status를 쓰세요. 버튼은 Function Keys에서 설정해요.'),
-    titlebar: step(status, 'SET PF-STATUS 아래에 작성하고 T0100을 더블클릭해 GUI Title을 만드세요.', titleCode,
-      '제목을 입력한 뒤 All Titles와 GUI Status S0100을 Activate하세요.'),
+    titlebar: step(status, 'SET PF-STATUS 아래에 작성하고 T0100을 더블클릭해 GUI Title을 만드세요. 제목에는 ‘항공편 조회’를 입력하세요.', titleCode,
+      '제목을 저장하고 All Titles에서 Activate하세요. GUI Status S0100도 Activate하세요.'),
     keep: step(userCommand, 'MODULE user_command_0100 INPUT. 바로 아래에서 현재 명령을 보관하세요.', 'save_ok = ok_code.'),
     clear: step(userCommand, 'SAVE_OK에 복사한 다음 줄에서 이전 명령을 지우세요. 이후 분기는 SAVE_OK로 판단해요.', 'CLEAR ok_code.'),
-    backNormal: branch('S0100의 Back(F3)에 BACK을 지정하세요. Type E라면 이 분기는 EXIT_0100에만 두세요.', "'BACK'.\n    LEAVE TO SCREEN 0."),
+    backNormal: branch('S0100 → Function Keys의 Back(F3)에 BACK이 없으면 먼저 등록하세요. 아래 분기는 현재 화면 호출을 끝내요.', "'BACK'.\n  LEAVE TO SCREEN 0."),
     active: step(main, '수정한 객체를 저장하고 최상위 Program을 우클릭해 Activate하세요. Inactive Objects에서 이번에 수정한 Include와 Screen도 함께 선택하세요.',
-      undefined, '실행할 T-Code가 없으면 Program 우클릭 → Create → Transaction → Dialog Transaction에서 SAPMZSCREEN_F##와 Screen 0100을 연결하세요.'),
-    launch: run('명령 칸에 /n과 수업용 T-Code를 이어서 입력하세요. 첫 화면에서 Back(F3)을 누르세요.', '0100이 열렸다가 이전 화면으로 돌아가면 성공이에요.'),
+      undefined, '실행할 T-Code가 없으면 Program 우클릭 → Create → Transaction → Dialog Transaction에서 현재 Main Program과 Screen 0100을 연결하세요.'),
+    launch: run('명령 칸에 /n과 저장한 T-Code를 공백 없이 이어서 입력하고 Enter를 누르세요. 첫 화면에서 Back(F3)을 누르세요.',
+      '0100에서 GUI Title이 보이고 Back을 누르면 이전 화면으로 돌아가야 해요.'),
 
     dictFirst: step(canvas + ' · F6', 'SDYN_CONN 같은 기존 필드가 필요하면 Get from Dictionary에서 먼저 골라 배치하세요. GV_CARRID와 GV_NAME만 쓰면 이 과정은 건너뛰세요.'),
     carridVar: step(top, '항공사 코드를 받을 변수를 SCARR의 CARRID와 같은 타입으로 선언하세요.', 'DATA gv_carrid TYPE scarr-carrid.'),
@@ -691,11 +724,13 @@ ENDMODULE.`,
       'LEAVE TO SCREEN의 0200을 더블클릭하세요. 생성 창이 안 열리면 Program 우클릭 → Create → Screen에서 0200을 만드세요.',
       undefined, 'Screen Type은 Normal로 두고 Layout에 구분할 Text를 넣으세요.'),
     next: push('다음', 'NEXT'),
-    navigate: branch('NEXT를 눌렀을 때 이동할 Screen 번호를 쓰세요.', "'NEXT'.\n    LEAVE TO SCREEN 0200."),
+    navigate: branch('NEXT를 눌렀을 때 이동할 Screen 번호를 쓰세요.', "'NEXT'.\n  LEAVE TO SCREEN 0200."),
     travel: run('0100에서 다음 버튼을 누르세요.', '0200에 배치한 Text가 보여야 해요.'),
 
-    buttons: step(top, 'Radio Button 두 개의 선택값을 담을 변수를 각각 한 글자로 선언하세요.', 'DATA gv_aa TYPE c LENGTH 1.\nDATA gv_lh TYPE c LENGTH 1.'),
-    default: step(top, '앞에서 만든 GV_AA 선언을 아래처럼 수정하세요. GV_LH는 비워 두세요.', "DATA gv_aa TYPE c LENGTH 1 VALUE 'X'."),
+    buttons: step(top, 'Radio Button 두 개의 선택값을 담을 변수를 한 글자씩 선언하세요. 처음 선택할 GV_AA에만 초기값을 주세요.',
+      "DATA gv_aa TYPE c LENGTH 1 VALUE 'X'.\nDATA gv_lh TYPE c LENGTH 1."),
+    default: step(top, "GV_AA의 선언 끝에 VALUE 'X'가 있는지 확인하세요. GV_LH는 비워 두세요.",
+      undefined, '같은 Radio Button Group의 두 값이 모두 X이면 실행 중 오류가 나요.'),
     result: step(top, '첫 PBO를 구분할 변수를 빈 값으로 선언하세요.', 'DATA gv_first TYPE c LENGTH 1.'),
     names: step(canvas, 'Radio Button 두 개를 놓고 각각 Name을 GV_AA, GV_LH로 지정하세요. Text에는 AA, LH를 쓰세요.'),
     group: step(canvas, '두 Radio Button만 함께 선택하고 우클릭 → Radio Button Group → Define을 누르세요.'),
@@ -708,6 +743,8 @@ ENDMODULE.`,
 ENDIF.`),
     preserve: step(status, 'GV_AA의 초기값과 AA 조회가 화면을 열 때마다 실행되지 않는지 살펴보세요. 기본 조회는 GV_FIRST를 검사하는 IF 안에만 두세요.'),
     air: branch('그룹의 Function Code를 받아 처리할 자리를 만드세요.', "'AIR'."),
+    previous: titled("WHEN 'AIR'에서 조회 전에 GV_NAME을 비웠나요?",
+      step(userCommand + " · WHEN 'AIR'", '어느 버튼인지 확인하기 전에 이전 항공사명을 비우세요.', 'CLEAR gv_name.')),
     branch: step(userCommand + " · WHEN 'AIR'", 'CLEAR gv_name 아래에 넣으세요. WHEN 뒤에는 TOP에서 선언한 변수명을 따옴표 없이 쓰세요.',
       "CASE 'X'.\n  WHEN gv_aa.\n  WHEN gv_lh.\nENDCASE."),
     aa: airline('AA'),
@@ -727,7 +764,7 @@ ENDIF.`),
     chainTest: run('SFLIGHT에 있는 항공편의 날짜만 운항하지 않는 날로 바꾸고 Enter를 누르세요.', '오류가 뜨면 CHAIN 안의 세 칸만 고칠 수 있어야 해요.'),
     exitType: exitButton('BACK'),
     exitLink,
-    exitCode: step(exit, '기존 USER_COMMAND_0100에 있던 BACK 처리를 이 MODULE 안으로 옮기세요. CANCEL 처리도 있다면 그 아래에 넣으세요.',
+    exitCode: step(exit, '이 MODULE 안에서 BACK을 처리하세요. USER_COMMAND_0100에 기존 BACK 분기가 있다면 그 분기는 지우세요.',
       "IF ok_code = 'BACK'.\n  save_ok = ok_code.\n  CLEAR ok_code.\n  LEAVE TO SCREEN 0.\nENDIF."),
     exitTest: run('필수 입력칸을 비운 채 Back(F3)을 누르세요.', '입력 오류 없이 이전 화면으로 돌아가야 해요.'),
     answerVar: step(top, '팝업에서 누른 버튼의 번호를 받을 변수를 선언하세요.', 'DATA gv_answer TYPE c LENGTH 1.'),
@@ -738,14 +775,8 @@ ENDIF.`),
     checkYes: step(exit + ' · CALL FUNCTION 다음', 'EXCEPTIONS를 끝낸 마침표와 바깥 ENDIF 사이에 넣으세요. 호출에 성공하고 Yes를 눌렀을 때만 나가요.', popupResult),
     confirmTest: run('Cancel(F12)을 누르고 No를 선택하세요. 다시 Cancel을 눌러 Yes를 선택하세요.', 'No를 누르면 0100이 유지되고 Yes에서만 화면이 닫혀야 해요.'),
 
-    modalCreate: step(userCommand + " · WHEN 'DETAIL'",
-      'CALL SCREEN 뒤의 110을 더블클릭해 Screen 0110을 만드세요. Attributes에서 Modal dialog box를 선택하세요.',
-      undefined, 'Element List의 OK에 OK_CODE를 넣고 Layout에 Function Code가 OK인 닫기 버튼을 놓으세요.'),
     modalBtn: push('상세', 'DETAIL'),
-    callModal: branch('DETAIL에 아래 호출을 쓰세요. 0110을 이미 다른 용도로 쓴다면 빈 번호로 바꾸세요.', "'DETAIL'.\n    CALL SCREEN 110 STARTING AT 10 5 ENDING AT 70 18."),
-    closeModal: step(i01 + 'USER_COMMAND_0110',
-      '0110의 Flow Logic에서 PROCESS AFTER INPUT 아래에 MODULE user_command_0110.을 쓰세요. USER_COMMAND_0110을 더블클릭해 I01에 만든 뒤 MODULE 안에 작성하세요.',
-      "save_ok = ok_code.\nCLEAR ok_code.\nIF save_ok = 'OK' OR save_ok = 'BACK'.\n  LEAVE TO SCREEN 0.\nENDIF."),
+    ...modalSteps('0110'),
     modalTest: run('상세 버튼으로 팝업을 열고 닫기를 누르세요.', '팝업만 닫히고 호출했던 0100으로 돌아와야 해요.'),
     iconVar: step(top, '아이콘과 문구를 함께 담을 변수를 선언하세요.', 'DATA icon_status1 TYPE icons-text.'),
     iconField: step(canvas, 'Status Icon Output Field를 놓고 Name에 ICON_STATUS1을 쓰세요. 아이콘 옆에 Complete가 표시될 만큼 폭을 늘리세요.'),
@@ -777,22 +808,340 @@ ENDIF.`),
     paiBefore: moduleCall(pbo, 'FILL_DYNNR', '화면 번호를 정한 뒤 공용 영역을 불러오도록 쓰세요.', 'MODULE fill_dynnr.\nCALL SUBSCREEN sub_area INCLUDING sy-cprog dynnr.'),
     paiAfter: step(pai, 'USER_COMMAND_0100 위에 넣어 탭을 바꾸기 전에 현재 Subscreen의 입력값을 전달하세요.', 'CALL SUBSCREEN sub_area.'),
     activeDyn: step(o01 + 'FILL_DYNNR', 'MODULE 안에 넣으세요. 기본 탭을 따로 지정한다면 그 IF 다음에 두세요. FC2이면 0120, 그 외에는 FC1과 0110을 선택해요.', fillDynnr),
-    tabChoice: branch('탭을 누른 경우에만 다음 PBO에서 사용할 탭을 저장하세요.', "'FC1' OR 'FC2'.\n    my_tab_strip-activetab = save_ok."),
+    tabChoice: branch('탭을 누른 경우에만 다음 PBO에서 사용할 탭을 저장하세요.', "'FC1' OR 'FC2'.\n  my_tab_strip-activetab = save_ok."),
     paiTest: run('두 탭을 바꿔 가며 USER_COMMAND_0100의 SAVE_OK를 확인하세요.', 'FC1이면 0110, FC2이면 0120이 같은 영역에 보여야 해요.'),
     chosenTab: step(canvas, 'Local 또는 PAI Scrolling이 연결됐는지 먼저 확인하세요. 처음 열 탭의 Function Code를 적어 두세요. 예시는 두 번째 탭 FC2예요.'),
     tabInit: step(pbo, 'CALL SUBSCREEN 위에 PAI Scrolling이면 MODULE fill_dynnr.을, Local Scrolling이면 MODULE status_0100.을 두세요.',
-      undefined, '해당 MODULE 이름을 더블클릭해 MZSCREEN_F##O01에 만들거나 기존 MODULE을 여세요.'),
+      undefined, '해당 MODULE 이름을 더블클릭해 현재 Program의 O01 Include에 만들거나 기존 MODULE을 여세요.'),
     initialTab: step(o01 + 'FILL_DYNNR 또는 STATUS_0100', 'PAI Scrolling은 FILL_DYNNR의 CASE 앞에, Local Scrolling은 STATUS_0100 시작 부분에 넣으세요.', initialTab),
     firstSubscreen: step(o01 + 'FILL_DYNNR', 'PAI Scrolling은 CASE 안에서 FC2일 때 DYNNR이 0120인지 확인하세요. Local Scrolling은 이 단계를 건너뛰세요.'),
     retainTab: run('새로 실행해 두 번째 탭이 열리는지 확인하고 첫 번째 탭을 선택한 뒤 Enter를 누르세요.', '처음에만 두 번째 탭이 열리고 이후에는 선택한 첫 번째 탭이 유지돼야 해요.')
   };
-  window.CodeWikiExamWorkflows.screenStep = (topic, task) => {
-    if (!/^screen(?:-|$)/.test(topic?.id) || topic.source === 'wiki-auto') return null;
-    if (task.key === 'previous') {
-      return topic.id === 'screen-fields'
-        ? branch('조회에 실패해도 이전 항공사명이 남지 않게 먼저 비우세요.', "'FIND'.\n    CLEAR gv_name.")
-        : step(userCommand + " · WHEN 'AIR'", '어느 버튼인지 확인하기 전에 이전 항공사명을 비우세요.', 'CLEAR gv_name.');
+  // Only identical work shares saved completion. Re-activating a changed
+  // Include or fetching additional fields is a separate check for each goal.
+  window.CodeWikiExamWorkflows.screenTaskID = (topicId, key) => {
+    if ((topicId === 'screen-back' && key === 'exitLink') ||
+        (topicId === 'screen-confirm' && key === 'confirmExitFlow')) return 'dynpro:exitLink';
+  };
+
+  function programFields(ids) {
+    const names = [];
+    if (ids.has('screen-fields') || ids.has('screen-validate') || ids.has('screen-toggle')) names.push('GV_CARRID');
+    if (ids.has('screen-fields') || ids.has('screen-radio')) names.push('GV_NAME');
+    return { ...screenSteps.fields,
+      instruction: `Name에 GV_*를 넣고 Get from Program을 누르세요. ${names.join(', ')} 중 아직 배치하지 않은 I/O Field만 고르세요.` };
+  }
+  const scrollingKey = key => /^(?:local|pai|tabChoice|tabInit|initialTab|activeDyn|firstSubscreen|chosenTab|chooseScrolling)/.test(key);
+  function tabStep(key, ids) {
+    const paiTabs = ids.has('screen-tabs-pai');
+    const localTabs = ids.has('screen-tabs-local');
+    if (paiTabs && localTabs) {
+      if (scrollingKey(key)) {
+        return step(screenSteps[key].where, '할 일 편집에서 탭 클릭 시 입력 처리가 필요하면 PAI Scrolling만, 바로 전환하려면 Local Scrolling만 남기세요.');
+      }
+      return;
     }
-    return Object.hasOwn(screenSteps, task.key) ? screenSteps[task.key] : null;
+    if (!paiTabs && !localTabs) return;
+    switch (key) {
+      case 'chooseScrolling':
+        return paiTabs
+          ? titled('PAI Scrolling에 사용할 공용 영역을 정했나요?', step(canvas, '두 탭이 공유할 Subscreen Area 이름을 SUB_AREA로 정하세요.'))
+          : titled('Local Scrolling에 사용할 두 영역을 정했나요?', step(canvas, '첫 탭은 AREA1, 두 번째 탭은 AREA2에 연결하세요.'));
+      case 'chosenTab':
+        return step(canvas, '두 번째 탭의 Attributes에서 Function Code가 FC2인지 확인하세요.');
+      case 'tabInit':
+        if (paiTabs) return step(pbo, 'CALL SUBSCREEN sub_area 위의 MODULE fill_dynnr.이 한 번만 있는지 확인하세요. FILL_DYNNR을 더블클릭해 현재 Program의 O01 Include를 여세요.');
+        if (['screen-start','screen-back','screen-confirm','screen-radio','screen-toggle'].some(id => ids.has(id))) {
+          return step(pbo, '이미 연결한 MODULE status_0100.이 두 CALL SUBSCREEN보다 위에 있는지 확인하세요. STATUS_0100을 더블클릭해 현재 Program의 O01 Include를 여세요.');
+        }
+        return moduleCall(pbo, 'STATUS_0100', '두 CALL SUBSCREEN보다 위에 한 번만 넣으세요.');
+      case 'initialTab':
+        return paiTabs
+          ? step(o01 + 'FILL_DYNNR', 'MODULE 시작 부분의 CASE my_tab_strip-activetab 앞에 넣으세요.', initialTab)
+          : step(status, 'MODULE 시작 부분에 넣으세요. 첫 PBO에서만 FC2를 선택해요.', initialTab);
+      case 'firstSubscreen':
+        if (localTabs) return titled('두 번째 탭의 AREA2에 0120을 연결했나요?',
+          step(pbo, "CALL SUBSCREEN area2의 INCLUDING 뒤에서 sy-cprog와 '0120'을 확인하세요."));
+        return step(o01 + 'FILL_DYNNR', "WHEN 'FC2' 아래에 dynnr = '0120'.이 있는지 확인하세요.");
+    }
+  }
+  const needsCommandCase = ids => (ids.has('screen-start') && !ids.has('screen-back')) ||
+    (ids.has('screen-tabs-pai') && !ids.has('screen-tabs-local')) ||
+    ['screen','screen-fields','screen-radio','screen-dialog'].some(id => ids.has(id));
+  window.CodeWikiExamWorkflows.screenStep = (topic, task, stage, plan) => {
+    if (!/^screen(?:-|$)/.test(topic?.id) || topic.source === 'wiki-auto' || stage === 16) return null;
+    const { key } = task;
+    if (!Object.hasOwn(screenSteps, key)) return null;
+    const ids = plan?.ids || new Set([topic.id]);
+    if (topic.id.startsWith('screen-tabs')) {
+      const detail = tabStep(key, ids);
+      if (detail) return detail;
+    }
+    if (Object.hasOwn(tabModal, key) && ['screen-tabs','screen-tabs-default','screen-tabs-local','screen-tabs-pai'].some(id => ids.has(id))) {
+      return tabModal[key];
+    }
+    switch (key) {
+      case 'activate':
+        if (ids.has('screen-start') && (ids.size === 1 || ids.has('screen-fields')) && !ids.has('screen-chain')) {
+          return { ...screenSteps.activate, check: 'SDYN_CONN 필드를 쓴다면 Activate 전에 PROGRAM 아래에 TABLES sdyn_conn.이 한 번 있는지 확인하세요.' };
+        }
+        break;
+      case 'ok':
+        if (ids.has('screen-start') && ids.size === 1) return { ...screenSteps.ok,
+          check: '조회용 입력칸과 버튼이 필요하면 ‘입력칸과 조회 결과 배치하기’를 담으세요. Layout과 I01의 SELECT가 추가돼요.' };
+        break;
+      case 'status':
+        if (ids.has('screen-start') && !ids.has('screen-back')) {
+          return titled('GUI Status S0100에 Back(F3)을 연결했나요?', { ...screenSteps.status,
+            check: 'Function Keys의 Back(F3)에 BACK을 대문자로 입력하세요. Function Type은 Normal(공백)로 두고 저장하세요.' });
+        }
+        break;
+      case 'clear':
+        if (needsCommandCase(ids)) {
+          return titled('OK_CODE를 비운 뒤 명령을 구분할 CASE save_ok를 한 번만 열었나요?', commandCase);
+        }
+        break;
+      case 'previous':
+        if (topic.id === 'screen-fields') return findBranch;
+        break;
+      case 'backNormal':
+        if (ids.has('screen-back')) return titled('BACK을 EXIT_0100에서만 처리하나요?',
+          step(userCommand, "기존 WHEN 'BACK'이 있으면 그 분기와 그 아래의 LEAVE TO SCREEN 0.을 지우세요.",
+            undefined, needsCommandCase(ids) ? '다른 명령을 처리할 CASE save_ok는 남겨 두세요.' : 'BACK만 있던 CASE라면 CASE와 ENDCASE도 함께 지우세요.'));
+        break;
+      case 'subScreens':
+        if (ids.has('screen-dialog')) return { ...screenSteps.subScreens,
+          check: '팝업은 0130으로 구분해요. 이미 0110으로 팝업을 만들었다면 그대로 두고 탭 예시의 0110을 0130으로 바꾸세요.' };
+        break;
+      case 'fields':
+        return programFields(ids);
+      case 'dictFirst':
+      case 'chainDict':
+        if (ids.has('screen-fields') && ids.has('screen-chain')) {
+          return titled('SDYN_CONN의 CARRID, CONNID, FLDATE를 먼저 배치했나요?', screenSteps.chainDict);
+        }
+        break;
+      case 'checkName':
+      case 'retry': {
+        const test = key === 'checkName' && ids.has('screen-validate')
+          ? titled('정상 코드로 조회되고 없는 코드는 입력 검사에서 멈추나요?',
+            run('AA로 조회한 뒤 SCARR에 없는 코드를 넣고 다시 조회하세요.',
+              '오류가 뜨면 같은 칸에 LH를 넣어 조회하세요. 검사를 통과해야 FIND가 실행돼요.'))
+          : screenSteps[key];
+        return ids.has('screen-toggle') ? { ...test, instruction: 'Checkbox를 켜세요. ' + test.instruction } : test;
+      }
+      case 'active':
+        if (ids.has('screen-start')) {
+          return { ...screenSteps.active, check: 'Main Program, TOP, O01, I01, Screen 0100, GUI Status와 GUI Title이 모두 활성화됐는지 확인하세요.' };
+        }
+        if (ids.has('screen-radio')) {
+          return { ...screenSteps.active, check: '실행 전에 이번에 수정한 객체가 Inactive Objects에 남아 있지 않은지 확인하세요.' };
+        }
+        break;
+    }
+    return screenSteps[key];
+  };
+
+  // Exam hints deliberately do not read task.text, topic.code or the worked
+  // examples above. A saved key identifies the action, not the exercise data.
+  const hintAt = where => (title, instruction, syntax) => ({
+    title, where, instruction, ...(syntax ? { syntax } : {})
+  });
+  const atTop = hintAt(top);
+  const atLayout = hintAt('Screen · Layout');
+  const atEditor = hintAt('Screen · Layout → Dictionary/Program Fields (F6)');
+  const atPbo = hintAt('Screen · Flow Logic → PROCESS BEFORE OUTPUT');
+  const atPai = hintAt('Screen · Flow Logic → PROCESS AFTER INPUT');
+  const atStatus = hintAt('O01 Include · 화면 표시 전 MODULE');
+  const atKeys = hintAt('GUI Status · Function Keys');
+  const atCommand = hintAt('I01 Include · 명령 처리 MODULE');
+  const atCase = hintAt('I01 Include · 명령 처리 CASE 안');
+  const atExit = hintAt('I01 Include · AT EXIT-COMMAND로 연결한 MODULE');
+  const atRadio = hintAt('I01 Include · Radio Button의 WHEN 안');
+  const atTab = hintAt('Screen · Layout → Tabstrip');
+  const atDyn = hintAt('O01 Include · Subscreen 번호를 정하는 MODULE');
+  const testAt = hintAt('SAP GUI · 실행한 Screen');
+  const includeHint = hintAt('Main Program · TOP Include 아래');
+  const leaveHint = atPai('검사 전 이탈 처리 연결',
+    '입력 검사 위에 이탈 MODULE을 한 번 쓰고 이름을 더블클릭해 I01에 만드세요.',
+    'MODULE <이탈 처리 이름> AT EXIT-COMMAND.');
+  const screenHints = {
+    pool: hintAt('SE80 · Package → Create → Program')('Module Pool 준비',
+      '지정된 이름으로 Create with TOP Include를 선택해 Type M으로 저장하세요.'),
+    o01: includeHint('PBO용 O01 Include 준비', 'O01의 INCLUDE 문 앞에 있는 *를 지우고 이름을 더블클릭하세요.', 'INCLUDE <PBO용 이름>.'),
+    i01: includeHint('PAI용 I01 Include 준비', 'I01의 INCLUDE 문 앞에 있는 *를 지우고 이름을 더블클릭하세요.', 'INCLUDE <PAI용 이름>.'),
+    formInclude: hintAt('Main Program · I01 Include 아래')('FORM 필요 여부 확인', 'FORM이 필요할 때만 F01의 주석을 풀고 Include 이름을 더블클릭하세요.'),
+    command: atTop('버튼 명령을 받을 변수 선언', '화면의 Function Code를 받을 변수를 SY-UCOMM 타입으로 선언하세요.'),
+    saveOk: atTop('명령 보관 변수 선언', '버튼 명령을 잠시 보관할 변수를 앞의 명령 변수와 같은 타입으로 선언하세요.'),
+    activate: hintAt(topInclude)('TOP Include 활성화', '화면에서 변수를 불러오기 전에 선언을 저장하고 Ctrl+F3으로 Activate하세요.'),
+    create0100: hintAt('Main Program → Create → Screen')('시작 Screen 준비', '지정된 번호로 시작 Screen을 열거나 새로 만들어 Screen Type을 확인하세요.'),
+    screen: hintAt('시작 Screen · Attributes → Sequence')('다음 화면 지정', '같은 화면을 계속 쓴다면 Next Screen에 현재 화면 번호를 입력하세요.'),
+    ok: hintAt('시작 Screen · Element List → OK')('화면과 명령 변수 연결', '맨 아래 OK 행의 Name에 TOP에서 선언한 명령 변수 이름을 입력하세요.'),
+    transaction: hintAt('Main Program → Create → Transaction')('실행용 T-Code 연결', 'Dialog Transaction에 현재 Program 이름과 시작 화면 번호를 입력하세요.'),
+    before: atPbo('화면 표시 전 MODULE 연결', '표시 전 MODULE의 주석을 풀고 이름을 더블클릭해 O01 Include에 만드세요.', 'MODULE <표시 전 처리 이름>.'),
+    after: atPai('명령 처리 MODULE 연결', '입력 처리 끝에 MODULE을 쓰고 이름을 더블클릭해 I01 Include에 만드세요.', 'MODULE <명령 처리 이름>.'),
+    modules: hintAt('시작 Screen · Flow Logic')('MODULE 연결 확인', '각 MODULE을 더블클릭해 PBO는 O01, PAI는 I01에서 열리는지 확인하세요.'),
+    status: atStatus('GUI Status 만들기', 'SET PF-STATUS에 쓴 이름을 더블클릭해 필요한 버튼을 등록하세요.', "SET PF-STATUS '<이름>'."),
+    titlebar: atStatus('GUI Title 만들기', 'SET TITLEBAR의 이름을 더블클릭해 제목을 넣고 All Titles에서 Activate하세요.', "SET TITLEBAR '<이름>'."),
+    keep: atCommand('현재 명령 보관', 'MODULE 시작 부분에서 화면의 명령 값을 보관 변수에 복사하세요.'),
+    clear: atCommand('명령 중복 실행 막기', '보관 변수에 복사한 직후 화면에서 받은 명령 변수만 CLEAR하세요.'),
+    backNormal: atCase('뒤로 가기 처리', '복귀 버튼의 WHEN에서 LEAVE TO SCREEN으로 현재 화면 호출을 끝내세요.'),
+    active: hintAt('Main Program → Activate → Inactive Objects')('관련 객체 함께 활성화', '수정한 Include, Screen과 GUI 객체를 모두 선택해 함께 Activate하세요.'),
+    launch: hintAt('SAP GUI · 명령 칸')('시작 화면 실행', '연결한 T-Code로 실행해 첫 화면이 열리고 복귀 버튼이 작동하는지 확인하세요.'),
+
+    dictFirst: atEditor('Dictionary 필드 먼저 배치', 'Get from Dictionary에서 필요한 필드를 찾아 먼저 배치하세요.'),
+    carridVar: atTop('입력값을 받을 변수 선언', '지정된 입력 필드와 같은 타입으로 화면의 값을 받을 변수를 선언하세요.'),
+    fieldResult: atTop('조회 결과 변수 선언', '표시할 결과 필드의 타입을 확인하고 출력용 변수를 선언하세요.'),
+    fields: atEditor('Program 변수 불러오기', 'Get from Program에서 방금 활성화한 화면용 변수만 선택하세요.'),
+    carridField: atLayout('입력칸 연결', 'I/O Field의 Name을 입력 변수와 맞추고 입력을 허용하세요.'),
+    output: atLayout('조회 결과 표시 칸 연결', '결과 변수와 같은 이름의 I/O Field를 배치하고 Output only로 설정하세요.'),
+    findButton: atLayout('조회 버튼 배치', 'Push Button을 그리고 조회용 Function Code를 지정하세요.'),
+    previous: atCase('조회 전 결과 지우기', '조회 버튼의 WHEN을 추가하고 새로 조회하기 전에 결과 변수를 CLEAR하세요.'),
+    findName: hintAt('I01 Include · 조회 버튼의 WHEN 안')('입력값으로 조회', '요구사항에 맞는 검색 조건으로 조회한 값을 화면의 출력 변수에 넣으세요.'),
+    checkName: testAt('조회 결과 갱신 확인', '조회되는 값과 없는 값을 연달아 넣어 이전 결과가 남지 않는지 확인하세요.'),
+    next: atLayout('화면 이동 버튼 배치', 'Push Button에 다음 화면으로 이동할 Function Code를 지정하세요.'),
+    navigate: atCase('이동할 화면 지정', '이동 버튼의 WHEN에서 요구사항에 지정된 화면으로 이동하게 하세요.', 'LEAVE TO SCREEN <대상 번호>.'),
+    destination: hintAt('I01 Include · LEAVE TO SCREEN')('이동할 Screen 준비', '대상 번호를 더블클릭해 해당 Screen을 열거나 생성하세요.'),
+    travel: testAt('화면 이동 확인', '이동 버튼을 눌러 지정된 화면이 열리는지 확인하세요.'),
+
+    exitLink: leaveHint,
+    confirmExitFlow: leaveHint,
+    exitType: atKeys('복귀 버튼을 이탈 명령으로 지정', '복귀 버튼의 Function Code를 더블클릭하고 Function Type을 E로 설정하세요.'),
+    exitCode: atExit('검사를 건너뛰고 복귀', '복귀 명령이면 입력 명령을 비우고 LEAVE TO SCREEN으로 화면 호출을 끝내세요.'),
+    exitTest: testAt('빈칸 상태에서 복귀 확인', '필수 입력칸을 비운 채 복귀 버튼을 눌러 검사 없이 돌아가는지 확인하세요.'),
+    answerVar: atTop('응답 변수 선언', '확인 팝업에서 선택한 버튼의 응답을 받을 변수를 선언하세요.'),
+    cancelTypeE: atKeys('취소 버튼을 이탈 명령으로 지정', '취소 버튼의 Function Code를 더블클릭하고 Function Type을 E로 설정하세요.'),
+    callPopup: atExit('취소 여부 묻기', '취소 명령을 비운 뒤 POPUP_TO_CONFIRM을 호출해 선택 결과를 받으세요.'),
+    checkYes: atExit('응답에 따라 종료 결정', '호출에 성공하고 사용자가 종료에 동의했을 때만 화면을 닫으세요.'),
+    confirmTest: testAt('팝업 응답별 동작 확인', '취소 요청을 거절할 때와 수락할 때 화면이 각각 어떻게 바뀌는지 확인하세요.'),
+
+    found: atTop('입력 검사 결과 변수 선언', '입력값을 덮어쓰지 않도록 조회 결과를 담을 변수를 별도로 선언하세요.'),
+    fieldCheck: atPai('변경한 필드 검사 연결', '명령 처리 위에 FIELD를 쓰고 MODULE 이름을 더블클릭해 I01에 만드세요.', 'FIELD <입력 필드> MODULE <검사 이름> ON REQUEST.'),
+    checkId: hintAt('I01 Include · 필드 검사 MODULE')('입력값 검사', '조회한 직후 SY-SUBRC를 확인해 잘못된 입력에 오류를 표시하세요.'),
+    retry: testAt('오류 후 재입력 확인', '잘못된 값을 입력한 뒤 같은 칸에서 다시 입력할 수 있는지 확인하세요.'),
+    chainTables: atTop('묶음 검사 변수 준비', '화면 필드의 원본을 TABLES로 선언하고 검사 결과를 담을 변수를 준비하세요.'),
+    chainDict: atEditor('함께 검사할 필드 배치', 'Get from Dictionary에서 함께 검사할 필드를 골라 배치하세요.'),
+    chainFlow: atPai('필드 묶음과 검사 MODULE 연결', 'CHAIN 안에 검사할 FIELD를 모으고 MODULE 이름을 더블클릭해 I01에 만드세요.', 'MODULE <검사 이름> ON CHAIN-REQUEST.'),
+    chainSelect: hintAt('I01 Include · CHAIN 검사 MODULE')('필드 조합 검사', '입력한 값을 함께 조회하고 조건이 맞지 않으면 결과를 비운 뒤 오류를 표시하세요.'),
+    chainTest: testAt('다시 입력할 범위 확인', '잘못된 조합을 입력해 CHAIN으로 묶은 칸만 수정할 수 있는지 확인하세요.'),
+
+    modalBtn: atLayout('팝업 호출 버튼 배치', '팝업을 열 Push Button에 Function Code를 지정하세요.'),
+    callModal: atCase('팝업 위치와 크기 지정', '버튼의 WHEN에서 지정된 위치와 크기에 맞춰 CALL SCREEN을 작성하세요.',
+      'CALL SCREEN <팝업 번호>\n  STARTING AT <왼쪽 열> <위 행> ENDING AT <오른쪽 열> <아래 행>.'),
+    modalCreate: hintAt('I01 Include · CALL SCREEN → Attributes')('팝업 Screen 만들기', '화면 번호를 더블클릭해 만들고 Screen Type을 Modal dialog box로 설정하세요.'),
+    closeModal: hintAt('팝업 Screen · Flow Logic → PAI → I01 Include')('팝업 닫기 연결', '명령 MODULE을 더블클릭해 닫기 버튼의 WHEN에 LEAVE TO SCREEN을 넣으세요.'),
+    modalTest: testAt('팝업 열기와 복귀 확인', '팝업의 위치를 확인하고 닫았을 때 원래 화면으로 돌아오는지 확인하세요.'),
+    iconVar: atTop('Status Icon 변수 선언', '화면에 표시할 Status Icon과 설명을 담을 변수를 선언하세요.'),
+    iconField: atLayout('Status Icon 배치', 'Status Icon의 Name을 TOP 변수와 맞추고 설명이 보이도록 폭을 조절하세요.'),
+    iconFlow: atPbo('아이콘 처리 MODULE 연결', '아이콘 처리 MODULE을 쓰고 이름을 더블클릭해 O01 Include에 만드세요.'),
+    callIcon: hintAt('O01 Include · 아이콘 처리 MODULE')('상태에 맞는 아이콘 표시', '상태에 따라 ICON_CREATE를 호출해 결과를 화면 변수에 넣으세요.'),
+    iconTest: testAt('아이콘 표시 확인', '상태를 바꿔 아이콘이 맞게 바뀌고 설명이 잘리지 않는지 확인하세요.'),
+
+    editFlag: atTop('Checkbox 변수 선언', 'Checkbox의 선택 여부를 받을 한 글자 변수를 선언하세요.'),
+    editButton: atLayout('Checkbox와 명령 연결', 'Checkbox의 이름을 TOP 변수와 맞추고 클릭할 때 보낼 Function Code를 넣으세요.'),
+    groupEdit: hintAt('Screen · Layout → Attributes → Group1')('입력 제어 대상 묶기', 'Checkbox로 켜고 끌 입력칸에만 같은 Group1 값을 지정하세요.'),
+    editModule: atPbo('입력 속성 변경 MODULE 연결', '입력 속성을 바꿀 MODULE을 쓰고 이름을 더블클릭해 O01 Include에 만드세요.'),
+    editInput: hintAt('O01 Include · LOOP AT SCREEN 안')('입력 허용 여부 결정', '지정한 그룹의 입력칸만 골라 Checkbox 값에 따라 입력 허용 여부를 바꾸세요.'),
+    editApply: hintAt('O01 Include · 그룹 조건 안, 속성 변경 직후')('바꾼 속성 적용', '조건문을 닫기 전에 MODIFY SCREEN으로 현재 필드의 속성을 반영하세요.'),
+    editTest: testAt('입력 가능 상태 확인', 'Checkbox를 켰다가 꺼서 지정한 입력칸만 상태가 바뀌는지 확인하세요.'),
+
+    buttons: atTop('선택지별 변수 선언', 'Radio Button마다 선택 여부를 담을 한 글자 변수를 선언하세요.'),
+    default: atTop('기본 선택 지정', '각 그룹에서 처음 선택할 변수 하나에만 초기값을 지정하세요.'),
+    result: atTop('첫 표시 여부 변수 선언', '처음 화면을 표시했는지 기록할 변수를 선언하세요.'),
+    names: atLayout('Radio Button 배치', '선택지마다 Radio Button을 배치하고 Name을 해당 TOP 변수와 맞추세요.'),
+    group: hintAt('Screen · Layout → Radio Button Group → Define')('선택지 묶기', '동시에 하나만 선택할 버튼을 함께 선택해 한 그룹으로 묶으세요.'),
+    function: atLayout('선택 즉시 명령 보내기', '선택한 그룹에 공통 Function Code를 하나만 지정하세요.'),
+    air: atCase('선택 변경 처리 시작', 'Radio Button 그룹의 Function Code에 맞는 WHEN을 추가하세요.'),
+    branch: atRadio('선택지별로 분기', '각 WHEN에 따옴표 없이 선택 변수 이름을 넣어 선택지를 구분하세요.', 'CASE <선택 표시 값>.\n  WHEN <선택 변수>.'),
+    aa: atRadio('선택한 항목의 조회 조건 적용', '한 선택지의 WHEN 아래에 해당 조건으로 조회하는 처리를 작성하세요.'),
+    lh: atRadio('다른 선택지의 처리 연결', '나머지 선택지의 WHEN에도 각각의 조건을 적용하고 같은 출력 변수에 결과를 담으세요.'),
+    initial: atStatus('첫 화면에 기본 결과 표시', '첫 표시일 때만 기본 선택값으로 조회한 뒤 첫 표시가 끝났음을 기록하세요.'),
+    preserve: atStatus('사용자 선택 유지', '다음 PBO에서 기본값이 사용자 선택과 조회 결과를 덮어쓰지 않는지 확인하세요.'),
+    test: testAt('선택지별 결과 확인', '각 Radio Button을 눌러 조건에 맞는 결과가 즉시 보이는지 확인하세요.'),
+    enter: testAt('명령이 반복되지 않는지 확인', '선택을 바꾼 뒤 Enter만 눌러 직전 조회가 반복되지 않는지 확인하세요.'),
+
+    tabs: atTop('Tabstrip 선언', 'Layout에 배치할 Tabstrip과 같은 이름으로 CONTROLS를 선언하세요.', 'CONTROLS <이름> TYPE TABSTRIP.'),
+    subScreens: hintAt('Main Program → Create → Screen')('탭에 표시할 화면 준비', '각 탭에 지정된 번호로 Subscreen을 만들고 OK 칸은 비워 두세요.'),
+    tabLayout: atTab('탭별 명령 지정', 'Tabstrip 이름을 TOP 선언과 맞추고 각 탭에 다른 Function Code를 지정하세요.'),
+    chooseScrolling: atTab('탭 전환 방식 선택', '탭 클릭 시 입력 처리가 필요하면 PAI Scrolling을, 즉시 전환하면 Local을 고르세요.'),
+    chosenTab: atTab('처음 열 탭 확인', '처음 표시할 탭을 찾아 해당 탭의 Function Code를 확인하세요.'),
+    tabInit: atPbo('탭 초기화 위치 확인', 'CALL SUBSCREEN 앞의 MODULE 이름을 더블클릭해 O01 Include를 여세요.'),
+    initialTab: atStatus('처음 열 탭 지정', 'ACTIVETAB이 비었을 때만 기본 탭의 Function Code를 넣으세요.'),
+    firstSubscreen: atDyn('기본 탭과 화면 연결 확인', '기본 탭의 Subscreen 번호가 요구사항과 일치하는지 확인하세요.'),
+    retainTab: testAt('탭 선택 유지 확인', '기본 탭이 처음에만 열리고 다른 탭을 선택하면 그 선택이 유지되는지 확인하세요.'),
+    localCode: atTab('탭 클릭 시 즉시 전환', '각 탭의 FctType을 P로 지정하세요.'),
+    localArea: atTab('탭마다 별도 영역 연결', '탭마다 Subscreen Area를 그리고 해당 이름을 각 탭의 Reference Field에 넣으세요.'),
+    localBefore: atPbo('각 탭의 화면 불러오기', '각 영역에 표시할 Subscreen을 CALL SUBSCREEN으로 연결하세요.', 'CALL SUBSCREEN <영역> INCLUDING <Program> <화면 번호>.'),
+    localAfter: atPai('각 영역의 입력 전달', '명령 처리 전에 PBO와 같은 영역마다 CALL SUBSCREEN을 작성하세요.', 'CALL SUBSCREEN <영역>.'),
+    localTest: testAt('즉시 전환 확인', '탭을 바꿀 때 PAI를 실행하지 않고 해당 화면이 표시되는지 확인하세요.'),
+    tabDyn: atTop('화면 번호 변수 선언', '현재 탭에 표시할 Subscreen 번호를 저장할 변수를 선언하세요.'),
+    paiCodes: atTab('탭의 공용 영역 연결', 'FctType은 공백으로 두고 모든 탭의 Reference Field에 같은 영역 이름을 넣으세요.'),
+    paiBefore: atPbo('공용 영역에 화면 연결', 'CALL SUBSCREEN 앞에 번호 결정 MODULE을 쓰고 이름을 더블클릭해 O01에 만드세요.',
+      'MODULE <번호 결정 이름>.\nCALL SUBSCREEN <공용 영역> INCLUDING <Program> <번호 변수>.'),
+    paiAfter: atPai('탭 전환 전 입력 전달', '명령 처리 전에 공용 영역 이름만 넣어 CALL SUBSCREEN을 작성하세요.', 'CALL SUBSCREEN <공용 영역>.'),
+    tabChoice: atCase('누른 탭 기록', '탭을 누른 경우에만 해당 Function Code를 ACTIVETAB에 저장하세요.'),
+    activeDyn: atDyn('탭에 맞는 화면 번호 결정', '선택한 탭에 맞춰 번호를 정하고 선택값이 비었을 때는 기본 탭을 지정하세요.'),
+    paiTest: testAt('입력 처리 후 탭 전환 확인', '탭을 누르면 PAI를 거쳐 공용 영역에 올바른 화면이 뜨는지 확인하세요.')
+  };
+  window.CodeWikiExamWorkflows.screenHint = (topic, task, stage, plan) => {
+    if (!/^screen(?:-|$)/.test(topic?.id) || topic.source === 'wiki-auto' || task?.custom || stage === 16) return null;
+    const key = task?.key;
+    if (!Object.hasOwn(screenHints, key)) return null;
+    const base = screenHints[key];
+    const ids = plan?.ids || new Set([topic.id]);
+    const local = ids.has('screen-tabs-local');
+    const paiTabs = ids.has('screen-tabs-pai');
+    if (local && paiTabs && scrollingKey(key)) {
+      return hintAt('할 일 편집 · 탭 전환 방식')(base.title, '같은 탭에 사용할 Local Scrolling과 PAI Scrolling 중 한 가지를 남기세요.');
+    }
+    switch (key) {
+      case 'status':
+        if (ids.has('screen-start') && !ids.has('screen-back')) return { ...base,
+          instruction: 'SET PF-STATUS의 이름을 더블클릭해 Function Keys에 복귀 버튼을 등록하세요.' };
+        break;
+      case 'clear':
+        if (needsCommandCase(ids)) return atCommand('명령 초기화와 분기 준비',
+          '화면의 명령 변수를 CLEAR한 뒤 보관한 값으로 분기할 CASE를 한 번만 작성하세요.',
+          'CASE <보관 변수>.\n  WHEN <명령 값>.');
+        break;
+      case 'backNormal':
+        if (ids.has('screen-back')) return atCase('복귀 명령 중복 확인',
+          '복귀 버튼이 이탈 MODULE에서만 처리되도록 일반 명령 분기에서 빼세요.');
+        break;
+      case 'previous':
+        if (topic.id === 'screen-radio') return atRadio('선택 변경 전 결과 지우기',
+          '선택한 버튼을 구분하기 전에 직전 조회 결과를 CLEAR하세요.');
+        break;
+      case 'dictFirst':
+        if (ids.has('screen-chain')) return screenHints.chainDict;
+        break;
+      case 'checkName':
+        if (ids.has('screen-validate')) return testAt('입력 검사와 조회 확인',
+          '잘못된 값은 검사에서 멈추고 올바른 값만 조회되는지 확인하세요.');
+        break;
+      case 'retry':
+        if (ids.has('screen-toggle')) return testAt(base.title,
+          'Checkbox로 입력을 허용한 뒤 잘못된 값을 넣고 같은 칸에서 다시 입력하세요.');
+        break;
+      case 'subScreens':
+        if (ids.has('screen-dialog')) return { ...base,
+          instruction: '팝업과 겹치지 않는 번호로 탭별 Subscreen을 만들고 OK 칸은 비워 두세요.' };
+        break;
+      case 'chooseScrolling':
+        if (local) return atTab('탭별 영역 확인', 'Local Scrolling에 필요한 별도 영역을 탭마다 준비하세요.');
+        if (paiTabs) return atTab('공용 영역 확인', 'PAI Scrolling으로 전환할 탭이 공유할 영역을 준비하세요.');
+        break;
+      case 'tabInit':
+        if (local) return atPbo('기본 탭 설정 위치 확인',
+          '화면 표시 MODULE이 CALL SUBSCREEN보다 먼저 실행되도록 연결하세요.');
+        break;
+      case 'initialTab':
+        if (paiTabs) return atDyn(base.title, '화면 번호를 정하기 전에 ACTIVETAB이 비었을 때만 기본 탭을 지정하세요.');
+        break;
+      case 'firstSubscreen':
+        if (local) return atPbo(base.title, '기본 탭의 영역과 화면 번호가 같은 CALL SUBSCREEN에 있는지 확인하세요.');
+        break;
+    }
+    return base;
   };
 })();

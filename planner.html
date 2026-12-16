@@ -2,6 +2,13 @@
 <html lang="ko" data-theme="light">
 <head>
   <meta charset="UTF-8" />
+  <script>
+    // Keep old bookmarks working. Local file copies retain their standalone shell.
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      const program = /^#(report|screen)$/.exec(location.hash);
+      location.replace('index.html#planner' + (program ? '/' + program[1] : ''));
+    }
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>코드플래너</title>
   <meta name="application-name" content="코드플래너" />
@@ -15,16 +22,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=37ffefcf3654" />
-  <link rel="stylesheet" href="css/theme.css?v=840d66ad14d2" />
-  <link rel="stylesheet" href="css/exam-checklist.css?v=050f3cc52404" />
-  <link rel="stylesheet" href="css/planner.css?v=002d4e39270d" />
+  <link rel="stylesheet" href="css/style.css?v=80900ccc0f53" />
+  <link rel="stylesheet" href="css/theme.css?v=f67385752131" />
+  <link rel="stylesheet" href="css/exam-checklist.css?v=371a7f10bce8" />
+  <link rel="stylesheet" href="css/planner.css?v=be447e76c53d" />
 </head>
 <body class="cp-standalone-body">
   <div class="cp-standalone-layout" id="appLayout">
     <header class="cp-standalone-topbar">
       <div class="cp-standalone-brand" role="navigation" aria-label="코드위키 · 코드플래너 전환">
-        <a href="index.html" class="cp-standalone-wiki-link" title="코드위키로 이동">
+        <a href="index.html" class="cp-standalone-wiki-link" title="코드위키로 이동" rel="noopener">
           <span class="cp-standalone-symbol" aria-hidden="true">
             <svg width="16" height="16" viewBox="0 0 120 120" fill="currentColor">
               <path d="M12 12 H54 V54 H41 V40 H15 V28.5 H41 V23.5 H12 Z" />
@@ -37,6 +44,7 @@
         </a>
         <span class="cp-standalone-sep" aria-hidden="true">/</span>
         <a href="planner.html" class="cp-standalone-current" aria-current="page">
+          <span class="cp-brand-selection" aria-hidden="true"></span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v4m-7 4v-4h14v4"/><rect x="9" y="2" width="6" height="6" rx="2"/><rect x="2" y="16" width="6" height="6" rx="2"/><rect x="16" y="16" width="6" height="6" rx="2"/></svg>
           <span>코드플래너</span>
         </a>
@@ -44,7 +52,7 @@
 
       <div class="cp-standalone-actions">
         <span id="cpUserChip" class="cp-user-chip" hidden></span>
-        <button type="button" id="examToggle" aria-expanded="false" aria-controls="examPanel" aria-label="체크리스트" title="체크리스트 · 시험지 열기" hidden>
+        <button type="button" id="examToggle" aria-expanded="false" aria-controls="examPanel" aria-label="체크리스트" title="체크리스트 · 참고 자료 열기" hidden>
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 2 2 4-5m-6 11 2 2 4-5m3-5h9m-9 8h9M3 21h18"/></svg>
           <span>체크리스트</span>
         </button>
@@ -63,24 +71,25 @@
     <main id="plannerStandaloneHost" class="planner-page" aria-label="코드플래너" hidden></main>
     <section id="plannerAuthGate" class="cp-auth-gate" aria-label="코드플래너 접근 안내" hidden></section>
 
-    <footer class="site-footer">코드플래너 · 코드위키 자동 연동 · 최근 업데이트 <time id="siteUpdatedAt" datetime="2026-12-15T11:49:51.260Z" data-version="895ecfd4e74d763f">2026.12.15 20:49 (KST)</time></footer>
+    <footer class="site-footer">코드플래너 · 코드위키 자동 연동 · 최근 업데이트 <time id="siteUpdatedAt" datetime="2026-12-16T02:39:59.034Z" data-version="010a9a0939ead83b">2026.12.16 11:39 (KST)</time></footer>
   </div>
 
   <aside id="examPanel" aria-label="체크리스트" hidden>
     <div class="exam-bar">
       <h2>체크리스트</h2>
-      <input type="file" id="examFile" accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.avif,application/pdf,image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif" hidden />
-      <button id="examOpen" class="exam-soft" title="PDF 또는 이미지 열기">시험지 열기</button>
+      <input type="file" id="examFile" accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.avif,application/pdf,image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif" multiple hidden />
+      <button id="examOpen" class="exam-soft" title="PDF 또는 이미지 열기">참고 자료 열기</button>
+      <button id="examEdit" hidden>할 일 편집</button>
       <button id="examClose" aria-label="체크리스트 닫기" title="체크리스트 닫기">×</button>
     </div>
     <div class="exam-summary">
       <div class="exam-row">
-        <select id="examLists" aria-label="문제별 목록"></select>
+        <select id="examLists" aria-label="과제별 목록"></select>
         <button id="examNew">＋ 새 목록</button>
         <button id="examRename" aria-label="목록 이름 수정" title="목록 이름 수정"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4"/></svg></button>
       </div>
       <form id="examNameForm" class="exam-row" hidden>
-        <input id="examName" maxlength="80" aria-label="목록 이름" placeholder="예) 1번 · 사원 조회" required />
+        <input id="examName" maxlength="80" aria-label="목록 이름" placeholder="예) 과제 1" required />
         <button type="submit" class="exam-soft">저장</button>
         <button id="examCancelName" type="button">취소</button>
       </form>
@@ -92,7 +101,7 @@
     </div>
     <form id="examAdd">
       <button type="button" id="examSelection" class="exam-soft" hidden>선택한 문구를 항목으로 추가</button>
-      <textarea id="examText" aria-label="할 일" rows="2" placeholder="예) 출생연도에 NO-EXTENSION 적용"></textarea>
+      <textarea id="examText" aria-label="할 일" rows="2" placeholder="예) 필수 입력값 확인하기"></textarea>
       <div class="exam-row">
         <small>한 줄에 한 항목씩 · Enter로 추가</small>
         <button id="examSubmit" type="submit">＋ 추가</button>
@@ -104,31 +113,42 @@
       <button id="examGrouped" aria-pressed="false">구현 순서</button>
     </div>
     <div class="exam-scroll">
+      <div id="examPlan" class="dp-wrap cp-wrap" aria-label="단계별 체크리스트" hidden></div>
       <ul id="examItems" aria-label="확인할 항목"></ul>
       <p id="examEmpty"></p>
     </div>
-    <div class="exam-bottom"><small id="examSave">이 브라우저에 자동 저장</small><button id="examDelete">목록 삭제</button></div>
+    <div class="exam-bottom">
+      <small id="examSave">이 브라우저에 자동 저장</small>
+      <button id="examProgram" hidden>Program 변경</button>
+      <button id="examDelete">목록 삭제</button>
+    </div>
   </aside>
-  <dialog id="examReader" aria-label="시험지와 체크리스트">
+  <dialog id="examReader" aria-label="참고 자료와 체크리스트">
     <div class="exam-paper">
       <div class="exam-bar">
         <strong id="examFilename"></strong>
-        <button id="examReplace" title="다른 PDF 또는 이미지 열기">파일 변경</button>
-        <button id="examResume" class="exam-soft" title="페이지를 유지하고 코드플래너로 돌아가기">플래너 보기</button>
-        <button id="examBack" aria-label="시험지 닫기" title="시험지 닫기">×</button>
+        <select id="examFiles" aria-label="참고 자료 선택" hidden></select>
+        <button id="examReplace" title="PDF 또는 이미지 추가">파일 추가</button>
+        <button id="examResume" class="exam-soft" title="참고 자료를 열어 둔 채 이전 화면으로 돌아가기">돌아가기</button>
       </div>
-      <div id="examPdf" tabindex="0" aria-label="시험지 본문">
+      <div id="examPdf" tabindex="0" aria-label="참고 자료 본문">
         <p id="examPdfStatus" role="status"></p>
         <div id="examSheet"></div>
       </div>
       <div class="exam-paging">
-        <button id="examPrev" aria-label="이전 쪽">‹</button>
-        <input id="examPage" type="number" min="1" value="1" aria-label="쪽 번호" />
-        <span id="examPages"></span>
-        <button id="examNext" aria-label="다음 쪽">›</button>
-        <button id="examLess" aria-label="축소">−</button>
-        <button id="examFit" title="너비 맞추기">너비 맞춤</button>
-        <button id="examMore" aria-label="확대">＋</button>
+        <div class="exam-page-tools" role="group" aria-label="페이지와 확대">
+          <button id="examPrev" aria-label="이전 쪽">‹</button>
+          <input id="examPage" type="number" min="1" value="1" aria-label="쪽 번호" />
+          <span id="examPages"></span>
+          <button id="examNext" aria-label="다음 쪽">›</button>
+          <button id="examLess" aria-label="축소">−</button>
+          <button id="examFit" title="너비 맞추기">너비 맞춤</button>
+          <button id="examMore" aria-label="확대">＋</button>
+        </div>
+        <div class="exam-file-tools" role="group" aria-label="참고 자료 삭제">
+          <button id="examRemoveFile" title="목록에서 현재 파일만 삭제">현재 파일 삭제</button>
+          <button id="examBack" aria-label="참고 자료 모두 삭제" title="저장된 참고 자료 모두 삭제">모두 삭제</button>
+        </div>
       </div>
     </div>
   </dialog>
@@ -137,26 +157,30 @@
 
   <!-- Part 1 live wiki data (Single Source of Truth for auto-sync) -->
   <script src="js/data.js?v=48918311fb6e"></script>
-  <script src="js/class-notes.js?v=c63ce29c0889"></script>
+  <script src="js/class-notes.js?v=6cf7759f820b"></script>
   <script src="js/exam-reviews.js?v=223476b9f07b"></script>
   <script src="js/error-guide.js?v=9c40a2b95bb2"></script>
   <script src="js/lesson-days.js?v=0e45a7e00967"></script>
   <script src="js/decision-tree-data.js?v=0822490c12a5"></script>
   <script src="js/selection-tree-data.js?v=a9c103ea2e51"></script>
-  <script src="js/learning-tools.js?v=faa1b6f6a61c"></script>
+  <script src="js/learning-tools.js?v=6b5bd9ea28c9"></script>
 
   <!-- Part 2 standalone CodePlanner engine -->
-  <script src="js/exam-pdf.js?v=439bb9b87343"></script>
-  <script src="js/exam-workflows.js?v=6d150c6b6d2d"></script>
-  <script src="js/planner-topics.js?v=583d0f1c14d0"></script>
-  <script src="js/planner-wiki-sync.js?v=d2e4d9042dee"></script>
+  <script src="js/exam-pdf.js?v=a7aa6a312717"></script>
+  <script src="js/exam-workflows.js?v=ec51854905c1"></script>
+  <script src="js/planner-topics.js?v=e7a07ea85b46"></script>
+  <script src="js/planner-wiki-sync.js?v=620124a01e18"></script>
+  <script src="js/planner-actions.js?v=b44a0f856071"></script>
+  <script src="js/planner-wiki-index.js?v=cf77db5e4af2"></script>
   <script src="js/planner-standalone.js?v=113a7184d1a8"></script>
-  <script src="js/exam-guidance.js?v=347c1baae109"></script>
-  <script src="js/exam-checklist.js?v=5f0b68fb6ff1"></script>
-  <script src="js/planner-search-log.js?v=6fa13218dafb"></script>
+  <script src="js/exam-guidance.js?v=39e9d0ff653a"></script>
+  <script src="js/planner-files.js?v=dc31697a3bc8"></script>
+  <script src="js/planner-resume.js?v=c47e6964a93a"></script>
+  <script src="js/exam-checklist.js?v=beadbfc1e9a6"></script>
+  <script src="js/planner-search-log.js?v=7fd0f8e8fc34"></script>
   <script src="js/report-map-data.js?v=3136671f18b3"></script>
   <script src="js/screen-map-data.js?v=313aa157c864"></script>
-  <script src="js/planner-concepts.js?v=70cd2d665af5"></script>
-  <script src="js/planner.js?v=a76b35c0f6e3"></script>
+  <script src="js/planner-concepts.js?v=2c78ae68db25"></script>
+  <script src="js/planner.js?v=fccda669841c"></script>
 </body>
 </html>
