@@ -210,6 +210,47 @@ function mount(loadPaper = () => { throw Error('unexpected paper load'); }, pape
 }
 
 {
+  // An active planner search is not a checklist edit. Both tabs can keep
+  // adding to the same list, without silently moving a query to a new list.
+  const key = 'cw.exam.v1:first';
+  const a = mount();
+  a.api.chooseProgram('report');
+  const b = mount();
+  a.document.activeElement = { classList: { contains: c => c === 'dp-search-input' }, value: 'SELECT' };
+  a.nodes.examItems.parentElement.scrollTop = 147;
+  b.api.addText('다른 탭의 작업');
+  a.emit('storage', {key});
+  assert.equal(a.api.plan().warning, '');
+  assert.equal(a.nodes.examItems.parentElement.scrollTop, 147);
+  assert.equal(a.api.plan().items.at(-1).text, '다른 탭의 작업');
+  const writes = a.localStorage.setItem;
+  let saves = 0;
+  a.localStorage.setItem = (id, raw) => { saves++; writes(id, raw); };
+  const events = a.events.length;
+  const choices = ['report-start','screen-radio','parameter','select','select'].map(id => ({id}));
+  assert.deepEqual(Array.from(a.api.addGoals(choices)), ['parameter', 'select']);
+  assert.equal(a.api.addGoals(choices).length, 0);
+  assert.equal(saves, 1, 'bulk addition writes a single snapshot');
+  assert.equal(a.events.length, events + 1, 'no partial or redundant list updates');
+  b.emit('storage', {key});
+  assert.equal(b.api.plan().items.at(-1).topic, 'select');
+  assert.equal(storage.size, 1, 'no unnecessary recovery copy');
+  b.nodes.examNew.onclick();
+  b.nodes.examNameForm.onsubmit(b.submit);
+  a.nodes.examPending.checked = true;
+  a.emit('storage', {key});
+  assert.match(a.api.plan().warning, /다른 탭/);
+  assert.equal(a.api.plan().active, 0);
+  assert.ok(a.nodes.examPending.checked);
+  a.document.activeElement = null;
+  a.emit('focus');
+  assert.equal(a.api.plan().active, 1);
+  assert.equal(a.nodes.examPending.checked, false);
+  assert.equal(a.api.plan().items.length, 0);
+  storage.clear();
+}
+
+{
   const key = 'cw.exam.v1:first';
   const a = mount(), b = mount();
   b.api.addText('다른 탭 원본');
@@ -577,11 +618,13 @@ async function checkWorkspaces() {
   });
   window.CodeWikiPlanner = {
     renderPanel: (_, plan) => plan.items,
-    remember: () => api.saveScreen({query: '검색 중'})
+    remember: () => api.saveScreen({query: '검색 중', openPart: 'start', openTask: 'report:query'})
   };
   await new Promise(resolve => setImmediate(resolve));
   api.chooseProgram('report');
+  saved.set('screen', {active:0, program:'report', query:'보존 검색어', panel:{mode:'reader'}});
   n.examToggle.onclick();
+  assert.ok(!n.examPanel.hidden && !n.examPlan.hidden && !n.examEdit.hidden && !n.examReader.open);
   n.examText.value = '아직 입력 중';
   n.examText.oninput();
   n.examPending.checked = true;
@@ -589,36 +632,63 @@ async function checkWorkspaces() {
   const scroll = n.examItems.parentElement;
   scroll.scrollTop = 213;
   api.switchWorkspace(true);
-  assert.ok(n.examPanel.hidden && !n.examPending.checked && !n.examPlan.hidden);
-  assert.equal(saved.has('screen'), false, 'the first entry must not overwrite a saved screen');
+  assert.ok(!n.examPanel.hidden && n.examPending.checked && !n.examPlan.hidden);
+  assert.equal(scroll.scrollTop, 213);
+  assert.equal(saved.get('screen').query, '보존 검색어', 'wiki actions preserve the planner search');
+  assert.equal(saved.get('screen').panel.mode, 'reader');
+  assert.equal(saved.get('screen').panel.pending, true);
+  assert.equal(saved.get('screen').openTask, 'report:query');
   api.restorePanel({ mode:'reader', scroll:75, editing:false, pending:false });
   assert.ok(n.examReader.open && !n.examPlan.hidden);
   assert.deepEqual(n.examReader.children, [n.examPanel], 'only the checklist moves into the reader');
   assert.equal(n.examFilename.textContent, 'two.pdf');
   assert.equal(scroll.scrollTop, 75);
+  const savedPanel = saved.get('screen');
+  api.setMaintenance(true);
+  assert.ok(!n.examReader.open && n.examPanel.hidden && n.examPanel.inert);
+  assert.ok(!n.examReader.children.includes(n.examPanel));
+  assert.equal(api.openPaper(1), false);
+  api.restorePanel({mode:'reader'});
+  api.startChecklist();
+  assert.ok(n.examPanel.hidden && !n.examReader.open, 'late reader restoration stays behind maintenance');
+  assert.equal(saved.get('screen'), savedPanel);
+  api.setMaintenance(false);
+  assert.ok(!n.examPanel.inert && n.examPanel.hidden);
+  api.startChecklist();
+  assert.ok(n.examReader.open && n.examFilename.textContent === 'two.pdf');
   n.examEdit.onclick();
   scroll.scrollTop = 317;
   view = {page:2, zoom:1.5, scrollTop:99, scrollLeft:33};
   const screen = saved.get('screen');
-  n.examItems.onclick({target:{closest: selector => selector === '.exam-links a'}});
+  const doc = {target:{closest: selector => selector === 'a[data-doc]'}};
+  n.examPanel.onclick(doc);
+  assert.ok(n.examReader.open, 'wait for the route change to capture the current paper');
   api.switchWorkspace(false);
   assert.ok(!n.examReader.open && !n.examPanel.hidden && n.examPlan.hidden);
-  assert.ok(n.examPending.checked && n.examEdit.hidden);
-  assert.equal(scroll.scrollTop, 213);
+  assert.ok(!n.examPending.checked && !n.examEdit.hidden);
+  assert.equal(scroll.scrollTop, 317);
   assert.equal(saved.get('view:two'), view, 'leaving via a wiki link flushes the current reader position');
   assert.equal(saved.get('screen'), screen, 'a workspace change is not a user closing the reader');
   assert.equal(n.examText.value, '아직 입력 중');
+  n.examEdit.onclick();
+  n.examPending.checked = true;
+  n.examPending.onchange();
+  scroll.scrollTop = 242;
+  scroll.onscroll();
   n.examClose.onclick();
   api.switchWorkspace(false);
   assert.ok(n.examPanel.hidden, 'a subsequent wiki route does not reopen the panel');
   api.openPaper(0);
-  n.examResume.onclick();
+  n.examPanel.onclick({...doc, ctrlKey:true});
+  assert.ok(n.examReader.open, 'opening a second tab leaves this view alone');
+  n.examPanel.onclick(doc);
+  assert.ok(!n.examReader.open, 'wiki links fold the paper even on the same route');
   api.switchWorkspace(true);
-  assert.ok(n.examReader.open && n.examPlan.hidden && !n.examEdit.hidden);
+  assert.ok(n.examReader.open && !n.examPlan.hidden && !n.examEdit.hidden);
   assert.equal(n.examFilename.textContent, 'two.pdf');
   assert.equal(view.scrollTop, 99);
-  assert.equal(scroll.scrollTop, 317);
-  assert.equal(n.examPending.checked, false);
+  assert.equal(scroll.scrollTop, 242, 'closing the wiki panel keeps the last visible checklist position');
+  assert.equal(n.examPending.checked, true);
   n.examResume.onclick();
   api.openPaper(0, true);
   api.switchWorkspace(false);

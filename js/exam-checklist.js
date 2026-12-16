@@ -5,7 +5,7 @@
   const lists = el('Lists'), text = el('Text'), items = el('Items'), pending = el('Pending');
   const nameForm = el('NameForm'), name = el('Name');
   const steps = el('Plan'), edit = el('Edit');
-  let editingItems = false;
+  let editingItems = false, maintenance = false;
   const guide = window.CodeWikiExamGuidance;
   const topics = guide.byId;
   const programs = ['report', 'screen'];
@@ -22,7 +22,12 @@
   let key = '', state, saved, readVersion = 0;
   let storageWarning = '';
   const current = () => state?.lists[state.active];
-  const listContext = () => ({ active: state.active, program: programOf(current()), listGeneration: state.listGeneration });
+  const listContext = (source = state) => ({
+    active: source.active, program: programOf(source.lists[source.active]), listGeneration: source.listGeneration
+  });
+  const sameList = view => view?.active === state.active && view.program === programOf(current()) &&
+    view.listGeneration === state.listGeneration;
+  const editingWarning = '다른 탭에서 목록을 변경했어요. 편집 중인 내용을 유지했어요.';
 
   function message(value = '') {
     el('Alert').textContent = value || storageWarning;
@@ -42,7 +47,7 @@
           Array.isArray(list.items) && list.items.every(item =>
             typeof item.text === 'string' && typeof item.done === 'boolean' &&
             (item.extra === undefined || (Array.isArray(item.extra) && item.extra.every(t =>
-              typeof t.text === 'string' && /^extra-[\w-]+$/.test(t.key))))))) throw Error();
+              typeof t.text === 'string' && typeof t.key === 'string' && /^extra-[\w-]+$/.test(t.key))))))) throw Error();
     // Older lists may already have finished the preparation in another
     // goal. Reconcile within each list without writing over its saved copy.
     for (const list of data.lists) {
@@ -98,15 +103,22 @@
     }
   }
 
-  function load(raw) {
+  function load(raw, keepSelection = false) {
     try {
       if (raw === undefined) raw = localStorage.getItem(key);
-      state = raw === null ? initial() : readLists(raw);
+      const next = raw === null ? initial() : readLists(raw);
+      // Search is independent of the list contents. It can follow edits to
+      // this list, but must not silently start adding to a different one.
+      if (keepSelection && !sameList(listContext(next))) {
+        storageStatus(editingWarning);
+        return false;
+      }
+      state = next;
       saved = raw;
       storageStatus();
     } catch {
       storageStatus('저장된 목록을 읽을 수 없어요. 브라우저 저장 설정을 확인해 주세요.');
-      if (state) return;
+      if (state) return false;
       state = initial();
     }
     resetRecovery();
@@ -114,6 +126,7 @@
       try { restoreCopies(store); } catch { /* The browser can block either store independently. */ }
     }
     if (copies.size) message([storageWarning, '저장하지 못한 내용은 목록의 ‘복구본’에서 확인하세요.'].filter(Boolean).join(' '));
+    return true;
   }
 
   function preserveChanges(reason) {
@@ -174,14 +187,17 @@
 
   function progress() {
     const planner = window.CodeWikiPlanner;
-    const guided = !!(programOf(current()) && inPlanner() && planner?.renderPanel);
+    // A Program list has one set of steps and one progress denominator in both apps.
+    const guided = !!(programOf(current()) && planner?.renderPanel);
     const showSteps = guided && !editingItems;
     edit.hidden = !guided;
     el('Program').hidden = !guided || !editingItems;
     edit.textContent = editingItems ? '편집 완료' : '할 일 편집';
     panel.classList.toggle('exam-guided', showSteps);
     steps.hidden = !showSteps;
-    const all = showSteps ? planner.renderPanel(steps, plan(), pending.checked) : current().items;
+    let all = current().items;
+    if (showSteps) all = planner.renderPanel(steps, plan(), pending.checked);
+    else if (guided && planner.orderedTasks) all = planner.orderedTasks(plan().items, current().program);
     const done = all.filter(item => item.done).length;
     el('Count').textContent = done + ' / ' + all.length + ' 완료';
     el('Progress').max = all.length || 1;
@@ -198,8 +214,10 @@
     remember();
   };
   el('Program').onclick = () => {
-    if (!key || !inPlanner() || !programOf(current())) return;
+    if (!key || !programOf(current())) return;
     editingItems = false;
+    // A deliberate switch to the picker supersedes the last planner preview.
+    if (!inPlanner()) otherPanel = null;
     open(false);
     progress();
     window.CodeWikiPlanner.changeProgram();
@@ -283,6 +301,7 @@
 
   function select(index) {
     state.active = index;
+    window.CodeWikiPlanner?.restoreStep?.(null);
     editingItems = false;
     pending.checked = false;
     save();
@@ -596,12 +615,16 @@
       (items.querySelector('[data-index="' + next?.dataset.index + '"] input') || pending).focus();
     }
   };
+  const coversArticle = () => window.matchMedia?.('(max-width: 1119px)').matches;
+  panel.onclick = e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !e.target.closest('a[data-doc]')) return;
+    // On the planner route switchWorkspace captures the selected paper first.
+    // A wiki link can point inside the current article without a hash change.
+    if (plannerWorkspace) return;
+    returnToWiki();
+    if (coversArticle()) setDocked(false);
+  };
   items.onclick = e => {
-    if (e.target.closest('.exam-links a') && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
-      // A planner link changes the workspace. Capture the reader before closing it.
-      if (!plannerWorkspace) returnToWiki();
-      return;
-    }
     const button = e.target.closest('button');
     if (!button) return;
     const row = button.closest('li');
@@ -744,14 +767,19 @@
   window.addEventListener('cw:paperview', saveView);
   window.addEventListener('pagehide', saveView);
   function remember() {
-    if (resume && inPlanner() && !restoring && !switchingWorkspace) window.CodeWikiPlanner?.remember?.();
+    if (resume && !maintenance && !restoring && !switchingWorkspace) window.CodeWikiPlanner?.remember?.();
+  }
+  function savedScroll() {
+    const last = programOf(current()) && resume?.get('screen');
+    return last && sameList(last) && Number.isFinite(last.panel?.scroll) ? last.panel.scroll : 0;
   }
   function panelState() {
     const mode = reader.open ? (previewOnlyOpen ? 'preview' : 'reader') : !panel.hidden ? 'panel' : null;
-    return { mode, editing: editingItems, pending: pending.checked, scroll: items.parentElement.scrollTop };
+    const scroll = panel.hidden || previewOnlyOpen ? savedScroll() : items.parentElement.scrollTop;
+    return { mode, editing: editingItems, pending: pending.checked, scroll };
   }
   function restorePanel(view) {
-    if (!key || !view || !inPlanner() || reader.open) return;
+    if (!key || maintenance || !view || !inPlanner() || reader.open) return;
     pending.checked = !!view.pending;
     editingItems = !!view.editing;
     renderItems();
@@ -760,29 +788,29 @@
     else if (view.mode === 'panel' || view.mode === 'reader') open(true);
     if (Number.isFinite(view.scroll)) items.parentElement.scrollTop = view.scroll;
   }
-  // Both tabs share one checklist and its drafts. Only the panel presentation
-  // is local to the tab. The first planner visit still uses its saved screen.
+  // Keep the same Program checklist mounted. Only the reader and available
+  // space differ between a wiki article and the planner.
   function switchWorkspace(planner) {
     if (!key || !!plannerWorkspace === planner) return;
     const target = otherPanel;
-    otherPanel = { ...panelState(), ...listContext(),
+    const source = panelState();
+    otherPanel = { mode: source.mode, ...listContext(),
       docked: reader.open ? !restoreHidden : !panel.hidden, paperId: shown?.id };
     plannerWorkspace = planner;
     switchingWorkspace = true;
     try {
       returnToWiki();
-      const view = target?.active === state.active && target.program === programOf(current()) &&
-        target.listGeneration === state.listGeneration ? target : null;
-      pending.checked = !!view?.pending;
-      editingItems = planner && !!view?.editing;
-      renderItems();
-      setDocked(Boolean((planner ? view : target)?.docked));
+      const view = sameList(target) ? target : null;
+      const guided = !!programOf(current());
+      const keepOpen = guided && (source.mode === 'panel' || source.mode === 'reader');
+      const dock = keepOpen || view?.docked;
+      setDocked(Boolean(dock && (planner || !coversArticle())));
       if (planner && (view?.mode === 'reader' || view?.mode === 'preview')) {
         const index = papers.findIndex(entry => entry.id === view.paperId);
         if (index >= 0) openPaper(index, view.mode === 'preview');
         else if (view.mode === 'reader') setDocked(true);
       }
-      items.parentElement.scrollTop = view?.scroll || 0;
+      items.parentElement.scrollTop = source.scroll;
     } finally {
       switchingWorkspace = false;
     }
@@ -880,7 +908,7 @@
       index = Math.max(0, shown ? papers.indexOf(shown) : papers.findIndex(p => p.fileId === selected));
     }
     const paper = papers[index];
-    if (!key || !paper) return false;
+    if (!key || maintenance || !paper) return false;
     if (!reader.open) {
       restoreHidden = panel.hidden;
       previewOnlyOpen = previewOnly;
@@ -915,7 +943,7 @@
     reader.before(panel);
     el('Open').hidden = false;
     if (restoreHidden) panel.hidden = true;
-    else if (!switchingWorkspace) el('Open').focus();
+    else if (!switchingWorkspace && !maintenance) el('Open').focus();
     remember();
   }
 
@@ -1038,21 +1066,34 @@
   };
 
   function setDocked(visible) {
+    visible = visible && !maintenance;
     panel.hidden = !visible;
     el('Selection').hidden = true;
     document.getElementById('appLayout').classList.toggle('exam-docked', visible);
     toggle.setAttribute('aria-expanded', String(visible));
   }
+  function setMaintenance(locked) {
+    if (maintenance === locked) return;
+    maintenance = locked;
+    panel.inert = locked;
+    if (locked) {
+      // Move the checklist out of the modal before the site closes other dialogs.
+      returnToWiki();
+      setDocked(false);
+    }
+  }
   function open(visible) {
     if (!visible) returnToWiki();
+    const restore = visible && panel.hidden && programOf(current());
     setDocked(visible);
+    if (restore) items.parentElement.scrollTop = savedScroll();
     if (visible && steps.hidden) text.focus();
     else if (visible) lists.focus();
     else if (!toggle.hidden) toggle.focus();
     remember();
   }
   function startChecklist() {
-    if (!key || restoring) return;
+    if (!key || maintenance || restoring) return;
     editingItems = false;
     progress();
     if (papers.length && !steps.hidden) openPaper();
@@ -1094,15 +1135,24 @@
     }
     const editing = document.activeElement;
     if (!nameForm.hidden || text.value !== current().draft || (editing === text && text.value.trim()) ||
-        (panel.contains(editing) && editing?.matches?.('input[type="text"]')) ||
-        (editing?.classList?.contains?.('dp-search-input') && editing.value)) {
-      storageStatus('다른 탭에서 목록을 변경했어요. 편집 중인 내용을 유지했어요.');
+        (panel.contains(editing) && editing?.matches?.('input[type="text"]'))) {
+      storageStatus(editingWarning);
       notifyPlan();
       return;
     }
-    load(raw);
-    render();
+    const searching = !!(editing?.classList?.contains?.('dp-search-input') && editing.value);
+    const before = listContext();
+    const scroll = items.parentElement.scrollTop;
+    const loaded = load(raw, searching);
     notifyPlan();
+    if (!loaded) return;
+    const retained = sameList(before);
+    if (!retained) {
+      editingItems = pending.checked = false;
+      window.CodeWikiPlanner?.restoreStep?.(null);
+    }
+    render();
+    if (retained) items.parentElement.scrollTop = scroll;
   }
   window.addEventListener('storage', event => {
     if (event.key === key || event.key === null) refreshLists();
@@ -1138,10 +1188,10 @@
       guide.work(item, topicOf(item)).count > 0);
   }
 
-  function goalItem(topic, label) {
+  function goalItem(topic, label, shared = completedChecks(current().items)) {
     const text = typeof label === 'string' && label.trim() || topics.get(topic).label;
     const item = { text, topic, planner: true, done: false };
-    copyChecks(item, completedChecks(current().items));
+    copyChecks(item, shared);
     return item;
   }
 
@@ -1162,6 +1212,7 @@
     }
     const list = current();
     editingItems = false;
+    window.CodeWikiPlanner?.restoreStep?.(null);
     list.program = program;
     const id = program + '-start';
     const index = list.items.findIndex(item => item.topic === id);
@@ -1174,15 +1225,28 @@
     return true;
   }
 
-  function addGoal(topic, label, repeat = false) {
-    if (!key || !topics.has(topic) || !accepts(programOf(current()), topic) ||
-        ((!repeat || topic === current().program + '-start') &&
-          current().items.some(i => hasGuide(i) && topicOf(i).id === topic))) return false;
-    const item = goalItem(topic, label);
-    current().items.push(item);
+  // One "모두 담기" click produces one storage write and one panel refresh.
+  function addGoals(choices, repeat = false) {
+    if (!key) return [];
+    const { items } = current();
+    const program = programOf(current());
+    const existing = new Set(items.filter(item => isPlanned(item)).map(item => topicOf(item)?.id));
+    const selected = choices.filter(({id}) => {
+      if (!topics.has(id) || !accepts(program, id)) return false;
+      if (existing.has(id) && (!repeat || id === program + '-start')) return false;
+      existing.add(id);
+      return true;
+    });
+    if (!selected.length) return [];
+    const shared = completedChecks(items);
+    for (const {id, displayLabel, label} of selected) items.push(goalItem(id, displayLabel || label, shared));
     save();
     renderItems();
-    return true;
+    return selected.map(t => t.id);
+  }
+
+  function addGoal(id, label, repeat = false) {
+    return addGoals([{id, label}], repeat).length > 0;
   }
 
   function addText(value) {
@@ -1204,11 +1268,20 @@
     paperStatus: () => ({ busy: readingFiles, restoring, error: paperWarning(), accept: el('File').accept }),
     readScreen: () => resume?.get('screen'),
     saveScreen(view) {
-      if (!resume || restoring || !key || !inPlanner()) return;
-      resume.put('screen', { ...view, panel: panelState(), ...listContext() });
+      if (!resume || maintenance || restoring || !key || switchingWorkspace) return;
+      const panel = panelState();
+      if (!inPlanner()) {
+        if (!programOf(current())) return;
+        // A wiki edit changes the shared step, not the planner's search or reader.
+        const previous = resume.get('screen');
+        const saved = sameList(previous) ? previous : {};
+        panel.mode = saved.panel?.mode ?? null;
+        view = { ...saved, openPart: view.openPart, openTask: view.openTask };
+      }
+      resume.put('screen', { ...view, panel, ...listContext() });
     },
-    restorePanel, switchWorkspace,
-    plan, chooseProgram, addGoal, addText, taskID, setTaskGroup, setGoalTask,
+    restorePanel, switchWorkspace, setMaintenance,
+    plan, chooseProgram, addGoal, addGoals, addText, taskID, setTaskGroup, setGoalTask,
     removeGoal(index) {
       if (!goalAt(index) || isSetup(goalAt(index))) return false;
       removeAt(index);
@@ -1248,6 +1321,7 @@
       resetRecovery();
       storageStatus();
       state = saved = null;
+      window.CodeWikiPlanner?.restoreStep?.(null);
       if (key) {
         const session = window.CodeWikiPlannerResume?.create(key, () => {
           if (resume !== session) return;
@@ -1256,6 +1330,12 @@
         });
         resume = session;
         load();
+        const last = programOf(current()) && resume?.get('screen');
+        if (sameList(last)) {
+          window.CodeWikiPlanner?.restoreStep?.(last);
+          pending.checked = !!last.panel?.pending;
+          editingItems = !!last.panel?.editing;
+        }
         render();
         if (resume) void restorePapers(true);
         toggle.hidden = false;

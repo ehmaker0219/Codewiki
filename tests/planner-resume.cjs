@@ -106,6 +106,28 @@ function holdWrite() {
   assert.equal((await restoring).revision, (await saving).revision);
   assert.deepEqual(names(await back.read()), ['fourth.pdf', 'third.pdf', 'last.pdf']);
 
+  // A queued deletion cannot overtake the upload or make a returning account
+  // believe that all pending writes finished while the first one is still held.
+  const releaseUpload = holdWrite();
+  const pending = file('temporary.pdf');
+  const uploading = a.commit([pending]);
+  const removing = back.commit([], new Set([pending.id]));
+  const returning = login('student:a').read();
+  assert.equal(await Promise.race([returning, tick()]), undefined);
+  releaseUpload();
+  assert.ok(names(await uploading).includes(pending.name));
+  assert.equal((await returning).revision, (await removing).revision);
+  assert.deepEqual(names(await back.read()), ['fourth.pdf', 'third.pdf', 'last.pdf']);
+
+  files.write = async () => {
+    files.write = write;
+    throw new Error('temporary failure');
+  };
+  const rejected = a.commit([pending]);
+  const retry = back.commit([file('retry.pdf')]);
+  await assert.rejects(rejected, /temporary failure/);
+  assert.deepEqual(names(await retry), ['fourth.pdf', 'third.pdf', 'last.pdf', 'retry.pdf']);
+
   // UI state, deletion and local storage warnings stay with the correct account.
   assert.notEqual(a.revisionKey, b.revisionKey);
   a.put('cursor', 'screen');

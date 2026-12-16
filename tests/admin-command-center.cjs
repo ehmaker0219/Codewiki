@@ -62,6 +62,9 @@ async function testTelemetryAndLiveNotice() {
   let openedDocs = [];
   let forcedLogoutMsg = '';
   let liveNoticeShown = null;
+  const checklistLocks = [];
+  let readerOpen = false;
+  let closedWithoutDetaching = false;
   const nodes = new Map();
 
   function el(id) {
@@ -124,6 +127,12 @@ async function testTelemetryAndLiveNotice() {
     },
     addEventListener: (k, fn) => { winEvents[k] = fn; },
     CodeWikiApp: { openDoc: (...args) => openedDocs.push(args) },
+    CodeWikiExamChecklist: {
+      setMaintenance(locked) {
+        checklistLocks.push(locked);
+        if (locked) readerOpen = false;
+      }
+    },
     CodeWikiNotice: {
       showLiveNotice: (notice, onAck) => {
         liveNoticeShown = { notice, onAck };
@@ -161,7 +170,8 @@ async function testTelemetryAndLiveNotice() {
       hidden: false,
       body: el('body'),
       getElementById: el,
-      querySelectorAll: () => [],
+      querySelectorAll: selector => readerOpen && selector === 'dialog[open]'
+        ? [{close() { closedWithoutDetaching = true; }}] : [],
       addEventListener: (k, fn) => { docEvents[k] = fn; },
       removeEventListener() {}
     },
@@ -214,15 +224,27 @@ async function testTelemetryAndLiveNotice() {
   assert.ok(errCall && errCall.args.p_meta.message.includes('[redacted]') && !errCall.args.p_meta.message.includes('12345678'), 'UUIDs stripped from error logs');
 
   // Maintenance mode locks student screen and sets appLayout inert.
+  readerOpen = true;
   syncResponse = { data: { maintenance: { enabled: true, message: '점검 중입니다' }, feature_flags: {}, spotlight: { active: false }, active_notice: null, direct_messages: [] } };
   await tel.syncNow(true);
   assert.equal(el('maintenanceOverlay').classList.contains('hidden'), false, 'maintenance overlay shown for student');
   assert.equal(el('appLayout').inert, true, 'background appLayout marked inert during maintenance');
+  assert.equal(readerOpen, false);
+  assert.equal(closedWithoutDetaching, false, 'reader releases the checklist before generic dialog cleanup');
+  await tel.syncNow(true);
+  assert.deepEqual(checklistLocks, [false, true], 'polling does not close the same checklist twice');
+  syncResponse.data.maintenance.enabled = false;
+  await tel.syncNow(true);
+  assert.equal(checklistLocks.at(-1), false, 'ending maintenance releases the checklist');
+  syncResponse.data.maintenance.enabled = true;
+  await tel.syncNow(true);
+  assert.equal(checklistLocks.at(-1), true);
 
   // Logout clears flag classes and unlocks inert.
   tel.setUser(null);
   assert.equal(el('body').classList.contains('cw-flag-off-dataGame'), false, 'flag classes cleared on logout');
   assert.equal(el('appLayout').inert, false, 'appLayout inert cleared on logout');
+  assert.equal(checklistLocks.at(-1), false, 'a new account must not inherit the previous lock');
 
   // Re-login & Realtime runtime_update broadcast + CW_ADMIN_LOGOUT triggers forced logout.
   syncResponse = { data: { maintenance: { enabled: false, message: '' }, feature_flags: {}, spotlight: { active: false }, active_notice: null, direct_messages: [] } };
@@ -362,6 +384,16 @@ async function testSubtabPresence() {
   assert.equal(h.window.location.hash, '#doc/basic-session-review', 'in-page tab keeps its base route');
   assert.equal(sync.p_doc_id, 'basic-session-review/review', 'in-page tab still updates live location');
   assert.equal(sync.p_doc_label, '11/26 Basic Session › 놓친 포인트 8선');
+  h.window.location.hash = '#planner';
+  h.events.hashchange();
+  assert.equal((await h.flushNavigation()).p_doc_id, 'page:planner');
+  h.advance(4000);
+  view('basic-session-review', { tabId: 'review' });
+  assert.equal((await h.flushNavigation()).p_doc_id, 'basic-session-review/review');
+  assert.equal(h.tracking('doc_stay').at(-1).args.p_target, 'page:planner');
+  h.advance(5000);
+  view('abap-basics', {});
+  assert.equal(h.tracking('doc_stay').at(-1).args.p_target, 'basic-session-review', 'resumed article time belongs to the wiki');
   view('basic-session-review', { tabId: 'all' });
   sync = await h.flushNavigation();
   assert.equal(sync.p_doc_id, 'basic-session-review/all');

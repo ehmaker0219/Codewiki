@@ -134,6 +134,23 @@ for (const app of [primary, fallback]) {
     }
   }
   assert.equal(g.suggest('para', 'report').tasks[0].id, 'parameter');
+  // Use the real wiki index too. A substring in a heading is still readable,
+  // but doesn't turn 거리 into a request for unit conversion or IF into MODIFY.
+  const fragment = g.suggest('리', 'report');
+  assert.ok(fragment.reading.length && fragment.related.length);
+  assert.ok(!fragment.tasks.some(t => t.id === 'api' || t.id === 'collect'));
+  assert.equal(g.suggest('리포', 'report').tasks[0].id, 'report-start');
+  assert.equal(g.suggest('표', 'report').tasks[0].id, 'salv');
+  assert.ok(g.suggest('줄', 'report').tasks.includes(line[1]));
+  assert.equal(g.suggest('탭', 'screen').tasks[0].id, 'screen-tabs');
+  const condition = g.suggest('IF', 'report');
+  assert.equal(condition.tasks[0].id, 'condition');
+  assert.ok(!condition.tasks.some(t => /MODIF/i.test(t.links[0].term)));
+  assert.ok(condition.reading.some(r => /MODIFY/i.test(r.link.term)));
+  for (const id of ['no-intervals', 'single-option', 'collect']) {
+    const topic = g.byId.get(id);
+    assert.equal(g.suggest(topic.displayLabel || topic.label, 'report').tasks[0].id, id);
+  }
   assert.ok(!g.suggest('Screen Program', 'report').tasks.some(t => t.id === 'screen-start' || t.scope === 'screen'));
   assert.ok(g.suggest('SCREEN-INPUT', 'screen').reading.some(r => r.link.docId === 'bc410-01'));
   assert.ok(g.suggest('SCREEN-INPUT', 'report').reading.some(r => r.link.docId === 'bc405-02'));

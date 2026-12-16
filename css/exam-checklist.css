@@ -319,6 +319,17 @@ body:has(#examReader[open]) { overflow: hidden; }
   #examFilename, #examFiles { flex-basis: 100%; width: 100%; }
   #examReader .exam-paper > .exam-bar button { padding-inline: 4px; font-size: 12px; }
 }
+/* A short split pane can otherwise lose the entire page to its two toolbars. */
+@media (max-height: 500px) and (min-width: 540px) and (max-width: 800px) {
+  #examReader[open] {
+    grid-template-columns: minmax(0, 1fr) min(46vw, var(--exam-width));
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+@media (max-height: 500px) and (max-width: 539px) {
+  #examReader[open] { grid-template-rows: min(220px, 65%) minmax(0, 1fr); }
+  #examReader .exam-paper > .exam-bar { flex-wrap: nowrap; }
+}
 @media print {
   #examToggle, #examPanel, #examReader[open] { display: none; }
   .exam-docked .workspace-area { margin-right: 0; }

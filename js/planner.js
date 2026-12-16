@@ -497,7 +497,7 @@
   let standaloneHost = null;
   let current = 'root', query = '', catalogOpen = false;
   let activeList, openPart = null, openTask = null, updating = false;
-  let programPickerMode = null, pendingWiki = null;
+  let programPickerMode = null, pendingWiki = null, pickerRequested = false;
   let pickingPapers = true, resumePending = true, restoringScreen = false;
   const programHint = () => mapScope || (['#report', '#screen'].includes(window.location?.hash) ? window.location.hash.slice(1) : 'all');
   const switchingScope = program => !!program && programHint() !== 'all' && programHint() !== program;
@@ -526,7 +526,6 @@
   function resetPlanner() {
     current = 'root';
     changeQuery('', 'all');
-    openPart = openTask = null;
     programPickerMode = null;
     pendingWiki = null;
     activeList = undefined;
@@ -550,11 +549,20 @@
   }
   // Save on user actions, never on passive redraws or session teardown.
   function remember() {
-    if (resumePending || restoringScreen || (!standaloneHost && !isPageOpen())) return;
+    if (restoringScreen) return;
+    if (!standaloneHost && !isPageOpen()) {
+      if (allowedUser) lists.saveScreen?.({openPart, openTask});
+      return;
+    }
+    if (resumePending) return;
     lists.saveScreen?.({
       pickingPapers, programPickerMode, query, catalogOpen, current,
       pendingTopic: pendingWiki?.id, openPart, openTask
     });
+  }
+  function restoreStep(view) {
+    openPart = typeof view?.openPart === 'string' ? view.openPart : null;
+    openTask = typeof view?.openTask === 'string' ? view.openTask : null;
   }
   function readScreen(plan) {
     const view = lists.readScreen?.();
@@ -572,8 +580,7 @@
       catalogOpen = true;
       current = view.current;
     }
-    openPart = typeof view.openPart === 'string' ? view.openPart : null;
-    openTask = typeof view.openTask === 'string' ? view.openTask : null;
+    restoreStep(view);
     return view.panel;
   }
   const isPageOpen = () => Boolean(allowedUser && typeof window !== 'undefined' && window.location?.hash === '#planner');
@@ -679,6 +686,7 @@
       plannerScroll = 0;
     }
     if (changed || !allowedUser) {
+      pickerRequested = false;
       resumePending = true;
       pickingPapers = true;
       resetPlanner();
@@ -775,22 +783,23 @@
     draw(standaloneHost);
   });
   function changeProgram() {
+    if (pageEl && !standaloneHost && !isPageOpen()) {
+      if (!allowedUser) return;
+      // Apply the request after the planner restores its saved screen.
+      pickerRequested = true;
+      openPlanner();
+      return;
+    }
     const slot = standaloneHost || (isPageOpen() ? pageEl : document.querySelector?.(selector));
     if (!slot || !lists.plan()) return;
-    pickingPapers = catalogOpen = false;
-    programPickerMode = 'change';
-    pendingWiki = null;
+    pickerRequested = true;
     draw(slot);
-    focusOn(slot, '.dp-node h2');
-    remember();
   }
-  window.CodeWikiPlanner = { tree, orderedTasks, stageMeta, renderPanel, mount, mountStandalone, unmountStandalone, changeProgram, remember, setUser, open: openPlanner, leave: leavePlanner,
+  window.CodeWikiPlanner = { tree, orderedTasks, stageMeta, renderPanel, restoreStep, mount, mountStandalone, unmountStandalone, changeProgram, remember, setUser, open: openPlanner, leave: leavePlanner,
     resumeDocument, isActive: () => !!standaloneHost || isPageOpen() };
   const art = {
     paper: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8m-8 4h5"/>',
     upload: '<path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
-    tree: '<path d="M12 8v4m-7 4v-4h14v4"/><rect x="9" y="2" width="6" height="6" rx="2"/><rect x="2" y="16" width="6" height="6" rx="2"/><rect x="16" y="16" width="6" height="6" rx="2"/>',
-    list: '<path d="m3 6 2 2 4-4m-6 9 2 2 4-4m-6 9 2 2 4-4M13 6h8m-8 7h8m-8 7h8"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
     right: '<path d="m9 6 6 6-6 6"/>',
     arrow: '<path d="M4 12h16m-6-6 6 6-6 6"/>',
@@ -1080,25 +1089,20 @@
   }
 
   function basket(plan) {
-    const items = plan?.items || [];
-    const started = items.some(item => counter(item.tasks));
-    if (!items.length) return warning(plan);
+    if (!plan?.items?.length) return warning(plan);
+    // Setup belongs to the checklist, not to the learner's selection.
+    const items = plan.items.filter(item => !item.setup);
+    const started = plan.items.some(item => counter(item.tasks));
     const start = scopeLabels[plan.program] ? `<button type="button" class="cp-primary" data-action="start">${started ? '체크리스트로 돌아가기' : '체크리스트 시작'} ${icon('arrow')}</button>` : '';
-    if (items.length === 1 && items[0].setup) {
-      return `<section class="cp-basket cp-default" aria-label="기본 할 일">
-        <div class="cp-basket-head"><h2><span class="cp-fixed">기본</span> ${esc(items[0].text)}</h2>${start}</div>
-        ${warning(plan)}
-      </section>`;
-    }
+    if (!items.length) return start + warning(plan);
     return `<section class="cp-basket" aria-label="담은 할 일">
       <div class="cp-basket-head"><h2 aria-live="polite">담은 할 일 ${items.length}개</h2>
         ${start}
       </div>
       <div class="cp-tags">${items.map(item => `<span class="cp-tag">
-        ${item.setup ? `<b class="cp-fixed">기본</b><span>${esc(item.text)}</span>` :
-          `<span>${esc(item.text)}</span><button type="button" class="cp-tag-remove" data-remove="${item.index}" aria-label="${esc(item.text)} 빼기">${icon('close')}</button>`}
+        <span>${esc(item.text)}</span><button type="button" class="cp-tag-remove" data-remove="${item.index}" aria-label="${esc(item.text)} 빼기">${icon('close')}</button>
       </span>`).join('')}</div>
-      ${items.length > 1 ? `<small class="cp-basket-summary">${taskSummary(orderedTasks(items, plan.program))}</small>` : ''}
+      ${items.length > 1 ? `<small class="cp-basket-summary">${taskSummary(orderedTasks(plan.items, plan.program))}</small>` : ''}
       ${warning(plan)}
     </section>`;
   }
@@ -1188,8 +1192,7 @@
       </div>
     </section>`;
   }
-  function draw(slot) {
-    const plan = lists.plan();
+  function draw(slot, plan = lists.plan()) {
     if (lists.paperStatus?.().restoring) {
       slot.innerHTML = '<p class="cp-intro" role="status">이전 작업을 불러오는 중…</p>';
       return;
@@ -1209,6 +1212,13 @@
     if (resumePending && plan && (standaloneHost || isPageOpen())) {
       resumePending = false;
       panel = readScreen(plan);
+    }
+    const showPicker = pickerRequested && (slot !== pageEl || isPageOpen());
+    if (showPicker) {
+      pickerRequested = false;
+      pickingPapers = catalogOpen = false;
+      programPickerMode = 'change';
+      pendingWiki = null;
     }
     const items = plan?.items || [];
     if (pickingPapers && lists.paperStatus) {
@@ -1239,7 +1249,10 @@
         }
       }
     }
-    if (panel) {
+    if (showPicker) {
+      focusOn(slot, '.dp-node h2');
+      remember();
+    } else if (panel) {
       restoringScreen = true;
       try { lists.restorePanel(panel); }
       finally { restoringScreen = false; }
@@ -1331,7 +1344,7 @@
           catalogOpen = false;
           draw(slot);
         }
-        openPart = openTask = null;
+        if (openPart === '' || openTask === '') restoreStep(null);
         lists.startChecklist();
       } else if (action === 'change-program') {
         return changeProgram();
@@ -1393,8 +1406,8 @@
         const topics = addTopic ? [byId.get(addTopic)] : matches;
         const repeat = !catalogOpen && !!addTopic && matches.includes(byId.get(addTopic));
         const position = resultPosition(slot);
-        const added = updatePlan(() => topics.filter(t => lists.addGoal(t.id, t.displayLabel || t.label, repeat)));
-        if (!catalogOpen) recordSearch(added.map(t => t.id));
+        const added = updatePlan(() => lists.addGoals(topics, repeat));
+        if (!catalogOpen) recordSearch(added);
         const fromCatalog = catalogOpen;
         catalogOpen = false;
         if (fromCatalog) {
@@ -1441,7 +1454,8 @@
   }
   window.addEventListener('cw:planchange', () => {
     if (updating) return;
-    if (!lists.plan()) {
+    const plan = lists.plan();
+    if (!plan) {
       resumePending = pickingPapers = true;
       resetPlanner();
     }
@@ -1454,7 +1468,9 @@
     const field = document.activeElement;
     const restore = field?.classList?.contains('dp-search-input') && slot.contains(field);
     const range = restore && [field.selectionStart, field.selectionEnd];
-    draw(slot);
+    const position = resultPosition(slot);
+    draw(slot, plan);
+    restoreResults(slot, position);
     if (restore) {
       const input = slot.querySelector('.dp-search-input');
       input?.focus?.({ preventScroll: true });

@@ -24,10 +24,14 @@ const window = {
     plan: () => ({ title: 'private title', items, program }),
     taskID: (topic, key) => topic + key,
     addText(value) { personal.push(value); return true; },
-    addGoal(topic, text) {
-      if (items.some(i => i.topic === topic)) return false;
-      items.push({ topic, text, tasks: [], index: items.length });
-      return true;
+    addGoals(choices) {
+      const added = [];
+      for (const {id, label} of choices) {
+        if (items.some(i => i.topic === id)) continue;
+        items.push({ topic: id, text: label, tasks: [], index: items.length });
+        added.push(id);
+      }
+      return added;
     }
   }
 };

@@ -168,7 +168,7 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   assert.match(slot.innerHTML, /index.html#doc\/bc410-03\?tab=l3&amp;term=Radio%20Button%20Group/);
   assert.equal(api.plan().items.length, 1);
   await click({ addTopic: 'screen-radio' });
-  assert.match(slot.innerHTML, /담은 할 일 2개/);
+  assert.match(slot.innerHTML, /담은 할 일 1개/);
   assert.doesNotMatch(slot.innerHTML, /data-key=|cp-step-detail|<pre/);
   await click({ action: 'start' });
   assert.equal(elements.get('examPanel').hidden, false);
@@ -183,7 +183,7 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   for (const key of ['pool', 'o01', 'i01', 'formInclude', 'command']) await next(key);
   await click({ sample: 'OK_CODE' });
   await click({ addTopic: 'screen' });
-  assert.match(slot.innerHTML, /담은 할 일 3개/);
+  assert.match(slot.innerHTML, /담은 할 일 2개/);
   assert.equal(step()[1], 'saveOk');
   assert.match(checklist.innerHTML, /cp-guide-where[^>]*>[^<]*TOP/);
   assert.doesNotMatch(checklist.innerHTML, /작성할 코드|<pre|MZSCREEN_F##|MODULE user_command_0100 INPUT/);
@@ -304,7 +304,7 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   addFromPanel('PARAMETERS\n수기 확인 <abc>');
   assert.equal(byId('report:declarations').sources.length, 5);
   assert.equal(rows().filter(t => t.key === 'reportName').length, 1);
-  assert.match(slot.innerHTML, /담은 할 일 7개/);
+  assert.match(slot.innerHTML, /담은 할 일 6개/);
   assert.ok(api.addText('수기 확인 <abc>'));
   const manual = rows().find(row => row.key === 'direct');
   assert.equal(manual.members.length, 2);

@@ -593,8 +593,21 @@ DATA: ok_code TYPE sy-ucomm,
   // storage keys, including the questions used by older exam checklists.
   const lessonKeys = Object.fromEntries(Object.entries(outlines).map(([id, groups]) =>
     [id, groups.flatMap(([, ...keys]) => keys)]));
+  const rangeChecks = new Map([
+    ['options', lessonKeys.options[2]], ['no-extension', lessonKeys['no-extension'][2]],
+    ['ranges', lessonKeys.ranges[3]], ['radio', lessonKeys.radio[6]],
+    ['no-intervals', 'whereIn'], ['single-option', 'whereIn']
+  ]);
   function reportTaskID(topicId, key, plan) {
-    return plan?.steps?.get(topicId + ':' + key)?.id;
+    const combined = plan?.steps?.get(topicId + ':' + key)?.id;
+    if (combined || plan?.program !== 'report' || !plan.ids) return combined;
+    // Calculations can require separate example queries. The final planner
+    // still needs just one WHERE IN hint for the selected range conditions.
+    if (key && rangeChecks.get(topicId) === key) {
+      for (const id of rangeChecks.keys()) {
+        if (id !== topicId && plan.ids.has(id)) return 'report:range-filter';
+      }
+    }
   }
   function reportPlan(ids) {
     const has = id => ids.has(id);
@@ -626,7 +639,7 @@ DATA: ok_code TYPE sy-ucomm,
         ['required', 1, 2], ['length', 2, 3]);
     }
     const example = (id, index) => reportStep(lessons.find(t => t.id === id), { key: lessonKeys[id][index] });
-    const filters = ['options', 'no-extension', 'parameter', 'ranges', 'radio', 'no-intervals', 'single-option'];
+    const filters = [...rangeChecks.keys(), 'parameter'];
     const queries = [...filters, 'join', 'sum', 'parameter-like', 'select'].filter(has);
     const calculations = ['aggregate', 'collect', 'calculate', 'condition', 'api', 'domain', 'lookup', 'year'].filter(has);
     const graded = has('aggregate') && has('condition');
@@ -777,8 +790,7 @@ DATA: ok_code TYPE sy-ucomm,
     bind('query', titled('조회 조건을 한 SELECT에 모아 ' + table + '에 담았나요?',
       select('기존 조회문을 아래 한 문장으로 맞추세요. ' + (join ? '고객과 예약을 연결하고 취소한 예약은 제외하세요.' :
         count ? '조건에 맞는 항공편을 항공사별로 세세요.' : '조건별로 SELECT를 다시 쓰면 앞의 결과가 사라져요.'), sql)),
-      ['options', 2], ['no-extension', 2], ['select', 2, 3], ['join', 2, 3], ['parameter', 2],
-      ['ranges', 3], ['radio', 6], ['parameter-like', 3], ['no-intervals', 'whereIn'], ['single-option', 'whereIn'],
+      ...rangeChecks, ['select', 2, 3], ['join', 2, 3], ['parameter', 2], ['parameter-like', 3],
       ...(count ? [['sum', 2]] : []));
     if (has('select') && !customer) {
       bind('select-test', titled('조건에 맞는 행만 ' + table + '에 담겼나요?',
@@ -1164,6 +1176,8 @@ DATA: ok_code TYPE sy-ucomm,
           : '집계에 사용할 입력 항목을 원본 필드와 같은 타입으로 선언하세요.', rangeInput);
       case 'report:validation': return validation('필수 입력과 길이 검사', '같은 Event 안에서 필수 입력이 비었는지 먼저 확인한 뒤 입력 길이를 비교하세요.');
       case 'report:query': return mergedQuery(plan.ids);
+      case 'report:range-filter': return filterHint('입력 범위 적용',
+        '각 필드를 해당 조건 목록과 IN으로 비교하세요. 같은 조건은 한 번만 적용하세요.', rangeFilter.syntax);
     }
     const hints = taskHints[topic.id];
     const key = Array.isArray(hints) ? lessonKeys[topic.id].indexOf(task.key) : task.key;

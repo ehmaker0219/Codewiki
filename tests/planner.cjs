@@ -144,7 +144,8 @@ async function visit(node) {
   assert.match(slot.innerHTML, /class="dp-wrap cp-wrap cp-landing"/);
   assert.match(slot.innerHTML, /data-action="change-program"/);
   assert.doesNotMatch(slot.innerHTML, /cp-brand|cpSearchNotice|<h1|data-filled|data-remove/);
-  assert.match(slot.innerHTML, /Screen Program 만들기/);
+  assert.doesNotMatch(slot.innerHTML, /Screen Program 만들기|cp-basket/);
+  assert.match(slot.innerHTML, /data-action="start">체크리스트 시작/);
   assert.equal((slot.innerHTML.match(/<input\b/g) || []).length, 1);
   assert.deepEqual(addedGoals(), ['screen-start']);
   assert.equal(lists.removeGoal(0), false);
@@ -167,7 +168,9 @@ async function visit(node) {
   enterText(note);
   enterText('');
   assert.deepEqual(notes(), [multi, note]);
-  assert.match(slot.innerHTML, /담은 할 일 3개/);
+  assert.match(slot.innerHTML, /담은 할 일 2개/);
+  assert.doesNotMatch(slot.innerHTML, /Screen Program 만들기|data-remove="0"/);
+  assert.match(slot.innerHTML, /data-remove="1"[\s\S]*data-remove="2"/);
   assert.match(slot.innerHTML, /&quot;A&amp;B&quot; &lt;img src=x&gt;/);
   assert.doesNotMatch(slot.innerHTML, /<img/);
   noDetails();
@@ -191,7 +194,8 @@ async function visit(node) {
   assert.match(slot.innerHTML, /cp-landing"[^>]* data-filled/);
   await click({ remove: '1' });
   assert.deepEqual(addedGoals(), ['screen-start']);
-  assert.doesNotMatch(slot.innerHTML, /data-filled/, 'after the last extra task the field returns to the center');
+  assert.doesNotMatch(slot.innerHTML, /data-filled|cp-basket|Screen Program 만들기/, 'after the last extra task the field returns to the center');
+  assert.match(slot.innerHTML, /data-action="start"/);
   await click({ action: 'browse' });
   assert.doesNotMatch(slot.innerHTML, /data-go="report"|data-add-topic="report-start"/);
   await visit(tree.children.find(n => n.id === 'dynpro'));
@@ -201,6 +205,8 @@ async function visit(node) {
   elements.get('examProgram').onclick();
   await click({ scope: 'report' });
   assert.deepEqual(addedGoals(), ['report-start']);
+  assert.doesNotMatch(slot.innerHTML, /Report Program 만들기|cp-basket/);
+  assert.match(slot.innerHTML, /data-action="start">체크리스트 시작/);
   assert.equal(lists.plan().active, 0, 'changing an untouched default leaves one list');
   await click({ action: 'browse' });
   assert.doesNotMatch(slot.innerHTML, /data-go="dynpro"|data-add-topic="screen-start"/);
@@ -237,7 +243,7 @@ async function visit(node) {
   assert.match(slot.innerHTML, /data-action="add-all"/);
   await click({ action: 'add-all' });
   assert.deepEqual(addedGoals().sort(), ['screen-confirm', 'screen-start', 'screen-tabs-pai']);
-  assert.match(slot.innerHTML, /cp-landing[\s\S]*담은 할 일 3개/);
+  assert.match(slot.innerHTML, /cp-landing[\s\S]*담은 할 일 2개/);
   noDetails();
 
   await click({ action: 'start' });
@@ -272,11 +278,23 @@ async function visit(node) {
   await panelClick({ jump: String(ok.before) });
   oneOpen();
   assert.match(panel.innerHTML, /data-action="step-done" data-task="pool"/);
+  // The integrated wiki can complete the exact merged step shown in the planner.
+  window.CODEWIKI_PLANNER_STANDALONE = false;
+  lists.switchWorkspace(true);
+  lists.switchWorkspace(false);
+  assert.ok(!elements.get('examPanel').hidden && !panel.hidden);
   await panelClick({ action: 'step-done', task: first.key, owner: String(first.goal.index) });
   assert.ok(lists.plan().items.every(item => item.tasks.find(t => t.key === 'pool').done));
   assert.equal(rows().filter(t => t.done).length, 1, 'common work advances progress once');
   assert.equal(elements.get('examCount').textContent, '1 / ' + rows().length + ' 완료');
   assert.equal(elements.get('examProgress').value, 1);
+  elements.get('examEdit').onclick();
+  assert.equal(elements.get('examCount').textContent, '1 / ' + rows().length + ' 완료', 'editing also counts merged steps');
+  elements.get('examEdit').onclick();
+  const wikiSteps = panel.innerHTML;
+  lists.switchWorkspace(true);
+  window.CODEWIKI_PLANNER_STANDALONE = true;
+  assert.equal(panel.innerHTML, wikiSteps);
   assert.equal(rows().find(t => t.key === 'ok').before, 1);
   assert.match(panel.innerHTML, /data-step="1" aria-expanded="true"/);
   oneOpen();
@@ -533,6 +551,11 @@ async function visit(node) {
   assert.equal(tabs.nodes.cpUserChip.textContent, '바뀐 이름');
   assert.equal(tabs.nodes.cpUserChip.hidden, false);
   assert.equal(tabs.pageWin.scrollY, 145);
+  tabs.setHash('#doc/abap-sql-guide/classic');
+  tabs.pageWin.CodeWikiExamChecklist.plan = () => ({ active:0, program:'report', items:[] });
+  tabs.api.changeProgram();
+  assert.equal(tabs.getHash(), '#planner');
+  assert.match(tabs.nodes.plannerPage.innerHTML, /cp-program-picker[\s\S]*data-scope="report"\s+aria-current="true"/);
   tabs.api.setUser(null);
   assert.equal(tabs.nodes.cpUserChip.textContent, '');
   assert.equal(tabs.nodes.cpUserChip.hidden, true);

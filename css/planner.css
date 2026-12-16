@@ -491,14 +491,6 @@
 }
 .cp-landing .cp-lead { gap: 10px; }
 .cp-landing .cp-intro { margin-bottom: 10px; }
-.dp-wrap [data-action="results"] {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background: transparent;
-  border-color: transparent;
-  color: var(--toss-blue);
-}
 .cp-concept {
   position: relative;
   display: flex;
@@ -654,11 +646,11 @@
 }
 .cp-basket-head, .cp-step-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
-.cp-basket-head, .cp-step-footer { flex-wrap: wrap; }
 .cp-basket-head h2 { font-size: 16px; letter-spacing: -.03em; }
 .cp-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; }
 .cp-basket-summary { display: block; font-size: 12px; margin-top: 12px; color: var(--text-sub); }
@@ -674,9 +666,6 @@
   font-weight: 600;
 }
 .cp-tag > span { padding-block: 5px; white-space: pre-wrap; }
-.cp-tag:has(.cp-fixed) { padding: 0 12px 0 6px; background: var(--bg-subtle); }
-.cp-fixed { color: var(--toss-blue); background: var(--toss-blue-soft); border-radius: 6px; padding: 3px 6px; font-size: 11px; font-weight: 700; }
-.cp-default .cp-basket-head h2 { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .dp-wrap .cp-tag-remove { display: flex; padding: 9px; border-radius: 9px; color: var(--text-sub); }
 .dp-wrap .cp-tag-remove:hover { color: var(--toss-blue); background: var(--bg-subtle); }
 .cp-tag-remove svg { width: 14px; height: 14px; }
@@ -847,6 +836,7 @@
 
 /* Optional catalog for learners who do not know the keyword. */
 .cp-catalog .cp-basket, .cp-program-picker .cp-basket { margin-top: 14px; }
+.cp-catalog > [data-action="start"] { display: flex; margin: 14px auto 0; }
 .cp-program-picker .cp-catalog-body { box-shadow: var(--shadow-card); }
 .cp-program-picker .dp-option[aria-current="true"] { border-color: var(--ink); }
 .cp-pick-note [data-action="cancel-wiki"] { color: var(--toss-blue); text-decoration: underline; padding: 4px; }
@@ -924,7 +914,6 @@
   .cp-papers button { gap: 10px; padding-inline: 6px; }
   .cp-paper-footer .cp-back-btn { justify-content: center; }
   .cp-program-picker .cp-catalog-body { padding: 14px; }
-  .cp-default .cp-primary { flex-grow: 1; }
   .cp-basket { padding: 14px; }
   .cp-basket-head h2 { font-size: 14px; }
   .dp-wrap .cp-primary { font-size: 13px; padding: 9px 12px; }

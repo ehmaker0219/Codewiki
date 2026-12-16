@@ -44,6 +44,21 @@ const oldCheck = 'SELECT의 WHERE에서 = 로 비교하고 실제 값을 확인�
 assert.ok(guide.work({completed: {parameter: [oldCheck]}}, guide.topics.find(t => t.id === 'parameter'))
   .tasks.find(t => t.key === oldCheck).done, 'a moved Report task retains saved completion');
 
+// A calculation can split the lesson examples without duplicating the
+// checklist's WHERE IN step or absorbing other conditions and result checks.
+const withRanges = ordered('report-start', 'options', 'no-extension', 'parameter', 'calculate');
+const filterRow = withRanges.find(t => t.id === 'report:range-filter');
+assert.deepEqual(Array.from(filterRow.owners).sort(), ['no-extension', 'options']);
+assert.equal(filterRow.members.length, 2);
+assert.equal(filterRow.stage, 6);
+const hintFor = row => guide.taskHint(guide.byId.get(row.goal.topic), row, row.stage, row.report);
+assert.equal(withRanges.filter(t => hintFor(t).title === '입력 범위 적용').length, 1);
+assert.match(hintFor(filterRow).syntax, /WHERE .* IN /);
+assert.ok(withRanges.some(t => t.stage === 6 && hintFor(t).title === '단일값 비교'));
+assert.ok(withRanges.some(t => t.stage === 15 && t.goal.topic === 'no-extension'));
+assert.ok(!ordered('options', 'calculate').some(t => t.id === 'report:range-filter'));
+assert.ok(ordered('options', 'no-extension').some(t => t.id === 'report:query'));
+
 function sequence(tasks, keys) {
   let previous = -1;
   for (const key of keys) {

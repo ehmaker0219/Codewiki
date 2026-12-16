@@ -354,6 +354,7 @@ async function checkSavedViews() {
   const rendering = new Promise(resolve => { finishRender = resolve; });
   await reader.load(pdf({pages:4, rendering}), pdfPosition);
   await turn();
+  fire('keydown', {key:'ArrowRight'});
   checkView(pdfPosition);
   viewport.clientHeight = 824;
   resize();
@@ -449,6 +450,44 @@ async function checkSavedViews() {
   expectReleased();
 }
 
+async function checkReaderCleanup() {
+  const saved = {...defaults, zoom:2, panX:.75};
+  await reader.load({...png, error:true}, saved);
+  assert.ok(status.textContent);
+  checkView(saved);
+  await reader.load(pdf({loading: Promise.resolve().then(() => {
+    throw Object.assign(new Error(), {name:'PasswordException'});
+  })}), saved);
+  assert.match(status.textContent, /암호/);
+  checkView(saved);
+  const failed = jobs.at(-1);
+  assert.equal(failed.destroyed, 1, 'failed PDFs release the worker without waiting for another file');
+
+  let finish;
+  const rendering = new Promise(resolve => { finish = resolve; });
+  await reader.load(pdf({pages:3, rendering}), saved);
+  await turn();
+  const active = jobs.at(-1);
+  viewport.clientHeight = 0;
+  resize();
+  assert.equal(active.cancelled, 1, 'a hidden reader cancels its pending render');
+  finish();
+  await turn();
+  assert.equal(sheet.children.length, 0);
+  viewport.clientHeight = 524;
+  resize();
+  await turn();
+  assert.ok(sheet.querySelector('canvas'));
+  checkView(saved);
+  assert.ok(fire('keydown', {key:'ArrowRight'}).defaultPrevented);
+  assert.equal(reader.view().page, saved.page);
+  assert.ok(reader.view().panX < saved.panX);
+  reader.close();
+  assert.equal(active.destroyed, 1);
+  assert.equal(failed.destroyed, 1);
+  expectReleased();
+}
+
 (async () => {
   await reader.load(png);
   const first = displayed(png);
@@ -541,5 +580,6 @@ async function checkSavedViews() {
   assert.deepEqual(imports, [], 'images do not load PDF.js');
   await checkThumbnails();
   await checkSavedViews();
+  await checkReaderCleanup();
   console.log('PASS: full-page fit, zoom, pan, PDF text selection, paging, saved views, reader isolation, thumbnails and cleanup');
 })().catch(error => { console.error(error); process.exitCode = 1; });

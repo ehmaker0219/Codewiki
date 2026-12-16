@@ -1752,8 +1752,11 @@
     window.addEventListener("keydown", e => {
       const modalOpen = Boolean(document.querySelector?.("dialog[open], .admin-modal-backdrop:not(.hidden), #guideLightboxModal:not([hidden]), #studyImageLightbox:not([hidden])"));
       if (e.key === "/" && !modalOpen && document.activeElement !== searchInput && !document.activeElement?.isContentEditable && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) {
+        if (window.matchMedia?.("(max-width: 800px)").matches && document.querySelector?.("#examPanel:not([hidden])")) return;
+        const input = window.CodeWikiPlanner?.isActive?.() ? document.querySelector("#plannerPage .dp-search-input") : searchInput;
+        if (!input) return;
         e.preventDefault();
-        searchInput.focus();
+        input.focus();
       } else if (e.key === "Escape" && !searchDropdown.classList.contains?.("hidden")) {
         e.preventDefault?.();
         const inDropdown = searchDropdown.contains?.(document.activeElement);
@@ -1875,7 +1878,11 @@
       // and unsaved exercises. An explicit document/section link still navigates.
       if (appHidden && !requested && !pendingSectionTarget && !isAdmin &&
           isDocAccessible(window.WIKI_DOCS[currentDocId]) &&
-          window.CodeWikiPlanner?.resumeDocument?.(h)) return;
+          window.CodeWikiPlanner?.resumeDocument?.(h)) {
+        // Reusing an article skips renderDocument's normal view update.
+        window.CodeWikiTelemetry?.trackDocView?.(currentDocId, window.WIKI_DOCS[currentDocId].title, window.CodeWikiApp.getCurrentDocView());
+        return;
+      }
       if (h.startsWith("#doc/")) {
         const target = incomingDocTarget(h);
         const parsed = parseDocHash(target);

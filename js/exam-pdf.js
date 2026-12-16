@@ -177,7 +177,9 @@
 
   async function draw() {
     if (!doc && !photo) return;
-    stopDrag();
+    // A hidden dialog must also invalidate any unfinished PDF render.
+    if (photo) stopDrag();
+    else clearPage();
     controls();
     width = viewport.clientWidth;
     height = viewport.clientHeight;
@@ -188,7 +190,6 @@
       if (!photo.parentNode) sheet.append(photo);
       return;
     }
-    clearPage();
     const id = drawId;
     status.textContent = '참고 자료를 불러오는 중…';
     try {
@@ -214,23 +215,28 @@
       sheet.append(overlay);
       layer = new pdfjs.TextLayer({ textContentSource: source.streamTextContent(), container: overlay, viewport: view });
       await layer.render();
-      if (id === drawId) layer = null;
     } catch {
       if (id === drawId && !sheet.querySelector('canvas')) status.textContent = '이 쪽을 표시할 수 없어요. 다른 쪽을 선택하거나 파일을 확인해 주세요.';
+    } finally {
+      if (id === drawId) rendering = layer = null;
     }
+  }
+
+  function releaseSource() {
+    if (photoUrl) URL.revokeObjectURL(photoUrl);
+    photoUrl = '';
+    photo = null;
+    loading?.destroy().catch(() => {});
+    loading = doc = null;
   }
 
   function close() {
     generation++;
     panX = panY = 0;
     clearPage();
-    if (photoUrl) URL.revokeObjectURL(photoUrl);
-    photoUrl = '';
-    photo = null;
+    releaseSource();
     width = height = 0;
     sheet.style.width = sheet.style.height = sheet.style.translate = '';
-    loading?.destroy().catch(() => {});
-    loading = doc = null;
     page = zoom = 1;
     controls();
     status.textContent = '';
@@ -261,7 +267,7 @@
         draw();
       } catch {
         if (generation !== ticket) return;
-        close();
+        releaseSource();
         status.textContent = '이미지를 열 수 없어요. 파일을 확인한 뒤 다시 선택해 주세요.';
       }
       return;
@@ -280,7 +286,8 @@
       draw();
     } catch (error) {
       if (generation !== ticket) return;
-      status.textContent = error.name === 'PasswordException' ? '암호가 없는 PDF를 선택해 주세요.' : 'PDF를 열 수 없어요. 파일을 확인한 뒤 다시 선택해 주세요.';
+      releaseSource();
+      status.textContent = error?.name === 'PasswordException' ? '암호가 없는 PDF를 선택해 주세요.' : 'PDF를 열 수 없어요. 파일을 확인한 뒤 다시 선택해 주세요.';
     }
   }
 
@@ -311,10 +318,13 @@
   viewport.addEventListener('keydown', event => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || drag) return;
     const key = event.key;
-    if (key === 'PageDown' || key === 'PageUp' || (!limitX && (key === 'ArrowLeft' || key === 'ArrowRight'))) {
+    const horizontal = key === 'ArrowLeft' || key === 'ArrowRight';
+    // While drawing, limitX is temporarily zero even on a page that can pan.
+    if (horizontal && zoom > 1 && doc && !sheet.querySelector('canvas')) return;
+    if (key === 'PageDown' || key === 'PageUp' || (!limitX && horizontal)) {
       event.preventDefault();
       go(page + (key === 'PageDown' || key === 'ArrowRight' ? 1 : -1));
-    } else if ((key === 'ArrowLeft' || key === 'ArrowRight') && limitX) {
+    } else if (horizontal) {
       event.preventDefault();
       panX = bounded(panX + (key === 'ArrowLeft' ? 48 : -48) / limitX);
       positionSheet();

@@ -152,6 +152,7 @@
       const tokens = [...new Set(intentWords(text))];
       if (!tokens.length) tokens.push(phrase);
       const sentence = /[가-힣]/.test(phrase);
+      const identifier = /^[a-z0-9]+$/i.test(String(text).trim());
       const singleIdentifier = tokens.filter(word => /[a-z]/.test(word)).length === 1;
       const normalized = compact(tokens.join(''));
       const mentions = value => value.includes(phrase) ||
@@ -159,6 +160,7 @@
       const fits = value => value === 'both' || value === scope;
       const allowed = new Set(topicsFor(scope));
       const direct = [], partial = [], context = [], synonyms = new Set();
+      const fragments = new Set();
       const otherProgram = scope === 'report' ? /^(?:screenprogram|pbo|pai|dynpro|modulepool)$/ : /^(?:reportprogram|selectionscreen|selectoptions|parameters)$/;
       const suggestions = new Map();
       function offer(value, score) {
@@ -189,7 +191,12 @@
         const relevant = primary.includes(topic) || exact || contains || intent ||
           (tokens.length > 1 && tokens.every(word => parts.some(group => group.includes(word))));
         if (!relevant && !names.some(name => name.length >= 3 && phrase.startsWith(name) && /[가-힣]/.test(phrase[name.length]))) continue;
-        if (extra && (exact || intent && parts.some(group => group.join('') === normalized))) direct.push(topic);
+        // Keep incidental fragments searchable without turning e.g. 리 in 거리
+        // into a unit conversion task. A whole word such as 줄 or 탭 is useful.
+        if (phrase.length === 1 && !exact && !primary.includes(topic) && !parts.some(group => group.includes(phrase))) {
+          fragments.add(topic);
+        } else if (compact(topic.displayLabel || topic.label) === phrase ||
+            extra && (exact || intent && parts.some(group => group.join('') === normalized))) direct.push(topic);
         else if (contains) partial.push(topic);
         else context.push(topic);
         for (let i = 0; i < names.length; i++) {
@@ -230,7 +237,7 @@
         const covered = tokens.every(word => titleWords.has(word) || body.has(word));
         const inText = mentions(content);
         const literal = heading || covered || inText;
-        const connected = topic && tasks.has(topic);
+        const connected = topic && (tasks.has(topic) || fragments.has(topic));
         if (!literal && !connected && !expansions.some(name =>
           titles.some(t => t.includes(name)) || content.includes(name))) continue;
         const score = (exact ? 70 : heading ? 45 : literal ? 16 : 2) + (area === scope ? 6 : 0) +
@@ -242,12 +249,24 @@
       hits.sort((a,b) => b.score - a.score);
       const reading = [];
       const hasRecipe = tasks.size > 0;
+      function taskMatch(record, headline) {
+        if (phrase.length === 1) return words(record.link.term).some(word => stem(word) === phrase);
+        if (!identifier) return !hasRecipe || headline;
+        // An IF query can still find a page mentioning MODIFY, but the
+        // MODIFY procedure should only be offered for a matching keyword.
+        if (startsWord(record.link.term)) return true;
+        if (hasRecipe) return false;
+        for (const field of [record.titleWords, record.body]) {
+          for (const word of field) if (word.startsWith(phrase)) return true;
+        }
+        return false;
+      }
       for (const {record, score, literal} of hits) {
         const {doc, key, link, topic, terms} = record;
         // Lists of associated readings are not limited to one hit per document.
         // Keep every matching section, respecting its tab and syntax mode.
         const headline = mentions(compact(link.term));
-        if (literal && !otherProgram.test(phrase) && topic && (!hasRecipe || headline) &&
+        if (literal && !otherProgram.test(phrase) && topic && taskMatch(record, headline) &&
             (topic.source === 'wiki-search' || allowed.has(topic))) {
           tasks.add(topic);
         }

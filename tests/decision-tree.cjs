@@ -390,6 +390,18 @@ nav.window.go(doc.id,'flow',null,'sec-2');
 assert.equal(nav.window.location.hash,'#doc/abap-thinking-flow/flow','search result uses its own section route');
 handlers.hashchange();
 assert.deepEqual(applied.at(-1),['flow',null]);
+// Returning from the planner keeps the existing exercise and restores its
+// document context even though renderDocument does not run again.
+const resumedView = {id:doc.id, tabId:'flow'};
+const visits = [];
+nav.appShell.classList.contains = name => name === 'planner-hidden';
+nav.window.CodeWikiPlanner = {resumeDocument: hash => hash === '#doc/abap-thinking-flow/flow'};
+nav.window.CodeWikiApp = {getCurrentDocView: () => resumedView};
+nav.window.CodeWikiTelemetry = {trackDocView: (...args) => visits.push(args)};
+handlers.hashchange();
+assert.equal(rendered.length, 0);
+assert.deepEqual(visits, [[doc.id,doc.title,resumedView]]);
+nav.appShell.classList.contains = () => false;
 nav.window.go('abap-sql-guide/classic');
 assert.equal(nav.window.location.hash,'#doc/abap-sql-guide/classic','SQL mode routing is unchanged');
 handlers.hashchange();

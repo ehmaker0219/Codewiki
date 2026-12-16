@@ -39,7 +39,11 @@
       }
     }
     function commit(added, removed = new Set()) {
-      const change = update(added, removed);
+      // Preserve request order across a quick sign-out and return. The latest
+      // promise must include every earlier save, even after a rejected write.
+      const previous = inFlight.get(owner);
+      const run = () => update(added, removed);
+      const change = previous ? previous.then(run, run) : run();
       inFlight.set(owner, change);
       const done = () => { if (inFlight.get(owner) === change) inFlight.delete(owner); };
       change.then(done, done);

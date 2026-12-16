@@ -2,9 +2,10 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync('js/app.js','utf8').split('function initSearch() {')[1];
 const handler=source.match(/window\.addEventListener\("keydown", e => \{[\s\S]*?\n    \}\);/)[0];
-let keydown,focused=0,prevented=0,hidden=0;
+let keydown,focused=0,prevented=0,hidden=0,plannerFocused=0;
 const document={activeElement:{tagName:'BODY'}};
-vm.runInNewContext(handler,{document,window:{addEventListener:(event,fn)=>{keydown=fn;}},
+const window={addEventListener:(event,fn)=>{keydown=fn;}};
+vm.runInNewContext(handler,{document,window,
  searchInput:{focus(){focused++;}},searchDropdown:{classList:{add(){hidden++;}}}});
 const slash=()=>keydown({key:'/',preventDefault(){prevented++;}});
 for(const active of [{tagName:'INPUT'},{tagName:'TEXTAREA'},{tagName:'DIV',isContentEditable:true}]){
@@ -14,6 +15,20 @@ for(const active of [{tagName:'INPUT'},{tagName:'TEXTAREA'},{tagName:'DIV',isCon
 }
 document.activeElement={tagName:'BODY'};slash();
 assert.equal(focused,1);assert.equal(prevented,1);
+window.CodeWikiPlanner={isActive:()=>true};
+document.querySelector=()=>null;
+slash();
+assert.equal(prevented,1,'no hidden search shortcut on the Program picker');
+document.querySelector=selector=>selector==='#plannerPage .dp-search-input'?{focus(){plannerFocused++;}}:null;
+slash();
+assert.equal(plannerFocused,1);
+assert.equal(focused,1,'planner searches do not focus the wiki');
+assert.equal(prevented,2);
+window.CodeWikiPlanner.isActive=()=>false;
+window.matchMedia=()=>({matches:true});
+document.querySelector=selector=>selector==='#examPanel:not([hidden])'?{}:null;
+slash();
+assert.equal(focused,1,'a full-width checklist must not give focus to the article behind it');
 document.querySelector=selector=>selector.includes('#guideLightboxModal:not([hidden])')?{}:null;
 slash();
 assert.equal(focused,1,'search must not take focus out of an open guide image');
