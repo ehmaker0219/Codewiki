@@ -311,14 +311,15 @@ ENDLOOP.`
           '두 칼럼을 담을 ts_output과 gt_output을 선언해요. so_id의 FOR 뒤에는 선언한 gv_id를 연결해요.',
           '사용자가 Selection Screen에서 고객 ID 조건을 입력하고 실행해요.',
           'SELECT ... WHERE id IN so_id로 조건에 맞는 고객만 gt_output에 가져와요.',
-          '조회한 값 자체가 최종 결과라면 별도 계산 없이 gt_output을 ALV에 연결해요.'
+          '조회한 값 자체가 최종 결과라면 별도 계산 없이 gt_output을 ALV에 연결해요. Screen 0100의 ALV Grid에서는 SET_TABLE_FOR_FIRST_DISPLAY의 IT_OUTTAB에 gt_output을 넘겨요.'
         ],
         checks: [
           'WHERE는 DB에서 가져올 대상을 고르는 조건이에요. 전체 데이터를 먼저 가져와 나중에 거르는 순서가 아니에요.',
           'so_id가 비어 있으면 고객 ID 제한이 없어요. 필수 입력이 필요하다면 선언에 OBLIGATORY를 붙이세요.',
-          'INTO CORRESPONDING FIELDS는 이름이 같은 칼럼끼리 연결해요. 출력 칼럼 ID·NAME과 SELECT 필드 이름을 맞추세요.'
+          'INTO CORRESPONDING FIELDS는 이름이 같은 칼럼끼리 연결해요. 출력 칼럼 ID·NAME과 SELECT 필드 이름을 맞추세요.',
+          '이 예제의 ts_output은 SCUSTOM에서 두 칼럼만 골라 만든 Local Type이에요. ALV Grid에 표시할 때는 두 칼럼에 맞는 Field Catalog를 준비해요.'
         ],
-        related: ['unit-05', 'unit-06', 'unit-07', 'abap-sql-guide'],
+        related: ['unit-05', 'unit-06', 'unit-07', 'abap-sql-guide', 'bc405-03'],
         code: `REPORT zabap_f##_##.
 
 TYPES: BEGIN OF ts_output,

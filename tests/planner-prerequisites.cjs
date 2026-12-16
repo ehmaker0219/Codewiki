@@ -109,6 +109,12 @@ const set = (id, key, value) => assert.ok(api.setGoalTask(api.plan().items.find(
   assert.match(hint('status').instruction, /더블클릭.*Function Keys/);
   assert.match(hint('titleName').syntax, /SET TITLEBAR 'T100'/);
   assert.match(hint('makeInit').instruction, /O01.*OUTPUT/);
+  assert.match(hint('gridGuard').instruction, /go_container/);
+  assert.match(hint('gridGuard').syntax, /^IF go_container IS INITIAL\./);
+  assert.match(hint('gridRefs').syntax, /go_alv_grid TYPE REF TO cl_gui_alv_grid/);
+  assert.match(hint('gridCreate').syntax, /CREATE OBJECT go_alv_grid\s+EXPORTING i_parent = go_container/);
+  assert.match(hint('gridFirst').syntax, /go_alv_grid->set_table_for_first_display/);
+  assert.match(hint('gridRefresh').syntax, /go_alv_grid->refresh_table_display/);
   assert.match(hint('performData').syntax, /START-OF-SELECTION\.\s+PERFORM get_data\.\s+CALL SCREEN 100\./);
   assert.match(hint('makeForm').instruction, /더블클릭.*F01/);
   assert.match(hint('backNormal').syntax, /LEAVE TO SCREEN 0/);

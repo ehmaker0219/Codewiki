@@ -255,6 +255,30 @@ START-OF-SELECTION.
         ),
         text('[[bc410-01|BC410 Unit 1]] · [[bc410-02|BC410 Unit 2]] · [[bc410-04|BC410 Unit 4]] · [[bc410-05|BC410 Unit 5]] · [[bc410-06|BC410 Unit 6]] · [[screen-program-structure|Screen Program 구조]]에서 생성 절차 10단계, `FIELD`/`CHAIN`, `AT EXIT-COMMAND`, `CALL SUBSCREEN` 복식부기 체크리스트를 이어서 볼 수 있어요.')), aliases: ['Screen Program 오류', 'OK_CODE 오류'] },
 
+      { ...section('editor', 'Screen 0100 · F4를 눌러도 출발 공항이 입력되지 않아요',
+        steps(
+          ['F4를 눌렀을 때 MODULE에 들어오는지 확인해요', 'Screen 0100의 Flow Logic에서 PROCESS ON VALUE-REQUEST. 아래에 FIELD sdyn_conn-airpfrom MODULE f4_airpfrom.을 연결해요. MODULE f4_airpfrom INPUT.에 Breakpoint를 걸고 해당 필드에서 F4를 눌러요.'],
+          ['목록이 비면 SAIRPORT 조회 결과를 봐요', "F4IF_INT_TABLE_VALUE_REQUEST 호출 직전에 VALUE_TAB으로 넘길 Internal Table에 공항 ID가 있는지 확인해요. 수업 예제처럼 Structure 행을 넘길 때는 VALUE_ORG = 'S'를 사용해요."],
+          ['선택한 값이 돌아올 필드를 확인해요', "RETFIELD = 'ID'는 목록에서 가져올 칼럼이고 DYNPROFIELD = 'SDYN_CONN-AIRPFROM'은 선택한 값을 받을 Screen 필드예요."]
+        ),
+        text('[[bc410-04|공항 F4 Help]] · [[bc405-02|Selection Screen의 ON VALUE-REQUEST]]')), aliases: ['공항 F4 오류'] },
+
+      { ...section('editor', 'Selection Screen · PUSHBUTTON을 눌러도 입력칸이 그대로예요',
+        steps(
+          ['AT SELECTION-SCREEN에서 Function Code를 확인해요', "USER-COMMAND hid로 선언한 버튼을 누르고 SSCRFIELDS-UCOMM이 'HID'인지 확인해요. 여기서 다음 화면에 적용할 상태를 저장해요."],
+          ['AT SELECTION-SCREEN OUTPUT에서 대상을 찾아요', "LOOP AT SCREEN 안에서 단일 필드는 SCREEN-NAME = 'PA_CON', 여러 요소로 구성된 SELECT-OPTIONS는 SCREEN-NAME CS 'SO_CON'으로 확인해요. MODIF ID를 지정한 경우 SCREEN-GROUP1으로 묶어 처리해요."],
+          ['변경한 속성을 반영해요', "숨길 요소에 SCREEN-ACTIVE = '0'을 지정한 뒤 같은 LOOP 안에서 MODIFY SCREEN.을 실행해요."]
+        ),
+        text('[[bc405-02|SELECTION-SCREEN PUSHBUTTON]] · [[bc405-02|MODIF ID와 AT SELECTION-SCREEN OUTPUT]]')), aliases: ['PUSHBUTTON 오류'] },
+
+      { ...section('editor', 'Screen 0100 · ALV Grid가 보이지 않거나 행이 비어 있어요',
+        steps(
+          ['영역이 비면 Custom Control의 Name을 대조해요', "Screen Painter Layout의 Name과 CL_GUI_CUSTOM_CONTAINER의 CONTAINER_NAME이 같아야 해요. 수업 예제는 CONTROL_AREA, 코드플래너 기본 틀은 MY_CONTROL_AREA예요."],
+          ['PBO에서 생성 순서를 확인해요', 'O01의 MODULE init_control_processing OUTPUT.에서 Container를 먼저 만들고 CL_GUI_ALV_GRID의 I_PARENT에 그 참조를 넘겨요. 코드플래너에서는 INIT_ALV가 이 역할을 해요. CREATE OBJECT가 CONSTRUCTOR를 호출해요.'],
+          ['칼럼만 보이면 실제 행을 확인해요', "SET_TABLE_FOR_FIRST_DISPLAY에서 I_STRUCTURE_NAME = 'SBOOK'은 칼럼을 정하는 DDIC 기준이에요. 실제 예약 행은 IT_OUTTAB = gt_books로 넘겨요. 조회 후 CALL SCREEN 0100 전에 gt_books에 행이 있는지 확인해요."]
+        ),
+        text('[[bc405-03|Screen 0100 · Control Area와 Container Control]] · [[bc405-03|ALV Grid Control · CREATE OBJECT와 SET_TABLE_FOR_FIRST_DISPLAY]]')), aliases: ['ALV Grid 표시 오류'] },
+
       { ...section('editor', 'Editor · 관련 문서와 공식 참고',
         text('[[unit-02|ABAP Workbench]] · [[unit-03|ABAP 기본 언어 요소]] · [[unit-05|복합 데이터 객체]] · [[bc430-02|ABAP Dictionary Data Types]] · [[abap-sql-guide|ABAP SQL 가이드]] · [[sap-gui-programs|SAP GUI 프로그램 정리표]] · [[sap-gui-shortcuts|단축키 모음]]', refs.syntax + ' · ' + refs.activation,
           refs.sqlList + ' · ' + refs.sqlClassic + ' · ' + refs.sqlChanges)), hideToc: true },
@@ -535,9 +559,12 @@ ENDCASE.`),
     ['bc410-02', null, 'Screen Program 오류'],
     ['bc410-03', 'Checkbox와 Radio Button Group · Identical Name · Function Code', 'DYNP_TOO_MANY_RADIOBUTTONS_ON'],
     ['bc410-04', null, 'Screen Program 오류'],
+    ['bc410-04', 'POV · PROCESS ON VALUE-REQUEST로 공항 F4 Help 만들기', '공항 F4 오류'],
     ['bc410-05', null, 'Screen Program 오류'],
     ['bc410-06', null, 'Screen Program 오류'],
     ['bc405-02', 'SELECTION-SCREEN BLOCK · COMMENT FOR FIELD', 'Incorrect nesting'],
+    ['bc405-02', 'SELECTION-SCREEN PUSHBUTTON · SSCRFIELDS-UCOMM으로 입력칸 숨기기', 'PUSHBUTTON 오류'],
+    ['bc405-03', 'ALV Grid Control · CREATE OBJECT와 SET_TABLE_FOR_FIRST_DISPLAY', 'ALV Grid 표시 오류'],
     ['screen-program-structure', null, 'Screen Program 오류']
   ];
   for (const [id, title, label] of connections) {

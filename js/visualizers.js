@@ -66,7 +66,7 @@
       tone: 'green',
       badge: 'PBO',
       title: 'Screen의 Flow Logic대로 PBO부터 실행',
-      sub: 'PROCESS BEFORE OUTPUT 블록을 위에서 아래로 순차 실행',
+      sub: 'PROCESS BEFORE OUTPUT을 순서대로 실행해요. ALV 예제에서는 O01에서 Container와 Grid를 준비해요.',
       modules: [
         { order: '첫 번째 MODULE 실행', target: 'O01 Include에 있는 로직대로', file: 'MZSCREEN_F##O01' },
         { order: '두 번째 MODULE 실행', target: 'O01 Include에 있는 로직대로', file: 'MZSCREEN_F##O01' },
@@ -87,7 +87,7 @@
       tone: 'blue',
       badge: '유저 액션',
       title: '창에 유저가 액션',
-      sub: 'Input 입력 및 버튼 누르기 (Function Code → OK_CODE)'
+      sub: '버튼을 누르면 Function Code가 OK_CODE에 전달돼요. 직접 만든 F4 Help는 PROCESS ON VALUE-REQUEST에서 처리하고 입력 화면으로 돌아와요.'
     },
     {
       id: 'pai',

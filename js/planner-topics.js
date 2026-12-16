@@ -150,14 +150,16 @@ START-OF-SELECTION.
   }
   const gridTableLink = link('unit-05', 'l2', 'Internal Table 타입과 변수 선언', 'Internal Table 선언');
   const gridTerms = ['ALV Grid', 'CL_GUI_ALV_GRID', 'Custom Control', 'Custom Container',
-    'CL_GUI_CUSTOM_CONTAINER', 'SET_TABLE_FOR_FIRST_DISPLAY', 'REFRESH_TABLE_DISPLAY', 'IT_OUTTAB'];
+    'CL_GUI_CUSTOM_CONTAINER', 'SET_TABLE_FOR_FIRST_DISPLAY', 'REFRESH_TABLE_DISPLAY', 'IT_OUTTAB',
+    'CONTROL_AREA', 'I_STRUCTURE_NAME', 'INIT_CONTROL_PROCESSING', 'I_PARENT', 'CONTAINER_NAME',
+    'GO_CONTAINER', 'GO_ALV_GRID'];
   const gridSyntax = {
     table: 'DATA <출력 Table> TYPE TABLE OF <DDIC Structure>.',
-    refs: 'DATA <Container> TYPE REF TO cl_gui_custom_container.\nDATA <Grid> TYPE REF TO cl_gui_alv_grid.',
-    guard: 'IF <Grid> IS INITIAL.',
-    create: "CREATE OBJECT <Container> EXPORTING container_name = '<Control 이름>'.\nCREATE OBJECT <Grid> EXPORTING i_parent = <Container>.",
-    first: "<Grid>->set_table_for_first_display( EXPORTING i_structure_name = '<DDIC Structure>'\n  CHANGING it_outtab = <출력 Table> ).",
-    refresh: 'ELSE.\n  <Grid>->refresh_table_display( ).'
+    refs: 'DATA go_container TYPE REF TO cl_gui_custom_container.\nDATA go_alv_grid TYPE REF TO cl_gui_alv_grid.',
+    guard: 'IF go_container IS INITIAL.',
+    create: "CREATE OBJECT go_container EXPORTING container_name = '<Control 이름>'.\nCREATE OBJECT go_alv_grid EXPORTING i_parent = go_container.",
+    first: "go_alv_grid->set_table_for_first_display( EXPORTING i_structure_name = '<DDIC Structure>'\n  CHANGING it_outtab = <출력 Table> ).",
+    refresh: 'ELSE.\n  go_alv_grid->refresh_table_display( ).'
   };
   window.CodeWikiPlannerTopics = [
     option(false), option(true),
@@ -285,7 +287,7 @@ ENDMODULE.`, [layout, flow]),
         linkedGroup(layout, 'Layout · ALV Grid 영역',
           ['gridControl', 'Custom Control을 배치하고 Name을 지정했나요?']),
         linkedGroup(flow, 'O01 · ALV Grid 표시',
-          ['gridGuard', 'PBO에서 Grid의 최초 생성 여부를 구분했나요?'],
+          ['gridGuard', 'PBO에서 go_container가 비어 있는지 확인했나요?'],
           ['gridCreate', 'Custom Control에 Container를 연결하고 그 안에 Grid를 만들었나요?'],
           ['gridFirst', 'SET_TABLE_FOR_FIRST_DISPLAY에 출력용 Internal Table을 전달했나요?'],
           ['gridRefresh', '같은 Grid의 데이터가 바뀌면 REFRESH_TABLE_DISPLAY를 호출하나요?']),
@@ -738,8 +740,8 @@ ENDMODULE.`,
       'PBO가 다시 실행돼도 같은 객체를 쓰도록 두 참조 변수를 전역으로 선언하세요.', gridSyntax.refs)),
     gridControl: titled('Custom Control 배치', step('Screen · Layout',
       'Grid를 표시할 영역에 Custom Control을 그리고 Name을 지정하세요.')),
-    gridGuard: titled('Grid 생성 조건 작성', step(gridPbo,
-      'Grid가 비어 있을 때만 생성하도록 IF와 ENDIF를 작성하세요.', gridSyntax.guard + '\nENDIF.')),
+    gridGuard: titled('Container 생성 조건 작성', step(gridPbo,
+      'go_container가 비어 있을 때만 Container와 ALV Grid를 생성하세요.', gridSyntax.guard + '\nENDIF.')),
     gridCreate: titled('Container와 Grid 생성', step(gridPbo + ' · IF 안',
       'Control 이름으로 Container를 만들고 Grid의 I_PARENT에 연결하세요.', gridSyntax.create)),
     gridFirst: titled('ALV Grid 최초 표시', step(gridPbo + ' · Grid 생성 직후',

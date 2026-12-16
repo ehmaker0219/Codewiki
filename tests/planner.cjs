@@ -56,7 +56,10 @@ for (const [query, stage, tab, fragment] of [
   ['MODIF ID', 4, 'l4', 'MODIFY SCREEN.']
 ]) {
   const matched = guide.matchAll(query);
-  assert.equal(matched.length, 1, query);
+  if (query === 'F4IF_INT_TABLE_VALUE_REQUEST') {
+    assert.deepEqual(Array.from(matched, t => t.docId), ['bc405-02', 'bc410-04']);
+    assert.equal(matched[1].links[0].tab, 'l2');
+  } else assert.equal(matched.length, 1, query);
   assert.equal(matched[0].docId, 'bc405-02');
   assert.equal(matched[0].wikiStage, stage);
   assert.equal(matched[0].links[0].tab, tab);

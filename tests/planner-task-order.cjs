@@ -17,6 +17,19 @@ const goals = new Map(Array.from(guide.byId.values(), topic => [topic.id, {
   tasks: guide.work({}, topic).groups.flatMap(g => g.tasks.map(t => ({ ...t, group: g.title })))
 }]));
 const ordered = (...ids) => window.CodeWikiPlanner.orderedTasks(ids.map(id => goals.get(id)));
+const pov = guide.suggest('POV', 'screen').tasks[0];
+const pushbutton = guide.suggest('SSCRFIELDS-UCOMM', 'report').tasks[0];
+assert.deepEqual(Array.from(ordered(pov.id), r => r.part), ['9','pov','pov','pov','15']);
+assert.deepEqual(Array.from(ordered('screen-report', pov.id).filter(r => r.goal.topic === pov.id), r => r.part),
+  ['2','pov','pov','pov','15']);
+assert.deepEqual(Array.from(ordered(pushbutton.id), r => r.part), ['2','init','output','validation','15']);
+assert.deepEqual(Array.from(guide.byId.get('screen-grid').links.filter(l => l.docId === 'bc405-03'), l => l.tab), ['l2','l3']);
+for (const topic of [pov, pushbutton]) {
+  for (const row of ordered(topic.id)) {
+    const hint = guide.taskHint(topic, row, row.stage, row.report);
+    assert.doesNotMatch(JSON.stringify(hint), /요구사항 확인하기|AIRPFROM|SAIRPORT|PA_CON|SO_CON/);
+  }
+}
 for (const id of goals.keys()) {
   const tasks = ordered(id);
   assert.equal(tasks.length, goals.get(id).tasks.length, id);

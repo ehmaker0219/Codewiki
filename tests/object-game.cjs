@@ -4,6 +4,10 @@ const nodes={},events={};const location={hash:"#doc/welcome-abap"};const ctx=vm.
 for(const name of ['object-game-bank','object-game'])vm.runInContext(fs.readFileSync(`js/${name}.js`,'utf8'),ctx);
 const api=ctx.window.CodeWikiObjectGame,bank=ctx.window.CodeWikiObjectBank;
 const total=bank.questions.length;
+for(const [name,answer] of [['F4IF_INT_TABLE_VALUE_REQUEST','functionModule'],['SSCRFIELDS-UCOMM','component'],
+  ['CL_GUI_CUSTOM_CONTAINER','class'],['go_alv_grid','referenceVariable'],['gt_books','tableVariable']]){
+  assert.equal(bank.questions.find(q=>q.name===name)?.answer,answer,name);
+}
 assert.ok(total>=200,'the expanded bank should include many declaration-based comparisons');assert.equal(bank.categories.length,20);
 assert.equal(new Set(bank.questions.map(q=>JSON.stringify([q.name,q.prompt||'']))).size,total);
 for(const question of bank.questions)for(const [,name] of (question.prompt||'').matchAll(/^(?:PARAMETERS|SELECT-OPTIONS)\s+(\w+)/gm)){

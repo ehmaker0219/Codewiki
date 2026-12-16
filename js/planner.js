@@ -368,6 +368,7 @@
     flow:       { rank: 12, title: 'Flow Logic · PBO / PAI 공통', tone: 'flow' },
     pbo:        { rank: 13, title: 'PROCESS BEFORE OUTPUT', caption: 'PBO · 화면 표시 전', tone: 'pbo' },
     pai:        { rank: 14, title: 'PROCESS AFTER INPUT', caption: 'PAI · 사용자 입력 후', tone: 'pai' },
+    pov:        { rank: 14.4, title: 'PROCESS ON VALUE-REQUEST', caption: 'POV · Screen F4 Help', tone: 'pai' },
     reading:    { rank: 14.5, title: '관련 문서 확인', tone: 'prep' }
   };
 
@@ -396,6 +397,7 @@
     if (topic?.course === 'BC410') {
       // Keep the prerequisites that alternate between Layout and TOP in their
       // original order. A single instruction covering both events appears once.
+      if (stage === 9 && topic.wikiPlacement?.[task.key]) return '9';
       if (stage === 9 || stage === 10) return '10';
       if (stage === 12 || stage === 13) {
         const where = guide.taskHint(topic, task, stage).where || '';
@@ -454,8 +456,9 @@
       const id = mergedID(topic === source ? goal : { topic: topic.id }, task, report);
       let row = unique.get(id);
       if (!row) {
-        let st = stageOf(topic?.id || goal.topic, task);
-        if (ids.has('screen-report') && topic?.id.startsWith('screen')) {
+        const placement = topic?.wikiPlacement?.[task.key];
+        let st = placement?.stage ?? stageOf(topic?.id || goal.topic, task);
+        if (ids.has('screen-report') && (topic?.id.startsWith('screen') || topic?.course === 'BC410' && placement)) {
           if (st === 9) st = 2;
           if (['o01','i01'].includes(task.key)) st = 10;
         }
@@ -464,7 +467,7 @@
           else if (st === 6 || st === 7) st = 14;
         }
         const step = template && goal.setup ? template.steps.get(task.key) : null;
-        const part = step?.part ?? taskPart(topic, task, st, dictionaryFirst);
+        const part = step?.part ?? placement?.part ?? taskPart(topic, task, st, dictionaryFirst);
         const block = template && template.parts[part];
         if (step) st = block.stage;
         const rank = block?.rank ?? blocks[part]?.rank ?? Number(part);
@@ -912,7 +915,7 @@
     if (row.step?.part === 'start') {
       const link = guide.documentLink(row.key === 'formSql'
         ? { docId: 'unit-06', term: 'SELECT', label: 'ABAP SQL · SELECT' }
-        : { docId: 'abap-modularization', term: 'PERFORM', label: 'PERFORM과 FORM' });
+        : { docId: 'unit-04', tab: 'l2', term: 'PERFORM', label: 'PERFORM과 FORM' });
       return link ? `<div class="dp-stage-links">${link}</div>` : '';
     }
     const topic = guide.topicFor(row.goal.topic, row.report.program);

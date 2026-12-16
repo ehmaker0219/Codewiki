@@ -21,6 +21,7 @@
         ],
         checks: [
           'OBLIGATORY는 빈칸을 막아요. 실제로 존재하는 항공사인지 확인하려면 별도로 검사해요. F4로 값을 골라도 직접 입력한 값은 검사가 필요해요.',
+          "PUSHBUTTON에 USER-COMMAND hid를 지정했다면 AT SELECTION-SCREEN에서 SSCRFIELDS-UCOMM = 'HID'일 때 상태를 바꿔요. 이 입력칸을 숨길 때는 AT SELECTION-SCREEN OUTPUT의 LOOP AT SCREEN에서 SCREEN-NAME = 'PA_CARR'를 찾아 MODIFY SCREEN으로 반영해요.",
           'PARAMETERS를 비워도 WHERE의 = 조건이 사라지지는 않아요. 이 문자형 예제에서는 DB 필드 CARRID가 빈값인 행을 찾게 돼요.',
           '이름 일부를 검색하는 요구라면 = 대신 LIKE와 검색 문자열을 준비해야 해요. 입력칸 종류만 보고 =를 정하지 마세요.'
         ],
@@ -93,6 +94,7 @@ START-OF-SELECTION.
         checks: [
           "처음에 AA부터 LH까지 넣으려면 선언 끝에 DEFAULT 'AA' TO 'LH'를 붙여요. I / BT / AA / LH 한 줄이 생겨요. AA와 LH 두 코드만 원하면 I / EQ 조건을 두 줄로 넣어요.",
           'E / EQ / SQ는 SQ 제외예요. F4 목록을 직접 만들 때는 LOW와 HIGH 각각에 ON VALUE-REQUEST를 연결해요.',
+          "SELECT-OPTIONS의 LOW와 HIGH를 함께 숨길 때는 SCREEN-NAME CS 'SO_CARR'로 관련 요소를 찾거나 MODIF ID를 붙이고 SCREEN-GROUP1으로 묶어요. 화면에서 숨겨도 so_carr에 남은 조건은 WHERE에 적용돼요.",
           'E / BT / NW / SA는 NW부터 SA까지 제외해요. INITIALIZATION에서 추가한 뒤 Multiple Selection → Exclude Ranges를 열어 확인해요.',
           'so_carr에 조건이 한 줄도 없으면 IN so_carr는 항공사를 제한하지 않아요. 다른 WHERE 조건은 그대로 적용돼요.',
           'WHERE carrid = so_carr-low로 바꾸면 여러 줄과 제외 조건을 놓쳐요.'

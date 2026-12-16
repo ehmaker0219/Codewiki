@@ -153,7 +153,7 @@
     ]],
     [4, 133, 'bc410-04', 'Screen Error Handling', 'Screen Error Handling', [
       [135, 'Lesson: Handling Errors Using Dialog Messages and Field Input Checks', ['bc410-04', 'abap-error-guide'], '완료'],
-      [146, 'Lesson: Handling Errors Using Navigation and Input Help', ['bc410-04', 'bc430-09'], '완료'],
+      [146, 'Lesson: Handling Errors Using Navigation and Input Help', ['bc410-04', 'bc430-09', 'bc405-02', 'abap-error-guide'], '완료'],
       [151, 'Exercise 6: Check Input Values', ['bc410-04'], '실습 정리']
     ]],
     [5, 165, 'bc410-05', 'Subscreens', 'Subscreens', [
@@ -181,14 +181,14 @@
       [53, 'Exercise 4: Define Tabstrips on a Selection Screen', ['bc405-02', 'bc410-06'], '준비 중'],
       [59, 'Lesson: Implementing Input Checks and Creating Variants', ['bc405-02', 'unit-07', 'bc430-09', 'sap-gui-shortcuts'], '진행 중 · Input Checks'],
       [65, 'Exercise 5: Implement Input Checks and Create Variants', ['bc405-02'], '준비 중'],
-      [69, 'Lesson: Modifying the Selection Screen at Runtime', ['bc405-02', 'bc410-01'], '진행 중 · MODIF ID'],
+      [69, 'Lesson: Modifying the Selection Screen at Runtime', ['bc405-02', 'bc410-01', 'bc410-04'], '완료'],
       [73, 'Exercise 6: Change a Selection Screen at Runtime', ['bc405-02'], '준비 중']
     ]],
     [3, 85, 'bc405-03', 'SAP List Viewer (ALV) 생성', 'SAP List Viewer (ALV) Creation', [
       [87, 'Lesson: Using ALV Functionality', ['bc405-03'], '준비 중'],
-      [94, 'Lesson: Preparing the Container Screen for an ALV Grid Control', ['bc405-03', 'bc410-01'], '준비 중'],
+      [94, 'Lesson: Preparing the Container Screen for an ALV Grid Control', ['bc405-03', 'bc410-01', 'screen-program-structure'], '완료'],
       [107, 'Exercise 7: Prepare the Container Screen for the ALV Grid Control', ['bc405-03'], '준비 중'],
-      [115, 'Lesson: Displaying Data using an ALV Grid', ['bc405-03'], '준비 중'],
+      [115, 'Lesson: Displaying Data using an ALV Grid', ['bc405-03', 'unit-04', 'abap-thinking-flow'], '진행 중 · 최초 표시'],
       [133, 'Exercise 8: Display Data in the ALV Grid Control', ['bc405-03'], '준비 중']
     ]],
     [4, 143, 'bc405-04', 'ALV Design', 'ALV Design', [
@@ -388,7 +388,7 @@
         headers: ['단계', 'BC410 Unit', '핵심 학습 내용', '상태'],
         rows: [
           ['입문 · 인터페이스', '[[bc410-01|Unit 1]] · [[bc410-02|Unit 2]]', 'Dialog Model · SE51/SE41 · Attributes · OK_CODE/CHG · Dynamic Screen · Screen Sequence · Dialog Box · GUI Status/Title (Ex 1–4)', '필기 정리 · 예제'],
-          ['요소 · 오류 처리', '[[bc410-03|Unit 3]] · [[bc410-04|Unit 4]]', 'Status Icon(ICON_CREATE) · Checkbox/Radio Button Group · Dialog Messages · Automatic Input Check · FIELD/CHAIN · AT EXIT-COMMAND · POPUP_TO_CONFIRM (Ex 5–6)', '필기 정리 · 예제'],
+          ['요소 · 오류 처리', '[[bc410-03|Unit 3]] · [[bc410-04|Unit 4]]', 'Status Icon(ICON_CREATE) · Checkbox/Radio Button Group · Dialog Messages · Automatic Input Check · FIELD/CHAIN · AT EXIT-COMMAND · POPUP_TO_CONFIRM · POV와 F4 Help (Ex 5–6)', '필기 정리 · 예제'],
           ['화면 확장 · 제어', '[[bc410-05|Unit 5]] · [[bc410-06|Unit 6]]', 'Subscreens (CALL SUBSCREEN) · Tabstrip Controls (Local/PAI Scrolling) (Ex 7–8)', '필기 정리 · 예제']
         ]
       },
@@ -397,8 +397,8 @@
         type: 'table',
         headers: ['단계', 'BC405 Unit', '핵심 학습 내용', '상태'],
         rows: [
-          ['Report · Selection', '[[bc405-01|Unit 1]] · [[bc405-02|Unit 2]]', 'WRITE 목록 서식 · Selection Screen 입력과 배치 · TABBED BLOCK · Input Check · F1/F4 · MODIF ID', '진행 중'],
-          ['ALV Grid', '[[bc405-03|Unit 3]] · [[bc405-04|Unit 4]] · [[bc405-05|Unit 5]]', 'Container Screen · ALV Grid Creation · Layout Variants · Field Catalog · Events · Custom Toolbar · Context Menu (Ex 7–15)', '준비 중'],
+          ['Report · Selection', '[[bc405-01|Unit 1]] · [[bc405-02|Unit 2]]', 'WRITE 목록 서식 · Selection Screen 입력과 배치 · TABBED BLOCK · Input Check · F1/F4 · MODIF ID · PUSHBUTTON과 SSCRFIELDS-UCOMM', '진행 중'],
+          ['ALV Grid', '[[bc405-03|Unit 3]] · [[bc405-04|Unit 4]] · [[bc405-05|Unit 5]]', 'Screen 0100 · Container Screen · CREATE OBJECT · ALV Grid 최초 표시 · Layout Variants · Field Catalog · Events · Custom Toolbar · Context Menu (Ex 7–15)', 'Unit 3 진행 중'],
           ['데이터 조회', '[[bc405-06|Unit 6]] · [[bc405-07|Unit 7]]', 'Logical Databases(GET LATE) · Inner Join · Aggregate · GROUP BY · HAVING · ORDER BY (Ex 16–20)', '준비 중'],
           ['호출 · 배치 · SALV', '[[bc405-08|Unit 8]] · [[bc405-09|Unit 9]] · [[bc405-10|Unit 10]]', 'Calling Programs · Background Processing · ALV Object Model(Full Screen/Classic List ALV) (Ex 21–25)', '준비 중']
         ]

@@ -116,7 +116,7 @@
   for(const [name,prompt] of classExamples) add('class',name,prompt,
     'Class 이름과 그 Class를 가리키는 참조 변수는 다른 대상입니다.',
     name+'는 Global Class입니다. TYPE REF TO 뒤의 Class 이름이나 Static Method 호출의 => 왼쪽에 사용할 수 있습니다.');
-  for(const name of ['BAPI_FLIGHT_GETLIST','DDIF_FIELDINFO_GET']) add('functionModule',name,
+  for(const name of ['BAPI_FLIGHT_GETLIST','DDIF_FIELDINFO_GET','F4IF_INT_TABLE_VALUE_REQUEST']) add('functionModule',name,
     "호출 구문 일부\nCALL FUNCTION '"+name+"'\n  ...",
     'CALL FUNCTION 뒤에 놓인 이름을 확인하세요.',
     name+'는 Function Module입니다. Class Method 호출이나 Function Group 이름과 구분합니다.');
@@ -206,5 +206,17 @@
       'DATA가 아니라 CONSTANTS로 선언했습니다.',
       name+'는 Constant입니다. VALUE로 정한 값을 Program 실행 중 다시 대입하는 일반 변수와 구분합니다.');
   }
+  add('component','SSCRFIELDS-UCOMM',"IF sscrfields-ucomm = 'HID'.",
+    '하이픈 오른쪽의 UCOMM이 어느 Structure에 속하는지 확인하세요.',
+    'SSCRFIELDS-UCOMM은 PUSHBUTTON의 Function Code를 확인하는 Component입니다. AT SELECTION-SCREEN에서 USER-COMMAND와 비교합니다.');
+  add('class','CL_GUI_CUSTOM_CONTAINER','DATA go_container TYPE REF TO cl_gui_custom_container.',
+    'TYPE REF TO 다음에 오는 이름을 확인하세요.',
+    'CL_GUI_CUSTOM_CONTAINER는 Global Class입니다. CREATE OBJECT로 Container를 만들 때 CONSTRUCTOR에 Custom Control의 Name을 전달합니다.');
+  add('referenceVariable','go_alv_grid','DATA go_alv_grid TYPE REF TO cl_gui_alv_grid.',
+    'DATA 뒤의 이름을 확인하세요.',
+    'go_alv_grid는 CL_GUI_ALV_GRID의 Object Reference Variable입니다. CREATE OBJECT로 Grid를 생성한 뒤 이 변수로 Method를 호출합니다.');
+  add('tableVariable','gt_books',"DATA gt_books TYPE STANDARD TABLE OF sbook.\ngo_alv_grid->set_table_for_first_display(\n  EXPORTING i_structure_name = 'SBOOK'\n  CHANGING it_outtab = gt_books ).",
+    'IT_OUTTAB에 전달한 값을 확인하세요.',
+    'gt_books는 예약 행을 담은 Internal Table입니다. SBOOK은 ALV Grid의 Column을 정할 때 참조하는 DDIC 이름입니다.');
   window.CodeWikiObjectBank = {categories,questions};
 })();

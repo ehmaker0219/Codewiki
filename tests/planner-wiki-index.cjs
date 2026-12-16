@@ -165,6 +165,13 @@ for (const app of [primary, fallback]) {
     assert.equal(g.suggest(query, 'report').tasks[0]?.id, action, query);
   }
   assert.ok(g.suggest('ALV', 'report').tasks.some(t => t.id === 'salv'));
+  for (const query of ['go_container', 'go_alv_grid', 'INIT_CONTROL_PROCESSING', 'I_STRUCTURE_NAME']) {
+    assert.equal(g.suggest(query, 'report').tasks[0]?.id, 'screen-grid', query);
+  }
+  const f4 = g.suggest('F4IF_INT_TABLE_VALUE_REQUEST', 'report').tasks;
+  for (const id of ['bc405-02','bc410-04']) assert.ok(f4.some(t => t.docId === id));
+  assert.equal(g.suggest('SSCRFIELDS-UCOMM', 'report').tasks[0]?.docId, 'bc405-02');
+  assert.equal(g.suggest('POV', 'screen').tasks[0]?.docId, 'bc410-04');
   assert.equal(g.resolve({text:'ALV'}, 'report').topic.id, 'salv', 'search priority must not alter saved tasks');
   for (const query of ['PBO', 'PAI', 'CALL SCREEN', 'Tabstrip']) {
     const result = g.suggest(query, 'report');

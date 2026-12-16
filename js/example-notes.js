@@ -61,6 +61,40 @@
       placement: 'PARAMETERS는 선언부, LOOP AT SCREEN은 AT SELECTION-SCREEN OUTPUT에 둡니다.',
       requirements: 'SPFLI-CONNID 타입을 사용합니다. 다른 예시와 합칠 때 pa_more와 pa_conn의 중복 선언에 주의하세요.'
     },
+    'TOP Include · Container와 ALV Grid의 Reference Variable': {
+      kind: 'Screen 0100 · 전역 선언',
+      placement: 'Main Program이 연결한 TOP Include에 한 번만 선언합니다.',
+      input: 'TOP Include를 저장하고 Main Program에서 Syntax Check를 실행합니다.',
+      expected: '두 Reference Variable은 초기 상태이고 gt_books의 행 수는 0입니다. Object는 PBO의 CREATE OBJECT에서 생성됩니다.',
+      requirements: 'CL_GUI_CUSTOM_CONTAINER, CL_GUI_ALV_GRID와 DDIC Table SBOOK이 필요합니다.'
+    },
+    'Screen 0100 · PBO에서 INIT_CONTROL_PROCESSING 호출': {
+      kind: 'Screen 0100 · Flow Logic',
+      placement: 'Screen 0100의 PROCESS BEFORE OUTPUT 아래, PROCESS AFTER INPUT 앞에 추가합니다.',
+      input: 'init_control_processing을 더블클릭해 O01 Include에 OUTPUT MODULE을 생성합니다.',
+      expected: 'Screen 0100을 표시하기 전에 PBO에서 이 MODULE을 실행합니다. 실제 Grid 생성은 다음 예제의 MODULE 본문에서 처리합니다.',
+      requirements: 'Screen 0100과 O01 Include가 필요합니다. 이미 같은 초기화 MODULE이 연결되어 있으면 중복 호출하지 않습니다.'
+    },
+    'O01 Include · Container와 ALV Grid 생성 후 최초 표시': {
+      kind: 'Screen 0100 · PBO',
+      placement: 'O01 Include에 작성합니다. 자동 생성한 MODULE과 ENDMODULE이 있으면 그 사이에 본문만 넣으세요.',
+      input: 'gt_books를 비워 둔 상태로 관련 객체를 Activate하고 F8로 Screen 0100을 엽니다.',
+      expected: 'CONTROL_AREA에 SBOOK 기준 Column이 보이고 표시된 예약은 0건입니다. 같은 화면의 PBO가 반복돼도 두 Object를 다시 만들지 않습니다.',
+      requirements: 'SAP GUI에서 실행합니다. Layout의 Custom Control Name과 container_name이 일치하고 TOP Include 선언과 PBO 호출이 준비되어 있어야 합니다.'
+    },
+    'PUSHBUTTON · HID로 PA_CON 숨기기': {
+      input: 'F8로 실행하고 항공편 번호를 입력한 후 숨기기 버튼을 누릅니다. 이어서 Enter를 누릅니다.',
+      expected: 'SSCRFIELDS-UCOMM에 HID가 전달되고 PA_CON 입력칸이 사라집니다. Enter를 눌러도 입력칸은 계속 숨겨져 있습니다.',
+      placement: 'Executable Program에 전체 예제를 작성합니다. INITIALIZATION에서 버튼 문구를 지정하고 AT SELECTION-SCREEN에서 명령을 받습니다.',
+      requirements: 'SPFLI-CONNID와 SSCRFIELDS를 사용합니다. USER-COMMAND hid와 CASE의 WHEN \'HID\'가 일치해야 합니다.'
+    },
+    'SELECT-OPTIONS · SCREEN-NAME과 MODIF ID로 입력칸 찾기': {
+      kind: 'Selection Screen · 입력칸을 묶어서 제어하는 부분 코드',
+      input: 'LOW와 HIGH를 입력하고 숨기기를 누릅니다. Debugger에서 SCREEN-NAME과 SCREEN-GROUP1을 비교합니다.',
+      expected: 'CON 그룹의 입력 요소가 함께 사라집니다. CS 조건으로 바꾸면 이름에 SO_CON이 들어간 요소가 선택됩니다.',
+      placement: 'PUSHBUTTON 예제에서 PA_CON 선언을 DATA와 SELECT-OPTIONS로 교체합니다. AT SELECTION-SCREEN OUTPUT의 IF gv_hide 안에서 LOOP 구간을 교체합니다.',
+      requirements: '앞 예제의 BTN, GV_HIDE와 Event Block을 유지합니다. IF 조건 두 줄 중 하나만 사용하세요.'
+    },
     'GS_DATA Case 1 · 출력 Work Area로 계산값 전달': {
       input: '현재 예약을 gs_data로 읽고, 단위 변환이 성공해 gv_miles에 이번 예약의 MI 값이 들어 있는 상태입니다.',
       expected: 'gs_output을 비운 뒤 이름이 같은 필드와 이번 예약의 MI 값이 들어갑니다. distid는 MI로 맞춥니다. gt_data는 바뀌지 않으며, 이 부분 코드만으로 gt_output에 행이 추가되지는 않습니다.',
@@ -277,6 +311,20 @@
       expected: 'Automatic Input Check를 건너뛰고 MODULE exit가 최우선 실행되어 POPUP_TO_CONFIRM 확인 팝업을 띄우며, Yes(gv_answer = \'1\') 선택 시 LEAVE TO SCREEN 0.으로 탈출합니다.',
       placement: 'Screen 0100 Flow Logic PAI에 MODULE exit AT EXIT-COMMAND.을 선언하고 I01 Include에 MODULE exit INPUT.을 작성하세요.',
       requirements: 'AT EXIT-COMMAND 시점에는 OK_CODE만 전달되며 일반 화면 필드는 아직 ABAP으로 넘어오지 않습니다. SE41에서 Function Type = E 설정 후 Activate해야 합니다.'
+    },
+    'POV · 공항 목록 선언과 Screen 0100 Flow Logic': {
+      kind: 'TOP Include · Dynpro Flow Logic',
+      input: 'Screen 0100의 SDYN_CONN-AIRPFROM에 커서를 두고 F4를 누릅니다.',
+      expected: 'POV가 MODULE f4_airpfrom INPUT을 호출합니다. MODULE 첫 줄에 Breakpoint를 두면 실행 시점을 확인할 수 있습니다.',
+      placement: 'TABLES와 DATA는 TOP Include에, PROCESS ON VALUE-REQUEST와 FIELD는 Screen 0100의 기존 PBO·PAI 아래에 각각 작성합니다.',
+      requirements: 'SDYN_CONN은 한 번만 선언합니다. 입력 가능한 SDYN_CONN-AIRPFROM을 Layout에 배치하고 다음 예제의 MODULE까지 연결한 뒤 전체 Activate하세요.'
+    },
+    'F4IF_INT_TABLE_VALUE_REQUEST · 출발 공항 ID 반환': {
+      kind: 'I01 Include · POV에서 호출하는 MODULE',
+      input: 'Screen 0100의 출발 공항 칸에서 F4를 누르고 공항 한 곳을 선택합니다.',
+      expected: 'GT_AIRPORT 목록이 열리고 선택한 행의 ID가 SDYN_CONN-AIRPFROM에 표시됩니다. 호출에 실패하면 안내 메시지가 나옵니다.',
+      placement: 'Screen 0100 Flow Logic의 f4_airpfrom을 더블클릭해 I01 Include에 MODULE을 만듭니다. 이미 만들어진 MODULE과 ENDMODULE 사이에 본문만 넣으세요.',
+      requirements: 'SAIRPORT 데이터와 TOP Include의 GT_AIRPORT 선언이 필요합니다. DYNPROFIELD는 Element List의 필드명과 대문자로 일치해야 합니다.'
     },
     'Exercise 6 · LOAD-OF-PROGRAM (E01)과 SET PF-STATUS EXCLUDING': {
       kind: 'Module Pool E01(LOAD-OF-PROGRAM) · PBO(O01) 코드',

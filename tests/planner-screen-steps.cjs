@@ -229,7 +229,10 @@ for (const topic of screenTopics) {
       assert.ok(Object.keys(info).every(key => ['title','where','instruction','syntax'].includes(key)), id);
       assert.doesNotMatch(JSON.stringify(info), examples, id);
       if (info.syntax) {
-        assert.match(info.syntax, /<[^>]+>/, id);
+        if (id === 'screen-grid.gridRefs') assert.match(info.syntax, /go_container TYPE REF TO cl_gui_custom_container\.\nDATA go_alv_grid TYPE REF TO cl_gui_alv_grid\./);
+        else if (id === 'screen-grid.gridGuard') assert.equal(info.syntax, 'IF go_container IS INITIAL.\nENDIF.');
+        else if (id === 'screen-grid.gridRefresh') assert.match(info.syntax, /go_alv_grid->refresh_table_display/);
+        else assert.match(info.syntax, /<[^>]+>/, id);
         assert.ok(info.syntax.split('\n').length <= 2, id);
       }
     }

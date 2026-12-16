@@ -317,7 +317,7 @@ INCLUDE <F01 이름>.`
       save_ok      TYPE sy-ucomm,
       gt_output    TYPE STANDARD TABLE OF <DDIC Structure>,
       go_container TYPE REF TO cl_gui_custom_container,
-      go_grid      TYPE REF TO cl_gui_alv_grid.`
+      go_alv_grid  TYPE REF TO cl_gui_alv_grid.`
       }
     ]
   },
@@ -330,9 +330,9 @@ INCLUDE <F01 이름>.`
         id: "planner-alv-control",
         title: "Layout · Custom Control의 Name",
         note: "왼쪽 도구 모음 아래에서 두 번째 Custom Control을 드래그해 배치하세요. 영역을 더블클릭해 아래 이름을 대문자로 입력하고 Attributes의 Vertical과 Horizontal을 모두 체크한 뒤 Ctrl + S로 저장하세요.",
-        doc: "bc410-01",
-        tab: "l3",
-        term: "Layout Editor",
+        doc: "bc405-03",
+        tab: "l2",
+        term: "Control Area와 Container Control",
         code: ALV_CONTROL
       },
       {
@@ -394,19 +394,19 @@ ENDCASE.`
         id: "planner-alv-init",
         title: "O01 Include · INIT_ALV에서 ALV Grid 표시",
         note: "PBO에서 CLEAR_OK_CODE 아래의 INIT_ALV를 더블클릭해 O01에 생성하세요. MODULE 안의 기본 주석 두 줄을 아래 코드로 바꾸고 gt_output에 사용한 DDIC 이름을 대문자로 입력하세요.",
-        doc: "screen-program-structure",
-        tab: "structure",
-        term: "PBO",
-        code: `IF go_grid IS INITIAL.
+        doc: "bc405-03",
+        tab: "l3",
+        term: "SET_TABLE_FOR_FIRST_DISPLAY",
+        code: `IF go_container IS INITIAL.
   CREATE OBJECT go_container
     EXPORTING container_name = '${ALV_CONTROL}'.
-  CREATE OBJECT go_grid
+  CREATE OBJECT go_alv_grid
     EXPORTING i_parent = go_container.
-  go_grid->set_table_for_first_display(
+  go_alv_grid->set_table_for_first_display(
     EXPORTING i_structure_name = '<DDIC Structure>'
     CHANGING  it_outtab        = gt_output ).
 ELSE.
-  go_grid->refresh_table_display( ).
+  go_alv_grid->refresh_table_display( ).
 ENDIF.`
       }
     ]
@@ -426,7 +426,8 @@ ENDIF.`
         id: "planner-alv-perform",
         title: "Main Program · PERFORM 추가",
         note: "START-OF-SELECTION 아래, CALL SCREEN 100. 바로 앞에 한 줄만 추가하세요. get_data를 더블클릭해 F01 Include에 FORM을 생성하세요.",
-        doc: "abap-modularization",
+        doc: "unit-04",
+        tab: "l2",
         term: "PERFORM",
         code: ALV_PERFORM
       },
@@ -675,6 +676,30 @@ ENDIF.`
     ]
   }
 ];
+
+  // Reuse the lesson examples below REPORT. Keep optional exercises out of the
+  // starter code so they cannot redefine existing Events, fields or MODULEs.
+  function addLessonExamples(groups, id, title, doc, tab, note, examples) {
+    const blocks = window.WIKI_DOCS?.[doc]?.sections?.filter(section => section.tab === tab)
+      .flatMap(section => section.blocks || []) || [];
+    const features = [];
+    for (const [key, label, placement] of examples) {
+      const block = blocks.find(b => b.type === 'code' && b.label === label);
+      if (block) features.push({ id: key, title: label, note: placement, doc, tab, term: label,
+        code: block.code.replace(/^REPORT\s+\S+\.\s*/i, ''), optional: true });
+    }
+    if (features.length) groups.push({ id, title, note, features });
+  }
+  addLessonExamples(GROUPS, 'selection-pushbutton', 'PUSHBUTTON · 입력칸 숨기기', 'bc405-02', 'l4',
+    'REPORT 문 아래에 작성하세요. 기존 Program에 적용할 때는 같은 Event Block에 필요한 줄만 옮기세요.', [
+      ['pushbutton-hide', 'PUSHBUTTON · HID로 PA_CON 숨기기', '버튼의 USER-COMMAND와 SSCRFIELDS-UCOMM에서 비교할 값을 맞추세요.'],
+      ['pushbutton-group', 'SELECT-OPTIONS · SCREEN-NAME과 MODIF ID로 입력칸 찾기', '여러 입력칸을 함께 숨기려면 위 예제의 선언과 LOOP 구간을 바꾸세요.']
+    ]);
+  addLessonExamples(SCREEN_GROUPS, 'screen-pov', 'PROCESS ON VALUE-REQUEST · F4 Help', 'bc410-04', 'l2',
+    'Screen 0100에서 값을 받을 입력칸과 목록에서 가져올 필드를 구분하세요.', [
+      ['pov-flow', 'POV · 공항 목록 선언과 Screen 0100 Flow Logic', 'TOP Include와 Flow Logic에 나눠 작성하세요. 이미 있는 TABLES 선언은 생략하세요.'],
+      ['pov-module', 'F4IF_INT_TABLE_VALUE_REQUEST · 출발 공항 ID 반환', 'I01 Include에 작성하세요. MODULE을 더블클릭해 만들었다면 본문만 옮기세요.']
+    ]);
 
   const SNIPPETS = GROUPS.flatMap(group => group.features);
   const SCREEN_SNIPPETS = SCREEN_GROUPS.flatMap(group => group.features);

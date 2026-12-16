@@ -93,7 +93,9 @@ function createHarness(initialHash = '#doc/welcome-abap') {
     clearTimeout
   });
 
-  vm.runInContext(fs.readFileSync('js/foundation.js', 'utf8'), ctx);
+  for (const file of ['data', 'class-notes', 'foundation']) {
+    vm.runInContext(fs.readFileSync('js/' + file + '.js', 'utf8'), ctx);
+  }
   return {
     api: ctx.window.CodeWikiFoundation,
     window: ctx.window,
@@ -263,6 +265,9 @@ function createHarness(initialHash = '#doc/welcome-abap') {
     if (suffix === 'perform') assert.equal(code, 'PERFORM get_data.');
   }
   const assembled = h.copied.at(-1);
+  assert.match(assembled, /go_alv_grid\s+TYPE REF TO cl_gui_alv_grid/);
+  assert.match(assembled, /IF go_container IS INITIAL\.\s+CREATE OBJECT go_container[\s\S]*?CREATE OBJECT go_alv_grid[\s\S]*?go_alv_grid->set_table_for_first_display[\s\S]*?ELSE\.\s+go_alv_grid->refresh_table_display/);
+  assert.doesNotMatch(assembled, /\bgo_grid\b/i);
   assert.match(assembled, /START-OF-SELECTION\.\s+PERFORM get_data\.\s+CALL SCREEN 100\./);
   assert.match(assembled, /PROCESS BEFORE OUTPUT\.\s+MODULE status_0100\.\s+MODULE clear_ok_code\.\s+MODULE init_alv\.\s+PROCESS AFTER INPUT\.\s+MODULE user_command_0100\./);
   assert.match(assembled, /O01 Include · PBO[\s\S]*SET PF-STATUS 'S100'\.\s+SET TITLEBAR 'T100'\.[\s\S]*MODULE clear_ok_code OUTPUT\.\s+CLEAR ok_code\.[\s\S]*MODULE init_alv OUTPUT\.[\s\S]*'MY_CONTROL_AREA'[\s\S]*set_table_for_first_display[\s\S]*I01 Include · PAI[\s\S]*MODULE user_command_0100 INPUT\.[\s\S]*'BACK'[\s\S]*'EXIT' OR 'CANCEL'/);
@@ -271,6 +276,16 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   switchMode('report');
   await copy('full');
   assert.equal(h.copied.at(-1), fullCode);
+  assert.doesNotMatch(fullCode, /PUSHBUTTON|F4IF_INT_TABLE_VALUE_REQUEST/i);
+  await copy('pushbutton-hide');
+  assert.match(h.copied.at(-1), /USER-COMMAND hid\.[\s\S]*WHEN 'HID'\./);
+  await copy('pushbutton-group');
+  assert.match(h.copied.at(-1), /screen-group1 = 'CON'/);
+  switchMode('screen');
+  await copy('pov-flow');
+  assert.match(h.copied.at(-1), /PROCESS ON VALUE-REQUEST\.[\s\S]*MODULE f4_airpfrom\./);
+  await copy('pov-module');
+  assert.match(h.copied.at(-1), /F4IF_INT_TABLE_VALUE_REQUEST[\s\S]*SDYN_CONN-AIRPFROM/);
 
   // A Planner deep link must respect current identity, grant, session and menu locks.
   const jump = createHarness('#planner');

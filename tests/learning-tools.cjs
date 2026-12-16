@@ -467,6 +467,20 @@ for (const [term, unit] of [
   for (const docId of [unit, dec15.id]) assert.ok(hits.some(r => r.doc.id === docId && r.sectionId), term + ' in ' + docId);
 }
 assert.ok(!JSON.stringify(dec15).includes('studyImage'));
+const dec16 = docs['lesson-2026-12-16'];
+assert.equal(dec16.title, '2026-12-16 (수)');
+assert.equal(dec16.sourceFile, '261216 수요일.md');
+assert.deepEqual(Array.from(dec16.sourceTopics), ['bc410-04','bc405-02','bc405-03']);
+assert.deepEqual(Array.from(dec16.sections, s => s.tab), ['l2','l4','l2','l3']);
+for (const [i, term] of ['PROCESS ON VALUE-REQUEST', 'SSCRFIELDS-UCOMM', 'Control Area', 'SET_TABLE_FOR_FIRST_DISPLAY'].entries()) {
+  const section = dec16.sections[i];
+  const doc = docs[section.sourceDocId];
+  assert.ok(section.title.includes(term) && doc.lessonDates.includes('2026-12-16'));
+  assert.ok(doc.sectionTabs.some(tab => tab.id === section.tab && !tab.pending));
+  const hits = tools.search(index, term);
+  for (const id of [doc.id, dec16.id]) assert.ok(hits.some(r => r.doc.id === id && r.sectionId), term + ' in ' + id);
+}
+assert.doesNotMatch(JSON.stringify(dec16), /codewiki-rich-v1|codewiki-table-v1|studyImage/);
 assert.equal(dec10.title, '2026-12-10 (목)');
 assert.equal(dec11.title, '2026-12-11 (금)');
 assert.equal(dec14.title, '2026-12-14 (월)');

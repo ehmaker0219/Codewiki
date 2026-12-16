@@ -46,6 +46,11 @@ assert.ok(linkCount >= stageIds.length * 2);
 
 // Search leads back to the map entry in the existing Report explanation.
 const reportDoc = docs['abap-thinking-flow'];
+const gridLink = data.stages.find(stage => stage.id === 'alv').branches.find(branch => branch.id === 'grid').link;
+const gridPoint = learning.resolveLinkTarget(index, reportDoc.id, gridLink.term, {tabId: gridLink.tab});
+const gridSection = reportDoc.sections[Number(gridPoint.sectionId.slice(4)) - 1];
+assert.match(JSON.stringify(gridSection.blocks[gridPoint.blockIndex]), /\[\[bc405-03\|ALV Grid Control\]\]/,
+  'the Report map leads from Screen 0100 directly to the BC405 Grid example');
 const reportSectionIndex = reportDoc.sections.findIndex(section => section.title === 'Report 구조별 사고 프로세스');
 assert.ok(reportSectionIndex >= 0);
 const reportSection = reportDoc.sections[reportSectionIndex];

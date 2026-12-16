@@ -14,6 +14,7 @@
   // Procedures already covered in depth by the curated core 43 recipes.
   // Instead of duplicating them, we enrich the matching core recipe with any missing Part 1 link.
   const CORE_OVERLAP_RULES = [
+    ['screen-grid', /^(?:Screen 0100의 Control Area 준비|ALV Grid Control 최초 표시)$/i],
     ['report-start', /실행\s*가능\s*Report\s*Program\s*만드는\s*법/i],
     ['structure', /SE11에서\s*Structure\s*조회|Global\s*Structure를\s*선택했다면\s*SE11/i],
     ['view', /SE11에서\s*View\s*만드는\s*법/i],
@@ -615,14 +616,22 @@
   // The planner uses the existing procedure ID and sN keys for saved work.
   // Keep these short exam prompts apart from the full examples in wikiStep.
   const examGuides = new Map();
-  function examGuide(id, displayLabel, rows) {
+  function examGuide(id, displayLabel, rows, positions = []) {
     const hints = new Map(rows.map(([title, where, instruction, syntax], index) =>
       ['s' + (index + 1), syntax ? { title, where, instruction, syntax } : { title, where, instruction }]));
-    examGuides.set(id, { displayLabel, hints });
+    const placement = Object.fromEntries(positions.map(([stage, part], i) => ['s' + (i + 1), { stage, part }]));
+    examGuides.set(id, { displayLabel, hints, placement });
   }
 
   // Selection Screen
   const declarations = 'REPORT 아래 선언부';
+  examGuide('wiki-bc405-02-1fjmb93', 'PUSHBUTTON으로 Selection Screen 입력칸 숨기기', [
+    ['PUSHBUTTON과 Function Code 선언', declarations, 'TABLES SSCRFIELDS와 상태 변수를 선언하고 버튼에 USER-COMMAND를 지정하세요.', 'SELECTION-SCREEN PUSHBUTTON …'],
+    ['버튼 문구 지정', 'INITIALIZATION', 'PUSHBUTTON에 사용한 이름에 표시할 문구를 넣으세요.'],
+    ['SSCRFIELDS-UCOMM 확인', 'AT SELECTION-SCREEN', 'USER-COMMAND와 일치하는 Function Code를 받으면 숨김 상태를 저장하세요.', 'CASE sscrfields-ucomm …'],
+    ['SCREEN-ACTIVE로 숨기기', 'AT SELECTION-SCREEN OUTPUT', '대상의 SCREEN-ACTIVE를 0으로 바꾸고 MODIFY SCREEN으로 반영하세요.', 'LOOP AT SCREEN …'],
+    ['숨긴 입력칸 확인', 'Selection Screen · 실행', '버튼을 눌러 해당 MODIF ID를 가진 입력칸만 숨겨지는지 확인하세요.']
+  ], [[2], [3], [4, 'validation'], [4, 'output'], [15]]);
   examGuide('wiki-bc405-02-1j2pn40', '제외 범위를 초기값으로 넣기', [
     ['Multiple Selection 허용하기', '선언부 · SELECT-OPTIONS', '제외 범위를 입력할 항목에 NO-EXTENSION이 없는지 확인하세요.'],
     ['제외 범위의 Default 값 지정하기', 'INITIALIZATION', "SIGN에 'E', OPTION에 'BT'를 지정하고 LOW와 HIGH를 채워 APPEND하세요."],
@@ -665,6 +674,13 @@
   const pbo = 'Flow Logic · PBO';
   const pai = 'Flow Logic · PAI';
   const layout = 'Screen · Layout Editor';
+  examGuide('wiki-bc410-04-1blg1f9', 'POV로 Screen 필드에 F4 Help 연결하기', [
+    ['F4 목록용 Internal Table 선언', 'TOP Include', '과제에서 지정한 필드를 포함하는 행 타입을 사용하세요.'],
+    ['FIELD와 MODULE 연결', 'Flow Logic · PROCESS ON VALUE-REQUEST', 'PAI 아래에 POV를 작성하고 F4를 누를 Screen 필드에 MODULE을 연결하세요.', 'FIELD … MODULE …'],
+    ['INPUT MODULE 생성', 'Flow Logic → I01 Include', 'MODULE 이름을 더블클릭하고 I01에서 선택할 목록을 조회하세요.'],
+    ['F4 목록과 반환 필드 지정', 'I01 Include · SELECT 다음', 'Pattern에서 F4IF_INT_TABLE_VALUE_REQUEST로 목록과 반환 필드를 연결하세요.'],
+    ['F4 선택값 확인', 'Screen · 실행', '예외 처리 후 Activate하고 F4로 고른 값이 해당 입력칸에 돌아오는지 확인하세요.']
+  ], [[9], [12, 'pov'], [14, 'pov'], [14, 'pov'], [15]]);
   examGuide('wiki-bc410-02-r83a9t', 'GUI Status와 GUI Title 연결하기', [
     ['PBO에 MODULE 적기', pbo, '화면을 표시하기 전에 실행할 MODULE 이름을 작성하세요.', 'MODULE …'],
     ['OUTPUT MODULE 만들기', pbo, '작성한 MODULE 이름을 더블클릭하고 O01 Include를 선택하세요.'],
@@ -1072,6 +1088,7 @@
             docId: doc.id,
             docTitle: plain(doc.title || doc.id),
             wikiStage: stage,
+            wikiPlacement: examGuides.get(id)?.placement,
             wikiSteps,
             phase,
             label,

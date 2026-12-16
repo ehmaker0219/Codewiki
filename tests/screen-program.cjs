@@ -75,6 +75,7 @@ assert.match(slot.innerHTML, /Screen의 Flow Logic대로 PBO부터 실행/);
 assert.match(slot.innerHTML, /O01 Include에 있는 로직대로/);
 assert.match(slot.innerHTML, /끝나면 사용자에게 창 띄움/);
 assert.match(slot.innerHTML, /창에 유저가 액션/);
+assert.match(slot.innerHTML, /F4 Help.*PROCESS ON VALUE-REQUEST/);
 assert.match(slot.innerHTML, /PAI 실행/);
 assert.match(slot.innerHTML, /I01 Include에 있는 로직대로/);
 assert.match(slot.innerHTML, /Screen Attributes에 설정된 Next Screen으로 이동/);

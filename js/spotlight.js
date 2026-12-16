@@ -6,6 +6,7 @@
   // place when labels change or a course is reordered.
   const released = [
     // Begin generated Spotlight order
+    "lesson-2026-12-16",
     "page:planner",
     "lesson-2026-12-15",
     "bc405-01/all", "bc405-01/l1", "bc405-01/l2", "bc405-01/ex",

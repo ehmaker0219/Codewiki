@@ -51,7 +51,7 @@
     ['4.1', check('command', 'OK_CODE 선언', top, 'Screen에서 Function Code를 받을 변수를 선언하세요.', 'DATA ok_code TYPE sy-ucomm.', 'data')],
     ['4.1.1', check('saveOk', 'SAVE_OK 선언', top, 'PAI에서 Function Code를 보관할 변수를 선언하세요.', 'DATA save_ok TYPE sy-ucomm.')],
     ['4.1.2', check('gridTable', '출력용 Internal Table 선언', top, '과제에서 지정한 행 타입으로 GT_OUTPUT을 선언하세요.', 'DATA gt_output TYPE TABLE OF <행 타입>.')],
-    ['4.1.3', check('gridRefs', 'Container와 Grid 선언', top, '두 객체를 다음 PBO에서도 사용하도록 전역으로 선언하세요.', 'DATA go_container TYPE REF TO cl_gui_custom_container.\nDATA go_grid TYPE REF TO cl_gui_alv_grid.')],
+    ['4.1.3', check('gridRefs', 'Container와 Grid 선언', top, '두 객체를 다음 PBO에서도 사용하도록 전역으로 선언하세요.', 'DATA go_container TYPE REF TO cl_gui_custom_container.\nDATA go_alv_grid TYPE REF TO cl_gui_alv_grid.')],
     ['4.2', check('layoutVars', 'Layout용 변수 확인', top, 'Layout에서 Get from Program으로 불러올 필드가 있으면 같은 이름과 타입으로 선언하세요.')],
     ['4.3', check('activate', 'TOP Include Activate', top, '저장하고 Ctrl + F3으로 Activate하세요.')]
   ]);
@@ -104,10 +104,10 @@
     ['5.7.1', check('callInit', 'INIT_ALV 추가', pbo, 'CLEAR_OK_CODE 바로 아래에 작성하세요.', 'MODULE init_alv.')],
     ['5.7.2', check('makeInit', 'INIT_ALV 생성', pbo, 'INIT_ALV를 더블클릭해 O01 Include에 OUTPUT MODULE을 만드세요.')],
     ['5.7.2.1', check('cleanInit', '기본 주석 두 줄 삭제', init, '이 MODULE 안에서 주석 처리된 SET 문 두 줄만 지우세요.')],
-    ['5.7.2.2', check('gridGuard', '최초 실행 조건 작성', init, 'GO_GRID가 비어 있을 때만 객체를 만들도록 조건을 작성하세요.', 'IF go_grid IS INITIAL.\nENDIF.', 'init')],
-    ['5.7.2.3', check('gridCreate', 'Container와 Grid 생성', init + ' · IF 안', 'MY_CONTROL_AREA에 Container를 연결하고 그 안에 Grid를 만드세요.', "CREATE OBJECT go_container\n  EXPORTING container_name = 'MY_CONTROL_AREA'.\nCREATE OBJECT go_grid\n  EXPORTING i_parent = go_container.")],
-    ['5.7.2.4', check('gridFirst', 'ALV Grid 최초 표시', init + ' · IF 안', '과제의 DDIC Structure와 GT_OUTPUT을 연결하세요. 직접 만든 행 타입이면 Field Catalog를 사용하세요.', "go_grid->set_table_for_first_display(\n  EXPORTING i_structure_name = '<DDIC Structure>'\n  CHANGING it_outtab = gt_output ).")],
-    ['5.7.2.5', check('gridRefresh', 'ALV Grid 갱신', init + ' · ENDIF 앞', '다음 PBO에서는 같은 Grid를 갱신하도록 ELSE를 작성하세요.', 'ELSE.\n  go_grid->refresh_table_display( ).')]
+    ['5.7.2.2', check('gridGuard', '최초 실행 조건 작성', init, 'go_container가 비어 있을 때만 Container와 ALV Grid를 생성하세요.', 'IF go_container IS INITIAL.\nENDIF.', 'init')],
+    ['5.7.2.3', check('gridCreate', 'Container와 Grid 생성', init + ' · IF 안', 'MY_CONTROL_AREA에 Container를 연결하고 그 안에 Grid를 만드세요.', "CREATE OBJECT go_container\n  EXPORTING container_name = 'MY_CONTROL_AREA'.\nCREATE OBJECT go_alv_grid\n  EXPORTING i_parent = go_container.")],
+    ['5.7.2.4', check('gridFirst', 'ALV Grid 최초 표시', init + ' · IF 안', '과제의 DDIC Structure와 GT_OUTPUT을 연결하세요. 직접 만든 행 타입이면 Field Catalog를 사용하세요.', "go_alv_grid->set_table_for_first_display(\n  EXPORTING i_structure_name = '<DDIC Structure>'\n  CHANGING it_outtab = gt_output ).")],
+    ['5.7.2.5', check('gridRefresh', 'ALV Grid 갱신', init + ' · ENDIF 앞', '다음 PBO에서는 같은 Grid를 갱신하도록 ELSE를 작성하세요.', 'ELSE.\n  go_alv_grid->refresh_table_display( ).')]
   ]);
   section('testFrame', '6', 14.6, 'run', '기본 틀 실행 확인', '데이터 조회 전', [
     ['6.1', check('reportCheck', 'Syntax Check와 Activate', main, 'Ctrl + F2로 검사한 뒤 Ctrl + F3으로 Program, Include, Screen과 GUI 객체를 함께 Activate하세요.')],

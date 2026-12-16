@@ -207,6 +207,14 @@
       from('bc405-02', 'Selection Screen을 나누는 Subscreen · TABBED BLOCK'),
       from('bc405-02', 'Input Check와 F1 · F4 요청 구분'),
       from('bc405-02', 'MODIF ID와 AT SELECTION-SCREEN OUTPUT')
+    ]},
+    {date: '2026-12-16', source: '261216 수요일.md',
+     scheduleSummary: 'BC410 Unit 4 · Screen F4 Help (POV) · BC405 Unit 2–3 · PUSHBUTTON과 SSCRFIELDS-UCOMM · Custom Control · CREATE OBJECT · ALV Grid 최초 표시',
+     sections: [
+      from('bc410-04', 'POV · PROCESS ON VALUE-REQUEST로 공항 F4 Help 만들기'),
+      from('bc405-02', 'SELECTION-SCREEN PUSHBUTTON · SSCRFIELDS-UCOMM으로 입력칸 숨기기'),
+      from('bc405-03', 'Screen 0100 · Control Area와 Container Control'),
+      from('bc405-03', 'ALV Grid Control · CREATE OBJECT와 SET_TABLE_FOR_FIRST_DISPLAY')
     ]}
   ];
   // Dates are rebuilt from explicit source associations, including split topics.

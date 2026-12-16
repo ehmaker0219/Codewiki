@@ -210,6 +210,11 @@ const dec15=lessonsByMonth.get('2026-12').find(day=>day.date==='2026-12-15');
 assert.match(dec15.scheduleSummary,/BC405.*WRITE.*SELECT-OPTIONS.*TABBED BLOCK.*F1\/F4.*MODIF ID/);
 assert.ok(dec15.topics.some(title=>title.includes('COMMENT FOR FIELD')));
 assert.ok(dec15.topics.some(title=>title.includes('AT SELECTION-SCREEN OUTPUT')));
+const dec16=lessonsByMonth.get('2026-12').find(day=>day.date==='2026-12-16');
+assert.match(dec16.scheduleSummary,/BC410.*F4 Help.*BC405.*PUSHBUTTON.*CREATE OBJECT.*ALV Grid/);
+for (const term of ['PROCESS ON VALUE-REQUEST','SSCRFIELDS-UCOMM','Control Area','SET_TABLE_FOR_FIRST_DISPLAY']) {
+  assert.ok(dec16.topics.some(title=>title.includes(term)), term);
+}
 for(const [ym,monthDays] of lessonsByMonth){
   lessonListeners['#scheduleMonth:change']({target:{value:ym}});
   lessonListeners['view-calendar:click']();
