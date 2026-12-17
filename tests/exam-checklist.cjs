@@ -207,7 +207,9 @@ function mount({resume, sync} = {}) {
   const key = 'cw.exam.v1:first';
   const a = mount();
   a.api.chooseProgram('report');
+  assert.equal(a.api.plan().items.length, 0, 'choosing a Program only sets the scope');
   const b = mount();
+  assert.equal(b.api.plan().items.length, 0, 'restoring an empty Report does not insert defaults');
   a.document.activeElement = { classList: { contains: c => c === 'dp-search-input' }, value: 'SELECT' };
   a.nodes.examItems.parentElement.scrollTop = 147;
   b.api.addText('다른 탭의 작업');
@@ -220,12 +222,13 @@ function mount({resume, sync} = {}) {
   a.localStorage.setItem = (id, raw) => { saves++; writes(id, raw); };
   const events = a.events.length;
   const choices = ['report-start','screen-start','parameter','select','select'].map(id => ({id}));
-  assert.deepEqual(Array.from(a.api.addGoals(choices)), ['parameter', 'select']);
+  assert.deepEqual(Array.from(a.api.addGoals(choices)), ['report-start', 'parameter', 'select']);
   assert.equal(a.api.addGoals(choices).length, 0);
   assert.equal(saves, 1, 'bulk addition writes a single snapshot');
   assert.equal(a.events.length, events + 1, 'no partial or redundant list updates');
   b.emit('storage', {key});
   assert.equal(b.api.plan().items.at(-1).topic, 'select');
+  assert.deepEqual(Array.from(b.api.plan().items.slice(1), item => item.topic), ['report-start', 'parameter', 'select']);
   assert.equal(storage.size, 1, 'no unnecessary recovery copy');
   b.nodes.examNew.onclick();
   b.nodes.examNameForm.onsubmit(b.submit);
@@ -485,6 +488,7 @@ async function checkWorkspaces() {
   };
   await settle();
   api.chooseProgram('report');
+  api.addGoal('parameter');
   saved.set('cw.exam.v1:first/screen', {active:0, program:'report', query:'보존 검색어', panel:{mode:'panel'}});
   n.examToggle.onclick();
   assert.ok(!n.examPanel.hidden && !n.examPlan.hidden);
@@ -517,6 +521,7 @@ async function checkWorkspaces() {
   assert.ok(n.examPanel.hidden && n.examPanel.inert);
   api.restorePanel({mode:'panel'});
   api.startChecklist();
+  api.startAlv();
   assert.ok(n.examPanel.hidden, 'late restoration stays behind maintenance');
   assert.equal(api.readScreen(), savedPanel);
   api.setMaintenance(false);
@@ -581,6 +586,7 @@ async function checkAccountRestore() {
   assert.equal(first.owner, 'cw.exam.v1:first');
   assert.ok(api.isRestoring());
   api.startChecklist();
+  api.startAlv();
   assert.ok(n.examPanel.hidden);
   api.setUser({...user, id:'second'});
   assert.ok(first.stopped);
@@ -626,7 +632,11 @@ function checkPopup() {
   n.examPanel.before = () => {};
   window.screen = {availWidth:1400, availHeight:950};
   window.MutationObserver = class { observe() {} disconnect() {} };
-  window.CodeWikiPlanner = {renderPanel: (_, plan) => plan.items};
+  let focusedGoal;
+  window.CodeWikiPlanner = {renderPanel: (_, plan, pending, index) => {
+    focusedGoal = index;
+    return plan.items;
+  }};
   window.open = (url, target, features) => {
     assert.equal(url, '');
     assert.match(features, /popup=yes/);
@@ -647,9 +657,15 @@ function checkPopup() {
   };
   api.switchWorkspace(true);
   api.chooseProgram('report');
+  assert.ok(api.addGoal('parameter'));
+  const goalIndex = api.plan().items.find(item => item.topic === 'parameter').index;
   window.CodeWikiTelemetry = {isMenuEnabled: key => key !== 'page:planner'};
   n.examToggle.onclick();
   api.startChecklist();
+  n.examAlvToggle.onclick();
+  api.startAlv();
+  assert.equal(api.showGoal(goalIndex), false);
+  assert.equal(api.editGoal(goalIndex), false);
   assert.ok(!windows.length && n.examPanel.hidden, 'the planner lock applies to both popup entry points');
   window.CodeWikiTelemetry = {isMenuEnabled: () => true};
   api.startChecklist();
@@ -668,6 +684,22 @@ function checkPopup() {
   api.startChecklist();
   assert.equal(windows.length, 1);
   assert.equal(child.focusCount, focusCount + 2);
+  assert.ok(api.showGoal(goalIndex));
+  assert.equal(focusedGoal, goalIndex, 'the existing popup switches to the requested goal');
+  assert.equal(windows.length, 1);
+  assert.equal(n.examPlan.hidden, false);
+  n.examAlvToggle.onclick();
+  assert.match(n.examHeading.textContent, /ALV 만들기/);
+  assert.equal(child.document.title, 'ALV 만들기 · 코드플래너');
+  assert.ok(n.examDelete.hidden, 'the ALV guide must not offer to delete checklist work');
+  assert.equal(windows.length, 1, 'the open popup can switch to ALV without a duplicate');
+  assert.deepEqual(Array.from(api.plan().items, item => item.topic), ['parameter']);
+  n.examToggle.onclick();
+  assert.equal(n.examHeading.textContent, '체크리스트');
+  assert.equal(child.document.title, '체크리스트 · 코드플래너');
+  assert.equal(n.examDelete.hidden, false);
+  assert.equal(n.examCount.textContent, '0 / 1 완료');
+  assert.equal(windows.length, 1);
   const link = {dataset:{doc:'unit-02'}};
   let openedDoc;
   window.focus = () => {};
@@ -710,6 +742,7 @@ function checkPopup() {
 
 (async () => {
   for (const page of [html, fs.readFileSync('planner.html', 'utf8')]) {
+    assert.match(page, /id="examAlvToggle"[^>]*aria-controls="examPanel"[^>]*>[\s\S]*?ALV 만들기/);
     assert.match(page, /id="examPanel"/);
     assert.match(page, /id="examPlan"/);
     assert.doesNotMatch(page, /id="exam(?:Edit|Program|Open|File\w*|Reader|Pdf|Replace|Resume|RemoveFile|Back)"/);

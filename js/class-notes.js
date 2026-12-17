@@ -1,4 +1,4 @@
-/** 2026-11-11 ~ 12-16 수업 필기를 BC400 (Unit 1–7 · 13) · BC430 ABAP Dictionary (Unit 1–9) · BC410 Screen Program (Unit 1–6) · BC405 Programming ABAP Reports (Unit 1–10) 구조로 정리한 문서. */
+/** 2026-11-11 ~ 12-17 수업 필기를 BC400 (Unit 1–7 · 13) · BC430 ABAP Dictionary (Unit 1–9) · BC410 Screen Program (Unit 1–6) · BC405 Programming ABAP Reports (Unit 1–10) 구조로 정리한 문서. */
 (function () {
   const docs = window.WIKI_DOCS;
   const raw = {};
@@ -4164,8 +4164,9 @@ ENDLOOP.`),
             ]
           },
           code('TOP Include · Container와 ALV Grid의 Reference Variable', `DATA: go_container TYPE REF TO cl_gui_custom_container,
-      go_alv_grid  TYPE REF TO cl_gui_alv_grid,
-      gt_books     TYPE STANDARD TABLE OF sbook.`),
+      go_alv_grid  TYPE REF TO cl_gui_alv_grid.
+
+DATA gt_books TYPE STANDARD TABLE OF sbook.`),
           code('Screen 0100 · PBO에서 INIT_CONTROL_PROCESSING 호출', 'MODULE init_control_processing.'),
           text('[[bc410-01|Layout과 Flow Logic]]에서 만든 영역의 Name과 다음 단계의 `container_name`이 일치해야 합니다. [[unit-05|Internal Table]]인 `gt_books`에는 아직 행이 없습니다.')
         ]
@@ -4228,24 +4229,205 @@ ENDMODULE.`),
   );
 
   putBc405(4, 'ALV Design', 'ALV Design', 143,
-    'ALV Grid Layout Variant 프로그래밍, Layout · Appearance 조정, Field Catalog를 이용한 컬럼 속성 제어와 Exercise 9–11을 다룹니다.',
-    ['ALV Design', 'ALV Layout Variant', 'Field Catalog'],
+    'ALV Grid의 정렬과 표시 규칙을 정한 뒤, 예약마다 신호등과 색상을 다르게 표시하고 필요 없는 Toolbar 버튼을 숨깁니다.',
+    ['ALV Design', 'ALV Layout Variant', 'Field Catalog', 'IS_VARIANT', 'I_SAVE', 'DISVARIANT', 'IS_LAYOUT', 'LVC_S_LAYO',
+      'EXCP_FNAME', 'IT_SORT', 'LVC_T_SORT', 'INFO_FNAME', 'CTAB_FNAME', 'LVC_T_SCOL', 'ALV 신호등', 'ALV 행 색상',
+      'ALV Cell Color', 'IT_TOOLBAR_EXCLUDING', 'MC_FC_SUM', 'ALV Toolbar 숨기기'],
     [
-      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 144', pending: true, label: 'Layout Variant', desc: 'Lesson: Programming Layout Variant Functionality in the ALV Grid (p. 144) — 준비 중' },
-      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 153', pending: true, label: 'ALV Layout 변경', desc: 'Lesson: Changing the Layout of the ALV Grid (p. 153) — 준비 중' },
-      { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 158', pending: true, label: 'ALV Appearance 조정', desc: 'Lesson: Adapting the Appearance of the ALV Grid (p. 158) — 준비 중' },
+      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 144', label: 'Layout Variant', desc: '저장된 모양을 불러오고 본인 전용·공용 저장 범위를 정합니다.' },
+      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 153', label: 'ALV Layout 변경', desc: '출력용 필드를 준비하고 Layout과 Sort 기준을 정합니다.' },
+      { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 158', label: 'ALV Appearance 조정', desc: '예약별 신호등·행·Cell 색상을 지정하고 Toolbar 버튼을 숨깁니다.' },
       { id: 'l4', kind: 'lesson', badge: 'L4', page: 'p. 173', pending: true, label: 'Field Catalog 제어', desc: 'Lesson: Adapting the ALV Grid Control using the Field Catalog (p. 173) — 준비 중' },
       { id: 'ex', kind: 'exercise', badge: 'Ex 9–11', page: 'p. 147–187', pending: true, label: 'Exercise 9–11', desc: 'Exercise 9–11 (Layout Variants · Control Layout · Field Catalog) — 준비 중' }
     ],
     [
-      pendingSec('l1', 'Lesson 1', 'p. 144', 'Programming Layout Variant Functionality in the ALV Grid (준비 중)'),
-      pendingSec('l2', 'Lesson 2', 'p. 153', 'Changing the Layout of the ALV Grid (준비 중)'),
-      pendingSec('l3', 'Lesson 3', 'p. 158', 'Adapting the Appearance of the ALV Grid (준비 중)'),
+      { tab: 'l1', badge: 'Lesson 1', page: 'p. 144', title: 'Layout Variant · IS_VARIANT와 I_SAVE로 저장 범위 정하기',
+        blocks: [
+          text('[[bc405-03|Screen 0100에 만든 ALV Grid]]에 예약 목록을 표시해 봅시다. 먼저 어떤 모양을 다시 불러올지 정하고, 예약마다 달라지는 신호등과 색상을 채웁니다. 첫 PBO에서 설정과 데이터를 함께 전달합니다.'),
+          { type: 'callout', style: 'tip', title: '12/17 필기 보충',
+            body: '비어 있던 설정과 색상표는 SAP Help 기준으로 채웠습니다. 아래의 취소·예약 조건, 정렬 순서, 합계 버튼은 동작을 확인하기 위한 연습 예시입니다.' },
+          table(['바꾸고 싶은 것', '어디에서 준비할까?', '최초 표시할 때 넘길 값'], [
+            ['저장해 둔 Column 배치 불러오기', 'Selection Screen에서 이름을 받고 O01에서 Program 지정', '`IS_VARIANT` · `I_SAVE`'],
+            ['Column 너비와 신호등 위치 정하기', 'F01 · `set_layout`', '`IS_LAYOUT`'],
+            ['예약 한 건마다 신호등과 색상 다르게 표시하기', '조회 직후 F01 · `set_appearance`의 [[unit-05|LOOP]]', '`IT_OUTTAB`의 각 행'],
+            ['처음 보이는 순서 정하기', 'F01 · `set_sorting`', '`IT_SORT`'],
+            ['특정 버튼만 숨기기', 'O01 · Grid를 만든 직후', '`IT_TOOLBAR_EXCLUDING`']
+          ]),
+          text('`pa_vari`에는 저장된 Layout 이름을 그대로 입력합니다. 예를 들어 `/BOOK`으로 저장했다면 `/BOOK`을 입력하세요. `gs_variant-report`에는 Program 이름을, `gs_variant-variant`에는 입력받은 이름을 넣습니다. [[bc405-02|Selection Screen]]의 입력 조건을 저장하는 Variant와 구분하세요.'),
+          table(['I_SAVE', '저장할 수 있는 Layout'], [
+            ['`SPACE`', '저장할 수 없습니다. IS_VARIANT를 넘기면 기존 Layout을 선택할 수 있습니다.'],
+            ["`'U'`", '본인 전용'],
+            ["`'X'`", '공용'],
+            ["`'A'`", '본인 전용과 공용 모두']
+          ]),
+          text('실제로 저장할 수 있는 범위는 사용자 권한에도 달려 있습니다. 이름을 입력하지 않아도 `I_DEFAULT`가 허용되고 저장된 기본 Layout이 있으면 그 설정이 적용될 수 있습니다.')
+        ]
+      },
+      { tab: 'l2', badge: 'Lesson 2', page: 'p. 153', title: 'IS_LAYOUT과 EXCP_FNAME · 신호등은 어느 필드에서 읽을까?',
+        blocks: [
+          { type: 'callout', style: 'point', title: '필드 이름은 한 번, 필드 값은 예약마다',
+            body: "`EXCP_FNAME`은 ALV에서 정한 설정 이름이고, `LIGHT`는 출력 행에 직접 만든 필드입니다. `gs_layout-excp_fname = 'LIGHT'`로 두 곳을 연결합니다. `gs_booking-light = '1'`은 지금 처리 중인 예약에 빨간 신호등을 켭니다." },
+          text('[[bc405-03|TOP Include]]에서 `go_container`와 `go_alv_grid` 선언은 유지하고 `DATA gt_books TYPE STANDARD TABLE OF sbook.` 한 줄을 아래 코드로 교체하세요. 기존에 선언을 한 문장으로 묶었다면 `go_alv_grid` 선언 끝의 쉼표를 마침표로 바꾸세요. `INCLUDE TYPE sbook`으로 기존 예약 필드를 가져온 뒤 표시용 필드 세 개를 추가합니다. DB Table은 그대로입니다.'),
+          code('TOP Include · SBOOK에 표시용 필드와 ALV 설정 추가', `TYPES: BEGIN OF ts_booking.
+         INCLUDE TYPE sbook.
+TYPES:   light TYPE c LENGTH 1,
+         color TYPE c LENGTH 4,
+         ctab  TYPE lvc_t_scol,
+       END OF ts_booking.
+
+DATA: gt_books   TYPE STANDARD TABLE OF ts_booking,
+      gs_booking LIKE LINE OF gt_books,
+      gs_variant TYPE disvariant,
+      gs_layout  TYPE lvc_s_layo,
+      gt_sort    TYPE lvc_t_sort,
+      gt_exclude TYPE ui_functions.
+
+PARAMETERS pa_vari TYPE disvariant-variant.`),
+          table(['gs_layout에서 지정', 'gt_books 한 행에서 읽기', '담는 값'], [
+            ['`EXCP_FNAME`', '`LIGHT`', '신호등 번호 한 자리 · 1 빨강, 2 노랑, 3 초록'],
+            ['`INFO_FNAME`', '`COLOR`', '행 색상 코드 네 자리'],
+            ['`CTAB_FNAME`', '`CTAB`', '여러 Cell의 색상 목록 · 행 안에 [[unit-05|Internal Table]]이 들어가는 Deep Structure']
+          ]),
+          code('F01 Include · SET_LAYOUT에서 표시용 필드 연결', `FORM set_layout.
+  CLEAR gs_layout.
+  gs_layout-zebra      = 'X'.
+  gs_layout-cwidth_opt = 'X'.
+  gs_layout-excp_fname = 'LIGHT'.
+  gs_layout-info_fname = 'COLOR'.
+  gs_layout-ctab_fname = 'CTAB'.
+ENDFORM.`),
+          text('`ZEBRA`는 한 줄씩 번갈아 배경을 구분하고 `CWIDTH_OPT`는 Column 너비를 자동으로 맞춥니다. `_FNAME`에는 실제 출력 행의 필드 이름을 대문자로 적습니다.'),
+          code('Report · 조회와 표시값 준비 후 Screen 0100 호출', `START-OF-SELECTION.
+  PERFORM get_data.
+  PERFORM set_appearance.
+  CALL SCREEN 0100.`),
+          text('이미 `get_data`가 있다면 조회 결과가 `gt_books`에 들어오는지만 확인하세요. 빈 Grid에서 연습할 때는 아래처럼 [[abap-sql-guide|Classic Open SQL]]로 예약을 최대 100건 읽습니다. `set_appearance`는 아래 Lesson 3에서 작성합니다.'),
+          code('F01 Include · SBOOK에서 예약 읽기', `FORM get_data.
+  SELECT * FROM sbook
+    INTO CORRESPONDING FIELDS OF TABLE gt_books
+    UP TO 100 ROWS
+    ORDER BY PRIMARY KEY.
+ENDFORM.`)
+        ]
+      },
+      { tab: 'l2', badge: 'Lesson 2', page: 'p. 153', title: 'IT_SORT · 항공사별로 최근 비행일부터 정렬하기',
+        blocks: [
+          text('예를 들어 AA 항공편 두 건과 LH 항공편 한 건이 있다면 AA를 먼저 모으고, 그 안에서 `FLDATE`가 더 늦은 예약부터 보여 줍니다. `SPOS`는 기준을 적용하는 순서이고 `FIELDNAME`은 정렬할 Column입니다.'),
+          code('F01 Include · SET_SORTING에서 두 정렬 기준 설정', `FORM set_sorting.
+  DATA ls_sort TYPE lvc_s_sort.
+  CLEAR gt_sort.
+
+  ls_sort-spos      = 1.
+  ls_sort-fieldname = 'CARRID'.
+  ls_sort-up        = 'X'.
+  APPEND ls_sort TO gt_sort.
+
+  CLEAR ls_sort.
+  ls_sort-spos      = 2.
+  ls_sort-fieldname = 'FLDATE'.
+  ls_sort-down      = 'X'.
+  APPEND ls_sort TO gt_sort.
+ENDFORM.`),
+          text('첫 기준은 `UP`으로 오름차순, 두 번째는 `DOWN`으로 내림차순입니다. `CLEAR ls_sort`로 앞의 UP을 지우고 두 번째 기준을 넣습니다. `gt_sort`는 Grid에 보여 줄 순서를 담습니다. DB에서 어떤 예약을 읽을지는 [[unit-06|SELECT]]에서 정합니다.')
+        ]
+      },
+      { tab: 'l3', badge: 'Lesson 3', page: 'p. 158', title: 'INFO_FNAME과 CTAB_FNAME · 행 전체와 Cell 색상 구분하기',
+        blocks: [
+          { type: 'practice', title: 'ALV Grid에 신호등과 색상 적용하기',
+            planner: {phase: 'display', stage: 8, groupPrefix: 'ALV · 출력', keywords: ['ALV Grid 색상', 'ALV Design', '신호등', '행 색상', 'Cell Color', 'CTAB_FNAME', 'INFO_FNAME', 'EXCP_FNAME']},
+            steps: [
+              { step: '1', action: 'TOP Include에서 표시용 필드 추가', detail: 'SBOOK에 LIGHT, COLOR, CTAB을 붙인 ts_booking으로 gt_books와 gs_booking을 선언하세요.' },
+              { step: '2', action: '조회 후 예약 한 건씩 표시값 지정', detail: 'F01의 set_appearance에서 LOOP로 한 행씩 읽고 조건에 맞게 채운 다음 MODIFY로 반영하세요.' },
+              { step: '3', action: 'F01에서 필드 이름 연결', detail: 'set_layout에서 신호등은 LIGHT, 행은 COLOR, Cell은 CTAB에서 읽도록 지정하세요.' },
+              { step: '4', action: '첫 PBO에서 설정과 예약 목록 전달', detail: 'O01에서 IS_LAYOUT과 IT_OUTTAB을 넘기세요. 실행 후 취소된 예약 한 건과 취소되지 않은 예약 한 건을 비교하세요.' }
+            ]
+          },
+          table(['연습 조건', '신호등', '색을 넣을 곳'], [
+            ['CANCELLED가 X', '1 · 빨강', '행에 `C610`'],
+            ['취소되지 않았고 RESERVED가 X', '2 · 노랑', 'RESERVED 한 칸만 노랑'],
+            ['나머지', '3 · 초록', '추가 색상 없음']
+          ]),
+          code('F01 Include · SET_APPEARANCE에서 신호등과 색상 지정', `FORM set_appearance.
+  DATA ls_cell TYPE lvc_s_scol.
+
+  LOOP AT gt_books INTO gs_booking.
+    CLEAR: gs_booking-light, gs_booking-color,
+           gs_booking-ctab, ls_cell.
+
+    IF gs_booking-cancelled = 'X'.
+      gs_booking-light = '1'.
+      gs_booking-color = 'C610'.
+    ELSEIF gs_booking-reserved = 'X'.
+      gs_booking-light  = '2'.
+      ls_cell-fname     = 'RESERVED'.
+      ls_cell-color-col = 3.
+      ls_cell-color-int = 1.
+      ls_cell-color-inv = 0.
+      APPEND ls_cell TO gs_booking-ctab.
+    ELSE.
+      gs_booking-light = '3'.
+    ENDIF.
+
+    MODIFY gt_books FROM gs_booking
+      TRANSPORTING light color ctab.
+  ENDLOOP.
+ENDFORM.`),
+          text('`LOOP ... INTO`로 읽은 [[unit-05|Work Area]]는 한 행의 복사본입니다. `APPEND`는 그 예약의 색상 목록에 한 건을 넣고, `MODIFY ... TRANSPORTING`은 바꾼 세 필드를 출력 행에 반영합니다. 다시 실행할 때 색이 남지 않도록 매번 표시용 필드를 비웁니다.',
+            '`ls_cell-fname`은 색칠할 Column입니다. 비우면 행 전체에 적용됩니다. 여러 칸을 칠하려면 같은 예약 안에서 `ls_cell`을 비우고 다른 Column과 색을 넣어 다시 APPEND하세요. Key Column의 기본색을 바꾸려면 해당 항목에 `ls_cell-nokeycol = \'X\'`를 설정합니다.'),
+          { type: 'callout', style: 'point', title: '빨강은 신호등에서 1, 색상표에서 6',
+            body: "`'C' && '6' && '1' && '0'`은 `C610`입니다. C 뒤의 세 자리는 색 번호, 강조, 반전 순서입니다. Cell에서는 각각 `COLOR-COL`, `COLOR-INT`, `COLOR-INV`에 넣습니다. 강조와 반전은 1이면 켜지고 0이면 꺼집니다." },
+          table(['번호', '상수명', 'ALV 대표색'], [
+            ['0', '`COL_BACKGROUND`', 'GUI 테마'],
+            ['1', '`COL_HEADING`', 'Gray Blue'],
+            ['2', '`COL_NORMAL`', 'Light Gray'],
+            ['3', '`COL_TOTAL`', 'Yellow'],
+            ['4', '`COL_KEY`', 'Blue Green'],
+            ['5', '`COL_POSITIVE`', 'Green'],
+            ['6', '`COL_NEGATIVE`', 'Red'],
+            ['7', '`COL_GROUP`', 'Orange']
+          ]),
+          text('3~7번은 ALV 색상표로 보충했습니다. SAP GUI 테마에 따라 실제 색이 다르게 보일 수 있습니다.')
+        ]
+      },
+      { tab: 'l3', badge: 'Lesson 3', page: 'p. 158', title: 'IT_TOOLBAR_EXCLUDING · 합계 버튼을 숨기고 Grid에 연결하기',
+        blocks: [
+          text('[[sap-tcode-reference|SE24]]에서 `CL_GUI_ALV_GRID`의 `MC_FC_*` 상수를 찾아 숨길 기능마다 `gt_exclude`에 추가하세요. 여기서는 `MC_FC_SUM`으로 합계 버튼만 숨깁니다.',
+            '[[bc405-03|CREATE OBJECT]]로 `go_alv_grid`를 만든 다음 기존 `SET_TABLE_FOR_FIRST_DISPLAY` 호출 부분을 아래 코드로 교체하세요. `IF go_container IS INITIAL.` 안에서 한 번 실행합니다.'),
+          code('O01 Include · 최초 표시할 때 ALV Design 설정 전달', `gs_variant-report  = sy-cprog.
+gs_variant-variant = pa_vari.
+PERFORM set_layout.
+PERFORM set_sorting.
+
+CLEAR gt_exclude.
+APPEND cl_gui_alv_grid=>mc_fc_sum TO gt_exclude.
+
+CALL METHOD go_alv_grid->set_table_for_first_display
+  EXPORTING
+    i_structure_name     = 'SBOOK'
+    is_variant           = gs_variant
+    i_save               = 'A'
+    is_layout            = gs_layout
+    it_toolbar_excluding = gt_exclude
+  CHANGING
+    it_outtab            = gt_books
+    it_sort              = gt_sort
+  EXCEPTIONS
+    invalid_parameter_combination = 1
+    program_error                 = 2
+    too_many_lines                = 3
+    OTHERS                        = 4.
+IF sy-subrc <> 0.
+  MESSAGE 'ALV Grid 표시 실패' TYPE 'S' DISPLAY LIKE 'E'.
+  LEAVE TO SCREEN 0.
+ENDIF.`),
+          text('조회한 예약 수와 표시 행 수를 먼저 비교합니다. 색이 보이지 않으면 `MODIFY` 직후의 행과 `gs_layout`의 필드 이름을, 정렬이 다르면 적용된 Layout Variant를 확인하세요. [[abap-error-guide|ALV Grid 표시 오류]]에서도 확인 순서를 볼 수 있습니다.')
+        ]
+      },
       pendingSec('l4', 'Lesson 4', 'p. 173', 'Adapting the ALV Grid Control using the Field Catalog (준비 중)'),
       pendingSec('ex', 'Exercise 9', 'p. 147', 'Exercise 9: Provide Layout Variants in an ALV Grid (준비 중)'),
       pendingSec('ex', 'Exercise 10', 'p. 165', 'Exercise 10: Control the Layout of an ALV Grid (준비 중)'),
       pendingSec('ex', 'Exercise 11', 'p. 187', 'Exercise 11: Change the Properties of Columns Using the Field Catalog (준비 중)')
-    ]
+    ], '12/17'
   );
 
   putBc405(5, 'ALV Events and Methods', 'ALV Events and Methods', 199,
@@ -4385,7 +4567,7 @@ ENDMODULE.`),
     'bc405-01': ['unit-07', 'bc405-02', 'sap-tcode-reference'],
     'bc405-02': ['unit-07', 'bc405-01', 'bc405-03', 'bc410-01', 'bc410-04', 'bc410-06', 'bc430-09', 'sap-tcode-reference', 'sap-gui-shortcuts'],
     'bc405-03': ['bc405-02', 'bc410-01', 'unit-04', 'unit-05', 'bc430-02', 'bc405-04', 'bc405-10', 'sap-gui-shortcuts'],
-    'bc405-04': ['bc405-03', 'bc405-05', 'bc405-10'],
+    'bc405-04': ['bc405-03', 'bc405-05', 'bc405-10', 'unit-05', 'sap-tcode-reference'],
     'bc405-05': ['bc405-04', 'bc405-10'],
     'bc405-06': ['bc405-07', 'unit-06'],
     'bc405-07': ['bc405-06', 'unit-06'],
@@ -4632,7 +4814,7 @@ ENDLOOP.`
                 badge: 'END-OF-SELECTION / 출력',
                 title: '완성된 출력용 Internal Table(`gt_output`)을 ALV로 표시',
                 code: 'CL_SALV_TABLE · FACTORY → DISPLAY',
-                desc: '출력 전에 조회·계산·`MODIFY`를 끝냅니다. **Screen 0100 · ALV Grid Control**을 지정한 과제는 [[bc405-03|ALV Grid Control]]에서 Custom Control과 Container를 연결하고 PBO에서 Grid를 표시합니다. SALV로 전체 화면을 출력할 때는 아래처럼 `FACTORY`에 `gt_output`을 넘기고 `go_salv`의 `DISPLAY`를 호출합니다. 실습 Program `ZABAP_F##_23`과 [[exam-2026-12-01|11/30 Exam 1-1]] · [[exam-2026-11-30-2|11/30 Exam 1-2]]에서도 전체 SALV 연결 코드를 확인할 수 있습니다.',
+                desc: '출력 전에 조회·계산·`MODIFY`를 끝냅니다. **Screen 0100 · ALV Grid Control**을 지정한 과제는 [[bc405-03|ALV Grid Control]]에서 Custom Control과 Container를 연결하고 PBO에서 Grid를 표시합니다. 예약별 신호등과 행·Cell 색상은 [[bc405-04|INFO_FNAME과 CTAB_FNAME]], 정렬은 [[bc405-04|IT_SORT]]에서 확인하세요. SALV로 전체 화면을 출력할 때는 아래처럼 `FACTORY`에 `gt_output`을 넘기고 `go_salv`의 `DISPLAY`를 호출합니다. 실습 Program `ZABAP_F##_23`과 [[exam-2026-12-01|11/30 Exam 1-1]] · [[exam-2026-11-30-2|11/30 Exam 1-2]]에서도 전체 SALV 연결 코드를 확인할 수 있습니다.',
                 snippet: `END-OF-SELECTION.
   TRY.
       CALL METHOD cl_salv_table=>factory
@@ -4878,7 +5060,7 @@ END-OF-SELECTION.
       progSec('zbc405', 'ZBC405_F## · 실습 Program 7개',
         text('[[sap-tcode-reference|SE80]]의 Repository Browser에서 **Package**에 `ZBC405_F##`을 입력하세요. **Programs**를 펼치고 Object Name을 더블클릭하세요.'),
         table(['Object Name', 'Description', '실습 내용'], [
-          ['`ZALV_F##`', 'Report ZALV_F##', '[[bc405-03|ALV Grid Control]]'],
+          ['`ZALV_F##`', 'Report ZALV_F##', '[[bc405-03|ALV Grid Control]] · 표시 설정은 [[bc405-04|ALV Design]] 참고'],
           ['`ZBC405_ABAP_F##_01`', 'F4 Help', '[[bc405-02|ON VALUE-REQUEST]]로 F4 Help 연결'],
           ['`ZBC405_F##_ALV`', 'Unit 3 Exercise 7', '[[bc405-03|Control Area와 Container Control]] 준비 · [[abap-textbook|BC405]] p. 107'],
           ['`ZBC405_F##_COPY`', 'Program ZBC405_F##_SOL', 'SOL 복사본 · 조회 결과를 `gt_flights`에 담아 [[bc405-01|WRITE]]로 출력'],
@@ -4915,15 +5097,6 @@ END-OF-SELECTION.
     });
   }
 
-  element('pushbutton', 'Pushbutton', 'Pushbutton · 상세 조건 숨기기', ['버튼 만들기', '푸시버튼', '버튼 기능 연결', '버튼 비교'], [
-    ['준비', '선언부에 `TABLES sscrfields.`를 작성합니다.', 'TOP에 `DATA ok_code TYPE sy-ucomm.`을 선언하고 Screen 0100의 Element List에서 OK 필드에 `OK_CODE`를 입력합니다.'],
-    ['만들기', '선언부에 `SELECTION-SCREEN PUSHBUTTON 1(15) btn USER-COMMAND hid.`<br>`INITIALIZATION`에서 `btn = \'Hide details\'.`', 'Layout에서 Pushbutton을 배치합니다. Text는 `Hide details`, Function Code는 `HID`로 지정합니다.'],
-    ['클릭 처리', '`AT SELECTION-SCREEN`에서 `IF sscrfields-ucomm = \'HID\'.` 안에 동작을 작성합니다.', 'Flow Logic의 PAI에서 `MODULE user_command_0100.`을 더블클릭해 I01에 만듭니다. `CASE ok_code.`의 `WHEN \'HID\'.`에 동작을 작성합니다.'],
-    ['숨기기', '선언부에 `DATA gv_hide TYPE abap_bool.`을 추가합니다. 위 IF 안에서 `gv_hide = abap_true.`로 설정하고 `ENDIF.`로 닫습니다.', 'TOP에 `DATA gv_hide TYPE abap_bool.`을 추가합니다. 위 WHEN 안에서 `gv_hide = abap_true.`로 설정하고 `ENDCASE.`로 닫습니다.'],
-    ['다시 표시', '`AT SELECTION-SCREEN OUTPUT`에서 `gv_hide`가 참이면 대상 필드를 숨깁니다.', '다음 PBO에서 O01의 MODULE이 `gv_hide`를 확인하고 대상 필드를 숨깁니다.'],
-    ['확인', '`btn`에는 문구가 들어갑니다. 클릭하면 `sscrfields-ucomm`에 `HID`가 들어오는지 확인하세요.', '`ok_code`에 `HID`가 들어오는지 확인하세요. 다음 PBO에서 `CLEAR ok_code.`로 이전 명령을 지웁니다.']
-  ], ['[[bc405-02|SELECTION-SCREEN PUSHBUTTON]]', '[[bc410-01|Push Button]]', '[[sap-gui-programs|ZBC405_F##_SOL]]']);
-
   element('input', 'I/O Field', 'I/O Field · 항공사 한 곳 입력하기', ['입력칸', '입력 필드', '값 하나 입력', 'PARAMETERS 비교'], [
     ['만들기', '첫 Event 앞에 `PARAMETERS p_car TYPE scarr-carrid.`를 작성합니다.', 'TOP에 `DATA gv_car TYPE scarr-carrid.`를 선언하고 Activate합니다. Layout에서 Get from Program으로 `GV_CAR`를 배치합니다.'],
     ['값 읽기', '입력값은 `p_car`에 들어옵니다. `START-OF-SELECTION`에서 조회 조건으로 사용합니다.', 'I/O Field와 Program 변수의 Name을 맞춥니다. PAI에서 `gv_car`를 읽습니다.'],
@@ -4935,6 +5108,15 @@ END-OF-SELECTION.
     ['조회', '`START-OF-SELECTION`에서 `WHERE fldate IN so_date`를 사용합니다.', 'PAI에서 두 날짜를 확인한 뒤 조회 코드에 `WHERE fldate BETWEEN gv_from AND gv_to`를 사용합니다.'],
     ['차이', 'Multiple Selection을 열면 포함·제외 조건을 여러 행으로 지정할 수 있습니다.', '두 필드만으로는 Multiple Selection이 생기지 않습니다. 종료일을 비웠을 때의 처리도 직접 정하세요.']
   ], ['[[bc405-02|SELECT-OPTIONS]]', '[[unit-06|WHERE]]', '[[bc410-04|FIELD · CHAIN]]']);
+
+  element('pushbutton', 'Pushbutton', 'Pushbutton · 상세 조건 숨기기', ['버튼 만들기', '푸시버튼', '버튼 기능 연결', '버튼 비교'], [
+    ['준비', '선언부에 `TABLES sscrfields.`를 작성합니다.', 'TOP에 `DATA ok_code TYPE sy-ucomm.`을 선언하고 Screen 0100의 Element List에서 OK 필드에 `OK_CODE`를 입력합니다.'],
+    ['만들기', '선언부에 `SELECTION-SCREEN PUSHBUTTON 1(15) btn USER-COMMAND hid.`<br>`INITIALIZATION`에서 `btn = \'Hide details\'.`', 'Layout에서 Pushbutton을 배치합니다. Text는 `Hide details`, Function Code는 `HID`로 지정합니다.'],
+    ['클릭 처리', '`AT SELECTION-SCREEN`에서 `IF sscrfields-ucomm = \'HID\'.` 안에 동작을 작성합니다.', 'Flow Logic의 PAI에서 `MODULE user_command_0100.`을 더블클릭해 I01에 만듭니다. `CASE ok_code.`의 `WHEN \'HID\'.`에 동작을 작성합니다.'],
+    ['숨기기', '선언부에 `DATA gv_hide TYPE abap_bool.`을 추가합니다. 위 IF 안에서 `gv_hide = abap_true.`로 설정하고 `ENDIF.`로 닫습니다.', 'TOP에 `DATA gv_hide TYPE abap_bool.`을 추가합니다. 위 WHEN 안에서 `gv_hide = abap_true.`로 설정하고 `ENDCASE.`로 닫습니다.'],
+    ['다시 표시', '`AT SELECTION-SCREEN OUTPUT`에서 `gv_hide`가 참이면 대상 필드를 숨깁니다.', '다음 PBO에서 O01의 MODULE이 `gv_hide`를 확인하고 대상 필드를 숨깁니다.'],
+    ['확인', '`btn`에는 문구가 들어갑니다. 클릭하면 `sscrfields-ucomm`에 `HID`가 들어오는지 확인하세요.', '`ok_code`에 `HID`가 들어오는지 확인하세요. 다음 PBO에서 `CLEAR ok_code.`로 이전 명령을 지웁니다.']
+  ], ['[[bc405-02|SELECTION-SCREEN PUSHBUTTON]]', '[[bc410-01|Push Button]]', '[[sap-gui-programs|ZBC405_F##_SOL]]']);
 
   element('checkbox', 'Checkbox', 'Checkbox · 한 가지 옵션 켜고 끄기', ['체크박스', '체크 박스', 'Checkbox 비교'], [
     ['만들기', '선언부에 `PARAMETERS p_full AS CHECKBOX USER-COMMAND chk.`를 작성합니다.', 'TOP에 `DATA gv_full TYPE c LENGTH 1.`을 선언하고 Layout에 같은 Name의 Checkbox를 배치합니다.'],
@@ -7166,7 +7348,7 @@ DELETE gt_output WHERE book_cnt < pa_cnt.
   docs['sap-gui-programs'].sections.push(
     { tab: 'zbc400', ...related(['unit-02', 'unit-04', 'unit-05', 'unit-07', 'bc430-02', 'bc430-03', 'bc430-09', 'basic-session-review', 'abap-thinking-flow', 'abap-sql-guide', 'sap-tcode-reference']) },
     { tab: 'zbc410', ...related(['bc410-01', 'bc410-02', 'bc410-03', 'bc410-04', 'bc410-05', 'bc410-06', 'screen-program-structure', 'unit-02', 'unit-07', 'abap-thinking-flow', 'sap-tcode-reference', 'sap-gui-shortcuts']) },
-    { tab: 'zbc405', ...related(['bc405-01', 'bc405-02', 'bc405-03', 'unit-05', 'unit-06', 'abap-sql-guide', 'sap-tcode-reference', 'sap-gui-shortcuts']) }
+    { tab: 'zbc405', ...related(['bc405-01', 'bc405-02', 'bc405-03', 'bc405-04', 'unit-05', 'unit-06', 'abap-sql-guide', 'sap-tcode-reference', 'sap-gui-shortcuts']) }
   );
   docs['screen-program-structure'].sections.push(
     { tab: 'structure', ...related(['bc410-01', 'bc410-02', 'bc410-03', 'bc410-04', 'bc410-05', 'bc410-06', 'unit-02', 'sap-gui-programs', 'abap-thinking-flow', 'sap-tcode-reference', 'sap-gui-shortcuts']) },
@@ -7192,7 +7374,8 @@ DELETE gt_output WHERE book_cnt < pa_cnt.
   for (const [unit, programs] of Object.entries({
     'bc405-01': ['ZBC405_F##_COPY'],
     'bc405-02': ['ZBC405_ABAP_F##_01', 'ZBC405_F##_SOL', 'ZBC405_F##_COPY'],
-    'bc405-03': ['ZALV_F##', 'ZBC405_F##_ALV', 'ZBC405_PROCESS']
+    'bc405-03': ['ZALV_F##', 'ZBC405_F##_ALV', 'ZBC405_PROCESS'],
+    'bc405-04': ['ZALV_F##']
   })) {
     const rel = docs[unit].sections.find(s => s.title === '관련 문서');
     rel.blocks[0].paragraphs.push('[[sap-gui-programs|ZBC405_F##]] 실습 Program · ' + programs.map(name => '[[sap-gui-programs|' + name + ']]').join(' · '));
@@ -7205,7 +7388,7 @@ DELETE gt_output WHERE book_cnt < pa_cnt.
     const rel = docs[id].sections.find(s => s.title === '관련 문서');
     rel.blocks[0].paragraphs.push('Selection Screen과 Dynpro에서 비교하기 · [[screen-elements|' + label + ']]');
   }
-  for (const reportDocId of ['bc405-01', 'bc405-02', 'bc405-10']) {
+  for (const reportDocId of ['bc405-01', 'bc405-02', 'bc405-04', 'bc405-10']) {
     const rel = docs[reportDocId]?.sections?.find(s => s.title === '관련 문서');
     if (rel?.blocks?.[0]?.paragraphs?.[0]) {
       rel.blocks[0].paragraphs[0] += ' · [[abap-thinking-flow|Report Program]]';

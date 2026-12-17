@@ -215,6 +215,15 @@
       from('bc405-02', 'SELECTION-SCREEN PUSHBUTTON · SSCRFIELDS-UCOMM으로 입력칸 숨기기'),
       from('bc405-03', 'Screen 0100 · Control Area와 Container Control'),
       from('bc405-03', 'ALV Grid Control · CREATE OBJECT와 SET_TABLE_FOR_FIRST_DISPLAY')
+    ]},
+    {date: '2026-12-17', source: '261217 목요일.md',
+     scheduleSummary: 'BC405 Unit 4 · ALV Design · Layout Variant · Sort · 신호등 · 행과 Cell 색상 · Toolbar 기능 숨기기',
+     sections: [
+      from('bc405-04', 'Layout Variant · IS_VARIANT와 I_SAVE로 저장 범위 정하기'),
+      from('bc405-04', 'IS_LAYOUT과 EXCP_FNAME · 신호등은 어느 필드에서 읽을까?'),
+      from('bc405-04', 'IT_SORT · 항공사별로 최근 비행일부터 정렬하기'),
+      from('bc405-04', 'INFO_FNAME과 CTAB_FNAME · 행 전체와 Cell 색상 구분하기'),
+      from('bc405-04', 'IT_TOOLBAR_EXCLUDING · 합계 버튼을 숨기고 Grid에 연결하기')
     ]}
   ];
   // Dates are rebuilt from explicit source associations, including split topics.

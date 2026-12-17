@@ -341,7 +341,8 @@ assert.match(html, /<details class="sidebar-menu-group" id="sbThinkingFlowItem"/
 // switch sections without destroying the mounted Decision Tree.
 const app = fs.readFileSync('js/app.js','utf8');
 const router = app.slice(app.indexOf('  // When the hash changes, render once'), app.indexOf('  window.CodeWikiApp = {'));
-const hashHandler = app.slice(app.indexOf('    window.addEventListener("hashchange"'), app.indexOf('    const setSidebarCollapsed'));
+const hashStart = app.indexOf('    window.addEventListener("hashchange"');
+const hashHandler = app.slice(hashStart, app.indexOf('    const quizModeBtn', hashStart));
 const applied = [], rendered = [], handlers = {};
 const nav = {
   window: {WIKI_DOCS:docs, location:{hash:'#doc/abap-thinking-flow/overview'}, scrollTo(){},

@@ -5,6 +5,7 @@ for(const name of ['object-game-bank','object-game'])vm.runInContext(fs.readFile
 const api=ctx.window.CodeWikiObjectGame,bank=ctx.window.CodeWikiObjectBank;
 const total=bank.questions.length;
 for(const [name,answer] of [['F4IF_INT_TABLE_VALUE_REQUEST','functionModule'],['SSCRFIELDS-UCOMM','component'],
+  ['gs_layout','structureVariable'],['gt_sort','tableVariable'],
   ['CL_GUI_CUSTOM_CONTAINER','class'],['go_alv_grid','referenceVariable'],['gt_books','tableVariable']]){
   assert.equal(bank.questions.find(q=>q.name===name)?.answer,answer,name);
 }

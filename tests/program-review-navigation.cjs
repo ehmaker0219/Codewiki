@@ -17,6 +17,7 @@ function node(id) {
   return value;
 }
 const group = node('sbProgramReviewGroup');
+group.open = /<details[^>]*id="sbProgramReviewGroup"[^>]*\bopen\b/.test(html);
 const container = node('programReviewLinks');
 let markup = '';
 Object.defineProperty(container, 'innerHTML', {
@@ -90,8 +91,10 @@ const futureLink = links.find(link => link.dataset.doc === 'exam-future');
 assert.equal(futureLink.classList.contains('active'), true);
 assert.equal(futureLink.attributes.get('aria-current'), 'page');
 assert.equal(group.open, true);
+group.open = false;
 nav.currentDocId = ids[0];
 vm.runInContext('syncProgramReviewSidebar()', nav);
+assert.equal(group.open, false, 'highlighting a review respects a collapsed group');
 assert.equal(links[0].classList.contains('active'), true);
 assert.equal(futureLink.attributes.has('aria-current'), false);
 

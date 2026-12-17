@@ -218,5 +218,11 @@
   add('tableVariable','gt_books',"DATA gt_books TYPE STANDARD TABLE OF sbook.\ngo_alv_grid->set_table_for_first_display(\n  EXPORTING i_structure_name = 'SBOOK'\n  CHANGING it_outtab = gt_books ).",
     'IT_OUTTAB에 전달한 값을 확인하세요.',
     'gt_books는 예약 행을 담은 Internal Table입니다. SBOOK은 ALV Grid의 Column을 정할 때 참조하는 DDIC 이름입니다.');
+  add('structureVariable','gs_layout',"DATA gs_layout TYPE lvc_s_layo.\ngs_layout-excp_fname = 'LIGHT'.",
+    'EXCP_FNAME을 가진 변수와 그 Type을 구분하세요.',
+    'gs_layout은 Grid의 표시 규칙을 담는 Structure Variable입니다. EXCP_FNAME에는 예약 행에서 신호등을 읽을 필드 이름인 LIGHT를 넣습니다.');
+  add('tableVariable','gt_sort',"DATA gt_sort TYPE lvc_t_sort.\nDATA ls_sort TYPE lvc_s_sort.\nls_sort-fieldname = 'CARRID'.\nls_sort-up = 'X'.\nAPPEND ls_sort TO gt_sort.",
+    '정렬 기준 한 건을 어느 쪽에 추가했나요?',
+    'gt_sort는 여러 기준을 담는 Internal Table입니다. ls_sort는 기준 한 건을 작성하는 Work Area입니다.');
   window.CodeWikiObjectBank = {categories,questions};
 })();

@@ -266,7 +266,7 @@ window.WIKI_DOC_REDIRECT_TABS = {
       ["SE38", "ABAP Editor", "ABAP Program 생성·소스 편집·검사·활성화·실행"],
       ["SE37", "Function Builder", "Function Module 생성·유지보수·테스트 · [[bc410-03|ICON_CREATE]] · [[bc410-04|POPUP_TO_CONFIRM]] · [[bc405-02|F4IF_INT_TABLE_VALUE_REQUEST]] · [[bc410-04|공항 F4 Help]] · [[bc405-02|F4IF_FIELD_VALUE_REQUEST]]"],
       ["BAPI", "BAPI Explorer", "BOR(Business Object Repository) 기준 표준 BAPI 목록·인터페이스·문서 탐색"],
-      ["SE24", "Class Builder", "Global Class와 Interface 관리 · [[bc405-03|CL_GUI_CUSTOM_CONTAINER]]와 [[bc405-03|CL_GUI_ALV_GRID]]의 CONSTRUCTOR 및 Method Parameter 확인"],
+      ["SE24", "Class Builder", "Global Class와 Interface 관리 · [[bc405-03|CL_GUI_CUSTOM_CONTAINER]]와 [[bc405-03|CL_GUI_ALV_GRID]]의 CONSTRUCTOR 및 Method Parameter 확인 · [[bc405-04|IT_TOOLBAR_EXCLUDING]]에 넣을 MC_FC_* 상수 찾기"],
       ["SE91", "Message Maintenance", "Message Class 생성·메시지 번호(000~999)·문구 관리"],
       ["SE41", "Menu Painter", "메뉴·툴바·기능 키를 구성하는 GUI Status(Function Type E 등)와 GUI Title 관리 ([[screen-elements|Application Toolbar]] · [[bc410-01|BC410 Unit 1]] · [[bc410-02|BC410 Unit 2]] · [[bc410-04|BC410 Unit 4]])"],
       ["SE51", "Screen Painter", "Dynpro Screen의 Attributes · Layout(F6) · [[bc405-03|Custom Control]] · Element List(OK_CODE) · Flow Logic · Subscreen · Tabstrip 편집 ([[screen-elements|Screen Element 비교]] · [[bc410-01|BC410 Unit 1]] · [[bc410-05|BC410 Unit 5]] · [[bc410-06|BC410 Unit 6]] · [[screen-program-structure|Screen Program 구조]])"]

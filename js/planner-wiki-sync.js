@@ -670,6 +670,14 @@
     ['SCREEN-INPUT으로 입력 제어하기', 'AT SELECTION-SCREEN OUTPUT', '해당 그룹만 찾아 조건에 맞게 바꾸고 MODIFY SCREEN으로 반영하세요.']
   ]);
 
+  // ALV Grid
+  examGuide('wiki-bc405-04-1yn7e2z', 'ALV Grid에 신호등과 색상 적용하기', [
+    ['출력 행에 표시용 필드 추가하기', 'TOP Include · 출력용 Type 선언부', 'LIGHT 한 자리, COLOR 네 자리, CTAB TYPE LVC_T_SCOL을 추가하세요.'],
+    ['행마다 신호등과 색상 지정하기', 'F01 · GET_DATA 후 SET_APPEARANCE', 'LOOP 안에서 표시용 필드를 CLEAR한 뒤 조건별로 값을 넣고 MODIFY하세요.', 'LOOP AT … INTO … / MODIFY …'],
+    ['Layout에 표시용 필드명 연결하기', 'F01 · FORM set_layout', '기본 설정 아래 신호등은 LIGHT, 행 색은 COLOR, Cell 색은 CTAB으로 연결하세요.', "…-EXCP_FNAME = 'LIGHT'"],
+    ['ALV Grid 최초 표시 확인하기', 'O01 · PBO · SET_TABLE_FOR_FIRST_DISPLAY', 'IS_LAYOUT과 IT_OUTTAB 연결 후 F8로 신호등과 행·Cell 색상을 확인하세요.']
+  ], [[2], [7], [8], [15]]);
+
   // Screen Program
   const pbo = 'Flow Logic · PBO';
   const pai = 'Flow Logic · PAI';

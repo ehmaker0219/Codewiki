@@ -362,7 +362,9 @@ const elements=docs['screen-elements'];
 assert.ok(elements.studentOnly && elements.hideAllTab);
 assert.equal(elements.defaultTab,'pushbutton');
 assert.match(indexHtml,/id="sbScreenElementsItem" data-doc="screen-elements" hidden/);
-const requiredElements=['pushbutton','input','range','checkbox','radio','listbox','layout','attributes','help','validation','subscreen','tabstrip','toolbar','control'];
+const requiredElements=['input','range','pushbutton','checkbox','radio','listbox','layout','attributes','help','validation','subscreen','tabstrip','toolbar','control'];
+assert.deepEqual(Array.from(elements.sectionTabs,t=>t.id),requiredElements);
+assert.deepEqual(Array.from(elements.sections,s=>s.tab),requiredElements);
 for(const id of requiredElements){
   const tab=elements.sectionTabs.find(t=>t.id===id);
   const section=elements.sections.find(s=>s.tab===id);
@@ -527,12 +529,48 @@ assert.deepEqual(Array.from(gridParams.rows, row => [row[0], row[1]]), [
   ['`I_STRUCTURE_NAME`', "`'SBOOK'`"], ['`IT_OUTTAB`', '`gt_books`']
 ]);
 assert.match(JSON.stringify(dec16.sections[2]), /Name에 MY_CONTROL_AREA/);
+const gridTop = dec16.sections[2].blocks.find(b => b.type === 'code' && b.label.startsWith('TOP Include'));
+assert.match(gridTop.code, /go_alv_grid\s+TYPE REF TO cl_gui_alv_grid\.\s+DATA gt_books TYPE STANDARD TABLE OF sbook\./,
+  'Unit 4 can replace just the output table declaration without breaking the Unit 3 DATA chain');
 assert.match(JSON.stringify(dec16.sections[3]), /container_name\s*=\s*'MY_CONTROL_AREA'/);
 for (const term of ['MY_CONTROL_AREA', 'CONTAINER_NAME', 'I_PARENT', 'go_container', 'go_alv_grid']) {
   const hits = tools.search(index, term);
   for (const id of ['bc405-03', dec16.id]) assert.ok(hits.some(r => r.doc.id === id), term + ' in ' + id);
 }
 assert.doesNotMatch(JSON.stringify(dec16), /codewiki-rich-v1|codewiki-table-v1|studyImage/);
+const dec17 = docs['lesson-2026-12-17'];
+const alvDesign = docs['bc405-04'];
+assert.equal(dec17.title, '2026-12-17 (목)');
+assert.equal(dec17.sourceFile, '261217 목요일.md');
+assert.deepEqual(Array.from(dec17.sourceTopics), [alvDesign.id]);
+assert.ok(alvDesign.lessonDates.includes('2026-12-17'));
+assert.deepEqual(Array.from(alvDesign.sectionTabs.filter(t => !t.pending), t => t.id), ['l1', 'l2', 'l3']);
+assert.ok(alvDesign.aliases.includes('CTAB_FNAME'));
+for (const section of dec17.sections) {
+  assert.ok(alvDesign.sectionTabs.some(t => t.id === section.tab && !t.pending));
+  assert.ok(section.blocks.length && !section.pendingNote);
+}
+for (const term of ['Layout Variant', 'EXCP_FNAME', 'IT_SORT', 'CTAB_FNAME', 'IT_TOOLBAR_EXCLUDING']) {
+  const hits = tools.search(index, term);
+  for (const doc of [alvDesign, dec17]) {
+    const hit = hits.find(result => result.doc.id === doc.id);
+    assert.ok(hit?.sectionId && hit.sectionTitle.includes(term), term + ' in ' + doc.id);
+  }
+}
+assert.doesNotMatch(JSON.stringify(dec17), /codewiki-rich-v1|codewiki-table-v1|studyImage/);
+const designBlocks = dec17.sections.flatMap(s => s.blocks);
+const colorTable = designBlocks.find(b => b.type === 'table' && b.headers.includes('ALV 대표색'));
+assert.deepEqual(Array.from(colorTable.rows.slice(3), row => row[2]), ['Yellow', 'Blue Green', 'Green', 'Red', 'Orange']);
+const designCode = designBlocks.filter(b => b.type === 'code').map(b => b.code).join('\n');
+for (const [field, name] of [['excp', 'LIGHT'], ['info', 'COLOR'], ['ctab', 'CTAB']]) {
+  assert.ok(designCode.includes(`gs_layout-${field}_fname = '${name}'`));
+}
+assert.match(designCode, /light\s+TYPE c LENGTH 1,/);
+assert.match(designCode, /CLEAR: gs_booking-light,/);
+assert.deepEqual([...designCode.matchAll(/gs_booking-light\s*=\s*'([123])'\./g)].map(m => m[1]), ['1', '2', '3']);
+assert.match(designCode, /APPEND ls_cell TO gs_booking-ctab\.[\s\S]*MODIFY gt_books FROM gs_booking\s+TRANSPORTING light color ctab\./);
+assert.doesNotMatch(JSON.stringify(dec17), /\bEXCP\b/i);
+assert.match(designCode, /APPEND cl_gui_alv_grid=>mc_fc_sum TO gt_exclude\.[\s\S]*it_toolbar_excluding\s*= gt_exclude[\s\S]*CHANGING[\s\S]*it_sort\s*= gt_sort/);
 assert.equal(dec10.title, '2026-12-10 (목)');
 assert.equal(dec11.title, '2026-12-11 (금)');
 assert.equal(dec14.title, '2026-12-14 (월)');

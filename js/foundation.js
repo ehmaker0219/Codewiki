@@ -502,15 +502,20 @@ ENDIF.`
 
   const PROCESS_FILES = [
     {
-      id: 'process-main', title: 'Main Program · ZBC405_PROCESS',
-      note: 'REPORT 문 아래에 붙여넣고 Include 이름을 더블클릭해 생성하세요. get_data는 F01에, 100은 Screen 0100에 연결하세요.',
-      doc: 'abap-thinking-flow', tab: 'flow', term: 'START-OF-SELECTION',
+      id: 'process-main', title: 'Main Program · ZBC405_PROCESS · Include 5개',
+      note: 'REPORT 문 아래에 붙여넣고 Include 이름을 내 Program에 맞게 바꾸세요. 저장한 뒤 E01 이름을 먼저 더블클릭해 생성하세요.',
+      doc: 'unit-01', tab: 'l1', term: 'Include Program',
       code: `INCLUDE zbc405_process_top.
+INCLUDE zbc405_process_e01.
 INCLUDE zbc405_process_o01.
 INCLUDE zbc405_process_i01.
-INCLUDE zbc405_process_f01.
-
-INITIALIZATION.
+INCLUDE zbc405_process_f01.`
+    },
+    {
+      id: 'process-e01', title: 'E01 Include · ZBC405_PROCESS_E01 · Event Block',
+      note: 'E01에 붙여넣고 저장하세요. F3으로 Main Program에 돌아가 TOP, O01, I01, F01 이름을 각각 더블클릭해 생성하세요. 빈 ALV를 먼저 확인하려면 F01에 FORM get_data를 만들 때까지 PERFORM get_data. 줄을 주석 처리하세요.',
+      doc: 'abap-thinking-flow', tab: 'flow', term: 'START-OF-SELECTION',
+      code: `INITIALIZATION.
 
 AT SELECTION-SCREEN OUTPUT.
 
@@ -522,19 +527,37 @@ START-OF-SELECTION.
     },
     {
       id: 'process-top', title: 'TOP Include · ZBC405_PROCESS_TOP',
-      note: '전역 변수를 선언하고 Activate하세요. Screen 0100의 Element List에도 OK_CODE를 입력하세요.',
+      note: 'TS_DATA는 SBOOK에 신호등(LIGHT), 행 색상(COLOR), Cell 색상(ITAB_COL)을 추가한 행 타입입니다. TOP을 Activate한 뒤 Screen 0100의 Element List에 OK_CODE를 입력하세요. PA_VARI는 저장한 Layout을 불러올 때만 입력하세요.',
       doc: 'screen-program-structure', tab: 'structure', term: 'TOP Include',
       code: `DATA ok_code LIKE sy-ucomm.
 
 DATA: go_container TYPE REF TO cl_gui_custom_container,
       go_alv_grid  TYPE REF TO cl_gui_alv_grid.
 
-DATA: gt_data TYPE TABLE OF sbook,
-      gs_data LIKE LINE OF gt_data.`
+TYPES: BEGIN OF ts_data.
+         INCLUDE TYPE sbook.
+TYPES:   light    TYPE char1,
+         color    TYPE char4,
+         itab_col TYPE lvc_t_scol,
+       END OF ts_data.
+
+DATA: gt_data TYPE TABLE OF ts_data,
+      gs_data LIKE LINE OF gt_data.
+
+DATA: gt_sort TYPE lvc_t_sort.
+
+DATA: gs_itcol TYPE lvc_s_scol.
+
+DATA: gt_uifunc TYPE ui_functions.
+
+DATA: gs_layout  TYPE lvc_s_layo,
+      gs_variant TYPE disvariant.
+
+PARAMETERS pa_vari TYPE disvariant-variant.`
     },
     {
       id: 'process-o01', title: 'O01 Include · ZBC405_PROCESS_O01',
-      note: 'Layout의 Custom Control 이름을 MY_CONTROL_AREA로 지정하세요. S100과 T100을 더블클릭해 생성하고, 첫 PBO에서만 Container와 Grid를 만드세요.',
+      note: 'Custom Control 이름은 MY_CONTROL_AREA로 지정하고 S100과 T100은 더블클릭해 만드세요. INIT_ALV의 * 줄도 함께 복사됩니다. 필요한 옵션만 값을 준비한 뒤 맨 앞의 *를 지우세요.',
       doc: 'bc405-03', tab: 'l3', term: 'SET_TABLE_FOR_FIRST_DISPLAY',
       code: `MODULE status_0100 OUTPUT.
   SET PF-STATUS 'S100'.
@@ -546,10 +569,20 @@ MODULE clear_ok_code OUTPUT.
 ENDMODULE.
 
 MODULE init_alv OUTPUT.
+*   SET 문은 STATUS_0100에서 처리합니다.
+*   SET PF-STATUS 'S100'.
+*   SET TITLEBAR 'T100'.
+
   IF go_container IS INITIAL.
     CREATE OBJECT go_container
       EXPORTING
+*       parent                      =
         container_name              = 'MY_CONTROL_AREA'
+*       style                       =
+*       lifetime                    = cl_gui_control=>lifetime_default
+*       repid                       =
+*       dynnr                       =
+*       no_autodef_progid_dynnr     =
       EXCEPTIONS
         cntl_error                  = 1
         cntl_system_error           = 2
@@ -558,13 +591,23 @@ MODULE init_alv OUTPUT.
         lifetime_dynpro_dynpro_link = 5
         OTHERS                      = 6.
     IF sy-subrc <> 0.
+*     MESSAGE ID sy-msgid TYPE sy-msgty NUMBER sy-msgno
+*             WITH sy-msgv1 sy-msgv2 sy-msgv3 sy-msgv4.
       MESSAGE 'Custom Container 생성 실패' TYPE 'S' DISPLAY LIKE 'E'.
       RETURN.
     ENDIF.
 
     CREATE OBJECT go_alv_grid
       EXPORTING
+*       i_shellstyle      = 0
+*       i_lifetime        =
         i_parent          = go_container
+*       i_appl_events     = space
+*       i_parentdbg       =
+*       i_applogparent    =
+*       i_graphicsparent  =
+*       i_name            =
+*       i_fcat_complete   = space
       EXCEPTIONS
         error_cntl_create = 1
         error_cntl_init   = 2
@@ -572,21 +615,52 @@ MODULE init_alv OUTPUT.
         error_dp_create   = 4
         OTHERS            = 5.
     IF sy-subrc <> 0.
+*     MESSAGE ID sy-msgid TYPE sy-msgty NUMBER sy-msgno
+*             WITH sy-msgv1 sy-msgv2 sy-msgv3 sy-msgv4.
       MESSAGE 'ALV Grid 생성 실패' TYPE 'S' DISPLAY LIKE 'E'.
       RETURN.
     ENDIF.
 
+    gs_variant-report  = sy-cprog.
+    gs_variant-variant = pa_vari.
+    PERFORM set_layout.
+
+*   정렬은 F01에 SET_SORTING을 만든 뒤 아래 PERFORM과 IT_SORT를 함께 사용하세요.
+*   PERFORM set_sorting.
+*   합계 버튼을 숨길 때는 아래 두 줄과 IT_TOOLBAR_EXCLUDING의 주석을 해제하세요.
+*   CLEAR gt_uifunc.
+*   APPEND cl_gui_alv_grid=>mc_fc_sum TO gt_uifunc.
+
     CALL METHOD go_alv_grid->set_table_for_first_display
       EXPORTING
+*       i_buffer_active               =
+*       i_bypassing_buffer            =
+*       i_consistency_check           =
         i_structure_name              = 'SBOOK'
+        is_variant                    = gs_variant
+        i_save                        = 'U'  " U 본인 전용, X 공용, A 둘 다
+*       i_default                     = 'X'
+        is_layout                     = gs_layout
+*       is_print                      =
+*       it_special_groups             =
+*       it_toolbar_excluding          = gt_uifunc
+*       it_hyperlink                  =
+*       it_alv_graphics               =
+*       it_except_qinfo               =
+*       ir_salv_adapter               =
       CHANGING
         it_outtab                     = gt_data
+*       it_fieldcatalog               = gt_fieldcat
+*       it_sort                       = gt_sort
+*       it_filter                     = gt_filter
       EXCEPTIONS
         invalid_parameter_combination = 1
         program_error                 = 2
         too_many_lines                = 3
         OTHERS                        = 4.
     IF sy-subrc <> 0.
+*     MESSAGE ID sy-msgid TYPE sy-msgty NUMBER sy-msgno
+*             WITH sy-msgv1 sy-msgv2 sy-msgv3 sy-msgv4.
       MESSAGE 'ALV Grid 표시 실패' TYPE 'S' DISPLAY LIKE 'E'.
     ENDIF.
   ENDIF.
@@ -607,12 +681,22 @@ ENDMODULE.`
     },
     {
       id: 'process-f01', title: 'F01 Include · ZBC405_PROCESS_F01',
-      note: 'Main Program의 PERFORM get_data에서 호출합니다. 이 실습은 SBOOK 전체를 gt_data에 담습니다.',
+      note: 'Screen 호출 전 GET_DATA에서 SBOOK을 조회합니다. 첫 PBO에서 INIT_ALV가 SET_LAYOUT을 호출해 줄무늬와 Column 너비 자동 조정을 적용합니다.',
       doc: 'unit-06', term: 'INTO CORRESPONDING FIELDS OF TABLE',
       code: `FORM get_data.
   SELECT *
     FROM sbook
     INTO CORRESPONDING FIELDS OF TABLE gt_data.
+ENDFORM.
+
+FORM set_layout.
+  CLEAR gs_layout.
+  gs_layout-zebra      = 'X'.
+  gs_layout-cwidth_opt = 'X'.
+* GT_DATA에 값을 채운 필드만 주석을 해제하세요.
+* gs_layout-excp_fname = 'LIGHT'.
+* gs_layout-info_fname = 'COLOR'.
+* gs_layout-ctab_fname = 'ITAB_COL'.
 ENDFORM.`
     },
     {
@@ -631,22 +715,23 @@ PROCESS AFTER INPUT.
 
   // Several planner steps point to the same file in the example.
   const PLANNER_FILES = new Map([
-    ['planner-alv-events', 'process-main'],
+    ['planner-alv-events', 'process-e01'],
     ['planner-alv-includes', 'process-main'],
-    ['planner-alv-perform', 'process-main'],
+    ['planner-alv-perform', 'process-e01'],
     ['planner-alv-data', 'process-top'],
     ['planner-alv-control', 'process-o01'],
     ['planner-alv-status', 'process-o01'],
     ['planner-alv-clear', 'process-o01'],
     ['planner-alv-init', 'process-o01'],
     ['planner-alv-buttons', 'process-i01'],
+    ['planner-alv-layout', 'process-f01'],
     ['planner-alv-select', 'process-f01'],
     ['planner-alv-flow', 'process-flow']
   ]);
   const modes = {
     alv: {
       label: 'Screen 0100 · ALV',
-      intro: 'SBOOK 데이터를 조회해 Screen 0100의 ALV Grid에 표시합니다.',
+      intro: 'SBOOK 예약 목록을 Screen 0100의 ALV Grid에 표시합니다. 기본 Layout을 적용하고 본인 전용 Layout Variant를 저장하거나 불러올 수 있습니다.',
       groups: [{
         id: 'process', title: '코드 예시 · ZBC405_PROCESS',
         note: '각 코드를 해당 위치에 복사하세요. 이미 생성한 MODULE과 FORM은 중복되지 않게 교체하세요.',
@@ -822,6 +907,7 @@ PROCESS AFTER INPUT.
       <header class="foundation-header">
         <h1>파운데이션</h1>
         <p>${esc(intro)}</p>
+        ${activeMode === 'alv' ? '<a class="foundation-snippet-link wiki-link" href="#doc/bc405-04/l1" data-doc="bc405-04" data-doc-tab="l1" data-doc-term="Layout Variant">ALV Design · Layout Variant와 저장 범위 보기 →</a>' : ''}
         <div class="foundation-mode-tabs" role="tablist" aria-label="파운데이션 프로그램 유형">
           ${Object.entries(modes).map(([id, mode]) => `<button type="button" class="foundation-mode-tab${activeMode === id ? ' active' : ''}" role="tab" aria-selected="${activeMode === id}" data-foundation-mode="${id}">${esc(mode.label)}</button>`).join('')}
         </div>

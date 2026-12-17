@@ -89,19 +89,40 @@ assert.ok(!keys('screen-confirm').includes('saveOk'));
 assert.ok(!keys('screen-tabs-local').includes('i01'));
 assert.ok(!keys('radio').includes('create0100'));
 
-const state = (id, key) => api.plan().items.find(t => t.topic === id).tasks.find(t => t.key === key)?.done;
+const state = (id, key, mode) => api.plan(mode).items.find(t => t.topic === id).tasks.find(t => t.key === key)?.done;
 const set = (id, key, value) => assert.ok(api.setGoalTask(api.plan().items.find(t => t.topic === id).index, key, value));
-// The same Report Screen is shared by every dependent goal, including a
-// BC410 recipe. Save only the student's actual selections, in their order.
+const tasksFor = mode => {
+  const plan = api.plan(mode);
+  return window.CodeWikiPlanner.orderedTasks(plan.items, plan.program);
+};
+const setGuide = (key, checked) => {
+  const row = tasksFor('alv').find(t => t.key === key);
+  assert.ok(row, key);
+  assert.ok(api.setTaskGroup(row.members, checked, 'alv'));
+};
+
+// ALV still follows the full Report tutorial, but never populates the basket.
 {
   const learner = { id: 'report-with-screen' };
   api.setUser(learner);
   assert.ok(api.chooseProgram('report'));
-  const tasks = () => window.CodeWikiPlanner.orderedTasks(api.plan().items, api.plan().program);
-  const hints = () => tasks().map(t => guide.taskHint(guide.byId.get(t.goal.topic), t, t.stage, t.report));
-  assert.deepEqual(Array.from(api.plan().items, i => [i.topic, i.setup]), [['report-start', true], ['screen-report', true]]);
-  const defaults = tasks();
-  const hint = key => hints()[defaults.findIndex(t => t.key === key)];
+  assert.equal(api.plan().items.length, 0);
+  assert.equal(api.plan('alv').program, 'report');
+  assert.deepEqual(Array.from(api.plan('alv').items, i => [i.topic, i.setup]), [['report-start', true], ['screen-report', true]]);
+  const defaults = tasksFor('alv');
+  const hints = defaults.map(t => guide.taskHint(guide.byId.get(t.goal.topic), t, t.stage, t.report));
+  const hint = key => hints[defaults.findIndex(t => t.key === key)];
+  const opening = [...new Map(defaults.map(t => [t.part, t.block])).values()].slice(0, 4);
+  assert.deepEqual(opening.map(b => b.number), ['0', '1', '2', '3']);
+  assert.match(opening[1].title, /Include 5개/);
+  assert.match(opening[2].title, /E01.*Event Block/);
+  assert.match(opening[3].title, /더블클릭/);
+  assert.equal(hint('dynproTop').snippet, 'planner-alv-includes');
+  assert.equal(hint('dynproTop').syntax, ['top','e01','o01','i01','f01'].map(name => 'INCLUDE zbc405_process_' + name + '.').join('\n'));
+  assert.match(hint('makeE01').instruction, /E01.*더블클릭/);
+  for (const key of ['reportName','callScreen','create0100','performData','makeForm']) assert.match(hint(key).where, /^E01 Include/);
+  assert.equal(hint('reportName').snippet, 'planner-alv-events');
+  assert.equal(hint('performData').snippet, 'planner-alv-perform');
   assert.match(hint('reportName').instruction, /Event Block 4개/);
   assert.equal(hint('reportName').syntax, 'INITIALIZATION.\n\nAT SELECTION-SCREEN OUTPUT.\n\nAT SELECTION-SCREEN.\n\nSTART-OF-SELECTION.');
   assert.equal(hint('command').syntax, 'DATA ok_code TYPE sy-ucomm.');
@@ -114,55 +135,120 @@ const set = (id, key, value) => assert.ok(api.setGoalTask(api.plan().items.find(
   assert.match(hint('gridGuard').instruction, /go_container/);
   assert.match(hint('gridGuard').syntax, /^IF go_container IS INITIAL\./);
   assert.match(hint('gridRefs').syntax, /go_alv_grid TYPE REF TO cl_gui_alv_grid/);
+  assert.match(hint('gridStructure').where, /SE11.*TS_DATA.*전/);
+  assert.match(hint('gridStructure').instruction, /있으면.*SBOOK.*없으면.*Create.*Structure.*Components.*Activate/);
+  assert.equal(hint('gridStructure').reference.tab, 'build-table');
+  for (const key of ['gridRowType','gridTable','gridOptions']) {
+    assert.match(hint(key).where, /^TOP Include/);
+    assert.equal(hint(key).snippet, 'planner-alv-data');
+  }
+  assert.match(hint('gridRowType').instruction, /INCLUDE TYPE.*Global Structure/);
+  assert.match(hint('gridFirst').instruction, /I_STRUCTURE_NAME.*INCLUDE TYPE.*Global Structure/);
+  assert.match(hint('formSql').instruction, /FROM.*DB Table.*View/);
+  assert.doesNotMatch(JSON.stringify(hints), /GT_OUTPUT|GT_EXCLUDE/i);
+  assert.ok(!defaults.some(t => ['saveOk','keep','clear','layoutVars','gridLayoutDecl'].includes(t.key)));
+  assert.doesNotMatch(JSON.stringify(hints), /save_ok|save ok|Get from Program/i);
+  assert.match(hint('gridVariantDecl').syntax, /gs_layout TYPE lvc_s_layo/);
+  assert.match(hint('gridVariantDecl').syntax, /gs_variant TYPE disvariant\.\s+PARAMETERS pa_vari TYPE disvariant-variant\./);
   assert.match(hint('gridCreate').syntax, /CREATE OBJECT go_alv_grid\s+EXPORTING i_parent = go_container/);
-  assert.match(hint('gridFirst').syntax, /go_alv_grid->set_table_for_first_display/);
+  assert.match(hint('gridVariant').syntax, /gs_variant-report\s*= sy-cprog\.\s+gs_variant-variant = pa_vari\./);
+  assert.equal(hint('gridLayout').syntax, 'PERFORM set_layout.');
+  assert.equal(hint('gridLayoutForm').snippet, 'planner-alv-layout');
+  assert.match(hint('gridLayoutForm').where, /^F01/);
+  assert.match(hint('gridLayoutForm').syntax, /FORM set_layout\.[\s\S]*gs_layout-zebra\s*= 'X'\.\s+gs_layout-cwidth_opt = 'X'\./);
+  assert.match(hint('gridFirst').syntax, /go_alv_grid->set_table_for_first_display[\s\S]*is_variant\s*= gs_variant\s+i_save\s*= 'U'\s+is_layout\s*= gs_layout/);
+  assert.match(hint('gridVariantCheck').instruction, /PA_VARI/);
   assert.match(hint('gridRefresh').syntax, /go_alv_grid->refresh_table_display/);
   assert.match(hint('performData').syntax, /START-OF-SELECTION\.\s+PERFORM get_data\.\s+CALL SCREEN 100\./);
   assert.match(hint('makeForm').instruction, /더블클릭.*F01/);
-  assert.match(hint('backNormal').syntax, /LEAVE TO SCREEN 0/);
+  assert.match(hint('backNormal').syntax, /^CASE ok_code\.\s+WHEN 'BACK' OR 'CANCEL'\.\s+LEAVE TO SCREEN 0\./);
+  assert.equal(hint('backNormal').snippet, 'planner-alv-buttons');
+  assert.equal(hint('pboClear').syntax, 'CLEAR ok_code.');
   assert.ok(defaults.every(t => t.key !== 'transaction' && t.key !== 'pool'));
-  assert.doesNotMatch(JSON.stringify(hints()), /MODULE get_data|5\.8/i);
-  assert.equal(api.removeGoal(1), false);
-  assert.equal(api.addGoal('screen-report', '', true), false);
-  for (const row of defaults.filter(t => t.goal.topic === 'report-start' && t.stage === 0)) {
-    set('report-start', row.key, true);
-  }
-  assert.equal(tasks()[tasks().find(t => t.key === 'reportCheck').before].key, 'callScreen');
+  assert.doesNotMatch(JSON.stringify(hints), /MODULE get_data|5\.8/i);
+  for (const row of defaults.filter(t => t.part === '0')) setGuide(row.key, true);
+  const beforeIncludes = tasksFor('alv');
+  assert.equal(beforeIncludes[beforeIncludes.find(t => t.key === 'reportName').before].key, 'dynproTop');
+  setGuide('dynproTop', true);
+  const beforeE01 = tasksFor('alv');
+  assert.equal(beforeE01[beforeE01.find(t => t.key === 'reportName').before].key, 'makeE01');
+  setGuide('makeE01', true);
+  setGuide('reportName', true);
+  const partial = tasksFor('alv');
+  assert.equal(partial[partial.find(t => t.key === 'reportCheck').before].key, 'callScreen');
+  assert.equal(partial.find(t => t.key === 'callScreen').part, 'events');
+  setGuide('callScreen', true);
+  assert.equal(api.plan().items.length, 0);
+  const sequence = ['reportType','reportSave','dynproTop','makeE01','reportName','callScreen','makeTop','o01','i01','f01',
+    'command','gridRefs','gridStructure','gridRowType','gridTable','gridOptions','gridVariantDecl','activate','create0100','ok','openLayout','gridControl','controlName',
+    'vertical','horizontal','saveLayout','modules','before','statusName','status','keyBACK','keyEXIT','keyCANCEL',
+    'titleName','titlebar','after','backNormal','callClear','makeClear','pboClear','callInit','makeInit',
+    'gridGuard','gridCreate','gridVariant','gridLayout','gridLayoutForm','gridFirst','gridRefresh',
+    'reportCheck','reportRun','gridVariantCheck','performData','makeForm','cleanForm','formSql'];
+  const positions = sequence.map(key => defaults.findIndex(t => t.key === key));
+  assert.ok(positions.every((pos,i) => pos >= 0 && (!i || pos > positions[i-1])), positions.join(','));
+  assert.match(hint('create0100').instruction, /더블클릭/);
+  assert.doesNotMatch(JSON.stringify(hints), /Module Pool|Type M|Dialog Transaction|T-Code|SE93/);
+
+  // Manually added Report screens share prerequisites with BC410 recipes,
+  // but matching checks in the standalone tutorial never cross that boundary.
   assert.ok(!api.addGoal('screen-start'));
-  assert.equal(api.addGoal('screen-grid'), false);
-  assert.equal(tasks().find(t => t.key === 'callScreen').part, 'events');
-  set('screen-report', 'callScreen', true);
+  for (const id of ['screen-grid', 'wiki-bc410-02-r83a9t']) {
+    assert.ok(api.addGoal(id));
+    assert.ok(api.removeGoal(0));
+  }
   const wiki = guide.topics.find(t => t.course === 'BC410' && t.id === 'wiki-bc410-05-1vjwvg7');
-  assert.equal(api.addGoal('wiki-bc410-02-r83a9t', '', true), false, 'the GUI Status wiki goal is already covered');
-  for (const id of ['parameter', 'screen', wiki.id]) assert.ok(api.addGoal(id), id);
-  const merged = tasks();
-  assert.deepEqual(Array.from(api.plan().items, i => i.topic),
-    ['report-start', 'screen-report', 'parameter', 'screen', wiki.id]);
+  const choices = ['report-start', 'screen-report', 'parameter', 'screen', wiki.id];
+  assert.deepEqual(Array.from(api.addGoals(choices.map(id => ({id})))), choices);
+  assert.deepEqual(Array.from(api.plan().items, i => i.topic), choices);
+  assert.equal(state('report-start', 'reportName'), false);
+  assert.equal(state('screen-report', 'callScreen'), false);
+  set('screen-report', 'callScreen', true);
+  const merged = tasksFor();
   for (const key of ['callScreen','create0100','before','after','status','command','reportCheck','reportRun']) {
     assert.equal(merged.filter(t => t.key === key).length, 1, key);
   }
-  const sequence = ['reportType','reportName','callScreen','dynproTop','makeTop','o01','i01','f01',
-    'command','gridRefs','layoutVars','activate','create0100','ok','openLayout','gridControl','controlName',
-    'vertical','horizontal','saveLayout','modules','before','statusName','status','keyBACK','keyEXIT','keyCANCEL',
-    'titleName','titlebar','after','backNormal','callClear','makeClear','pboClear','callInit','makeInit',
-    'gridGuard','gridCreate','gridFirst','gridRefresh','reportCheck','reportRun','performData','makeForm','cleanForm','formSql'];
-  const positions = sequence.map(key => merged.findIndex(t => t.key === key));
-  assert.ok(positions.every((pos,i) => pos >= 0 && (!i || pos > positions[i-1])), positions.join(','));
-  assert.match(hints()[merged.findIndex(t => t.key === 'create0100')].instruction, /더블클릭/);
-  assert.match(hints()[merged.findIndex(t => t.key === 'callScreen')].syntax, /CALL SCREEN/);
-  assert.doesNotMatch(JSON.stringify(hints()), /Module Pool|Type M|Dialog Transaction|T-Code|SE93/);
+  assert.ok(!merged.some(t => t.key === 'gridLayoutForm' || t.key === 'gridFirst'));
   assert.equal(merged.find(t => t.key === 'callScreen').done, true);
   set('screen-report', 'before', true);
   api.setUser(null);
   api.setUser(learner);
+  assert.deepEqual(Array.from(api.plan().items, i => i.topic), choices);
+  assert.equal(state('screen-report', 'callScreen', 'alv'), true);
+  assert.equal(state('screen-report', 'before', 'alv'), false);
+  assert.equal(state('report-start', 'reportName', 'alv'), true);
   for (const id of ['screen', 'screen-report', wiki.id]) assert.ok(state(id, 'before') && state(id, 'callScreen'));
   set(wiki.id, 'before', false);
   assert.equal(state('screen-report', 'before'), false);
   assert.ok(api.chooseProgram('screen'));
+  assert.equal(api.plan().items.length, 0);
   assert.equal(api.addGoal('screen-report'), false);
+  assert.ok(api.addGoal('screen-start'));
   assert.ok(api.addGoal('screen-grid'));
-  assert.ok(tasks().some(row => row.key === 'pool'));
-  assert.ok(!tasks().some(row => row.key === 'callScreen'));
+  assert.ok(tasksFor().some(row => row.key === 'pool'));
+  assert.ok(!tasksFor().some(row => row.key === 'callScreen'));
+  assert.ok(!tasksFor().some(row => row.key === 'gridVariantDecl'), 'PA_VARI belongs to the executable Report');
+  api.setUser(null);
+}
+{
+  const learner = { id: 'alv-layout-variant' };
+  api.setUser(learner);
+  assert.ok(api.chooseProgram('report'));
+  const appearance = guide.topics.find(t => t.docId === 'bc405-04' && t.source === 'wiki-auto');
+  assert.ok(api.addGoal(appearance.id));
+  const rows = window.CodeWikiPlanner.orderedTasks(api.plan().items, 'report');
+  const extra = rows.filter(t => t.goal.topic === appearance.id);
+  assert.deepEqual(Array.from(extra, t => t.key), ['s1', 's2', 's3', 's4']);
+  assert.equal(extra[2].part, 'start');
+  assert.match(guide.taskHint(appearance, extra[2], extra[2].stage, extra[2].report).syntax, /EXCP_FNAME = 'LIGHT'/);
+  assert.equal(rows.filter(t => t.key === 'gridLayoutForm').length, 0);
+  assert.equal(tasksFor('alv').filter(t => t.key === 'gridLayoutForm').length, 1);
+  setGuide('gridVariantDecl', true);
+  api.setUser(null);
+  api.setUser(learner);
+  assert.ok(state('screen-report', 'gridVariantDecl', 'alv'));
+  assert.equal(state('screen-report', 'gridVariant', 'alv'), false);
+  assert.deepEqual(Array.from(api.plan().items, i => i.topic), [appearance.id]);
   api.setUser(null);
 }
 api.setUser({ id: 'student' });
@@ -188,13 +274,29 @@ assert.equal(state('screen-fields', 'ok'), false);
 
 // Opening an older list must honor the prior combined Include checkbox.
 const oldGoal = (topic, completed) => ({ topic, text: topic, planner: true, done: false, completed: { [topic]: completed } });
-// Expand only an untouched old starter. Loading must not write to storage or
-// turn a learner's own Screen into a protected default.
-for (const [name, items, includeDefault] of [
-  ['fresh', [{topic: 'report-start', text: 'Report Program 만들기', planner: true, done: false}], true],
-  ['progress', [oldGoal('report-start', ['reportPackage'])], false],
-  ['complete', [{...oldGoal('report-start', []), done: true}], false],
-  ['manual', [oldGoal('report-start', []), oldGoal('screen-report', ['status'])], false]
+// An untouched starter disappears only on older lists. Manually adding the
+// same task to an empty list must survive the next load and remain removable.
+for (const program of ['report', 'screen']) {
+  const id = 'legacy-default-' + program;
+  const topic = program + '-start';
+  const items = [{topic, text: guide.byId.get(topic).label, planner: true, done: false}];
+  const original = JSON.stringify({active: 0, lists: [{title: '이전 목록', draft: '', program, items}]});
+  storage.set('cw.exam.v1:' + id, original);
+  api.setUser({id});
+  assert.equal(api.plan().items.length, 0);
+  assert.equal(storage.get('cw.exam.v1:' + id), original);
+  assert.ok(api.addGoal(topic));
+  api.setUser(null);
+  api.setUser({id});
+  assert.deepEqual(Array.from(api.plan().items, item => item.topic), [topic]);
+  assert.ok(api.removeGoal(0));
+  assert.equal(api.plan().items.length, 0);
+  api.setUser(null);
+}
+for (const [name, items] of [
+  ['progress', [oldGoal('report-start', ['reportPackage'])]],
+  ['complete', [{...oldGoal('report-start', []), done: true}]],
+  ['manual', [oldGoal('report-start', []), oldGoal('screen-report', ['status'])]]
 ]) {
   const id = 'legacy-report-' + name;
   const original = JSON.stringify({active: 0, lists: [{title: name, draft: '', program: 'report', items}]});
@@ -202,8 +304,7 @@ for (const [name, items, includeDefault] of [
   api.setUser({id});
   assert.ok(api.chooseProgram('report'));
   assert.equal(storage.get('cw.exam.v1:' + id), original);
-  assert.equal(api.plan().items.length, items.length + Number(includeDefault));
-  assert.equal(api.plan().setupTopics.includes('screen-report'), includeDefault);
+  assert.deepEqual(Array.from(api.plan().items, i => i.topic), items.map(i => i.topic));
   if (name === 'progress') assert.ok(state('report-start', 'reportPackage'));
   if (name === 'complete') assert.ok(api.plan().items.every(item => item.done));
   if (name === 'manual') {
@@ -211,6 +312,54 @@ for (const [name, items, includeDefault] of [
     assert.ok(!api.plan().items[1].tasks.some(t => t.key === 'titlebar'));
     assert.ok(api.removeGoal(1));
   }
+  api.setUser(null);
+}
+// Existing ALV work moves to the walkthrough without consuming a manual goal.
+// Preserve personal subtasks and progress even on the next save and reload.
+{
+  const id = 'report-before-variant';
+  const items = [oldGoal('report-start', ['reportName']),
+    { ...oldGoal('screen-report', ['gridRefs', 'gridCreate', 'gridFirst', 'extra-note']),
+      setup: true, template: 'alv', extra: [{key: 'extra-note', text: '내가 추가한 확인 사항'}] },
+    { text: '내 작업', planner: true, direct: true, done: false }];
+  const original = JSON.stringify({ active: 0, lists: [{ title: '기존 ALV', draft: '', program: 'report', items }] });
+  storage.set('cw.exam.v1:' + id, original);
+  api.setUser({ id });
+  assert.deepEqual(Array.from(api.plan().items, item => item.text), ['내 작업']);
+  assert.equal(state('report-start', 'reportName', 'alv'), true);
+  for (const key of ['gridRefs', 'gridCreate', 'gridFirst', 'extra-note']) assert.equal(state('screen-report', key, 'alv'), true);
+  for (const key of ['makeE01', 'gridStructure', 'gridRowType', 'gridOptions', 'gridVariantDecl', 'gridVariant', 'gridLayoutForm', 'gridVariantCheck']) {
+    assert.equal(state('screen-report', key, 'alv'), false);
+  }
+  assert.equal(storage.get('cw.exam.v1:' + id), original);
+  assert.ok(api.setGoalTask(0, 'direct', true));
+  api.setUser(null);
+  api.setUser({id});
+  assert.equal(state('screen-report', 'extra-note', 'alv'), true);
+  assert.equal(state('screen-report', 'gridFirst', 'alv'), true);
+  assert.equal(api.plan().items.length, 1);
+  assert.ok(api.plan().items[0].done);
+  api.setUser(null);
+}
+// Finishing an earlier guide doesn't mark the newly added TOP steps as done.
+{
+  const id = 'alv-before-display-fields';
+  const added = ['gridStructure','gridRowType','gridOptions'];
+  const previous = [...window.CodeWikiReportAlv.steps.keys()].filter(key => !added.includes(key));
+  const alv = [
+    { ...oldGoal('report-start', keys('report-start')), done: true },
+    { ...oldGoal('screen-report', previous), done: true, setup: true, template: 'alv' }
+  ];
+  const raw = JSON.stringify({ active: 0, lists: [{ title: 'ALV', program: 'report', draft: '', items: [], alv }] });
+  storage.set('cw.exam.v1:' + id, raw);
+  api.setUser({id});
+  assert.deepEqual(Array.from(tasksFor('alv').filter(row => !row.done), row => row.key), added);
+  assert.equal(storage.get('cw.exam.v1:' + id), raw);
+  setGuide('gridStructure', true);
+  api.setUser(null);
+  api.setUser({id});
+  assert.deepEqual(Array.from(tasksFor('alv').filter(row => !row.done), row => row.key), added.slice(1));
+  assert.equal(api.plan().items.length, 0);
   api.setUser(null);
 }
 // A prior Screen 0100 setup in progress must keep its original tasks, even
@@ -278,13 +427,30 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   window.location.hash = '';
   assert.doesNotMatch(slot.innerHTML, /data-sample=/);
   assert.match(slot.innerHTML, /data-action="browse">직접 찾기/);
-  assert.equal(api.plan().items[0].topic, 'screen-start');
-  assert.ok(api.plan().items[0].setup);
-  assert.equal(api.addGoal('screen-start'), false);
+  assert.equal(api.plan().items.length, 0);
+  assert.equal(elements.get('examAlvToggle').hidden, false);
+  const initialList = storage.get('cw.exam.v1:walkthrough');
+  elements.get('examAlvToggle').onclick();
+  assert.equal(elements.get('examPanel').hidden, false);
+  assert.equal(elements.get('examHeading').textContent, 'ALV 만들기');
+  assert.ok(elements.get('examDelete').hidden);
+  assert.match(visible(), /Program 생성/);
+  assert.equal(storage.get('cw.exam.v1:walkthrough'), initialList, 'opening a guide does not write any tasks');
+  await next('reportPackage');
+  assert.equal(api.plan().program, 'screen');
+  assert.equal(api.plan().items.length, 0);
+  assert.ok(state('report-start', 'reportPackage', 'alv'));
+  elements.get('examToggle').onclick();
+  assert.equal(elements.get('examHeading').textContent, '체크리스트');
+  assert.equal(elements.get('examDelete').hidden, false);
+  assert.match(visible(), /아직 담은 할 일이 없어요/);
+  assert.doesNotMatch(checklist.innerHTML, /cp-step-detail|모두 마쳤어요|INIT_ALV/);
+  assert.equal(elements.get('examProgress').value, 0);
+  elements.get('examClose').onclick();
   await click({ sample: '라디오버튼으로 화면 변경' });
   assert.match(slot.innerHTML, /data-add-topic="screen-radio"/);
   assert.match(slot.innerHTML, /index.html#doc\/bc410-03\?tab=l3&amp;term=Radio%20Button%20Group/);
-  assert.equal(api.plan().items.length, 1);
+  assert.equal(api.plan().items.length, 0);
   await click({ addTopic: 'screen-radio' });
   assert.match(slot.innerHTML, /담은 할 일 1개/);
   assert.doesNotMatch(slot.innerHTML, /data-key=|cp-step-detail|<pre/);
@@ -298,7 +464,14 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   assert.doesNotMatch(checklist.innerHTML, /<pre|data-action="(?:guide|steps|quick-add|edit)"/);
   await clickPlan({action:'step-done', task:'command', owner:'0'});
   assert.equal(state('screen-radio', 'command'), false, 'cannot bypass the preceding setup');
-  for (const key of ['pool', 'o01', 'i01', 'formInclude', 'command']) await next(key);
+  for (const key of ['pool', 'o01', 'i01', 'command']) await next(key);
+  assert.ok(api.startAlv());
+  assert.equal(step()[1], 'reportType');
+  assert.equal(elements.get('examProgress').value, 1);
+  assert.equal(api.plan().items.length, 1);
+  assert.ok(api.startChecklist());
+  assert.equal(step()[1], 'saveOk');
+  assert.equal(elements.get('examProgress').value, 4);
   await click({ sample: 'OK_CODE' });
   await click({ addTopic: 'screen' });
   assert.match(slot.innerHTML, /담은 할 일 2개/);
@@ -326,31 +499,37 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   pending.onchange();
   assert.match(checklist.innerHTML, /data-key="command"/);
   // Finish by the same control a learner uses. Every answer advances by one.
-  const total = window.CodeWikiPlanner.orderedTasks(api.plan().items).filter(t => !t.done).length;
+  const total = tasksFor().filter(t => !t.done).length;
   for (let i = 0; i < total; i++) await next(step()[1]);
   assert.equal(step(), null);
   assert.match(checklist.innerHTML, /체크리스트를 모두 마쳤어요/);
-  assert.equal(progress.value, window.CodeWikiPlanner.orderedTasks(api.plan().items).length);
+  assert.equal(progress.value, tasksFor().length);
   assert.equal(progress.max, progress.value);
   assert.ok(api.plan().items.every(item => item.done));
   assert.match(slot.innerHTML, /dp-search-input" value="OK_CODE"/);
+  elements.get('examClose').onclick();
+  pending.checked = true;
+  pending.onchange();
+  await click({ show: '1' });
+  assert.equal(pending.checked, false, 'a completed basket item can be reviewed even in pending-only mode');
+  assert.equal(checklist.hidden, false);
+  assert.match(checklist.innerHTML, /cp-step is-open is-done/);
+  assert.equal(progress.value, total + completed);
   elements.get('examClose').onclick();
   await click({ action: 'change-program' });
   assert.match(slot.innerHTML, /새 목록으로 시작/);
   await click({ scope: 'report' });
   assert.equal(api.plan().active, 1);
   assert.ok(JSON.parse(storage.get('cw.exam.v1:walkthrough')).lists[0].items.every(item => item.done));
-  assert.deepEqual(Array.from(api.plan().items, item => item.topic), ['report-start', 'screen-report']);
+  assert.equal(api.plan().items.length, 0);
+  assert.equal(state('report-start','reportPackage','alv'), false, 'another assignment has independent guide progress');
   await click({ sample: 'Radio Button' });
   assert.match(slot.innerHTML, /data-add-topic="radio"/);
   assert.doesNotMatch(slot.innerHTML, /data-add-topic="screen-radio"/);
   await click({ addTopic: 'radio' });
   await click({ action: 'start' });
-  const prepareReport = async () => {
-    for (const key of ['reportPackage', 'reportType', 'reportSave', 'reportName', 'callScreen', 'dynproTop',
-      'makeTop', 'o01', 'i01', 'f01', 'command', 'saveOk', 'gridTable', 'gridRefs', 'layoutVars']) await next(key);
-  };
-  await prepareReport();
+  assert.doesNotMatch(checklist.innerHTML, /INIT_ALV|gridLayout|callScreen|reportPackage/);
+  await next('reportName');
   assert.ok(api.addGoal('salv'));
   assert.equal(state('salv', 'reportName'), true);
   assert.notEqual(step()[1], 'reportName');
@@ -359,7 +538,7 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   const student = { ...user, id: 'combined' };
   api.setUser(null);
   api.setUser(student);
-  const rows = () => window.CodeWikiPlanner.orderedTasks(api.plan().items);
+  const rows = () => tasksFor();
   const byId = id => rows().find(row => row.id === id);
   const saved = () => storage.get('cw.exam.v1:combined');
   const checked = ({index, key}) => api.plan().items[index].tasks.find(t => t.key === key).done;
@@ -373,7 +552,7 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   await click({ sample: 'para' });
   await click({ addTopic: 'parameter' });
   await click({ action: 'start' });
-  await prepareReport();
+  await next('reportName');
   await click({ sample: '기간 입력' });
   await click({ addTopic: 'options' });
   assert.equal(state('options', 'reportName'), true);
@@ -394,14 +573,20 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   const query = byId('report:query');
   assert.ok(query.members.length >= 3);
   const combinedHint = row => guide.taskHint(guide.byId.get(row.goal.topic), row, row.stage, row.report);
-  assert.match(combinedHint(query).where, /F01.*FORM get_data/);
-  assert.match(combinedHint(rows().find(t => t.key === 'formSql')).instruction, /SELECT는 한 번만/);
-  assert.match(combinedHint(declaration).where, /TOP Include/);
+  assert.match(combinedHint(query).where, /START-OF-SELECTION.*SELECT/);
+  assert.ok(!rows().some(t => t.key === 'formSql'));
+  assert.match(combinedHint(declaration).where, /REPORT 아래/);
   assert.ok(checklist.innerHTML.includes(`data-step="${query.index}" aria-expanded="true"`),
     'adding goals preserves the manually opened query even when its index changes');
   assert.ok(checklist.innerHTML.includes(`data-jump="${query.before}"`));
   assert.match(checklist.innerHTML, /data-action="resume"/);
   const before = saved();
+  const salvIndex = api.plan().items.find(item => item.topic === 'salv').index;
+  const firstSalv = rows().find(row => !row.done && row.owners.includes('salv') && !row.sources.some(source => source.setup));
+  await click({ show: String(salvIndex) });
+  assert.ok(checklist.innerHTML.includes(`data-step="${firstSalv.index}" aria-expanded="true"`));
+  assert.equal(saved(), before);
+  await selectStep(query);
   await clickPlan({ action: 'step-done', task: query.key, owner: String(query.goal.index) });
   assert.equal(saved(), before, 'new prerequisites gate the combined query');
   assert.equal(api.setTaskGroup([...query.members, {index: 99, key: 'bad'}], true), false);
@@ -417,7 +602,14 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   const member = query.members.at(-1);
   elements.get('examClose').onclick();
   assert.ok(slot.innerHTML.includes(`data-show="${member.index}"`));
+  const beforeOpen = saved();
   await click({ show: String(member.index) });
+  assert.equal(elements.get('examHeading').textContent, '체크리스트');
+  assert.equal(checklist.hidden, false);
+  assert.match(checklist.innerHTML, /cp-step is-open/);
+  assert.equal(saved(), beforeOpen, 'opening a basket goal must not change progress');
+  assert.ok(slot.innerHTML.includes(`data-edit-goal="${member.index}"`));
+  await click({ editGoal: String(member.index) });
   assert.equal(elements.get('examHeading').textContent, '담은 할 일');
   assert.equal(checklist.hidden, true);
   panel.onchange({ target: { type: 'checkbox', checked: false, dataset: { task: member.key },
@@ -432,18 +624,18 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   assert.ok(api.addText('수기 확인 <abc>'));
   const manual = rows().find(row => row.key === 'direct');
   assert.equal(manual.members.length, 2);
-  elements.get('examClose').onclick();
-  await click({ action: 'start' });
+  await click({ show: String(manual.members.at(-1).index) });
   assert.equal(elements.get('examHeading').textContent, '체크리스트');
   assert.equal(checklist.hidden, false);
-  await selectStep(manual);
+  assert.ok(checklist.innerHTML.includes(`data-step="${manual.index}" aria-expanded="true"`),
+    'the second copy of a goal jumps directly to its shared step, including from the editor');
   for (const html of [slot.innerHTML, checklist.innerHTML]) {
     assert.ok(!html.includes('<abc>') && html.includes('&lt;abc&gt;'));
   }
   await next('direct');
   assert.ok(manual.members.every(checked));
 
-  // A matching URL resumes the same list without duplicating its setup.
+  // A matching URL resumes the same list without adding any starter tasks.
   const priorProgress = saved();
   window.CodeWikiPlanner.unmountStandalone();
   api.setUser(null);
@@ -458,9 +650,8 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   console.log('PASS: direct entry resumes the saved Program and preserves progress');
 
   assert.equal(api.plan().program, 'report');
-  assert.equal(api.plan().items[0].setup, true);
-  assert.equal(api.removeGoal(0), false);
-  assert.ok(api.removeGoal(6));
+  assert.equal(api.plan().items[0].topic, 'parameter');
+  assert.ok(api.removeGoal(api.plan().items.findIndex(item => item.text === 'PARAMETERS')));
   assert.equal(byId('report:declarations').done, true);
   assert.equal(byId('report:query').done, true);
   console.log('PASS: live task merging, stable panel selection, prerequisites, atomic checks, removal and reload');
@@ -473,7 +664,7 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   assert.match(slot.innerHTML, /data-add-topic="parameter"/);
   await click({addTopic: 'parameter'});
   assert.match(slot.innerHTML, /dp-search-input" value="입력"/);
-  assert.deepEqual(Array.from(api.plan().items, t => t.topic), ['report-start', 'screen-report', 'options', 'parameter']);
+  assert.deepEqual(Array.from(api.plan().items, t => t.topic), ['options', 'parameter']);
   await click({action: 'start'});
   await click({sample: 'para'});
   await click({addTopic: 'parameter'});
@@ -482,10 +673,12 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   assert.equal(api.plan().items.filter(t => t.topic === 'parameter').length, 2);
   assert.equal(rows().filter(t => t.id === 'report:declarations').length, 1);
   assert.equal(rows().filter(t => t.id === 'report:query').length, 1);
-  assert.equal(api.addGoal('report-start', '', true), false);
+  assert.ok(api.addGoal('report-start'));
+  assert.equal(api.addGoal('report-start'), false);
+  assert.ok(api.removeGoal(api.plan().items.find(item => item.topic === 'report-start').index));
   await click({action: 'clear-query'});
   assert.match(slot.innerHTML, /dp-search-input" value=""/);
-  console.log('PASS: consecutive selections keep search text, repeated goals share tasks, default stays unique');
+  console.log('PASS: consecutive selections keep search text, repeated goals share tasks, Program creation stays optional');
 
   window.location.hash = '';
   for (const scope of ['report', 'screen']) {
@@ -502,10 +695,10 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
     await click({action: 'start'});
     const useStructure = rows().find(t => t.goal.topic === 'structure' && t.key.includes('TYPE TABLE OF'));
     await selectStep(useStructure);
-    const where = 'TOP Include · 선언부';
+    const where = scope === 'screen' ? 'TOP Include · 선언부' : 'REPORT 아래 · 첫 Event 앞';
     assert.ok(checklist.innerHTML.includes(`<div class="cp-guide-where">${where}</div>`), scope);
     assert.match(checklist.innerHTML, /<details class="cp-syntax"><summary>문법 힌트<\/summary><code>DATA &lt;[^<]+&gt; TYPE TABLE OF &lt;Structure&gt;\.<\/code>/);
-    assert.ok(api.showGoal(useStructure.goal.index));
+    assert.ok(api.editGoal(useStructure.goal.index));
     const side = panel.children.find(row => Number(row.dataset.index) === useStructure.goal.index)
       .querySelector('.exam-help').querySelector('.exam-body');
     for (const text of [visible(), side.innerHTML.replace(/<[^>]*>/g, ' ')]) {
@@ -561,6 +754,7 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   await login('resume-a');
   assert.match(slot.innerHTML, /Executable Program[\s\S]*dp-search-input/);
   assert.doesNotMatch(slot.innerHTML, /cp-program-picker/);
+  assert.ok(api.addGoal('report-start'));
   await click({sample: 'Structure'});
   await click({addTopic: 'structure'});
   await click({action: 'start'});
@@ -576,7 +770,7 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   await login('resume-b');
   assert.match(slot.innerHTML, /dp-search-input" value=""/);
   assert.doesNotMatch(slot.innerHTML, /다음에 찾을 필드/);
-  assert.deepEqual(Array.from(api.plan().items, item => item.topic), ['report-start', 'screen-report']);
+  assert.equal(api.plan().items.length, 0);
   assert.equal(elements.get('examPanel').hidden, true);
   assert.equal(pending.checked, false);
   await click({sample: '두 번째 검색어'});
@@ -600,10 +794,59 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   assert.equal('pickingPapers' in api.readScreen(), false);
   console.log('PASS: legacy first entry and account-scoped restoration of search, step, filter and scroll');
 
+  // A guide's current step can resume without being treated as a selected goal.
+  await login('alv-resume');
+  assert.ok(api.addText('내 작업'));
+  assert.ok(api.startAlv());
+  await next('reportPackage');
+  assert.equal(api.readScreen().panel.alv, true);
+  await login('alv-other');
+  assert.equal(state('report-start', 'reportPackage', 'alv'), false);
+  assert.equal(elements.get('examHeading').textContent, '체크리스트');
+  await login('alv-resume');
+  assert.equal(elements.get('examHeading').textContent, 'ALV 만들기');
+  assert.equal(step()[1], 'reportType');
+  assert.deepEqual(Array.from(api.plan().items, item => item.text), ['내 작업']);
+  await click({show: '0'});
+  assert.equal(elements.get('examHeading').textContent, '체크리스트');
+  assert.equal(step()[1], 'direct');
+  await next('direct');
+  assert.equal(progress.max, 1);
+  assert.equal(progress.value, 1);
+  assert.ok(api.startAlv());
+  assert.equal(step()[1], 'reportType');
+  console.log('PASS: independent ALV guide progress, account isolation and switching to a basket item');
+
+  const opened = [];
+  window.CodeWikiFoundation = { isOwnerUser: () => true, openSnippet: id => opened.push(id) };
+  const walkthrough = tasksFor('alv');
+  for (const row of walkthrough.filter(row => !row.done)) {
+    assert.doesNotMatch(checklist.innerHTML, /save_ok|save ok|Layout용 변수 확인|Screen 0100 입력 필드 확인/i);
+    if (row.key === 'gridStructure') {
+      assert.match(checklist.innerHTML, /data-doc="abap-thinking-flow" data-doc-term="Global Structure를 선택했다면 SE11에서 만들기"/);
+    }
+    if (['gridRowType','gridTable','gridOptions'].includes(row.key)) {
+      assert.match(checklist.innerHTML, /data-snippet="planner-alv-data"/);
+    }
+    if (['dynproTop', 'reportName', 'performData'].includes(row.key)) {
+      const button = checklist.innerHTML.match(/data-snippet="([^"]+)">파운데이션 · ([^<]+)/);
+      assert.ok(button, row.key);
+      assert.match(button[2], row.key === 'dynproTop' ? /Include 5개/ : /E01/);
+      await clickPlan({snippet: button[1]});
+    }
+    await next(row.key);
+  }
+  assert.deepEqual(opened, ['planner-alv-includes','planner-alv-events','planner-alv-perform']);
+  assert.match(visible(), /ALV 만들기를 모두 마쳤어요/);
+  assert.equal(progress.value, walkthrough.length);
+  assert.equal(api.plan().items.length, 1);
+  delete window.CodeWikiFoundation;
+  console.log('PASS: ALV Include and E01 handoff, direct OK_CODE handling, complete walkthrough');
+
   // A saved detail from the old calculation section must reopen inside the
   // new Event Block, even if a different section has the first unfinished step.
   await login('event-blocks');
-  for (const addTopic of ['initial', 'required', 'select', 'calculate', 'salv']) await click({addTopic});
+  for (const addTopic of ['report-start', 'initial', 'required', 'select', 'calculate', 'salv']) await click({addTopic});
   await click({action: 'start'});
   await next('reportPackage');
   const calculation = rows().find(row => row.stage === 7);
@@ -650,7 +893,7 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
     assert.equal(api.plan().active, 0);
     assert.doesNotMatch(slot.innerHTML, /삭제 전 검색어|data-action="cancel-wiki"/);
     assert.match(slot.innerHTML, /dp-search-input" value=""/);
-    assert.deepEqual(Array.from(api.plan().items, t => t.topic), ['report-start', 'screen-report']);
+    assert.equal(api.plan().items.length, 0);
     if (program) {
       // A suspended tab may still have the screen saved before deletion.
       storage.set('cw.planner.v1:' + encodeURIComponent('cw.exam.v1:' + id) + ':screen', JSON.stringify(view));

@@ -82,6 +82,55 @@
       expected: 'MY_CONTROL_AREA에 SBOOK 기준 Column이 보이고 표시된 예약은 0건입니다. 같은 화면의 PBO가 반복돼도 두 Object를 다시 만들지 않습니다.',
       requirements: 'SAP GUI에서 실행합니다. Layout의 Custom Control Name과 container_name이 일치하고 TOP Include 선언과 PBO 호출이 준비되어 있어야 합니다.'
     },
+    'TOP Include · SBOOK에 표시용 필드와 ALV 설정 추가': {
+      kind: 'TOP Include',
+      placement: '기존 gt_books 선언을 교체하고 pa_vari는 Selection Screen 선언부에 한 번만 둡니다.',
+      input: 'Unit 3의 SBOOK 기반 Grid에서 구문 검사를 실행하세요.',
+      expected: '기존 SBOOK 필드에 LIGHT, COLOR, CTAB이 추가되고 pa_vari로 Layout 이름을 받습니다.',
+      requirements: 'SBOOK과 LVC 관련 Type이 필요합니다. go_container와 go_alv_grid는 유지합니다.'
+    },
+    'Report · 조회와 표시값 준비 후 Screen 0100 호출': {
+      kind: 'Report · 실행 순서',
+      placement: '기존 START-OF-SELECTION에 두 PERFORM을 넣고 마지막에 화면을 엽니다.',
+      input: 'F8로 Report를 실행하세요.',
+      expected: '예약을 읽고 표시값을 채운 뒤 Screen 0100의 PBO가 실행됩니다.',
+      requirements: '두 FORM과 Screen 0100 및 최초 표시 MODULE을 먼저 준비하세요.'
+    },
+    'F01 Include · SBOOK에서 예약 읽기': {
+      kind: 'F01 Include · 조회',
+      placement: '기존 get_data가 없을 때만 F01에 추가합니다.',
+      input: 'START-OF-SELECTION에서 PERFORM get_data를 실행하세요.',
+      expected: '현재 Client의 SBOOK에서 최대 100건을 읽습니다. 표시용 필드는 아직 비어 있습니다.',
+      requirements: 'TOP에 ts_booking과 gt_books가 있어야 합니다. Classic Open SQL 기준입니다.'
+    },
+    'F01 Include · SET_LAYOUT에서 표시용 필드 연결': {
+      kind: 'F01 Include · Layout',
+      placement: 'F01에 작성하고 최초 표시 전 PERFORM set_layout을 실행하세요.',
+      input: 'Debugger에서 gs_layout을 확인하세요.',
+      expected: 'EXCP_FNAME에는 LIGHT, INFO_FNAME에는 COLOR, CTAB_FNAME에는 CTAB이 들어갑니다. 너비 자동 조정과 줄무늬도 켜집니다.',
+      requirements: 'gs_layout TYPE lvc_s_layo를 선언하고 gt_books의 행에 LIGHT, COLOR, CTAB을 추가하세요.'
+    },
+    'F01 Include · SET_SORTING에서 두 정렬 기준 설정': {
+      kind: 'F01 Include · Sort',
+      placement: 'F01에 작성하고 최초 표시 전 PERFORM set_sorting을 실행하세요.',
+      input: '같은 CARRID에 여러 비행일이 있는 목록으로 확인하세요.',
+      expected: 'gt_sort 두 행을 IT_SORT에 넘기면 CARRID 오름차순, 같은 항공사 안에서 FLDATE 내림차순으로 표시됩니다.',
+      requirements: 'gt_sort TYPE lvc_t_sort를 선언하세요. 저장된 Layout에서 다른 정렬이 적용됐는지도 확인하세요.'
+    },
+    'F01 Include · SET_APPEARANCE에서 신호등과 색상 지정': {
+      kind: 'F01 Include · 예약별 표시',
+      placement: 'F01에 작성하고 PERFORM get_data 직후 호출합니다.',
+      input: 'CANCELLED가 X인 행, RESERVED만 X인 행, 둘 다 비어 있는 행을 비교하세요.',
+      expected: '각 행의 신호등 번호가 1, 2, 3으로 나뉩니다. 첫 행은 C610, 둘째 행의 CTAB에는 RESERVED 한 건이 들어갑니다.',
+      requirements: '확장한 gt_books와 gs_booking이 필요합니다. 조건을 만족하는 데이터가 있는 경우에만 해당 색상이 보입니다.'
+    },
+    'O01 Include · 최초 표시할 때 ALV Design 설정 전달': {
+      kind: 'O01 Include · 첫 PBO',
+      placement: 'Unit 3에서 Grid 생성에 성공한 뒤 기존 최초 표시 호출을 교체합니다.',
+      input: '기존 Layout 이름을 넣거나 빈칸으로 실행해 합계 버튼, 정렬, 신호등을 확인하세요.',
+      expected: '같은 Grid에 예약 목록이 표시되고 합계 버튼은 보이지 않습니다. 저장 범위는 본인 전용과 공용입니다.',
+      requirements: 'SAP GUI, Screen 0100, go_alv_grid와 Unit 4의 선언·FORM이 필요합니다. 공용 저장은 권한에 따릅니다.'
+    },
     'PUSHBUTTON · HID로 PA_CON 숨기기': {
       input: 'F8로 실행하고 항공편 번호를 입력한 후 숨기기 버튼을 누릅니다. 이어서 Enter를 누릅니다.',
       expected: 'SSCRFIELDS-UCOMM에 HID가 전달되고 PA_CON 입력칸이 사라집니다. Enter를 눌러도 입력칸은 계속 숨겨져 있습니다.',

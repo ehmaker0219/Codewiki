@@ -191,45 +191,95 @@ function createHarness(initialHash = '#doc/welcome-abap') {
     assert.doesNotMatch(h.nodes.foundationPage.innerHTML, /foundation-full|전체 복사|전체 코드|data-copy-target="(?:full"|screen-full"|planner-alv-)/);
   };
   const plannerFiles = {
-    includes: 'main', events: 'main', perform: 'main', data: 'top',
+    includes: 'main', events: 'e01', perform: 'e01', data: 'top',
     status: 'o01', clear: 'o01', init: 'o01', control: 'o01',
-    buttons: 'i01', select: 'f01', flow: 'flow'
+    buttons: 'i01', layout: 'f01', select: 'f01', flow: 'flow'
   };
   const removedTargets = ['full', 'screen-full', 'planner-alv-full', ...Object.keys(plannerFiles).map(key => 'planner-alv-' + key)];
   for (const id of [...removedTargets, 'unknown']) await copy(id);
   assert.equal(h.copied.length, 0, 'old whole-program and generic ALV buttons cannot copy');
 
-  // ALV opens with six complete source files. No disclosure toggle or numbered template is needed.
+  // Main, five Includes and Flow Logic are independently copyable.
   switchMode('alv');
   assert.match(alvHtml, /코드 예시 · ZBC405_PROCESS/);
+  assert.match(alvHtml, /data-doc="bc405-04" data-doc-tab="l1"/);
   assert.doesNotMatch(alvHtml, /<details\b|foundation-group-planner-alv-|&lt;DDIC Structure&gt;/);
   const cards = [...alvHtml.matchAll(/<article class="foundation-snippet"[^>]*>([\s\S]*?)<\/article>/g)].map(m => m[1]);
-  const parts = ['main', 'top', 'o01', 'i01', 'f01', 'flow'];
+  const parts = ['main', 'e01', 'top', 'o01', 'i01', 'f01', 'flow'];
   assert.equal(cards.length, parts.length);
   assert.deepEqual([...alvHtml.matchAll(/data-copy-target="([^"]+)"/g)].map(m => m[1]), parts.map(part => 'process-' + part));
 
   const example = {};
+  const optionalBindings = [];
   for (const [index, part] of parts.entries()) {
     const card = cards[index];
     assert.ok(card.includes('data-copy-target="process-' + part + '"'));
     assert.match(card, /<code>/);
     assert.match(card, /<a [^>]*data-doc="[^"]+"[^>]*>개념 보기/);
     const code = await copyCode('process-' + part);
+    if (part === 'main') {
+      assert.match(card, /Include 5개/);
+      assert.match(card, /E01 이름을 먼저 더블클릭/);
+      assert.equal(code, ['top', 'e01', 'o01', 'i01', 'f01']
+        .map(name => 'INCLUDE zbc405_process_' + name + '.').join('\n'), 'only five consecutive INCLUDE lines');
+    }
+    if (part === 'e01') {
+      assert.match(card, /F3.*각각 더블클릭/);
+      assert.match(card, /PERFORM get_data\. 줄을 주석 처리/);
+      assert.match(code, /^INITIALIZATION\.\n\nAT SELECTION-SCREEN OUTPUT\./);
+    }
+    if (part === 'o01') {
+      // ABAP treats * as a full-line comment only in column one.
+      const initSource = code.match(/MODULE init_alv OUTPUT\.[\s\S]*?ENDMODULE\./)[0];
+      const options = [...initSource.matchAll(/^\* +([a-z_]+) +=/gm)].map(m => m[1]);
+      assert.deepEqual(options, [
+        'parent', 'style', 'lifetime', 'repid', 'dynnr', 'no_autodef_progid_dynnr',
+        'i_shellstyle', 'i_lifetime', 'i_appl_events', 'i_parentdbg', 'i_applogparent',
+        'i_graphicsparent', 'i_name', 'i_fcat_complete',
+        'i_buffer_active', 'i_bypassing_buffer', 'i_consistency_check',
+        'i_default', 'is_print', 'it_special_groups',
+        'it_toolbar_excluding', 'it_hyperlink', 'it_alv_graphics', 'it_except_qinfo',
+        'ir_salv_adapter', 'it_fieldcatalog', 'it_sort', 'it_filter'
+      ]);
+      assert.equal((initSource.match(/^\* +MESSAGE ID sy-msgid/gm) || []).length, 3);
+      assert.match(initSource, /^\* +PERFORM set_sorting\./m);
+      assert.match(initSource, /^\* +CLEAR gt_uifunc\./m);
+      assert.match(initSource, /^\* +APPEND cl_gui_alv_grid=>mc_fc_sum TO gt_uifunc\./m);
+      assert.match(initSource, /^\* +it_toolbar_excluding += gt_uifunc\b/m);
+      assert.match(initSource, /^\* +it_sort += gt_sort\b/m);
+      optionalBindings.push(...initSource.match(/it_(?:toolbar_excluding|sort) += \w+/gi));
+      assert.doesNotMatch(initSource, /\bgt_exclude\b/i);
+      assert.doesNotMatch(initSource, /^ +\*/m);
+      assert.ok(card.includes(h.window.CodeWikiApp.renderEditorCode(code)), 'O01 displays the complete copied source');
+    }
+    if (part === 'f01') {
+      assert.match(code, /^\* +gs_layout-excp_fname += 'LIGHT'\./m);
+      assert.match(code, /^\* +gs_layout-info_fname += 'COLOR'\./m);
+      assert.match(code, /^\* +gs_layout-ctab_fname += 'ITAB_COL'\./m);
+      optionalBindings.push(...code.match(/gs_layout-\w+_fname += '\w+'\./gi));
+    }
     example[part] = code.replace(/^\s*\*.*$|".*$/gm, '')
       .replace(/\s+/g, ' ').replace(/ \./g, '.').trim().toUpperCase();
     assert.doesNotMatch(example[part], /\bMODULE GET_DATA\b/);
   }
-  assert.equal(example.main, [
-    'INCLUDE ZBC405_PROCESS_TOP.', 'INCLUDE ZBC405_PROCESS_O01.',
-    'INCLUDE ZBC405_PROCESS_I01.', 'INCLUDE ZBC405_PROCESS_F01.',
+  assert.equal(example.e01, [
     'INITIALIZATION.', 'AT SELECTION-SCREEN OUTPUT.', 'AT SELECTION-SCREEN.',
     'START-OF-SELECTION.', 'PERFORM GET_DATA.', 'CALL SCREEN 100.'
   ].join(' '));
   assert.match(example.top, /\bOK_CODE (?:LIKE|TYPE) SY-UCOMM\b/);
   assert.match(example.top, /\bGO_CONTAINER TYPE REF TO CL_GUI_CUSTOM_CONTAINER\b/);
   assert.match(example.top, /\bGO_ALV_GRID TYPE REF TO CL_GUI_ALV_GRID\b/);
-  assert.match(example.top, /\bGT_DATA TYPE (?:STANDARD )?TABLE OF SBOOK\b/);
+  assert.match(example.top, /\bTYPES *: BEGIN OF TS_DATA\. INCLUDE TYPE SBOOK\. TYPES *: LIGHT TYPE CHAR1, COLOR TYPE CHAR4, ITAB_COL TYPE LVC_T_SCOL, END OF TS_DATA\./);
+  assert.match(example.top, /\bGT_DATA TYPE (?:STANDARD )?TABLE OF TS_DATA\b/);
   assert.match(example.top, /\bGS_DATA LIKE LINE OF GT_DATA\b/);
+  assert.equal((example.top.match(/\bGT_DATA (?:TYPE|LIKE)\b/g) || []).length, 1);
+  assert.equal((example.top.match(/\bGS_DATA (?:TYPE|LIKE)\b/g) || []).length, 1);
+  assert.match(example.top, /\bGT_SORT TYPE LVC_T_SORT\b/);
+  assert.match(example.top, /\bGS_ITCOL TYPE LVC_S_SCOL\b/);
+  assert.match(example.top, /\bGT_UIFUNC TYPE UI_FUNCTIONS\b/);
+  assert.match(example.top, /\bGS_LAYOUT TYPE LVC_S_LAYO\b/);
+  assert.match(example.top, /\bGS_VARIANT TYPE DISVARIANT\b/);
+  assert.match(example.top, /\bPARAMETERS PA_VARI TYPE DISVARIANT-VARIANT\./);
   assert.equal(example.flow, 'PROCESS BEFORE OUTPUT. MODULE STATUS_0100. MODULE CLEAR_OK_CODE. MODULE INIT_ALV. PROCESS AFTER INPUT. MODULE USER_COMMAND_0100.');
   assert.match(example.o01, /MODULE STATUS_0100 OUTPUT\. SET PF-STATUS 'S100'\. SET TITLEBAR 'T100'\. ENDMODULE\./);
   assert.match(example.o01, /MODULE CLEAR_OK_CODE OUTPUT\. CLEAR OK_CODE\. ENDMODULE\./);
@@ -239,8 +289,15 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   const firstPbo = init[1].replace(/IF SY-SUBRC\b.*?ENDIF\./g, '').split(/\b(?:ELSE|ENDIF)\./)[0];
   assert.match(firstPbo, /CREATE OBJECT GO_CONTAINER\b.*CONTAINER_NAME *= *'MY_CONTROL_AREA'.*CREATE OBJECT GO_ALV_GRID\b.*I_PARENT *= *GO_CONTAINER\b/);
   assert.match(firstPbo, /GO_ALV_GRID->SET_TABLE_FOR_FIRST_DISPLAY\b.*I_STRUCTURE_NAME *= *'SBOOK'.*IT_OUTTAB *= *GT_DATA\b/);
+  assert.match(firstPbo, /I_PARENT = GO_CONTAINER\b.*GS_VARIANT-REPORT = SY-CPROG\. GS_VARIANT-VARIANT = PA_VARI\. PERFORM SET_LAYOUT\. CALL METHOD GO_ALV_GRID->SET_TABLE_FOR_FIRST_DISPLAY EXPORTING .*IS_VARIANT = GS_VARIANT I_SAVE = 'U' IS_LAYOUT = GS_LAYOUT CHANGING IT_OUTTAB = GT_DATA\b/);
+  assert.doesNotMatch(example.o01, /PERFORM SET_SORTING|GT_EXCLUDE|GT_UIFUNC|IT_TOOLBAR_EXCLUDING|IT_FIELDCATALOG|IT_SORT|IT_FILTER/);
   assert.match(example.i01, /MODULE USER_COMMAND_0100 INPUT\. CASE OK_CODE\. WHEN 'BACK' OR 'CANCEL'\. LEAVE TO SCREEN 0\. WHEN 'EXIT'\. LEAVE PROGRAM\. ENDCASE\. ENDMODULE\./);
   assert.match(example.f01, /FORM GET_DATA\. SELECT \* FROM SBOOK INTO CORRESPONDING FIELDS OF TABLE @?GT_DATA\. ENDFORM\./);
+  assert.match(example.f01, /FORM SET_LAYOUT\. CLEAR GS_LAYOUT\. GS_LAYOUT-ZEBRA = 'X'\. GS_LAYOUT-CWIDTH_OPT = 'X'\. ENDFORM\./);
+
+  // Flex rows add a visual line break to the literal newline on native Ctrl+C.
+  const css = fs.readFileSync('css/style.css', 'utf8');
+  assert.match(css, /\.foundation-snippet-code \.sap-code-line,\s*\.foundation-snippet-code \.sap-code-number\s*\{\s*display:\s*inline-block;/);
 
   // Module Pool and Report retain their own independently copyable snippets.
   switchMode('screen');
@@ -335,8 +392,21 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   assert.equal(scrolled, '#foundation-process-o01');
   const planner = { window: {} };
   vm.runInNewContext(fs.readFileSync('js/planner-alv.js', 'utf8'), planner);
-  const targets = [...planner.window.CodeWikiReportAlv.steps.values()].map(step => step.snippet).filter(Boolean);
-  for (const key of ['includes', 'data', 'buttons', 'init', 'select']) assert.ok(targets.includes('planner-alv-' + key));
+  const steps = [...planner.window.CodeWikiReportAlv.steps.values()];
+  // The walkthrough splits the copied Includes into smaller hints. Compare the
+  // actual declarations and bindings, ignoring indentation and DATA chaining.
+  const normalize = text => text.toUpperCase().replace(/\s+/g, ' ').replace(/\s*:\s*/g, ': ');
+  const syntax = normalize(steps.map(step => step.syntax).join('\n'));
+  for (const fragment of [
+    example.top.match(/BEGIN OF TS_DATA\..*?END OF TS_DATA\./)[0],
+    ...example.top.match(/\b(?:GT_DATA|GS_DATA|GT_SORT|GS_ITCOL|GT_UIFUNC) (?:TYPE|LIKE) [^,.]+/g),
+    ...optionalBindings,
+    example.f01.match(/SELECT .*?TABLE @?GT_DATA\./)[0],
+    ...firstPbo.match(/(?:I_STRUCTURE_NAME|IT_OUTTAB) = \S+/g)
+  ]) assert.ok(syntax.includes(normalize(fragment)), 'Missing ALV guide syntax: ' + fragment);
+  assert.doesNotMatch(JSON.stringify(steps), /\b(?:gt_output|gt_exclude)\b/i);
+  const targets = steps.map(step => step.snippet).filter(Boolean);
+  for (const key of ['includes', 'data', 'buttons', 'init', 'layout', 'select']) assert.ok(targets.includes('planner-alv-' + key));
   for (const key of targets) assert.ok(Object.hasOwn(plannerFiles, key.slice('planner-alv-'.length)), key);
   for (const [suffix, part] of Object.entries(plannerFiles)) {
     const key = 'planner-alv-' + suffix;

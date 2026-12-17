@@ -275,9 +275,10 @@ START-OF-SELECTION.
         steps(
           ['영역이 비면 Custom Control의 Name을 대조해요', "Screen Painter Layout에서 Custom Control의 Name이 MY_CONTROL_AREA인지 확인하세요. go_container를 생성할 때도 CONTAINER_NAME = 'MY_CONTROL_AREA'로 지정하세요."],
           ['PBO에서 생성 순서를 확인해요', 'O01의 MODULE init_control_processing OUTPUT.에서 go_container를 먼저 만드세요. go_alv_grid를 생성할 때 I_PARENT에 go_container를 넘기세요. 코드플래너와 파운데이션에서는 INIT_ALV에서 작성하세요.'],
-          ['칼럼만 보이면 실제 행을 확인해요', "SET_TABLE_FOR_FIRST_DISPLAY에서 I_STRUCTURE_NAME = 'SBOOK'은 칼럼을 정하는 DDIC 기준이에요. 실제 예약 행은 IT_OUTTAB = gt_books로 넘겨요. 조회 후 CALL SCREEN 0100 전에 gt_books에 행이 있는지 확인해요."]
+          ['칼럼만 보이면 실제 행을 확인해요', "SET_TABLE_FOR_FIRST_DISPLAY에서 I_STRUCTURE_NAME = 'SBOOK'은 칼럼을 정하는 DDIC 기준이에요. 실제 예약 행은 IT_OUTTAB = gt_books로 넘겨요. 조회 후 CALL SCREEN 0100 전에 gt_books에 행이 있는지 확인해요."],
+          ['행은 있는데 색이 보이지 않으면 필드 연결을 확인해요', 'MODIFY 직후 gt_books의 해당 행에서 LIGHT, COLOR, CTAB 값을 확인하세요. 첫 PBO에서 IS_LAYOUT을 넘겼는지도 확인하세요. 수업 예제에서는 EXCP_FNAME에 LIGHT, INFO_FNAME에 COLOR, CTAB_FNAME에 CTAB을 넣습니다.']
         ),
-        text('[[bc405-03|Screen 0100 · Control Area와 Container Control]] · [[bc405-03|ALV Grid Control · CREATE OBJECT와 SET_TABLE_FOR_FIRST_DISPLAY]]')), aliases: ['ALV Grid 표시 오류'] },
+        text('[[bc405-03|Screen 0100 · Control Area와 Container Control]] · [[bc405-03|ALV Grid Control · CREATE OBJECT와 SET_TABLE_FOR_FIRST_DISPLAY]] · [[bc405-04|INFO_FNAME과 CTAB_FNAME]]')), aliases: ['ALV Grid 표시 오류'] },
 
       { ...section('editor', 'Editor · 관련 문서와 공식 참고',
         text('[[unit-02|ABAP Workbench]] · [[unit-03|ABAP 기본 언어 요소]] · [[unit-05|복합 데이터 객체]] · [[bc430-02|ABAP Dictionary Data Types]] · [[abap-sql-guide|ABAP SQL 가이드]] · [[sap-gui-programs|SAP GUI 프로그램 정리표]] · [[sap-gui-shortcuts|단축키 모음]]', refs.syntax + ' · ' + refs.activation,

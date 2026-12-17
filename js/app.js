@@ -8,9 +8,7 @@
 (function () {
   let currentTrack = "abap";
   let currentDocId = "welcome-abap";
-  let navigationView = 'topic';
-  try { navigationView = localStorage.getItem('codewiki_nav_view') === 'date' ? 'date' : 'topic'; } catch {}
-  const expandedCategories = new Set(["abap-bc405", "abap-bc410", "abap-bc430", "abap-curriculum"]);
+  const defaultCategories = new Set(["abap-bc405", "abap-bc410", "abap-bc430", "abap-curriculum"]);
   // 문서 데이터는 data.js 등에서 앱 시작 전에 로드됩니다. UI5 트랙(ui5-data.js)은
   // 준비 중이라 시작 시 로드하지 않습니다.
   const documents = Object.values(window.WIKI_DOCS || {});
@@ -403,11 +401,8 @@
       const docId = link.dataset.doc;
       const active = currentDocId === docId && link.dataset.docTab === (activeDocTabs.get(docId) || window.WIKI_DOCS[docId]?.defaultTab);
       link.classList.toggle('active', active);
-      if (active) {
-        link.setAttribute('aria-current', 'page');
-        const group = link.closest('details');
-        if (group) group.open = true;
-      } else link.removeAttribute('aria-current');
+      if (active) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
     });
   }
 
@@ -416,17 +411,13 @@
     document.querySelectorAll('#sbProgramReviewGroup .nav-doc-link[data-doc]').forEach(link => {
       const active = link.dataset.doc === currentDocId;
       link.classList.toggle('active', active);
-      if (active) {
-        link.setAttribute('aria-current', 'page');
-        const group = link.closest('details');
-        if (group) group.open = true;
-      } else link.removeAttribute('aria-current');
+      if (active) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
     });
   }
 
   // 좌측 고정 사이드바 렌더링 (불필요한 빈 요소 자동 숨김)
   function renderNavigation() {
-    const esc = window.CodeWikiLearning.escape;
     document.getElementById('sbScheduleItem')?.classList.toggle('active', currentDocId === 'education-schedule');
     syncSidebarTabs();
     syncProgramReviewSidebar();
@@ -437,23 +428,24 @@
       if (!link) continue;
       const active = currentDocId === link.dataset.doc;
       link.classList.toggle('active', active);
-      if (active) {
-        link.setAttribute('aria-current', 'page');
-        const group = link.closest('details');
-        if (group) group.open = true;
-      } else link.removeAttribute('aria-current');
+      if (active) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
     }
     syncTrackChrome();
-
-    const allDocs = Object.values(window.WIKI_DOCS).filter(
-      d => (d.track || "abap") === currentTrack
-    );
 
     const homeId = getHomeDocId(currentTrack);
     if (sbHomeItem) {
       sbHomeItem.classList.toggle("active", currentDocId === homeId);
     }
+    renderCategoryNavigation();
+  }
 
+  function renderCategoryNavigation() {
+    const esc = window.CodeWikiLearning.escape;
+    const navigationView = sidebarPrefs.byDate() ? 'date' : 'topic';
+    const allDocs = Object.values(window.WIKI_DOCS).filter(
+      d => (d.track || "abap") === currentTrack
+    );
     const trackCategories = (window.WIKI_CATEGORIES || []).filter(
       c => (c.track || "abap") === currentTrack
     );
@@ -462,9 +454,8 @@
       const selected = button.dataset.navView === navigationView;
       button.setAttribute('aria-pressed', String(selected));
       button.onclick = () => {
-        navigationView = button.dataset.navView;
-        try { localStorage.setItem('codewiki_nav_view', navigationView); } catch {}
-        renderNavigation();
+        sidebarPrefs.save('byDate', button.dataset.navView === 'date');
+        renderCategoryNavigation();
       };
     });
     categoryNav.innerHTML = (navigationView === 'date' ? renderDateNavigation() : '') + trackCategories
@@ -489,8 +480,8 @@
               <span class="nav-doc-title-text"><span class="nav-doc-title-main">${esc(labelTitle)}${titlePending}</span>${subMeta}</span>
             </a>`;
         };
-        const isOpen = expandedCategories.has(cat.id);
         const hasActiveChild = docsInCat.some(d => d.id === currentDocId);
+        const isOpen = sidebarPrefs.get('category:' + cat.id, defaultCategories.has(cat.id) || hasActiveChild);
 
         return `
           <div class="sb-folder-group ${isOpen ? "open" : ""}">
@@ -525,12 +516,8 @@
     categoryNav.querySelectorAll("[data-toggle-cat]").forEach(btn => {
       btn.addEventListener("click", () => {
         const catId = btn.getAttribute("data-toggle-cat");
-        if (expandedCategories.has(catId)) {
-          expandedCategories.delete(catId);
-        } else {
-          expandedCategories.add(catId);
-        }
-        renderNavigation();
+        sidebarPrefs.save('category:' + catId, btn.getAttribute('aria-expanded') !== 'true');
+        renderCategoryNavigation();
         categoryNav.querySelector(`[data-toggle-cat="${catId}"]`)?.focus({ preventScroll: true });
       });
     });
@@ -539,7 +526,7 @@
 
   function renderEditorCode(raw, abap = true, numbered = true) {
     const escape = value => value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    const keywords = renderEditorCode._kw || (renderEditorCode._kw = new Set(('REPORT PROGRAM MESSAGE-ID DATA TYPES TYPE LIKE VALUE CONSTANTS CLEAR WRITE COLOR COL_TOTAL RIGHT-JUSTIFIED EDIT MASK PARAMETERS MATCHCODE LISTBOX VISIBLE SELECT-OPTIONS OBLIGATORY MEMORY LOWER CHECK CHECKBOX RADIOBUTTON MODIF SIGN OPTION NO-EXTENSION NO INTERVALS BLOCK FRAME TITLE COMMENT PUSHBUTTON TABBED LINES TAB USER-COMMAND HELP-REQUEST VALUE-REQUEST RANGE FOR IN INITIALIZATION TABLES START-OF-SELECTION END-OF-SELECTION LOAD-OF-PROGRAM AT SELECTION-SCREEN OUTPUT INPUT PROCESS BEFORE AFTER MODULE ENDMODULE SCREEN SET GET PARAMETER ID CURSOR STARTING ENDING EXIT-COMMAND PF-STATUS EXCLUDING TITLEBAR LEAVE CASE WHEN OTHERS ENDCASE CHAIN ENDCHAIN FIELD REQUEST CHAIN-INPUT CHAIN-REQUEST CONTROLS TABSTRIP SUBSCREEN INCLUDING BEGIN OF END INCLUDE TABLE LINE STANDARD SORTED HASHED KEY UNIQUE NON-UNIQUE APPEND INSERT READ MODIFY TRANSPORTING ASSIGNING FIELD-SYMBOL DELETE SORT ASCENDING DESCENDING CORRESPONDING FIELDS GROUP AS COUNT SUM AVG MIN MAX ORDER HAVING JOIN LEFT OUTER INNER ON IF ELSE ELSEIF ENDIF DO TIMES ENDDO WHILE ENDWHILE LOOP AT ENDLOOP EXIT CONTINUE RETURN MOD DIV IS NOT INITIAL AND OR BETWEEN CA CS NE EQ CONCATENATE INTO SEPARATED BY FORM ENDFORM PERFORM USING CHANGING SELECT SINGLE BYPASSING BUFFER FROM WHERE ENDSELECT CALL FUNCTION METHOD CLASS DEFINITION IMPLEMENTATION PUBLIC PRIVATE PROTECTED SECTION METHODS CLASS-METHODS ENDMETHOD ENDCLASS CREATE OBJECT REF TO IMPORTING EXPORTING RETURNING EXCEPTIONS TRY CATCH ENDTRY MESSAGE WITH LENGTH DECIMALS DEFAULT MOVE TRANSLATE CONDENSE ULINE').split(' ')));
+    const keywords = renderEditorCode._kw || (renderEditorCode._kw = new Set(('REPORT PROGRAM MESSAGE-ID DATA TYPES TYPE LIKE VALUE CONSTANTS CLEAR WRITE COLOR COL_TOTAL RIGHT-JUSTIFIED EDIT MASK PARAMETERS MATCHCODE LISTBOX VISIBLE SELECT-OPTIONS OBLIGATORY MEMORY LOWER CHECK CHECKBOX RADIOBUTTON MODIF SIGN OPTION NO-EXTENSION NO INTERVALS BLOCK FRAME TITLE COMMENT PUSHBUTTON TABBED LINES TAB USER-COMMAND HELP-REQUEST VALUE-REQUEST RANGE FOR IN INITIALIZATION TABLES START-OF-SELECTION END-OF-SELECTION LOAD-OF-PROGRAM AT SELECTION-SCREEN OUTPUT INPUT PROCESS BEFORE AFTER MODULE ENDMODULE SCREEN SET GET PARAMETER ID CURSOR STARTING ENDING EXIT-COMMAND PF-STATUS EXCLUDING TITLEBAR LEAVE CASE WHEN OTHERS ENDCASE CHAIN ENDCHAIN FIELD REQUEST CHAIN-INPUT CHAIN-REQUEST CONTROLS TABSTRIP SUBSCREEN INCLUDING BEGIN OF END INCLUDE TABLE LINE STANDARD SORTED HASHED KEY UNIQUE NON-UNIQUE APPEND INSERT READ MODIFY TRANSPORTING ASSIGNING FIELD-SYMBOL DELETE SORT ASCENDING DESCENDING CORRESPONDING FIELDS GROUP AS COUNT SUM AVG MIN MAX ORDER HAVING JOIN LEFT OUTER INNER ON IF ELSE ELSEIF ENDIF DO TIMES ENDDO WHILE ENDWHILE LOOP AT ENDLOOP EXIT CONTINUE RETURN MOD DIV IS NOT INITIAL AND OR BETWEEN CA CS NE EQ CONCATENATE INTO SEPARATED BY FORM ENDFORM PERFORM USING CHANGING SELECT SINGLE BYPASSING BUFFER FROM WHERE ENDSELECT CALL FUNCTION METHOD CLASS DEFINITION IMPLEMENTATION PUBLIC PRIVATE PROTECTED SECTION METHODS CLASS-METHODS ENDMETHOD ENDCLASS CREATE OBJECT REF TO IMPORTING EXPORTING RETURNING EXCEPTIONS TRY CATCH ENDTRY MESSAGE WITH LENGTH DECIMALS DEFAULT MOVE TRANSLATE CONDENSE ULINE UP ROWS PRIMARY').split(' ')));
     return String(raw).split('\n').map((line,i) => {
       let body = escape(line);
       if (abap) {
@@ -825,9 +812,6 @@
 
     const doc = targetDoc;
     currentDocId = doc.id;
-    if (doc.categoryId) {
-      expandedCategories.add(doc.categoryId);
-    }
     articleContainer._applyDocView = null;
     articleContainer._refreshMenu = false;
     articleContainer._syncTocVisibility = null;
@@ -1635,6 +1619,7 @@
     syncAccess: () => {
       closeGuideLightbox(false);
       const user = window.CodeWikiAuth?.getCurrentUser?.();
+      if (sidebarPrefs.setUser(user?.id)) renderCategoryNavigation();
       const isAdmin = user?.role === "admin" && !window.CodeWikiAuth?.isAdminPreviewMode?.();
       const h = window.location.hash;
       const roleChanged = renderedAdminRole !== null && renderedAdminRole !== isAdmin;
@@ -1877,7 +1862,7 @@
     });
   }
 
-  function initControls() {
+  function initSidebarPreferences() {
     const appLayout = document.getElementById("appLayout");
     const toggleBtn = document.getElementById("sidebarToggleBtn");
     // Keep wheel gestures over the fixed sidebar from scrolling the document,
@@ -1891,6 +1876,72 @@
       if (!sidebarScroll.contains(e.target) || atBoundary) e.preventDefault();
     }, {passive:false});
 
+    // Save only explicit choices, separately so another tab cannot overwrite
+    // unrelated folders. Keep the current view usable with storage disabled.
+    let prefix = '';
+    const choices = new Map();
+    let legacyByDate = false;
+    try { legacyByDate = localStorage.getItem('codewiki_nav_view') === 'date'; } catch {}
+    function get(name, fallback) {
+      if (prefix && !choices.has(name)) {
+        let value;
+        try { value = localStorage.getItem(prefix + name); } catch {}
+        choices.set(name, value === '1' ? true : value === '0' ? false : undefined);
+      }
+      return choices.get(name) ?? fallback;
+    }
+    function save(name, value) {
+      choices.set(name, value);
+      if (!prefix) return;
+      try { localStorage.setItem(prefix + name, value ? '1' : '0'); } catch {}
+    }
+
+    const groups = Array.from(document.querySelectorAll('.docked-sidebar details.sidebar-menu-group[id]'), group => {
+      const name = 'group:' + group.id;
+      const initial = group.open;
+      group.addEventListener('toggle', () => {
+        // Native toggle events are also queued when restoring another account.
+        if (group.open !== get(name, initial)) save(name, group.open);
+      });
+      return () => { group.open = get(name, initial); };
+    });
+
+    const narrow = window.matchMedia?.("(max-width: 820px)");
+    const setSidebarCollapsed = collapsed => {
+      appLayout?.classList[collapsed ? "add" : "remove"]("sidebar-collapsed");
+      if (!toggleBtn) return;
+      toggleBtn.title = collapsed ? "사이드바 펼치기" : "사이드바 접기";
+      toggleBtn.setAttribute("aria-expanded", String(!collapsed));
+    };
+    // A narrow overlay closes on navigation without changing the desktop layout.
+    const restoreWidth = () => setSidebarCollapsed(narrow?.matches || get('collapsed', false));
+    restoreWidth();
+    narrow?.addEventListener?.("change", restoreWidth);
+    toggleBtn?.addEventListener("click", () => {
+      const collapsed = !appLayout?.classList.contains("sidebar-collapsed");
+      if (!narrow?.matches) save('collapsed', collapsed);
+      setSidebarCollapsed(collapsed);
+    });
+    sidebar?.addEventListener("click", e => {
+      if (!narrow?.matches) return;
+      if (e.target.closest?.("a[href], button[id^='open'], [data-doc]")) setSidebarCollapsed(true);
+    });
+
+    return {
+      get, save, byDate: () => get('byDate', legacyByDate),
+      setUser(id) {
+        const next = id ? 'codewiki_sidebar_v1:' + id + ':' : '';
+        if (prefix === next) return false;
+        prefix = next;
+        choices.clear();
+        groups.forEach(restore => restore());
+        restoreWidth();
+        return true;
+      }
+    };
+  }
+
+  function initControls() {
     const brandHomeLink = document.getElementById("brandHomeLink");
 
     brandHomeLink?.addEventListener("click", e => {
@@ -1986,25 +2037,6 @@
       }
     });
 
-    const setSidebarCollapsed = collapsed => {
-      appLayout?.classList[collapsed ? "add" : "remove"]("sidebar-collapsed");
-      if (!toggleBtn) return;
-      toggleBtn.title = collapsed ? "사이드바 펼치기" : "사이드바 접기";
-      toggleBtn.setAttribute("aria-expanded", String(!collapsed));
-    };
-    // On narrow screens the fixed sidebar overlays the page: start collapsed and
-    // close it after choosing a destination.
-    const narrow = window.matchMedia?.("(max-width: 820px)");
-    setSidebarCollapsed(Boolean(narrow?.matches));
-    narrow?.addEventListener?.("change", event => setSidebarCollapsed(event.matches));
-    toggleBtn?.addEventListener("click", () => {
-      setSidebarCollapsed(!appLayout?.classList.contains("sidebar-collapsed"));
-    });
-    sidebar?.addEventListener("click", e => {
-      if (!narrow?.matches) return;
-      if (e.target.closest?.("a[href], button[id^='open'], [data-doc]")) setSidebarCollapsed(true);
-    });
-
     const quizModeBtn = document.getElementById("quizModeBtn");
     quizModeBtn?.addEventListener("click", () => {
       const isQuiz = document.body.classList.toggle("quiz-mode");
@@ -2045,6 +2077,8 @@
       openGuideLightbox(zoomBtn.getAttribute("data-lightbox-src"), zoomBtn.getAttribute("data-lightbox-caption"), zoomBtn);
     });
   }
+
+  const sidebarPrefs = initSidebarPreferences();
 
   function init() {
     initWikiLinks();

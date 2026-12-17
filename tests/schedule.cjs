@@ -216,6 +216,13 @@ assert.match(dec16.scheduleSummary,/BC410.*F4 Help.*BC405.*PUSHBUTTON.*CREATE OB
 for (const term of ['PROCESS ON VALUE-REQUEST','SSCRFIELDS-UCOMM','Control Area','SET_TABLE_FOR_FIRST_DISPLAY']) {
   assert.ok(dec16.topics.some(title=>title.includes(term)), term);
 }
+const dec17=lessonsByMonth.get('2026-12').find(day=>day.date==='2026-12-17');
+for (const term of ['ALV Design', 'Layout Variant', 'Sort']) {
+  assert.ok(dec17.scheduleSummary.includes(term), term);
+}
+for (const term of ['EXCP_FNAME', 'IT_SORT', 'CTAB_FNAME', 'IT_TOOLBAR_EXCLUDING']) {
+  assert.ok(dec17.topics.some(title=>title.includes(term)), term);
+}
 for(const [ym,monthDays] of lessonsByMonth){
   lessonListeners['#scheduleMonth:change']({target:{value:ym}});
   lessonListeners['view-calendar:click']();

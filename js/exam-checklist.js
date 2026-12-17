@@ -1,13 +1,14 @@
 (() => {
   'use strict';
   const panel = document.getElementById('examPanel'), toggle = document.getElementById('examToggle');
+  const alvToggle = document.getElementById('examAlvToggle');
   const el = name => (panel.ownerDocument || document).getElementById('exam' + name);
   const lists = el('Lists'), text = el('Text'), items = el('Items'), pending = el('Pending');
   const nameForm = el('NameForm'), name = el('Name');
   const steps = el('Plan');
   let popup = null, themeObserver = null;
   const ask = prompt => popup ? popup.confirm(prompt) : confirm(prompt);
-  let editingItems = false, maintenance = false;
+  let editingItems = false, alvOpen = false, maintenance = false;
   const guide = window.CodeWikiExamGuidance;
   const topics = guide.byId;
   const programs = ['report', 'screen'];
@@ -81,28 +82,55 @@
     message();
   }
 
+  // Keep each assignment's ALV walkthrough separate from its chosen goals.
+  // Merely opening the guide never creates tasks or writes to the account.
+  function alvItems(list) {
+    return list.alv || [
+      { topic: 'report-start', text: 'Report Program 만들기', planner: true, done: false },
+      { topic: 'screen-report', text: 'Screen 0100 준비', planner: true, done: false, setup: true, template: 'alv' }
+    ];
+  }
+
+  function separateDefaults(list, program) {
+    if (!program || list.manualGoals) return;
+    list.manualGoals = true;
+    const [first, screen] = list.items;
+    if (!first?.planner || first.topic !== program + '-start') return;
+    const untouched = item => !item.done && !item.completed && !item.extra?.length;
+    if (program === 'report' && screen?.topic === 'screen-report' && screen.setup === true) {
+      if (screen.template === 'alv' && !list.alv) {
+        list.alv = list.items.splice(0, 2);
+        return;
+      }
+      // Older Screen-only plans retain their own steps if work has started.
+      if (!untouched(screen)) return;
+      list.items.splice(1, 1);
+    }
+    if (untouched(first) && first.text === topics.get(first.topic)?.label) list.items.shift();
+  }
+
+  const validItem = item => typeof item?.text === 'string' && typeof item.done === 'boolean' &&
+    (item.extra === undefined || (Array.isArray(item.extra) && item.extra.every(t =>
+      typeof t?.text === 'string' && typeof t.key === 'string' && /^extra-[\w-]+$/.test(t.key))));
+
   function readLists(raw) {
     const data = JSON.parse(raw);
     if (!Array.isArray(data.lists) || !Number.isInteger(data.active) || !data.lists[data.active] ||
         !data.lists.every(list => typeof list.title === 'string' && typeof list.draft === 'string' &&
-          Array.isArray(list.items) && list.items.every(item =>
-            typeof item.text === 'string' && typeof item.done === 'boolean' &&
-            (item.extra === undefined || (Array.isArray(item.extra) && item.extra.every(t =>
-              typeof t.text === 'string' && typeof t.key === 'string' && /^extra-[\w-]+$/.test(t.key))))))) throw Error();
+          Array.isArray(list.items) && list.items.every(validItem))) throw Error();
     // Older lists may already have finished the preparation in another
     // goal. Reconcile within each list without writing over its saved copy.
     for (const list of data.lists) {
       // A legacy list must not inherit the active list's Program during restore.
       const program = programOf(list) || null;
-      // An untouched starter from an earlier version can use the new defaults.
-      // Leave all saved work, including manually selected Screens, in place.
-      const [first, screen] = list.items;
-      if (program === 'report' && first?.planner && first.topic === 'report-start' &&
-          !list.draft && list.items.every(item => !item.done && !item.completed && !item.extra?.length)) {
-        if (list.items.length === 1) list.items.push(screenSetupItem());
-        else if (list.items.length === 2 && screen.topic === 'screen-report' && screen.setup === true && !screen.template) {
-          screen.template = 'alv';
-        }
+      if (list.alv !== undefined && (!Array.isArray(list.alv) || list.alv.length !== 2 ||
+          !list.alv.every(validItem) || list.alv[0].topic !== 'report-start' || list.alv[1].topic !== 'screen-report' ||
+          list.alv[1].setup !== true || list.alv[1].template !== 'alv')) throw Error();
+      separateDefaults(list, program);
+      // A completed ALV guide covers the steps saved at the time, not later additions.
+      const walkthrough = list.alv?.[1];
+      if (walkthrough?.done && Array.isArray(walkthrough.completed?.['screen-report'])) {
+        guide.updateWork(walkthrough, topics.get('screen-report'), { restore: true });
       }
       const goals = list.items.filter(item => hasGuide(item, program));
       if (goals.length < 2) continue;
@@ -238,12 +266,15 @@
     }
   }
 
-  function progress() {
+  function progress(goalIndex) {
     const planner = window.CodeWikiPlanner;
     // A Program list has one set of steps and one progress denominator in both apps.
-    const guided = !!(programOf(current()) && planner?.renderPanel);
+    const guided = !!((alvOpen || programOf(current())) && planner?.renderPanel);
     const showSteps = guided && !editingItems;
-    const heading = editingItems ? '담은 할 일' : '체크리스트';
+    const heading = alvOpen ? 'ALV 만들기' : editingItems ? '담은 할 일' : '체크리스트';
+    if (popup) popup.document.title = heading + ' · 코드플래너';
+    el('Delete').hidden = alvOpen;
+    steps.setAttribute('aria-label', alvOpen ? 'ALV 만들기' : '단계별 체크리스트');
     el('Heading').textContent = heading;
     panel.setAttribute('aria-label', heading);
     el('Close').title = heading + ' 닫기';
@@ -251,7 +282,7 @@
     panel.classList.toggle('exam-guided', showSteps);
     steps.hidden = !showSteps;
     let all = current().items;
-    if (showSteps) all = planner.renderPanel(steps, plan(), pending.checked);
+    if (showSteps) all = planner.renderPanel(steps, plan(alvOpen ? 'alv' : undefined), pending.checked, goalIndex);
     else if (guided && planner.orderedTasks) all = planner.orderedTasks(plan().items, current().program);
     const done = all.filter(item => item.done).length;
     el('Count').textContent = done + ' / ' + all.length + ' 완료';
@@ -264,11 +295,6 @@
     if (!editingItems) return;
     editingItems = false;
     progress();
-  }
-
-  function itemHint(info) {
-    const setup = current().items[1];
-    return guide.hint({ ...info, alvSetup: setup?.template === 'alv' && isSetup(setup) });
   }
 
   function renderItems(focusIndex, field, expand = false) {
@@ -295,14 +321,10 @@
       box.setAttribute('aria-label', item.text + ' 완료');
       row.querySelector('.exam-task').textContent = item.text;
       row.lastElementChild.setAttribute('aria-label', item.text + ' 삭제');
-      if (isSetup(item)) {
-        row.querySelector('.exam-task').title = '기본 생성 절차 펼치기';
-        row.lastElementChild.hidden = true;
-      }
       const details = row.querySelector('.exam-help');
       details.querySelector('summary').textContent = guide.summary(info);
       const body = details.querySelector('.exam-body');
-      const fill = () => { body.innerHTML = itemHint(info); };
+      const fill = () => { body.innerHTML = guide.hint(info); };
       details.ontoggle = () => {
         if (details.open && !body.hasChildNodes()) fill();
       };
@@ -483,19 +505,6 @@
   let plannerWorkspace = null, otherPanel = null, switchingWorkspace = false;
   const inPlanner = () => window.CODEWIKI_PLANNER_STANDALONE ||
     (plannerWorkspace ?? (window.location?.hash === '#planner' || window.CodeWikiPlanner?.isActive?.()));
-  const isSetup = item => {
-    const list = current();
-    if (!item || !programOf(list)) return false;
-    return (item === list.items[0] && item.topic === list.program + '-start') ||
-      (list.program === 'report' && item === list.items[1] && item.topic === 'screen-report' && item.setup === true);
-  };
-  function setupTopics() {
-    const ids = new Set(current().items.filter(isSetup).map(item => item.topic));
-    // The BC410 GUI Status / Title exercise repeats the default PBO and PAI steps.
-    if (ids.has('screen-report')) ids.add('wiki-bc410-02-r83a9t');
-    if (ids.has('screen-report') && current().items[1].template === 'alv') ids.add('screen-grid');
-    return ids;
-  }
   const isPlanned = (item, program = programOf(current())) => !!item && (isGoal(item) || isDirect(item) || !!program || inPlanner());
   const resolve = (item, program = programOf(current())) => guide.resolve(item, program);
   const topicOf = (item, program = programOf(current())) => isGoal(item) ? guide.topicFor(item.topic, program) :
@@ -555,14 +564,16 @@
 
   // A consolidated step can cover several original checkboxes. Validate the
   // whole set first and notify all views only once, after every key is saved.
-  function setTaskGroup(members, checked) {
-    if (!members?.length || typeof checked !== 'boolean') return false;
+  function setTaskGroup(members, checked, view) {
+    if (!key || !members?.length || typeof checked !== 'boolean') return false;
+    const alv = view === 'alv' ? alvItems(current()) : null;
     const updates = new Map();
     for (const { index, key: task } of members) {
-      const item = goalAt(index);
+      if (!Number.isInteger(index)) return false;
+      const item = alv ? alv[index] : goalAt(index);
       if (!item) return false;
       if (!updates.has(item)) {
-        const topic = topicOf(item);
+        const topic = topicOf(item, alv ? 'report' : programOf(current()));
         const tasks = guide.work(item, topic).tasks;
         updates.set(item, { topic, tasks, keys: new Set() });
       }
@@ -575,7 +586,11 @@
         guide.updateWork(item, topic, task === 'direct' ? { all: checked } : { key: task, checked });
       }
     }
-    finishChecks(new Set(updates.keys()));
+    if (alv) {
+      current().alv = alv;
+      save(false);
+      progress();
+    } else finishChecks(new Set(updates.keys()));
     return true;
   }
 
@@ -611,7 +626,7 @@
   function refreshWork(row, item) {
     const info = { item, ...resolve(item) };
     const body = row.querySelector('.exam-body');
-    body.innerHTML = itemHint(info);
+    body.innerHTML = guide.hint(info);
     syncTasks(row, item, info.topic);
     save();
     progress();
@@ -708,11 +723,6 @@
       if (pending.checked && item.done) renderItems();
       return;
     }
-    if (isSetup(item)) {
-      const details = row.querySelector('.exam-help');
-      details.open = !details.open;
-      return;
-    }
     if (button.classList.contains('exam-remove')) {
       if (!ask('이 항목을 삭제할까요?\n' + item.text)) return;
       removeAt(index);
@@ -761,17 +771,18 @@
   }
   function savedScroll() {
     const last = programOf(current()) && resume?.get('screen');
-    return last && sameList(last) && Number.isFinite(last.panel?.scroll) ? last.panel.scroll : 0;
+    return last && sameList(last) && !!last.panel?.alv === alvOpen && Number.isFinite(last.panel?.scroll) ? last.panel.scroll : 0;
   }
   function panelState() {
     // The basket editor is local to the input screen. Sync only checklist positions.
     const mode = !panel.hidden && !editingItems ? 'panel' : null;
     const scroll = mode ? items.parentElement.scrollTop : savedScroll();
     // Restore the position without launching a window on page load.
-    return { mode: popup ? null : mode, pending: pending.checked, scroll };
+    return { mode: popup ? null : mode, pending: pending.checked, scroll, alv: alvOpen };
   }
   function restorePanel(view) {
     if (!key || maintenance || !view || !inPlanner() || popup) return;
+    alvOpen = view.alv === true;
     pending.checked = !!view.pending;
     editingItems = false;
     renderItems();
@@ -811,6 +822,7 @@
   function restoreChecklistPosition() {
     const last = programOf(current()) && resume?.get('screen');
     const view = sameList(last) ? last : null;
+    alvOpen = view?.panel?.alv === true;
     window.CodeWikiPlanner?.restoreStep?.(view);
     pending.checked = !!view?.panel?.pending;
     editingItems = false;
@@ -851,7 +863,7 @@
 
   // One checklist, one account session. Move the live controls to a blank
   // same-origin window rather than starting a second copy of the sync client.
-  const popupWarning = '팝업을 열 수 없어 이 화면에 체크리스트를 열었어요.';
+  const popupWarning = '팝업을 열 수 없어 이 화면에 표시했어요.';
   let popupAnchor;
   function releasePopup() {
     if (el('Alert').textContent === popupWarning) message();
@@ -895,7 +907,7 @@
       doc.open();
       doc.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body></body></html>');
       doc.close();
-      doc.title = '체크리스트 · 코드플래너';
+      doc.title = el('Heading').textContent + ' · 코드플래너';
       doc.documentElement.className = 'exam-popup';
       const syncTheme = () => {
         doc.documentElement.dataset.theme = document.documentElement.dataset.theme || 'light';
@@ -945,7 +957,8 @@
     panel.hidden = !visible;
     el('Selection').hidden = true;
     document.getElementById('appLayout').classList.toggle('exam-docked', visible && !popup);
-    toggle.setAttribute('aria-expanded', String(visible));
+    toggle.setAttribute('aria-expanded', String(visible && !alvOpen));
+    alvToggle?.setAttribute('aria-expanded', String(visible && alvOpen));
   }
   function setMaintenance(locked) {
     if (maintenance === locked) return;
@@ -964,23 +977,57 @@
     else if (visible) lists.focus();
     else {
       releasePopup();
-      if (!toggle.hidden && inPlanner() && !maintenance) toggle.focus();
+      if (!toggle.hidden && inPlanner() && !maintenance) (alvOpen && alvToggle || toggle).focus();
     }
     remember();
   }
-  function startChecklist() {
-    if (!key || maintenance || restoring || window.CodeWikiTelemetry?.isMenuEnabled?.('page:planner') === false) return;
-    if (focusPopup() && !editingItems) return;
+  function switchPanel(alv) {
+    if (alvOpen === alv) return;
+    alvOpen = alv;
+    pending.checked = false;
+    window.CodeWikiPlanner?.restoreStep?.(null);
+  }
+  function startChecklist(goalIndex, alv = false) {
+    if (!key || maintenance || restoring || window.CodeWikiTelemetry?.isMenuEnabled?.('page:planner') === false) return false;
+    const targeted = goalIndex !== undefined;
+    if (targeted && !goalAt(goalIndex)) return false;
+    if (focusPopup() && alvOpen === alv && !editingItems && !targeted) return true;
+    switchPanel(alv);
     editingItems = false;
-    progress();
+    if (targeted && current().items[goalIndex].done) pending.checked = false;
+    progress(goalIndex);
     launchPopup();
     open(true);
-    items.parentElement.scrollTop = savedScroll();
-    if (!steps.hidden) steps.querySelector('.cp-step.is-open .cp-step-toggle, .cp-finished')?.focus?.();
+    if (!targeted) items.parentElement.scrollTop = savedScroll();
+    if (!steps.hidden) {
+      const step = steps.querySelector('.cp-step.is-open .cp-step-toggle');
+      (step || steps.querySelector('.cp-finished'))?.focus?.();
+      if (targeted) step?.scrollIntoView?.({ block: 'start' });
+    }
     remember();
+    return true;
   }
+  function editGoal(index) {
+    if (!key || maintenance || restoring || window.CodeWikiTelemetry?.isMenuEnabled?.('page:planner') === false ||
+        (index !== undefined && !goalAt(index))) return false;
+    focusPopup();
+    switchPanel(false);
+    editingItems = index !== undefined && !!programOf(current());
+    if (index !== undefined && current().items[index].done) pending.checked = false;
+    progress();
+    open(true);
+    if (index !== undefined) renderItems(index, null, true);
+    return true;
+  }
+  const startAlv = () => startChecklist(undefined, true);
+  if (alvToggle) alvToggle.onclick = () => {
+    if (alvOpen && !popup && !panel.hidden) open(false);
+    else startAlv();
+  };
   toggle.onclick = () => {
-    if (!key || restoring || maintenance || window.CodeWikiTelemetry?.isMenuEnabled?.('page:planner') === false || focusPopup()) return;
+    if (!key || restoring || maintenance || window.CodeWikiTelemetry?.isMenuEnabled?.('page:planner') === false) return;
+    if (alvOpen) return startChecklist();
+    if (focusPopup()) return;
     if (panel.hidden && inPlanner() && programOf(current())) startChecklist();
     else {
       if (panel.hidden && inPlanner()) launchPopup();
@@ -1039,22 +1086,24 @@
   window.addEventListener('focus', refreshLists);
   window.addEventListener('pageshow', refreshLists);
 
-  function plan() {
+  function plan(view) {
     if (!key) return null;
     const list = current();
+    const alv = view === 'alv';
+    const program = alv ? 'report' : programOf(list);
+    const source = alv ? alvItems(list) : list.items;
     const goals = [];
-    list.items.forEach((item, index) => {
-      if (!isPlanned(item)) return;
+    source.forEach((item, index) => {
+      if (!isPlanned(item, program)) return;
       const { text, done } = item;
-      const resolved = topicOf(item);
+      const resolved = topicOf(item, program);
       const { groups } = guide.work(item, resolved);
       const tasks = groups.flatMap(group => group.tasks.map(t =>
         ({ key: t.key, text: t.text, done: t.done, group: group.title })));
       if (!resolved && !tasks.length) tasks.push({ key: 'direct', text, done, group: '직접 추가' });
-      goals.push({ topic: resolved?.id || 'direct-' + index, text, done, index, tasks, setup: isSetup(item),
-        alvSetup: item.setup === true && item.template === 'alv' && resolved?.id === 'screen-report' });
+      goals.push({ topic: resolved?.id || 'direct-' + index, text, done, index, tasks, setup: alv, alvSetup: alv });
     });
-    return { ...listContext(), title: list.title, items: goals, setupTopics: [...setupTopics()],
+    return { ...listContext(), program, view, title: list.title, items: goals,
       newListFor: programs.filter(needsNewList), warning: storageWarning || resumeWarning };
   }
 
@@ -1064,8 +1113,7 @@
     const list = current();
     if (!programOf(list)) return list.items.some(item => item.topic && !accepts(program, item.topic));
     if (program === list.program) return false;
-    return !!list.draft || list.items.some(item => !isSetup(item) || item.done || item.extra?.length ||
-      guide.work(item, topicOf(item)).count > 0);
+    return !!list.draft || list.items.length > 0;
   }
 
   function goalItem(topic, label, shared = completedChecks(current().items)) {
@@ -1075,16 +1123,10 @@
     return item;
   }
 
-  function screenSetupItem(shared = new Map(), includeGrid = true) {
-    const item = { ...goalItem('screen-report', 'Screen 0100 준비', shared), setup: true };
-    if (includeGrid) item.template = 'alv';
-    return item;
-  }
-
   function chooseProgram(program) {
     if (!key || !programs.includes(program)) return false;
     const previous = current();
-    if (programOf(previous) === program && isSetup(previous.items[0])) return true;
+    if (programOf(previous) === program) return true;
     if (needsNewList(program)) {
       const next = blank('과제 ' + (state.lists.length + 1));
       // A list saved before Program selection may contain both kinds of goals.
@@ -1093,21 +1135,12 @@
         next.items = JSON.parse(JSON.stringify(previous.items.filter(item => !item.topic || accepts(program, item.topic))));
       }
       state.active = state.lists.push(next) - 1;
-    } else if (programOf(previous)) {
-      previous.items = previous.items.filter(item => !isSetup(item));
     }
     const list = current();
     editingItems = false;
     window.CodeWikiPlanner?.restoreStep?.(null);
     list.program = program;
-    const id = program + '-start';
-    const index = list.items.findIndex(item => item.topic === id);
-    const setup = index < 0 ? goalItem(id) : list.items.splice(index, 1)[0];
-    setup.planner = true;
-    list.items.unshift(setup);
-    if (program === 'report' && !list.items.some(item => item.topic === 'screen-report')) {
-      list.items.splice(1, 0, screenSetupItem(completedChecks(list.items), !list.items.some(item => item.topic === 'screen-grid')));
-    }
+    list.manualGoals = true;
     pending.checked = false;
     save();
     render();
@@ -1119,11 +1152,10 @@
     if (!key) return [];
     const { items } = current();
     const program = programOf(current());
-    const setup = setupTopics();
     const existing = new Set(items.filter(item => isPlanned(item)).map(item => topicOf(item)?.id));
     const selected = choices.filter(({id}) => {
       if (!topics.has(id) || !accepts(program, id)) return false;
-      if (setup.has(id) || (existing.has(id) && !repeat)) return false;
+      if (existing.has(id) && !repeat) return false;
       existing.add(id);
       return true;
     });
@@ -1153,7 +1185,7 @@
   }
 
   window.CodeWikiExamChecklist = {
-    startChecklist,
+    startChecklist, startAlv,
     async flushAccount() {
       if (!cloud?.current()) return true;
       const active = cloud;
@@ -1181,21 +1213,13 @@
     restorePanel, switchWorkspace, setMaintenance,
     plan, chooseProgram, addGoal, addGoals, addText, taskID, setTaskGroup, setGoalTask,
     removeGoal(index) {
-      if (!goalAt(index) || isSetup(goalAt(index))) return false;
+      if (!goalAt(index)) return false;
       removeAt(index);
       return true;
     },
+    editGoal,
     showGoal(index) {
-      if (!key || maintenance || (index !== undefined && !goalAt(index))) return false;
-      focusPopup();
-      editingItems = index !== undefined && !!programOf(current());
-      progress();
-      open(true);
-      if (index !== undefined) {
-        if (current().items[index].done) pending.checked = false;
-        renderItems(index, null, true);
-      }
-      return true;
+      return key && programOf(current()) ? startChecklist(index) : editGoal(index);
     },
     setUser(user, client = window.CodeWikiAuth?.getSupabaseClient?.(), getToken = window.CodeWikiAuth?.getSessionToken) {
       const next = user?.id ? 'cw.exam.v1:' + user.id : '';
@@ -1208,13 +1232,14 @@
       plannerWorkspace = otherPanel = null;
       resumeWarning = '';
       toggle.hidden = true;
+      if (alvToggle) alvToggle.hidden = true;
       open(false);
       restoring = false;
       steps.replaceChildren();
       steps.onclick = steps.onchange = null;
       steps.hidden = true;
       panel.classList.toggle('exam-guided', false);
-      editingItems = false;
+      editingItems = alvOpen = false;
       key = next;
       pending.checked = false;
       name.value = text.value = '';
@@ -1244,6 +1269,7 @@
         render();
         if (cloud) void restoreAccount(cloud);
         toggle.hidden = false;
+        if (alvToggle) alvToggle.hidden = false;
       }
       notifyPlan();
     }

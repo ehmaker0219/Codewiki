@@ -7,7 +7,7 @@ const context = vm.createContext({ window, URLSearchParams });
 for (const name of ['data', 'class-notes', 'exam-reviews', 'error-guide', 'lesson-days', 'textbook',
   'example-notes', 'decision-tree-data', 'decision-tree', 'selection-tree-data', 'selection-tree',
   'table-build-tree', 'learning-tools', 'report-map-data', 'screen-map-data', 'exam-workflows',
-  'planner-topics', 'planner-wiki-sync', 'exam-guidance']) {
+  'planner-topics', 'planner-alv', 'planner-wiki-sync', 'exam-guidance']) {
   vm.runInContext(source(name), context, { filename: name });
 }
 const { WIKI_DOCS: docs, CodeWikiLearning: learning, CodeWikiExamGuidance: guidance } = window;
@@ -44,19 +44,18 @@ assert.equal(visits.length, 0, 'wait for the auth scroll reset');
 frames.shift()();
 assert.equal(visits.pop().tab, 'l2');
 
-let count = 0;
-for (const map of [window.CodeWikiReportMapData, window.CodeWikiScreenMapData]) {
-  for (const stage of map.stages) {
-    for (const { link } of [stage, ...stage.branches]) {
-      open(link);
-      const expected = learning.resolveLinkTarget(context.searchIndex, link.docId, link.term, { tabId: link.tab });
-      assert.ok(expected?.sectionId, link.term);
-      assert.equal(context.activeDocTabs.get(link.docId), link.tab);
-      frames.shift()();
-      assert.deepEqual(visits.pop().point, expected, link.term);
-      count++;
-    }
-  }
+const links = [window.CodeWikiReportMapData, window.CodeWikiScreenMapData].flatMap(map =>
+  map.stages.flatMap(stage => [stage, ...stage.branches].map(item => item.link)));
+for (const { reference } of window.CodeWikiReportAlv.steps.values()) {
+  if (reference) links.push(reference);
+}
+for (const link of links) {
+  open(link);
+  const target = learning.resolveLinkTarget(context.searchIndex, link.docId, link.term, { tabId: link.tab });
+  assert.ok(target?.sectionId, link.term);
+  assert.equal(context.activeDocTabs.get(link.docId), link.tab);
+  frames.shift()();
+  assert.deepEqual(visits.pop().point, target, link.term);
 }
 open({ docId: 'abap-sql-guide', tab: 'filter', mode: 'classic', term: 'WHERE' });
 assert.equal(window.location.hash, '#doc/abap-sql-guide/classic');
@@ -74,4 +73,4 @@ window.CodeWikiAuth = { getCurrentUser: () => ({ role: 'student' }) };
 window.CodeWikiTelemetry = { isProgramReviewEnabled: () => false };
 frames.shift()();
 assert.equal(visits.length, 0, 'a newly locked review is not focused');
-console.log(`PASS: ${count} planner map links preserve wiki tabs and points, auth restore, access and stale navigation`);
+console.log(`PASS: ${links.length} planner map and ALV links preserve wiki tabs and points, auth restore, access and stale navigation`);

@@ -437,7 +437,8 @@
   function orderedTasks(items, program) {
     const unique = new Map();
     const ids = new Set(items.map(item => item.topic));
-    if (ids.has('report-start') && items.some(item => guide.topicFor(item.topic, 'report')?.dynproSetup)) ids.add('screen-report');
+    if ((program === 'report' || ids.has('report-start')) &&
+        items.some(item => guide.topicFor(item.topic, 'report')?.dynproSetup)) ids.add('screen-report');
     const report = window.CodeWikiExamWorkflows.reportPlan(ids);
     report.program = program || (ids.has('screen-start') ? 'screen' : 'report');
     report.defaultScreen = items.some(item => item.setup && item.topic === 'screen-report');
@@ -499,7 +500,8 @@
       row.uses = row.sources.length;
       if (row.stage === 16) return;
       const dependsOn = row.owners.slice();
-      if (template && row.part === 'start') dependsOn.push('report-start', 'screen-report');
+      // The ALV walkthrough alternates between two saved goals in one sequence.
+      if (template && row.step) dependsOn.push('report-start', 'screen-report');
       if (report.defaultScreen && (row.key === 'reportCheck' || row.key === 'reportRun')) dependsOn.push('screen-report');
       if (report.ids.has('screen-report') && row.owners.some(id => guide.topicFor(id, 'report')?.dynproSetup || id === 'screen-report')) {
         dependsOn.push('report-start');
@@ -849,6 +851,7 @@
     right: '<path d="m9 6 6 6-6 6"/>',
     arrow: '<path d="M4 12h16m-6-6 6 6-6 6"/>',
     plus: '<path d="M5 12h14M12 5v14"/>',
+    edit: '<path d="M15 5l4 4M3 21l5-1L20 8a2.83 2.83 0 0 0-4-4L4 16Z"/>',
     close: '<path d="M6 6l12 12M6 18 18 6"/>',
     back: '<path d="M20 12H4m6-6-6 6 6 6"/>',
     check: '<path d="m4 13 5 5L20 6"/>',
@@ -885,15 +888,14 @@
 
   function choices(node, plan) {
     return `<div class="dp-choices">${node.children.map((child,i) => {
-      const setup = plan?.setupTopics?.includes(child.id);
-      const added = setup || plan?.items.some(g => g.topic === child.id);
+      const added = plan?.items.some(g => g.topic === child.id);
       if (child.topic?.source === 'wiki-auto' && child.topic.links.every(ref =>
         window.CodeWikiTelemetry?.isMenuEnabled?.(ref.docId, ref.tab, ref.mode) === false)) return '';
       const action = child.topic ? `data-add-topic="${esc(child.id)}" ${added || !plan ? 'disabled' : ''}` : `data-go="${esc(child.id)}"`;
       return `<button type="button" class="dp-option dp-${esc(child.id)}" ${action}>
         <span class="dp-num">${added ? icon('check') : String(i+1).padStart(2,'0')}</span>
         <span class="dp-copy"><strong>${esc(child.topic?.source === 'wiki-auto' ? child.topic.displayLabel : child.label)}</strong>${child.topic?.source === 'wiki-auto' ? '' : `<span>${esc(child.note)}</span>`}</span>
-        ${child.topic ? `<span class="dp-start-link">${setup ? '기본 포함' : added ? '담김' : '+ 담기'}</span>` : icon('right')}
+        ${child.topic ? `<span class="dp-start-link">${added ? '담김' : '+ 담기'}</span>` : icon('right')}
       </button>`;
     }).join('')}</div>`;
   }
@@ -904,10 +906,15 @@
   }
   function stepLinks(row) {
     if (row.stage === 16) return '';
+    const reference = row.step?.reference && guide.documentLink(row.step.reference);
+    const stepDoc = reference ? `<div class="dp-stage-links">${reference}</div>` : '';
     if (row.step?.snippet && window.CodeWikiFoundation?.isOwnerUser?.(window.CodeWikiAuth?.getCurrentUser?.()) &&
         window.CodeWikiTelemetry?.isMenuEnabled?.('page:foundation') !== false) {
-      return `<button type="button" class="cp-foundation" data-snippet="${esc(row.step.snippet)}">파운데이션 ↗</button>`;
+      const label = row.part === 'includes' ? '파운데이션 · Include 5개' :
+        row.part === 'events' || row.key === 'performData' ? '파운데이션 · E01' : '파운데이션';
+      return `<button type="button" class="cp-foundation" data-snippet="${esc(row.step.snippet)}">${label} ↗</button>` + stepDoc;
     }
+    if (stepDoc) return stepDoc;
     if (row.step?.part === 'start') {
       const link = guide.documentLink(row.key === 'formSql'
         ? { docId: 'unit-06', term: 'SELECT', label: 'ABAP SQL · SELECT' }
@@ -976,7 +983,7 @@
       if (block && step) {
         if (step.number.startsWith('5.4.2')) return '5.4.2 · GUI Status';
         if (step.number.startsWith('5.4.3')) return '5.4.3 · GUI Title';
-        if (part === 'start') return step.key === 'performData' ? 'Main Program' : 'F01 Include · FORM get_data';
+        if (part === 'start') return step.where.startsWith('E01') ? 'E01 Include' : 'F01 Include · FORM get_data';
         return '';
       }
       if (part === 'start') return stageMeta[stage].title;
@@ -995,9 +1002,27 @@
   }
 
   // The checklist and hints share a single, independently scrollable side panel.
-  function renderPanel(slot, plan, pending) {
+  function renderPanel(slot, plan, pending, goalIndex) {
     const tasks = orderedTasks(plan.items, plan.program);
+    if (!tasks.length) {
+      openPart = openTask = null;
+      slot.onchange = slot.onclick = null;
+      slot.innerHTML = `<div class="cp-empty-list" role="status">
+        <strong>아직 담은 할 일이 없어요.</strong>
+        <p>코드플래너에서 할 일을 검색해 <b>+ 담기</b>를 누르거나 직접 입력하고 Enter를 누르세요.</p>
+      </div>`;
+      return tasks;
+    }
     const next = tasks.find(row => !row.done);
+    if (goalIndex !== undefined) {
+      // Shared steps can belong to a different primary owner. Prefer the goal's
+      // own work over the common Program setup, keeping prerequisite links.
+      const matching = tasks.filter(row => row.members.some(member => member.index === goalIndex));
+      const specific = matching.filter(row => !row.sources.some(source => source.setup));
+      const target = specific.find(row => !row.done) || matching.find(row => !row.done) || specific[0] || matching[0];
+      openPart = target?.part ?? null;
+      openTask = target?.id ?? null;
+    }
     const parts = new Map();
     for (const row of tasks) {
       if (!parts.has(row.part)) parts.set(row.part, []);
@@ -1018,7 +1043,7 @@
     const conflicts = tasks[0]?.report.warnings || [];
     slot.innerHTML = `
       ${conflicts.map(line => `<p class="cp-advice" role="status">${esc(line)}</p>`).join('')}
-      ${!next ? `<div class="cp-finished" tabindex="-1">${icon('check')} 체크리스트를 모두 마쳤어요.</div>`
+      ${!next ? `<div class="cp-finished" tabindex="-1">${icon('check')} ${plan.view === 'alv' ? 'ALV 만들기를 모두 마쳤어요.' : '체크리스트를 모두 마쳤어요.'}</div>`
         : selected !== next ? `<button type="button" class="cp-resume" data-action="resume">다음 할 일로 이동 ${icon('arrow')}</button>` : ''}
       ${Array.from(parts, ([key, lines], seq) => {
         const meta = lines[0].block || blocks[key] || stageMeta[Number(key)];
@@ -1039,7 +1064,7 @@
       if (!row || row.done === checked || (checked && row.before !== undefined)) return;
       openPart = openTask = null;
       // Saving refreshes the panel and the main input's basket together.
-      if (lists.setTaskGroup(row.members, checked)) {
+      if (lists.setTaskGroup(row.members, checked, plan.view)) {
         followTask(slot);
         remember();
       }
@@ -1107,17 +1132,16 @@
 
   function basket(plan) {
     if (!plan?.items?.length) return warning(plan);
-    // Setup belongs to the checklist, not to the learner's selection.
-    const items = plan.items.filter(item => !item.setup);
+    const items = plan.items;
     const started = plan.items.some(item => counter(item.tasks));
     const start = scopeLabels[plan.program] ? `<button type="button" class="cp-primary" data-action="start">${started ? '체크리스트로 돌아가기' : '체크리스트 시작'} ${icon('arrow')}</button>` : '';
-    if (!items.length) return start + warning(plan);
     return `<section class="cp-basket" aria-label="담은 할 일">
       <div class="cp-basket-head"><h2 aria-live="polite">담은 할 일 ${items.length}개</h2>
         ${start}
       </div>
       <div class="cp-tags">${items.map(item => `<span class="cp-tag">
-        <button type="button" class="cp-tag-edit" data-show="${item.index}" title="내용 수정 및 세부 작업 추가" aria-label="${esc(item.text)} 수정">${esc(item.text)}</button>
+        <button type="button" class="cp-tag-open" data-show="${item.index}" aria-label="${esc(item.text)} ${plan.program ? '체크리스트에서 보기' : '수정'}" title="${plan.program ? '체크리스트에서 보기' : '내용 수정 및 세부 작업 추가'}">${esc(item.text)}</button>
+        ${plan.program ? `<button type="button" class="cp-tag-edit" data-edit-goal="${item.index}" title="내용 수정 및 세부 작업 추가" aria-label="${esc(item.text)} 수정">${icon('edit')}</button>` : ''}
         <button type="button" class="cp-tag-remove" data-remove="${item.index}" aria-label="${esc(item.text)} 빼기">${icon('close')}</button>
       </span>`).join('')}</div>
       ${items.length > 1 ? `<small class="cp-basket-summary">${taskSummary(orderedTasks(plan.items, plan.program))}</small>` : ''}
@@ -1145,21 +1169,15 @@
       <div class="dp-matches-head">Enter를 누르면 입력한 그대로 담겨요.
         <button type="button" class="cp-browse-link" data-action="browse">직접 찾기</button></div>${reading}</div>`;
     const added = new Map();
-    const defaults = new Set(plan?.setupTopics);
     for (const goal of plan?.items || []) added.set(goal.topic, (added.get(goal.topic) || 0) + 1);
-    // The Screen setup and its equivalent wiki exercise share one result.
-    // Keep the higher-ranked label for the learner's query.
-    const screenSetup = t => defaults.has('screen-report') && (t.id === 'screen-report' || t.id === 'wiki-bc410-02-r83a9t');
-    const bestScreen = matches.find(screenSetup);
-    const results = matches.filter(t => !screenSetup(t) || t === bestScreen);
-    const pending = matches.filter(t => !added.has(t.id) && !defaults.has(t.id));
+    const results = matches;
+    const pending = matches.filter(t => !added.has(t.id));
     function result(t) {
       const kind = t.source === 'wiki-auto' || t.source === 'wiki-search' ? 'wiki' : scope === 'screen' ? 'screen' : 'report';
       const count = added.get(t.id) || 0;
-      const setup = defaults.has(t.id);
-      return `<button type="button" class="dp-match-card" data-add-topic="${esc(t.id)}" ${setup || !plan ? 'disabled' : ''}>
+      return `<button type="button" class="dp-match-card" data-add-topic="${esc(t.id)}" ${!plan ? 'disabled' : ''}>
         <span class="dp-match-kind dp-kind-${kind}">${esc(t.course || (kind === 'wiki' ? '코드위키' : kind === 'screen' ? 'Screen' : 'Report'))}</span>
-        <strong>${esc(setup && t.id === 'screen-report' ? 'Screen 0100 · OK_CODE · GUI Status' : t.displayLabel || t.label)}</strong><span class="dp-match-add">${setup ? '기본 포함' : count ? count + '개 담김 · ＋' : '+ 담기'}</span>
+        <strong>${esc(t.displayLabel || t.label)}</strong><span class="dp-match-add">${count ? count + '개 담김 · ＋' : '+ 담기'}</span>
       </button>`;
     }
     return `<div class="dp-matches">
@@ -1264,7 +1282,7 @@
       // so the first addition and the final removal also work mid-transition.
       const previous = slot.querySelector?.('.cp-landing .cp-pill');
       const top = previous?.getBoundingClientRect?.().top;
-      slot.innerHTML = `<section class="dp-wrap cp-wrap cp-landing" aria-label="코드플래너"${items.some(item => !item.setup) ? ' data-filled' : ''}>
+      slot.innerHTML = `<section class="dp-wrap cp-wrap cp-landing" aria-label="코드플래너"${items.length ? ' data-filled' : ''}>
         <div class="cp-hero">
           ${renderSearchBar(plan)}
           ${basket(plan)}
@@ -1366,8 +1384,9 @@
       }
       const button = event.target.closest('button');
       if (!button || button.disabled || !slot.contains(button)) return;
-      const { go, action, remove, show, sample, addTopic, scope: selectedScope } = button.dataset;
+      const { go, action, remove, show, editGoal, sample, addTopic, scope: selectedScope } = button.dataset;
       if (show !== undefined) return lists.showGoal(Number(show));
+      if (editGoal !== undefined) return lists.editGoal(Number(editGoal));
       if (action === 'find') {
         recordSearch();
         const results = slot.querySelector('.dp-search-results');
@@ -1440,7 +1459,7 @@
         }
       } else if (remove !== undefined) {
         const item = lists.plan()?.items.find(g => g.index === Number(remove));
-        if (!item || item.setup || ((counter(item.tasks) || item.tasks.some(t => t.key.startsWith('extra-'))) &&
+        if (!item || ((counter(item.tasks) || item.tasks.some(t => t.key.startsWith('extra-'))) &&
           !confirm('‘' + item.text + '’의 진행 기록과 직접 추가한 항목도 삭제됩니다. 할 일에서 뺄까요?'))) return;
         updatePlan(() => lists.removeGoal(item.index));
         draw(slot);

@@ -567,8 +567,8 @@ ENDMODULE.`,
     if (plan?.alvSetup && (topic.id === 'screen-report' || topic.id === 'report-start')) {
       const info = window.CodeWikiReportAlv.steps.get(task.key);
       if (info && task.key === 'formSql' && plan.producer) {
-        return { ...info, title: '조회 결과를 GT_OUTPUT에 연결',
-          instruction: '아래 조회 단계에서 사용할 필드와 GT_OUTPUT의 행 타입을 맞추세요. 같은 SELECT는 한 번만 작성하세요.' };
+        return { ...info, title: '조회 결과를 GT_DATA에 연결',
+          instruction: '이미 작성한 SELECT의 결과를 GT_DATA에 담으세요. DB Table이나 View에서 읽는 필드 이름과 타입이 TS_DATA에 맞는지 확인하세요.' };
       }
       if (info && !(plan.ids?.has('screen-back') && ['backNormal', 'clear'].includes(task.key))) return info;
     }
