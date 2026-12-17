@@ -291,8 +291,7 @@
     const msg = runtimeState.maintenance?.message || '현재 사이트 점검 중입니다. 잠시 후 다시 이용해 주세요.';
     const nextKey = show ? `on:${msg}` : 'off';
     const layout = document.getElementById('appLayout');
-    // The reader owns the checklist while open. Let it detach the panel before
-    // closing other dialogs, and prevent a pending file restore from reopening it.
+    // Close the checklist popup before locking the main window.
     if (!lastMaintenanceKey || show !== lastMaintenanceKey.startsWith('on:')) {
       window.CodeWikiExamChecklist?.setMaintenance?.(show);
     }

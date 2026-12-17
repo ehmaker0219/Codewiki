@@ -432,15 +432,16 @@
     syncProgramReviewSidebar();
     syncSqlSidebarActive();
     document.getElementById('sbTextbookItem')?.classList.toggle('active', currentDocId === 'abap-textbook');
-    const errorGuideLink = document.getElementById('sbErrorGuideItem');
-    if (errorGuideLink) {
-      const active = currentDocId === 'abap-error-guide';
-      errorGuideLink.classList.toggle('active', active);
+    for (const id of ['sbErrorGuideItem', 'sbScreenElementsItem']) {
+      const link = document.getElementById(id);
+      if (!link) continue;
+      const active = currentDocId === link.dataset.doc;
+      link.classList.toggle('active', active);
       if (active) {
-        errorGuideLink.setAttribute('aria-current', 'page');
-        const group = errorGuideLink.closest('details');
+        link.setAttribute('aria-current', 'page');
+        const group = link.closest('details');
         if (group) group.open = true;
-      } else errorGuideLink.removeAttribute('aria-current');
+      } else link.removeAttribute('aria-current');
     }
     syncTrackChrome();
 
@@ -652,7 +653,7 @@
                   .map(
                     row => `
                   <tr>
-                    ${row.map(cell => `<td>${parseInline(cell)}</td>`).join("")}
+                    ${row.map((cell, col) => block.rowHeaders && col === 0 ? `<th scope="row">${parseInline(cell)}</th>` : `<td>${parseInline(cell)}</td>`).join("")}
                   </tr>
                 `
                   )
@@ -832,6 +833,7 @@
     articleContainer._syncTocVisibility = null;
 
     articleContainer.classList.toggle('calendar-article', Boolean(doc.isCalendar));
+    articleContainer.classList.toggle('element-comparison', doc.id === 'screen-elements');
     if (doc.isCalendar) {
       if (typeof setPageTitle === "function") setPageTitle(resolveDocumentPageTitle(doc));
       window.CodeWikiTelemetry?.trackDocView?.(doc.id, doc.title);

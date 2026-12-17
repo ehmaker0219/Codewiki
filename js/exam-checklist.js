@@ -1,8 +1,7 @@
 (() => {
   'use strict';
-  const reader = document.getElementById('examReader');
-  const el = name => (reader.ownerDocument || document).getElementById('exam' + name);
-  const panel = el('Panel'), toggle = el('Toggle');
+  const panel = document.getElementById('examPanel'), toggle = document.getElementById('examToggle');
+  const el = name => (panel.ownerDocument || document).getElementById('exam' + name);
   const lists = el('Lists'), text = el('Text'), items = el('Items'), pending = el('Pending');
   const nameForm = el('NameForm'), name = el('Name');
   const steps = el('Plan');
@@ -23,10 +22,11 @@
   const phaseNames = new Map(guide.phases);
   const blank = title => ({ title, draft: '', items: [] });
   const initial = () => ({ active: 0, lists: [blank('과제 1')] });
-  let key = '', state, saved, readVersion = 0;
+  let key = '', state, saved;
+  let resume = null, restoring = false, resumeWarning = '';
   let storageWarning = '', cloud = null, syncStatus = '';
   const syncLabels = {syncing:'계정 동기화 중…', saved:'계정에 저장됨',
-    offline:'기기에 저장 · 동기화 대기', quota:'일부 자료는 기기에만 저장'};
+    offline:'기기에 저장 · 동기화 대기'};
   let syncNotice, noticeTimer;
   function showSyncNotice(text) {
     if (noticeTimer) clearTimeout(noticeTimer);
@@ -49,14 +49,11 @@
   }
   function syncMessage(status) {
     if (status === 'intro') {
-      showSyncNotice('기존 체크리스트와 참고 자료를 내 계정에 자동 저장해요. 다른 기기에서도 이어 볼 수 있어요.');
+      showSyncNotice('체크리스트를 내 계정에 자동 저장해요. 다른 기기에서도 이어 볼 수 있어요.');
       return;
     }
     if (status === 'offline' && syncStatus !== status && !syncNotice) {
       showSyncNotice('계정에 연결하지 못했어요. 기기에 저장한 뒤 자동으로 다시 시도해요.');
-    }
-    if (status === 'quota' && syncStatus !== status) {
-      showSyncNotice('참고 자료는 계정당 50MB, 최대 128개까지 저장돼요. 초과한 자료는 이 기기에 남아 있어요.');
     }
     syncStatus = status;
     updateSaveLabel();
@@ -251,7 +248,6 @@
     panel.setAttribute('aria-label', heading);
     el('Close').title = heading + ' 닫기';
     el('Close').setAttribute('aria-label', el('Close').title);
-    el('Open').hidden = reader.open || editingItems;
     panel.classList.toggle('exam-guided', showSteps);
     steps.hidden = !showSteps;
     let all = current().items;
@@ -431,12 +427,9 @@
     text.focus();
   };
 
-  function selectionWindow() {
-    return reader.open && popup ? popup : window;
-  }
   function selection() {
-    const selected = selectionWindow().getSelection();
-    const source = reader.open ? el('Sheet') : document.getElementById('articleContainer');
+    const selected = window.getSelection();
+    const source = document.getElementById('articleContainer');
     if (!selected || selected.isCollapsed || !source?.contains(selected.anchorNode) || !source.contains(selected.focusNode)) return '';
     return selected.toString().replace(/\s+/g, ' ').trim();
   }
@@ -448,7 +441,7 @@
   el('Selection').onclick = () => {
     const line = selection();
     if (line) append([line]);
-    selectionWindow().getSelection().removeAllRanges();
+    window.getSelection().removeAllRanges();
   };
 
   pending.onchange = () => { renderItems(); remember(); };
@@ -690,7 +683,6 @@
     const link = e.target.closest('a[data-doc]');
     if (!link && !e.target.closest('button[data-snippet]')) return;
     if (popup) {
-      closeReference();
       if (link && !link.target) {
         e.preventDefault();
         window.CodeWikiApp?.openDocLink?.(link);
@@ -698,11 +690,7 @@
       if (!link?.target) window.focus();
       return;
     }
-    // On the planner route switchWorkspace captures the selected paper first.
-    // A wiki link can point inside the current article without a hash change.
-    if (plannerWorkspace) return;
-    returnToWiki();
-    if (coversArticle()) setDocked(false);
+    if (!plannerWorkspace && coversArticle()) setDocked(false);
   };
   items.onclick = e => {
     const button = e.target.closest('button');
@@ -768,86 +756,6 @@
     input.select();
   };
 
-  // Read only the signature. File names and OS-provided MIME types may be missing or wrong.
-  async function paperType(file) {
-    const head = String.fromCharCode(...new Uint8Array(await file.slice(0, 12).arrayBuffer()));
-    if (head.startsWith('%PDF-')) return 'application/pdf';
-    if (head.startsWith('\x89PNG\r\n\x1a\n')) return 'image/png';
-    if (head.startsWith('\xff\xd8\xff')) return 'image/jpeg';
-    if (head.startsWith('RIFF') && head.slice(8) === 'WEBP') return 'image/webp';
-    if (/^GIF8[79]a/.test(head)) return 'image/gif';
-    if (head.startsWith('BM')) return 'image/bmp';
-    if (head.slice(4) === 'ftypavif') return 'image/avif';
-    return '';
-  }
-
-  // Persist original files per account. Preview URLs and decoders belong to
-  // the current document and must be dropped immediately when it is locked.
-  const papers = [];
-  let resume = null, revision = null, restoring = false, reloadRequested = false;
-  let resumeWarning = '', restoreError = '', previewOnlyOpen = false;
-  let paperId = 0, previewCount = 0;
-  let shown = null, paperError = '', readingFiles = false, restoreHidden = false;
-  // A change in what the user wants to view must not cancel a file save.
-  let readerRevision = 0;
-  const paperWarning = () => restoreError || paperError || resumeWarning;
-  function paperInfo({ id, name, file, url, pages, failed }) {
-    const kind = file.type === 'application/pdf' ? 'PDF' : file.type.slice(6).toUpperCase();
-    return { id, name, kind, url, pages, failed };
-  }
-  function releasePreview(entry) {
-    entry.preview?.abort();
-    if (entry.url) URL.revokeObjectURL(entry.url);
-  }
-  async function renderPreview(entry, signal) {
-    try {
-      const result = await window.CodeWikiExamPdf.thumbnail(entry.file, signal);
-      if (signal.aborted) return;
-      if (result?.blob) {
-        entry.url = URL.createObjectURL(result.blob);
-        entry.pages = result.pages;
-      } else entry.failed = true;
-    } catch {
-      entry.failed = true;
-    } finally {
-      previewCount--;
-      if (!signal.aborted) window.dispatchEvent(new CustomEvent('cw:paperpreview', { detail: entry.id }));
-      queuePreviews();
-    }
-  }
-  function queuePreviews() {
-    if (!window.CodeWikiExamPdf.thumbnail) return;
-    // Limit concurrent PDF decoders even when the user selects many files.
-    while (previewCount < 2) {
-      const entry = papers.find(paper => !paper.preview);
-      if (!entry) return;
-      entry.preview = new AbortController();
-      previewCount++;
-      void renderPreview(entry, entry.preview.signal);
-    }
-  }
-  function syncPapers() {
-    const select = el('Files');
-    select.replaceChildren(...papers.map(({ name }, i) => new Option((i + 1) + ' · ' + name, i)));
-    select.hidden = papers.length < 2;
-    select.selectedIndex = Math.max(0, papers.indexOf(shown));
-    el('Filename').hidden = !select.hidden;
-    el('Filename').textContent = shown?.name || '';
-    el('Open').textContent = papers.length ? (shown ? '참고 자료 다시 보기' : '참고 자료 보기') : '참고 자료 열기';
-    el('Replace').disabled = readingFiles;
-    el('Open').disabled = el('RemoveFile').disabled = el('Back').disabled = readingFiles;
-  }
-
-  function saveView() {
-    if (!shown || !reader.open) return;
-    const next = window.CodeWikiExamPdf.view?.();
-    // A background tab closing must not replace a newer position saved elsewhere.
-    if (JSON.stringify(shown.view) === JSON.stringify(next)) return;
-    shown.view = next;
-    if (shown.view && shown.fileId) resume?.put('view:' + shown.fileId, shown.view);
-  }
-  window.addEventListener('cw:paperview', saveView);
-  window.addEventListener('pagehide', saveView);
   function remember() {
     if (resume && !maintenance && !restoring && !switchingWorkspace) window.CodeWikiPlanner?.remember?.();
   }
@@ -857,23 +765,21 @@
   }
   function panelState() {
     // The basket editor is local to the input screen. Sync only checklist positions.
-    const mode = reader.open ? (previewOnlyOpen ? 'preview' : 'reader') : !panel.hidden && !editingItems ? 'panel' : null;
-    const scroll = panel.hidden || previewOnlyOpen || editingItems ? savedScroll() : items.parentElement.scrollTop;
+    const mode = !panel.hidden && !editingItems ? 'panel' : null;
+    const scroll = mode ? items.parentElement.scrollTop : savedScroll();
     // Restore the position without launching a window on page load.
     return { mode: popup ? null : mode, pending: pending.checked, scroll };
   }
   function restorePanel(view) {
-    if (!key || maintenance || !view || !inPlanner() || reader.open || popup) return;
+    if (!key || maintenance || !view || !inPlanner() || popup) return;
     pending.checked = !!view.pending;
     editingItems = false;
     renderItems();
-    if (view.mode === 'preview' && papers.length) openPaper(undefined, true);
-    else if (view.mode === 'reader' && papers.length) openPaper();
-    else if (view.mode === 'panel' || view.mode === 'reader') open(true);
+    // Older versions could save an open checklist beside a document.
+    if (view.mode === 'panel' || view.mode === 'reader') open(true);
     if (Number.isFinite(view.scroll)) items.parentElement.scrollTop = view.scroll;
   }
-  // Keep the same Program checklist mounted. Only the reader and available
-  // space differ between a wiki article and the planner.
+  // Keep the checklist and scroll position when moving between the wiki and planner.
   function switchWorkspace(planner) {
     if (!key || !!plannerWorkspace === planner) return;
     if (popup) {
@@ -882,23 +788,16 @@
     }
     const target = otherPanel;
     const source = panelState();
-    otherPanel = { mode: source.mode, ...listContext(),
-      docked: reader.open ? !restoreHidden : source.mode === 'panel', paperId: shown?.id };
+    otherPanel = { docked: source.mode === 'panel', ...listContext() };
     plannerWorkspace = planner;
     switchingWorkspace = true;
     try {
-      returnToWiki();
       endItemEdit();
       const view = sameList(target) ? target : null;
       const guided = !!programOf(current());
-      const keepOpen = guided && (source.mode === 'panel' || source.mode === 'reader');
+      const keepOpen = guided && source.mode === 'panel';
       const dock = keepOpen || view?.docked;
       setDocked(Boolean(dock && (planner || !coversArticle())));
-      if (planner && (view?.mode === 'reader' || view?.mode === 'preview')) {
-        const index = papers.findIndex(entry => entry.id === view.paperId);
-        if (index >= 0) openPaper(index, view.mode === 'preview');
-        else if (view.mode === 'reader') setDocked(true);
-      }
       items.parentElement.scrollTop = source.scroll;
     } finally {
       switchingWorkspace = false;
@@ -906,42 +805,8 @@
   }
   if (items.parentElement) {
     items.parentElement.onscroll = () => {
-      if (!panel.hidden && !(panel.ownerDocument || document).hidden && !previewOnlyOpen) remember();
+      if (!panel.hidden && !(panel.ownerDocument || document).hidden) remember();
     };
-  }
-  function applyPapers(snapshot) {
-    if (!Array.isArray(snapshot.files)) throw Error('invalid-file-list');
-    const previous = new Map(papers.map(entry => [entry.fileId, entry]));
-    const next = snapshot.files.map(({ id, name, file }) => {
-      if (!id || typeof id !== 'string' || typeof name !== 'string' || !(file instanceof Blob)) throw Error('invalid-file');
-      return previous.get(id) || { id: ++paperId, fileId: id, name, file, view: resume.get('view:' + id) };
-    });
-    const index = papers.indexOf(shown);
-    const removedCurrent = shown && !next.includes(shown);
-    for (const paper of papers) if (!next.includes(paper)) releasePreview(paper);
-    papers.splice(0, papers.length, ...next);
-    revision = snapshot.revision;
-    restoreError = '';
-    if (removedCurrent) {
-      shown = null;
-      window.CodeWikiExamPdf.close();
-      if (reader.open && papers.length) openPaper(Math.min(index, papers.length - 1));
-      else if (reader.open) returnToWiki();
-    }
-    syncPapers();
-    queuePreviews();
-  }
-
-  function finishFileOperation() {
-    const initial = restoring;
-    restoring = readingFiles = false;
-    syncPapers();
-    if (!initial || paperWarning()) message(paperWarning());
-    notifyPlan();
-    if (reloadRequested) {
-      reloadRequested = false;
-      void restorePapers();
-    }
   }
   function restoreChecklistPosition() {
     const last = programOf(current()) && resume?.get('screen');
@@ -950,274 +815,44 @@
     pending.checked = !!view?.panel?.pending;
     editingItems = false;
   }
-  function importAccount(snapshot, recovered) {
+  function importAccount(recovered) {
     if (recovered) showSyncNotice('다른 기기의 목록을 불러왔어요. 이 기기에서 따로 수정한 목록은 복구본으로 보관했어요.');
     if (!load()) return;
     restoreChecklistPosition();
     render();
-    if (restoring) return; // Initial restore applies the files and screen together.
-    applyPapers(snapshot);
+    if (restoring) return;
     window.CodeWikiPlanner?.resumeAccount?.();
     notifyPlan();
   }
-  async function restorePapers(initial = false) {
-    if (!resume) return;
-    if (readingFiles) { reloadRequested = true; return; }
-    const version = ++readVersion;
-    const session = resume;
-    restoring = initial;
-    readingFiles = true;
-    syncPapers();
+  async function restoreAccount(active) {
+    restoring = true;
     try {
-      if (initial && cloud) await cloud.start();
-      if (version !== readVersion || session !== resume) return;
-      const snapshot = await session.read();
-      if (version !== readVersion || session !== resume) return;
-      if (initial || restoreError || snapshot.revision !== revision) applyPapers(snapshot);
+      await active.start();
     } catch {
-      if (version !== readVersion || session !== resume) return;
-      restoreError = '저장한 참고 자료를 불러오지 못했어요. 이 브라우저의 저장 권한을 확인해 주세요.';
+      if (cloud === active) syncMessage('offline');
     } finally {
-      if (version === readVersion && session === resume) finishFileOperation();
+      if (cloud === active) {
+        restoring = false;
+        notifyPlan();
+      }
     }
   }
-  window.addEventListener('storage', event => {
-    if (resume && event.key === resume.revisionKey && resume.get('revision') !== revision) void restorePapers();
-  });
-  function refreshPapers() {
-    if (resume && !readingFiles && (restoreError || resume.get('revision') !== revision)) void restorePapers();
-  }
-  window.addEventListener('focus', refreshPapers);
-  window.addEventListener('pageshow', refreshPapers);
   window.addEventListener('online', () => cloud?.schedule(true));
   window.addEventListener('focus', () => { if (!restoring && !maintenance) cloud?.schedule(true); });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      saveView();
-      void cloud?.flush();
-    }
+    if (document.hidden) void cloud?.flush();
   });
   window.addEventListener('beforeunload', event => {
-    if (key && ((readingFiles && !restoring) || storageWarning || resumeWarning)) {
+    if (key && (storageWarning || resumeWarning)) {
       event.preventDefault();
       event.returnValue = '';
     }
   });
 
-  function discardPapers() {
-    readVersion++;
-    restoring = reloadRequested = previewOnlyOpen = false;
-    revision = null;
-    readingFiles = false;
-    restoreError = paperError = '';
-    shown = null;
-    papers.forEach(releasePreview);
-    papers.length = 0;
-    el('File').value = '';
-    window.CodeWikiExamPdf.close();
-    syncPapers();
-  }
-
-  function setReaderPreview(only) {
-    previewOnlyOpen = only;
-    reader.classList.toggle('exam-preview', only);
-  }
-
-  function openPaper(index, previewOnly = false) {
-    if (index === undefined) {
-      const selected = shown?.fileId || resume?.get('selected');
-      index = Math.max(0, shown ? papers.indexOf(shown) : papers.findIndex(p => p.fileId === selected));
-    }
-    const paper = papers[index];
-    if (!key || maintenance || !paper) return false;
-    readerRevision++;
-    if (!reader.open) {
-      endItemEdit();
-      const scroll = items.parentElement.scrollTop;
-      restoreHidden = panel.hidden && !popup;
-      if (popup && popup.innerWidth < 801) resizePopup(true);
-      setReaderPreview(previewOnly);
-      panel.hidden = false;
-      reader.append(panel);
-      el('Open').hidden = true;
-      reader.showModal();
-      items.parentElement.scrollTop = scroll;
-      if (!previewOnly && steps.hidden) text.focus();
-      else el('Resume').focus();
-    }
-    if (shown !== paper) {
-      if (shown) saveView();
-      shown = paper;
-      if (paper.fileId) resume?.put('selected', paper.fileId);
-      el('Selection').hidden = true;
-      syncPapers();
-      window.CodeWikiExamPdf.load(paper.file, paper.view);
-      // load() applies defaults and ignores legacy scroll offsets before decoding.
-      // Keep that baseline local so closing an untouched tab cannot overwrite another tab's view.
-      paper.view = window.CodeWikiExamPdf.view?.() ?? paper.view;
-    }
-    remember();
-    return true;
-  }
-
-  function returnToWiki() {
-    readerRevision++;
-    if (!reader.open) return;
-    saveView();
-    const scroll = items.parentElement.scrollTop;
-    reader.close();
-    setReaderPreview(false);
-    reader.before(panel);
-    if (popup && popup.innerWidth >= 801) resizePopup(false);
-    el('Open').hidden = false;
-    if (restoreHidden) panel.hidden = true;
-    else {
-      items.parentElement.scrollTop = scroll;
-      if (!switchingWorkspace && !maintenance) el('Open').focus();
-    }
-    remember();
-  }
-
-  function closeReference() {
-    if (!reader.open) return;
-    // Starting a checklist can open both panes directly from the input screen.
-    // Keep the checklist docked unless this was a file-picker preview.
-    if (!previewOnlyOpen) {
-      restoreHidden = false;
-      setDocked(true);
-    }
-    returnToWiki();
-  }
-
-  function closePapers() {
-    returnToWiki();
-    discardPapers();
-    message();
-    notifyPlan();
-  }
-
-  async function deleteSavedPapers(entries) {
-    if (!resume || readingFiles || !entries.length) return false;
-    const version = ++readVersion;
-    readingFiles = true;
-    paperError = '';
-    syncPapers();
-    notifyPlan();
-    try {
-      const snapshot = await resume.commit([], new Set(entries.map(entry => entry.fileId)));
-      if (version !== readVersion) return false;
-      applyPapers(snapshot);
-      return true;
-    } catch {
-      if (version === readVersion) paperError = '자료 삭제를 저장하지 못했어요. 기존 파일을 유지합니다.';
-      return false;
-    } finally {
-      if (version === readVersion) finishFileOperation();
-    }
-  }
-  function removePaper(index) {
-    if (!key || !Number.isInteger(index) || !papers[index]) return false;
-    if (resume) {
-      if (!ask('‘' + papers[index].name + '’을 참고 자료에서 삭제할까요? 동기화된 모든 기기에 적용돼요.')) return false;
-      return deleteSavedPapers([papers[index]]);
-    }
-    const [removed] = papers.splice(index, 1);
-    releasePreview(removed);
-    if (!papers.length) {
-      closePapers();
-      return true;
-    }
-    if (removed === shown) {
-      shown = null;
-      window.CodeWikiExamPdf.close();
-      if (reader.open) openPaper(Math.min(index, papers.length - 1));
-    }
-    syncPapers();
-    notifyPlan();
-    return true;
-  }
-
-  async function addPapers(files, preview = false) {
-    const batch = Array.from(files || []);
-    if (!key || !batch.length || readingFiles) return 0;
-    const version = ++readVersion;
-    const requestedAt = readerRevision;
-    const shouldPreview = () => preview && requestedAt === readerRevision;
-    readingFiles = true;
-    paperError = '';
-    syncPapers();
-    notifyPlan();
-    const found = await Promise.all(batch.map(async file => {
-      try {
-        const type = await paperType(file);
-        if (type) return { name: file.name || '참고 자료', file: file.type === type ? file : file.slice(0, file.size, type) };
-      } catch { /* A single unreadable file must not discard the rest. */ }
-      return null;
-    }));
-    if (version !== readVersion) return 0;
-    if (resume) {
-      try {
-        // Files chosen in a popup must enter storage as Blobs of the owning window.
-        const added = found.filter(Boolean).map(({ name, file }) =>
-          ({ id: crypto.randomUUID(), name, file: new Blob([file], { type: file.type }) }));
-        if (added.length) {
-          const snapshot = await resume.commit(added);
-          if (version !== readVersion) return 0;
-          applyPapers(snapshot);
-          if (shouldPreview()) openPaper(papers.findIndex(entry => entry.fileId === added[0].id));
-        }
-        const skipped = batch.length - added.length;
-        if (skipped) paperError = '파일 ' + skipped + '개를 열 수 없어요. PDF 또는 이미지를 선택해 주세요.';
-        return added.length;
-      } catch (error) {
-        if (version === readVersion) paperError = error?.name === 'QuotaExceededError'
-          ? '기기 저장 공간이 부족해 새 파일을 저장하지 못했어요. 공간을 확보한 뒤 다시 선택해 주세요.'
-          : '새 파일을 저장하지 못했어요. 브라우저 저장 권한을 확인하고 다시 선택해 주세요.';
-        return 0;
-      } finally {
-        if (version === readVersion) finishFileOperation();
-      }
-    }
-    readingFiles = false;
-    const start = papers.length;
-    for (const entry of found) if (entry) papers.push({ ...entry, id: ++paperId });
-    const skipped = batch.length - (papers.length - start);
-    if (skipped) paperError = '파일 ' + skipped + '개를 열 수 없어요. PDF 또는 이미지(PNG, JPG, WebP, GIF, BMP, AVIF)를 선택해 주세요.';
-    message(paperError);
-    syncPapers();
-    if (shouldPreview() && papers.length > start) openPaper(start);
-    notifyPlan();
-    queuePreviews();
-    return papers.length - start;
-  }
-
-  el('Open').onclick = () => papers.length ? openPaper() : el('File').click();
-  el('Replace').onclick = () => el('File').click();
-  el('Files').onchange = e => openPaper(e.target.selectedIndex);
-  el('RemoveFile').onclick = () => removePaper(papers.indexOf(shown));
-  el('Resume').onclick = closeReference;
-  el('Back').onclick = () => {
-    if (!resume) return closePapers();
-    if (ask('참고 자료 ' + papers.length + '개를 모두 삭제할까요? 동기화된 모든 기기에 적용되며 체크리스트는 유지돼요.')) {
-      return deleteSavedPapers(papers);
-    }
-  };
-  reader.oncancel = e => { e.preventDefault(); closeReference(); };
-  el('File').onchange = e => {
-    const batch = Array.from(e.target.files);
-    e.target.value = '';
-    return addPapers(batch, true);
-  };
-
   // One checklist, one account session. Move the live controls to a blank
   // same-origin window rather than starting a second copy of the sync client.
-  const popupWidth = wide => Math.min(wide ? 1160 : 460, window.screen.availWidth);
   const popupWarning = '팝업을 열 수 없어 이 화면에 체크리스트를 열었어요.';
   let popupAnchor;
-  function resizePopup(wide) {
-    // Browsers that open a tab or prohibit resizing use the responsive layout.
-    try { popup.resizeTo(popupWidth(wide), popup.outerHeight); } catch {}
-  }
   function releasePopup() {
     if (el('Alert').textContent === popupWarning) message();
     if (!popup) return;
@@ -1225,7 +860,7 @@
     popup = null;
     themeObserver?.disconnect();
     themeObserver = null;
-    popupAnchor.replaceWith(panel, reader);
+    popupAnchor.replaceWith(panel);
     popupAnchor = null;
     if (!child.closed) child.close();
   }
@@ -1235,19 +870,12 @@
       open(false);
       return false;
     }
-    // A file-picker preview may still be open when the planner starts.
-    // Reveal the checklist in place without reloading the PDF or losing zoom.
-    if (previewOnlyOpen) {
-      setReaderPreview(false);
-      items.parentElement.scrollTop = savedScroll();
-      remember();
-    }
     popup.focus();
     return true;
   }
-  function launchPopup(wide) {
-    if (typeof window.open !== 'function' || popup || reader.open || document.documentElement.hasAttribute('data-planner-locked')) return;
-    const width = popupWidth(wide);
+  function launchPopup() {
+    if (typeof window.open !== 'function' || popup || document.documentElement.hasAttribute('data-planner-locked')) return;
+    const width = Math.min(460, window.screen.availWidth);
     const height = Math.min(860, window.screen.availHeight - 72);
     const left = Math.max(0, window.screenX + window.outerWidth - width - 16);
     const top = Math.max(0, window.screenY + 12);
@@ -1277,7 +905,7 @@
       themeObserver = new window.MutationObserver(syncTheme);
       themeObserver.observe(document.documentElement, { attributes:true, attributeFilter:['data-theme', 'data-planner-locked'] });
       for (const link of document.querySelectorAll('link[rel="stylesheet"]')) {
-        // Size the reader before the first PDF render, including offline.
+        // Reuse the checklist styles even when the new window is offline.
         if (/\/css\/(?:style|theme|exam-checklist|planner)\.css$/.test(new URL(link.href).pathname)) {
           try {
             const style = doc.createElement('style');
@@ -1291,14 +919,11 @@
         doc.head.append(copy);
       }
       child.opener = null;
-      doc.body.append(panel, reader);
+      doc.body.append(panel);
       otherPanel = null;
-      doc.addEventListener('selectionchange', updateSelection);
       child.addEventListener('pagehide', () => { if (popup === child) open(false); }, { once:true });
-      child.addEventListener('resize', () => window.CodeWikiExamPdf.fitViewport?.());
       child.addEventListener('focus', () => {
         refreshLists();
-        refreshPapers();
         if (!restoring && !maintenance) cloud?.schedule(true);
         if (document.hidden) void window.CodeWikiTelemetry?.syncNow?.(true);
       });
@@ -1328,12 +953,10 @@
     panel.inert = locked;
     if (locked) {
       showSyncNotice('');
-      // Move the checklist out of the modal before the site closes other dialogs.
       open(false);
     }
   }
   function open(visible) {
-    if (!visible) returnToWiki();
     const restore = visible && panel.hidden && programOf(current());
     setDocked(visible);
     if (restore) items.parentElement.scrollTop = savedScroll();
@@ -1347,17 +970,11 @@
   }
   function startChecklist() {
     if (!key || maintenance || restoring || window.CodeWikiTelemetry?.isMenuEnabled?.('page:planner') === false) return;
-    if (focusPopup() && !editingItems) {
-      // The header can open the checklist before a file is chosen.
-      if (!reader.open && !shown && papers.length && !steps.hidden) openPaper();
-      return;
-    }
+    if (focusPopup() && !editingItems) return;
     editingItems = false;
     progress();
-    launchPopup(papers.length && !steps.hidden);
-    if (popup) setDocked(true);
-    if (papers.length && !steps.hidden) openPaper();
-    else open(true);
+    launchPopup();
+    open(true);
     items.parentElement.scrollTop = savedScroll();
     if (!steps.hidden) steps.querySelector('.cp-step.is-open .cp-step-toggle, .cp-finished')?.focus?.();
     remember();
@@ -1366,7 +983,7 @@
     if (!key || restoring || maintenance || window.CodeWikiTelemetry?.isMenuEnabled?.('page:planner') === false || focusPopup()) return;
     if (panel.hidden && inPlanner() && programOf(current())) startChecklist();
     else {
-      if (panel.hidden && inPlanner()) launchPopup(false);
+      if (panel.hidden && inPlanner()) launchPopup();
       open(panel.hidden);
     }
   };
@@ -1375,7 +992,6 @@
     if (e.key !== 'Escape' || e.isComposing) return;
     e.preventDefault();
     if (!nameForm.hidden) el('CancelName').click();
-    else if (reader.open) closeReference();
     else open(false);
   };
   // A suspended tab can miss several storage events. Always compare the
@@ -1439,7 +1055,7 @@
         alvSetup: item.setup === true && item.template === 'alv' && resolved?.id === 'screen-report' });
     });
     return { ...listContext(), title: list.title, items: goals, setupTopics: [...setupTopics()],
-      newListFor: programs.filter(needsNewList), warning: storageWarning || resumeWarning || restoreError || paperError };
+      newListFor: programs.filter(needsNewList), warning: storageWarning || resumeWarning };
   }
 
   // Never replace a learner's work when switching Program types. A fresh,
@@ -1537,10 +1153,9 @@
   }
 
   window.CodeWikiExamChecklist = {
-    addPapers, openPaper, removePaper, startChecklist, paperType,
+    startChecklist,
     async flushAccount() {
       if (!cloud?.current()) return true;
-      saveView();
       const active = cloud;
       let timeout;
       try {
@@ -1548,15 +1163,14 @@
         return !active.pending();
       } finally { clearTimeout(timeout); }
     },
-    papers: () => papers.map(paperInfo),
-    paperStatus: () => ({ busy: readingFiles, restoring, error: paperWarning(), accept: el('File').accept }),
+    isRestoring: () => restoring,
     readScreen: () => resume?.get('screen'),
     saveScreen(view) {
       if (!resume || maintenance || restoring || !key || switchingWorkspace) return;
       const panel = panelState();
       if (!inPlanner()) {
         if (!programOf(current())) return;
-        // A wiki edit changes the shared step, not the planner's search or reader.
+        // A wiki edit changes the shared step, not the planner's search.
         const previous = resume.get('screen');
         const saved = sameList(previous) ? previous : {};
         if (!popup) panel.mode = saved.panel?.mode ?? null;
@@ -1572,11 +1186,8 @@
       return true;
     },
     showGoal(index) {
-      if (popup && key && !maintenance) {
-        focusPopup();
-        closeReference();
-      }
-      if (!key || maintenance || reader.open || (index !== undefined && !goalAt(index))) return false;
+      if (!key || maintenance || (index !== undefined && !goalAt(index))) return false;
+      focusPopup();
       editingItems = index !== undefined && !!programOf(current());
       progress();
       open(true);
@@ -1589,7 +1200,6 @@
     setUser(user, client = window.CodeWikiAuth?.getSupabaseClient?.(), getToken = window.CodeWikiAuth?.getSessionToken) {
       const next = user?.id ? 'cw.exam.v1:' + user.id : '';
       if (key === next && (!cloud || cloud.current())) return;
-      saveView();
       cloud?.stop();
       cloud = null;
       syncStatus = '';
@@ -1599,7 +1209,7 @@
       resumeWarning = '';
       toggle.hidden = true;
       open(false);
-      discardPapers();
+      restoring = false;
       steps.replaceChildren();
       steps.onclick = steps.onchange = null;
       steps.hidden = true;
@@ -1626,13 +1236,13 @@
           owner:key, session, client, getToken, status:syncMessage,
           validate: lists => readLists(JSON.stringify(lists)),
           changed: importAccount,
-          canImport: () => !maintenance && !unsaved && (restoring || (!readingFiles && nameForm.hidden &&
+          canImport: () => !maintenance && !unsaved && (restoring || (nameForm.hidden &&
             !(panel.ownerDocument || document).activeElement?.matches?.('#examPanel input[type="text"], #examText') &&
             !document.activeElement?.matches?.('.dp-search-input:focus')))
         });
         restoreChecklistPosition();
         render();
-        if (resume) void restorePapers(true);
+        if (cloud) void restoreAccount(cloud);
         toggle.hidden = false;
       }
       notifyPlan();

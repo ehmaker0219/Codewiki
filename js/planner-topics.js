@@ -151,13 +151,13 @@ START-OF-SELECTION.
   const gridTableLink = link('unit-05', 'l2', 'Internal Table 타입과 변수 선언', 'Internal Table 선언');
   const gridTerms = ['ALV Grid', 'CL_GUI_ALV_GRID', 'Custom Control', 'Custom Container',
     'CL_GUI_CUSTOM_CONTAINER', 'SET_TABLE_FOR_FIRST_DISPLAY', 'REFRESH_TABLE_DISPLAY', 'IT_OUTTAB',
-    'CONTROL_AREA', 'I_STRUCTURE_NAME', 'INIT_CONTROL_PROCESSING', 'I_PARENT', 'CONTAINER_NAME',
+    'MY_CONTROL_AREA', 'I_STRUCTURE_NAME', 'INIT_CONTROL_PROCESSING', 'I_PARENT', 'CONTAINER_NAME',
     'GO_CONTAINER', 'GO_ALV_GRID'];
   const gridSyntax = {
     table: 'DATA <출력 Table> TYPE TABLE OF <DDIC Structure>.',
     refs: 'DATA go_container TYPE REF TO cl_gui_custom_container.\nDATA go_alv_grid TYPE REF TO cl_gui_alv_grid.',
     guard: 'IF go_container IS INITIAL.',
-    create: "CREATE OBJECT go_container EXPORTING container_name = '<Control 이름>'.\nCREATE OBJECT go_alv_grid EXPORTING i_parent = go_container.",
+    create: "CREATE OBJECT go_container EXPORTING container_name = 'MY_CONTROL_AREA'.\nCREATE OBJECT go_alv_grid EXPORTING i_parent = go_container.",
     first: "go_alv_grid->set_table_for_first_display( EXPORTING i_structure_name = '<DDIC Structure>'\n  CHANGING it_outtab = <출력 Table> ).",
     refresh: 'ELSE.\n  go_alv_grid->refresh_table_display( ).'
   };
@@ -739,7 +739,7 @@ ENDMODULE.`,
     gridRefs: titled('Container와 Grid 선언', step(gridDeclaration,
       'PBO가 다시 실행돼도 같은 객체를 쓰도록 두 참조 변수를 전역으로 선언하세요.', gridSyntax.refs)),
     gridControl: titled('Custom Control 배치', step('Screen · Layout',
-      'Grid를 표시할 영역에 Custom Control을 그리고 Name을 지정하세요.')),
+      'Custom Control을 배치하고 Name에 MY_CONTROL_AREA를 입력하세요.')),
     gridGuard: titled('Container 생성 조건 작성', step(gridPbo,
       'go_container가 비어 있을 때만 Container와 ALV Grid를 생성하세요.', gridSyntax.guard + '\nENDIF.')),
     gridCreate: titled('Container와 Grid 생성', step(gridPbo + ' · IF 안',

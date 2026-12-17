@@ -271,6 +271,7 @@ const flowAt=indexHtml.indexOf('id="sbThinkingFlowItem"');
 const progAt=indexHtml.indexOf('id="sbProgramCatalogItem"');
 const progZbc400At=indexHtml.indexOf('id="sbProgramZbc400Item"');
 const progZbc410At=indexHtml.indexOf('id="sbProgramZbc410Item"');
+const progZbc405At=indexHtml.indexOf('id="sbProgramZbc405Item"');
 const progEndAt=indexHtml.indexOf('</details>',progAt);
 const errorAt=indexHtml.indexOf('id="sbErrorGuideItem"');
 const basicSessionAt=indexHtml.indexOf('id="sbProgramReviewGroup"');
@@ -282,7 +283,7 @@ const sqlEndAt=indexHtml.indexOf('</details>',sqlAt);
 const toolsAt=indexHtml.indexOf('id="learningToolsGroup"');
 const textbookSiteAt=indexHtml.indexOf('id="openTextbookSiteLink"');
 const toolsEndAt=indexHtml.indexOf('</details>',toolsAt);
-assert.ok(flowAt!==-1&&flowAt<mapAt&&mapAt<sqlAt&&sqlAt<errorAt&&errorAt<progAt&&progAt<progZbc400At&&progZbc400At<progZbc410At&&progZbc410At<progEndAt&&progEndAt<basicSessionAt&&basicSessionAt<toolsAt);
+assert.ok(flowAt!==-1&&flowAt<mapAt&&mapAt<sqlAt&&sqlAt<errorAt&&errorAt<progAt&&progAt<progZbc400At&&progZbc400At<progZbc410At&&progZbc410At<progZbc405At&&progZbc405At<progEndAt&&progEndAt<basicSessionAt&&basicSessionAt<toolsAt);
 assert.ok(mapAt<indexHtml.indexOf('</summary>',flowAt),'the map link is the thinking-flow parent title');
 assert.ok(indexHtml.indexOf('</details>',flowAt)<sqlAt,'ABAP SQL follows thinking flow at the same menu level');
 assert.equal(docs['basic-session-review'].title,'11/26 Basic Session');
@@ -357,13 +358,52 @@ for(const doc of Object.values(docs).filter(d=>d.track==='abap'&&d.id!=='abap-sq
 assert.ok(tools.search(index,'FOR ALL ENTRIES').some(r=>r.doc.id==='abap-sql-guide'));
 assert.ok(tools.search(index,'COALESCE').some(r=>r.doc.id==='abap-sql-guide'));
 assert.ok(tools.search(index,'DESCRIBE TABLE').some(r=>r.doc.id==='abap-sql-guide'));
+const elements=docs['screen-elements'];
+assert.ok(elements.studentOnly && elements.hideAllTab);
+assert.equal(elements.defaultTab,'pushbutton');
+assert.match(indexHtml,/id="sbScreenElementsItem" data-doc="screen-elements" hidden/);
+const requiredElements=['pushbutton','input','range','checkbox','radio','listbox','layout','attributes','help','validation','subscreen','tabstrip','toolbar','control'];
+for(const id of requiredElements){
+  const tab=elements.sectionTabs.find(t=>t.id===id);
+  const section=elements.sections.find(s=>s.tab===id);
+  assert.ok(tab && section,id);
+  assert.equal(tools.resolveLinkTarget(index,elements.id,tab.label)?.tabId,id);
+  const grid=section.blocks[0];
+  assert.deepEqual(Array.from(grid.headers),['단계','Report · Selection Screen','Dynpro · Screen Painter']);
+  assert.ok(grid.rowHeaders && grid.rows.length>=3 && grid.rows.every(row=>row.length===3 && row.every(Boolean)));
+}
+const buttonRows=elements.sections.find(s=>s.tab==='pushbutton').blocks[0].rows;
+assert.match(buttonRows.map(row=>row[1]).join(' '),/SELECTION-SCREEN PUSHBUTTON.*USER-COMMAND hid.*AT SELECTION-SCREEN.*sscrfields-ucomm/);
+assert.match(buttonRows.map(row=>row[2]).join(' '),/OK_CODE.*Layout.*Function Code.*PAI.*user_command_0100.*CASE ok_code/);
+assert.ok(tools.search(index,'버튼 비교').some(r=>r.doc.id===elements.id && r.sectionTab==='pushbutton'));
+const folderIcons=[...indexHtml.matchAll(/id="sbProgramZbc\d+Item"[^>]*>(<svg.*?<\/svg>)/g)].map(m=>m[1]);
+assert.equal(folderIcons.length,3);
+assert.equal(new Set(folderIcons).size,1);
 assert.equal(docs['sap-gui-programs'].title,'SAP GUI 프로그램 정리표');
 assert.equal(docs['sap-gui-programs'].sidebarTabs,true,'program catalog sub-tabs live in the left sidebar');
-assert.deepEqual(Array.from(docs['sap-gui-programs'].sectionTabs,t=>t.id),['zbc400','zbc410']);
+assert.deepEqual(Array.from(docs['sap-gui-programs'].sectionTabs,t=>t.id),['zbc400','zbc410','zbc405']);
 assert.equal(docs['sap-gui-programs'].defaultTab,'zbc400');
-assert.ok(docs['sap-gui-programs'].sections.every(s=>['zbc400','zbc410'].includes(s.tab)),'every program catalog section belongs to a Package tab');
+assert.ok(docs['sap-gui-programs'].sections.every(s=>['zbc400','zbc410','zbc405'].includes(s.tab)),'every program catalog section belongs to a Package tab');
 assert.ok(tools.search(index,'ZABAP_F##_19').some(r=>r.doc.id==='sap-gui-programs'));
 assert.ok(tools.search(index,'ZBC410_F##').some(r=>r.doc.id==='sap-gui-programs'));
+const bc405Programs=docs['sap-gui-programs'].sections.filter(s=>s.tab==='zbc405');
+const catalogRows=bc405Programs[0].blocks.find(b=>b.type==='table').rows;
+const programNames=['ZALV_F##','ZBC405_ABAP_F##_01','ZBC405_F##_ALV','ZBC405_F##_COPY','ZBC405_F##_SOL','ZBC405_PROCESS','ZQUIZ_F##_11'];
+assert.deepEqual(Array.from(catalogRows,row=>tools.plain(row[0])),programNames);
+assert.equal(catalogRows[3][1],'Program ZBC405_F##_SOL');
+assert.equal(catalogRows[4][1],'Include ZBC405_F##_SOL');
+for (const [i,name] of programNames.entries()) {
+  const target=tools.resolveLinkTarget(index,'sap-gui-programs',name);
+  assert.equal(target?.tabId,'zbc405',name);
+  assert.equal(target.rowIndex,i,name);
+  assert.ok(tools.search(index,name).some(r=>r.doc.id==='sap-gui-programs' && r.sectionTab==='zbc405'),name);
+}
+const compare=bc405Programs[1].blocks.find(b=>b.type==='table');
+assert.match(compare.headers[1],/SOL/);
+assert.match(compare.headers[2],/COPY/);
+const [sol,copy]=[1,2].map(i=>compare.rows.map(row=>row[i]).join(' '));
+assert.match(sol,/1100.*1200.*1300.*HID.*PERFORM write_display USING gs_flight/);
+assert.match(copy,/INTO TABLE gt_flights.*LOOP AT.*USING EDIT MASK/);
 for(const [tab,mode] of [['TAB1','Local'],['TAB2','PAI']]){
   const program='SAPMZSCREEN_'+tab+'_F##';
   const target=tools.resolveLinkTarget(index,'sap-gui-programs',program);
@@ -480,6 +520,17 @@ for (const [i, term] of ['PROCESS ON VALUE-REQUEST', 'SSCRFIELDS-UCOMM', 'Contro
   assert.ok(doc.sectionTabs.some(tab => tab.id === section.tab && !tab.pending));
   const hits = tools.search(index, term);
   for (const id of [doc.id, dec16.id]) assert.ok(hits.some(r => r.doc.id === id && r.sectionId), term + ' in ' + id);
+}
+const gridParams = dec16.sections[3].blocks.find(b => b.type === 'table' && b.headers[0] === 'Parameter');
+assert.deepEqual(Array.from(gridParams.rows, row => [row[0], row[1]]), [
+  ['`CONTAINER_NAME`', "`'MY_CONTROL_AREA'`"], ['`I_PARENT`', '`go_container`'],
+  ['`I_STRUCTURE_NAME`', "`'SBOOK'`"], ['`IT_OUTTAB`', '`gt_books`']
+]);
+assert.match(JSON.stringify(dec16.sections[2]), /Name에 MY_CONTROL_AREA/);
+assert.match(JSON.stringify(dec16.sections[3]), /container_name\s*=\s*'MY_CONTROL_AREA'/);
+for (const term of ['MY_CONTROL_AREA', 'CONTAINER_NAME', 'I_PARENT', 'go_container', 'go_alv_grid']) {
+  const hits = tools.search(index, term);
+  for (const id of ['bc405-03', dec16.id]) assert.ok(hits.some(r => r.doc.id === id), term + ' in ' + id);
 }
 assert.doesNotMatch(JSON.stringify(dec16), /codewiki-rich-v1|codewiki-table-v1|studyImage/);
 assert.equal(dec10.title, '2026-12-10 (목)');

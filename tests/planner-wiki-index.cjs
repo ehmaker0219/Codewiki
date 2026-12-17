@@ -75,6 +75,10 @@ assert.ok(index.every(({doc}) => doc.track !== 'ui5'));
 
 for (const app of [primary, fallback]) {
   const g = app.guide;
+  for (const mode of ['report', 'screen']) {
+    assert.ok(g.suggest('버튼 비교', mode).reading.some(r => r.link.docId === 'screen-elements' && r.link.tab === 'pushbutton'));
+  }
+  assert.ok(g.suggest('ZBC405_PROCESS', 'report').reading.some(r => r.link.docId === 'sap-gui-programs' && r.link.tab === 'zbc405'));
   // A saved task and the source document retain their original identities.
   // Only the visible task, its hint and related queries use generic wording.
   const variable = g.byId.get('ref-abap-error-guide-1glwo1f');
@@ -165,7 +169,7 @@ for (const app of [primary, fallback]) {
     assert.equal(g.suggest(query, 'report').tasks[0]?.id, action, query);
   }
   assert.ok(g.suggest('ALV', 'report').tasks.some(t => t.id === 'salv'));
-  for (const query of ['go_container', 'go_alv_grid', 'INIT_CONTROL_PROCESSING', 'I_STRUCTURE_NAME']) {
+  for (const query of ['go_container', 'go_alv_grid', 'INIT_CONTROL_PROCESSING', 'MY_CONTROL_AREA', 'CONTAINER_NAME', 'I_PARENT', 'I_STRUCTURE_NAME']) {
     assert.equal(g.suggest(query, 'report').tasks[0]?.id, 'screen-grid', query);
   }
   const f4 = g.suggest('F4IF_INT_TABLE_VALUE_REQUEST', 'report').tasks;

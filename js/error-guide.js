@@ -273,8 +273,8 @@ START-OF-SELECTION.
 
       { ...section('editor', 'Screen 0100 · ALV Grid가 보이지 않거나 행이 비어 있어요',
         steps(
-          ['영역이 비면 Custom Control의 Name을 대조해요', "Screen Painter Layout의 Name과 CL_GUI_CUSTOM_CONTAINER의 CONTAINER_NAME이 같아야 해요. 수업 예제는 CONTROL_AREA, 코드플래너 기본 틀은 MY_CONTROL_AREA예요."],
-          ['PBO에서 생성 순서를 확인해요', 'O01의 MODULE init_control_processing OUTPUT.에서 Container를 먼저 만들고 CL_GUI_ALV_GRID의 I_PARENT에 그 참조를 넘겨요. 코드플래너에서는 INIT_ALV가 이 역할을 해요. CREATE OBJECT가 CONSTRUCTOR를 호출해요.'],
+          ['영역이 비면 Custom Control의 Name을 대조해요', "Screen Painter Layout에서 Custom Control의 Name이 MY_CONTROL_AREA인지 확인하세요. go_container를 생성할 때도 CONTAINER_NAME = 'MY_CONTROL_AREA'로 지정하세요."],
+          ['PBO에서 생성 순서를 확인해요', 'O01의 MODULE init_control_processing OUTPUT.에서 go_container를 먼저 만드세요. go_alv_grid를 생성할 때 I_PARENT에 go_container를 넘기세요. 코드플래너와 파운데이션에서는 INIT_ALV에서 작성하세요.'],
           ['칼럼만 보이면 실제 행을 확인해요', "SET_TABLE_FOR_FIRST_DISPLAY에서 I_STRUCTURE_NAME = 'SBOOK'은 칼럼을 정하는 DDIC 기준이에요. 실제 예약 행은 IT_OUTTAB = gt_books로 넘겨요. 조회 후 CALL SCREEN 0100 전에 gt_books에 행이 있는지 확인해요."]
         ),
         text('[[bc405-03|Screen 0100 · Control Area와 Container Control]] · [[bc405-03|ALV Grid Control · CREATE OBJECT와 SET_TABLE_FOR_FIRST_DISPLAY]]')), aliases: ['ALV Grid 표시 오류'] },

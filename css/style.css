@@ -1342,6 +1342,28 @@ body.quiz-mode .quiz-token.revealed {
   -webkit-box-decoration-break: clone;
 }
 
+/* Screen Element 비교 */
+.element-comparison .doc-tab-bar { gap: 3px; }
+.element-comparison .doc-tab-btn { padding: 7px 9px; font-size: 12px; }
+.element-comparison .doc-tab-desc:empty { display: none; }
+.element-comparison .toss-table { table-layout: fixed; }
+.element-comparison .toss-table thead th:first-child { width: 6.5rem; }
+.element-comparison .toss-table :is(td, th) {
+  vertical-align: top;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.element-comparison .toss-table tbody th { color: var(--text-body); }
+.element-comparison .toss-table code { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 680px) {
+  .element-comparison .toss-table,
+  .element-comparison .toss-table :is(thead, tbody) { display: block; }
+  .element-comparison .toss-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .element-comparison .toss-table thead th:first-child { display: none; }
+  .element-comparison .toss-table tbody th { grid-column: 1 / -1; color: var(--toss-blue); }
+  .element-comparison .toss-table :is(td, th) { padding: 8px; font-size: 12px; }
+}
+
 /* 블록 5: 코드 블록 */
 .block-code-wrap {
   background: var(--code-bg);

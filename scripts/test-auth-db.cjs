@@ -154,8 +154,12 @@ const read = file => {
     assert.deepEqual(await reviewFlags(), beforeMenuLocks, 'menu lock expansion preserves every stored review setting');
     await db.exec(read('migrations/20261216-fi-study-access.sql'));
     await db.exec(read('migrations/20261216-fi-study-access.sql'));
+    // Check the old API before verifying the upgrade to checklist-only sync.
+    await db.exec(read('tests/planner-sync.sql'));
+    await db.exec(read('migrations/20261217-planner-checklist-only.sql'));
+    await db.exec(read('migrations/20261217-planner-checklist-only.sql'));
     for (const file of [
-      'planner-sync.sql',
+      'planner-checklist-only.sql',
       'planner-searches.sql',
       'mentoring.sql',
       'viewing-insights.sql',

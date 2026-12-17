@@ -58,7 +58,8 @@ node scripts/preview.cjs
 - `js/program-review.js`는 스포트라이트의 문서·하위 탭 목록과 기능 탭을 합쳐 학생 메뉴 잠금 대상을 만듭니다. Program Review 문서는 `programReview: true`로 등록합니다.
 - 학생 메뉴 원격 잠금은 학생 화면의 메뉴 표시와 탐색을 제어합니다. 상위 문서 잠금을 풀어도 하위 탭의 개별 설정은 유지됩니다. 정적 파일 접근 권한은 별도로 관리해야 합니다.
 - `migrations/20261202-program-review-tab-locks.sql` 이후 `migrations/20261216-student-menu-locks.sql`을 적용하면 메뉴 설정을 최대 1,024개까지 저장할 수 있습니다. 한 번에 변경할 수 있는 항목은 최대 200개입니다.
-- 코드플래너에서 참고 자료를 선택하거나 건너뛰면 새 과제는 Executable Program (Report)으로 시작합니다. 기본 체크리스트는 Include 4개, Screen 0100, GUI Status와 GUI Title, 버튼 처리, O01의 INIT_ALV, F8로 빈 ALV 확인까지 안내합니다. 마지막에 START-OF-SELECTION에서 CALL SCREEN 앞에 PERFORM get_data를 넣고 F01에서 조회합니다. 파운데이션의 Screen 0100 · ALV 탭에서 단계별 코드를 볼 수 있습니다. Module Pool Program은 할 일 입력란 위의 Program 이름을 눌러 선택하거나 Screen Program 지도에서 시작합니다. 기존에 진행 중인 목록의 단계와 저장 식별자(`report`, `screen`)는 유지합니다.
+- 코드플래너에서 새 과제를 열면 Executable Program (Report)의 할 일 입력란이 바로 표시됩니다. 체크리스트는 별도 창으로 열리고, 목록과 진행 상태는 계정에 동기화됩니다. 기본 체크리스트는 Include 4개, Screen 0100, GUI Status와 GUI Title, 버튼 처리, O01의 INIT_ALV, F8로 빈 ALV 확인까지 안내합니다. 마지막에 START-OF-SELECTION에서 CALL SCREEN 앞에 PERFORM get_data를 넣고 F01에서 조회합니다. 파운데이션의 Screen 0100 · ALV 탭에서 작성 위치별 코드 예시를 볼 수 있습니다. Module Pool Program은 할 일 입력란 위의 Program 이름을 눌러 선택하거나 Screen Program 지도에서 시작합니다. 기존에 진행 중인 목록의 단계와 저장 식별자(`report`, `screen`)는 유지합니다.
+- 계정 동기화에는 `migrations/20261216-planner-sync.sql` 적용 후 `migrations/20261217-planner-checklist-only.sql`을 적용합니다. 체크리스트와 진행 위치만 주고받습니다. 기존 첨부 파일과 보관 정보는 삭제하지 않고 파일 전송 권한을 회수합니다. 이전 화면에서 동기화가 중단된 경우 새로고침하세요.
 - `js/admin.js`, `js/admin-members.js`, `js/presence.js`: 관리자 승인 관리·학생 목록/로그인 내역·비밀번호 재설정·접속 현황
 - `js/study.js`, `js/study-store.js`, `js/study-folders.js`, `editor/study-editor.js`: 학생 개인 공부방·폴더·리치 에디터
 - `js/mentoring.js`, `js/mentoring-model.js`, `js/mentoring-store.js`, `js/mentoring-team-store.js`: 멘토 전용 로컬 활동 기록·결과보고서
@@ -131,7 +132,7 @@ ABAP 예제는 SAP 시스템에서 별도로 실행·검증해야 합니다. SQL
 
 관리자 로그인과 홈·로고 클릭은 학생 정보 화면으로 연결됩니다. 상단의 **현재 접속**은 최근 2분 내 접속 신호가 있는 승인된 학생(관리자 제외)을 계정당 한 명으로 집계하고 이름을 보여 줍니다. 화면이 보이는 탭에서 1분마다 신호를 보내며, 서버는 같은 계정의 55초 이내 중복 쓰기를 생략합니다. 접속 목록은 관리자 화면을 볼 때만 조회합니다. 로그아웃·세션 교체/만료·승인 취소는 집계에서 제외하며, 탭을 닫거나 숨기면 최대 약 2분 후 제외됩니다. 현재 접속 표시는 계정별 마지막 신호를 사용합니다(`migrations/20261119-presence.sql`).
 
-**학생 관리 → 로그인 내역 → 방문 탭**에서 해당 로그인 또는 자동 재방문 이후 학생이 열어 본 사이트 탭과 한국 시간 기준 방문 시각을 확인합니다. 관리자에게 최근 30일 이내의 기록을 로그인 한 건당 최대 100건까지 방문 순서대로 표시합니다. 방문 기록에는 문서와 하위 탭, 코드플래너 등 기능 탭의 식별자만 저장합니다. 개인 필기, 검색어, 체크리스트 내용과 참고 자료 파일명은 포함하지 않습니다. 적용 전 이력은 소급 수집하지 않습니다. 신규 환경에서는 `migrations/20261204-tab-visit-history.sql` 다음에 `migrations/20261216-feature-tab-visits.sql`을 적용합니다. 기능 탭을 추가할 때는 `js/telemetry.js`의 `featurePages`와 방문 기록 함수의 허용 목록을 함께 갱신합니다.
+**학생 관리 → 로그인 내역 → 방문 탭**에서 해당 로그인 또는 자동 재방문 이후 학생이 열어 본 사이트 탭과 한국 시간 기준 방문 시각을 확인합니다. 관리자에게 최근 30일 이내의 기록을 로그인 한 건당 최대 100건까지 방문 순서대로 표시합니다. 방문 기록에는 문서와 하위 탭, 코드플래너 등 기능 탭의 식별자만 저장합니다. 개인 필기, 검색어, 체크리스트 내용은 포함하지 않습니다. 적용 전 이력은 소급 수집하지 않습니다. 신규 환경에서는 `migrations/20261204-tab-visit-history.sql` 다음에 `migrations/20261216-feature-tab-visits.sql`을 적용합니다. 기능 탭을 추가할 때는 `js/telemetry.js`의 `featurePages`와 방문 기록 함수의 허용 목록을 함께 갱신합니다.
 
 관리자는 **학생 정보** (`#admin/students`)에서 이름·반·출석번호·아이디·생년월일·MBTI·가입 상태·가입일을 조회합니다. 이름/아이디 검색과 반/상태 필터는 조회한 목록에서 처리하며, 새로고침할 때만 다시 요청합니다. 화면을 벗어나거나 로그아웃하면 조회 데이터를 비웁니다.
 

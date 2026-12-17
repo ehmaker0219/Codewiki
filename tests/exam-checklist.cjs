@@ -110,7 +110,7 @@ assert.deepEqual(ordered(true), [0,1,4,5,3]);
 list.grouped = false;
 assert.deepEqual(ordered(false), [0,1,2,3,4,5]);
 
-function mount(loadPaper = () => { throw Error('unexpected paper load'); }, paperView, previews = {}) {
+function mount({resume, sync} = {}) {
   const nodes = {};
   const events = [];
   function node() {
@@ -134,7 +134,6 @@ function mount(loadPaper = () => { throw Error('unexpected paper load'); }, pape
   }
   const document = {
     createElement: node, addEventListener() {},
-    querySelector(selector) { return selector === '.brand-app-bar' ? (nodes.workspaceTabs ||= node()) : null; },
     getElementById(id) {
       assert.ok(html.includes('id="' + id + '"'), 'missing DOM element: ' + id);
       return nodes[id] ||= node();
@@ -142,13 +141,12 @@ function mount(loadPaper = () => { throw Error('unexpected paper load'); }, pape
   };
   const listeners = new Map();
   const emit = (type, event = {}) => listeners.get(type)?.forEach(fn => fn(event));
-  const window = { CodeWikiExamGuidance: guide, CodeWikiPlannerResume: previews.resume,
+  const window = { CodeWikiExamGuidance: guide, CodeWikiPlannerResume: resume, CodeWikiPlannerSync: sync,
     addEventListener(type, listener) {
       if (!listeners.has(type)) listeners.set(type, []);
       listeners.get(type).push(listener);
     },
-    dispatchEvent(e) { events.push(e.type); },
-    CodeWikiExamPdf: {close() {}, load: loadPaper, view: paperView, thumbnail: previews.thumbnail} };
+    dispatchEvent(e) { events.push(e.type); } };
   const store = data => ({
     get length() { return data.size; }, key: i => [...data.keys()][i] ?? null,
     getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value),
@@ -156,16 +154,10 @@ function mount(loadPaper = () => { throw Error('unexpected paper load'); }, pape
   });
   const localStorage = store(storage);
   window.sessionStorage = store(new Map());
-  vm.runInNewContext(source, { document, window, localStorage, Blob, AbortController, URL: previews.URL, crypto: { randomUUID }, confirm: () => true,
+  vm.runInNewContext(source, { document, window, localStorage, setTimeout, clearTimeout, crypto: { randomUUID }, confirm: () => true,
     Option: class { constructor(text, value) { this.text = this.textContent = text; this.value = String(value); } },
     CustomEvent: class { constructor(type) { this.type = type; } } });
   const api = window.CodeWikiExamChecklist;
-  Object.assign(nodes.examReader, {
-    open: false,
-    showModal() { assert.ok(!this.open); this.open = true; },
-    close() { this.open = false; },
-    before(panel) { this.children = this.children.filter(child => child !== panel); }
-  });
   api.setUser(user);
   const submit = { preventDefault() {} };
   return { api, nodes, localStorage, sessionStorage: window.sessionStorage, submit, events, emit, document, window };
@@ -456,175 +448,46 @@ for (const finishBoth of [false, true]) {
   storage.clear();
 }
 
-async function checkPreviews() {
-  const files = Array.from({length:7}, (_, i) =>
-    Object.assign(new Blob(['%PDF-' + i], {type:'application/pdf'}), {name:'자료' + i + '.pdf'}));
-  const jobs = new Map(), created = [], revoked = [], loads = [];
-  let active = 0, peak = 0;
-  const {api, nodes, events} = mount(file => loads.push(file), undefined, {
-    thumbnail(file, signal) {
-      peak = Math.max(peak, ++active);
-      // Deliberately let aborted jobs finish late to exercise the queue's own guard.
-      return new Promise((resolve, reject) => jobs.set(file, {signal, resolve, reject}))
-        .finally(() => { active--; });
-    },
-    URL: {
-      createObjectURL(blob) { return 'blob:preview-' + created.push(blob); },
-      revokeObjectURL(url) { revoked.push(url); }
-    }
-  });
-  const tick = () => new Promise(setImmediate);
-  const job = index => jobs.get(files[index]);
-  const bitmap = new Blob(['scaled image'], {type:'image/png'});
-  const preview = {blob:bitmap, pages:4};
-  const updates = () => events.filter(type => type === 'cw:paperpreview').length;
-  await api.addPapers(files.slice(0, 6));
-  assert.equal(jobs.size, 2);
-  api.removePaper(1);
-  assert.ok(job(1).signal.aborted);
-  job(1).resolve(preview);
-  await tick();
-  assert.equal(created.length, 0);
-  assert.equal(updates(), 0);
-  assert.ok(job(2));
-  assert.ok(!api.papers().some(paper => paper.name === files[1].name));
+const settle = () => new Promise(resolve => setImmediate(resolve));
 
-  job(0).resolve(preview);
-  await tick();
-  const ready = api.papers()[0];
-  assert.equal(ready.pages, 4);
-  assert.equal(ready.url, 'blob:preview-1');
-  assert.equal(created[0], bitmap, 'only the smaller bitmap gets a preview URL');
-  assert.ok(api.papers().every(paper => !Object.values(paper).some(value => value instanceof Blob)));
-  api.removePaper(0);
-  assert.deepEqual(revoked, [ready.url]);
-  job(2).reject(new Error('invalid preview'));
-  job(3).resolve(preview);
-  await tick();
-  assert.ok(api.papers()[0].failed && !api.papers()[0].url);
-  assert.equal(api.papers()[1].url, 'blob:preview-2');
-  assert.ok(api.openPaper(0));
-  assert.equal(loads[0], files[2], 'preview failure keeps the original readable');
-  assert.equal(jobs.size, 6);
-  const beforeLogout = updates();
-  api.setUser(null);
-  assert.ok(job(4).signal.aborted && job(5).signal.aborted);
-  assert.deepEqual(revoked, [ready.url, 'blob:preview-2']);
-  assert.ok(!nodes.examReader.open && !nodes.examFilename.textContent && !api.openPaper(0));
-  assert.equal(api.papers().length, 0);
-
-  api.setUser({...user, id:'second'});
-  await api.addPapers([files[6]]);
-  job(4).resolve(preview);
-  job(5).resolve(preview);
-  await tick();
-  assert.equal(updates(), beforeLogout, 'stale previews cannot update a different account');
-  assert.equal(created.length, 2);
-  assert.deepEqual(Array.from(api.papers(), paper => paper.name), [files[6].name]);
-  job(6).resolve(null);
-  await tick();
-  assert.ok(api.papers()[0].failed);
-  assert.equal(active, 0);
-  assert.equal(peak, 2);
-  api.setUser(null);
-  assert.equal(revoked.length, created.length);
-}
-
-async function checkPaperRecovery() {
-  const tick = () => new Promise(resolve => setImmediate(resolve));
-  const files = [{ id: 'a', name: 'a.pdf', file: new Blob(['%PDF-'], { type: 'application/pdf' }) }];
-  let revision = 'one', fail = true;
-  const {api, nodes, emit} = mount(undefined, undefined, {
-    resume: { create: () => ({
-      get: key => key === 'revision' ? revision : null,
-      read: async () => {
-        if (fail) throw Error('temporary read error');
-        return { revision, files };
-      }
-    }) }
-  });
-  await tick();
-  assert.match(api.paperStatus().error, /불러오지 못했어요/);
-  fail = false;
-  emit('focus');
-  await tick();
-  assert.equal(api.papers()[0].name, 'a.pdf');
-  assert.equal(api.paperStatus().error, '');
-  assert.equal(api.plan().warning, '');
-  assert.ok(nodes.examAlert.hidden);
-
-  await api.addPapers([new Blob(['unreadable'])]);
-  assert.match(api.paperStatus().error, /파일 1개/);
-  revision = 'two';
-  emit('pageshow');
-  await tick();
-  assert.match(api.plan().warning, /파일 1개/, 'a successful refresh keeps unrelated import errors');
+{
+  const {api, nodes:n, window, document} = mount();
+  const article = document.getElementById('articleContainer');
+  const selection = {
+    anchorNode:article, focusNode:article, isCollapsed:false,
+    toString:() => '  SELECT\n SINGLE ', removeAllRanges() { this.isCollapsed = true; }
+  };
+  window.getSelection = () => selection;
+  article.contains = node => node === article;
+  n.examToggle.onclick();
+  n.examSelection.onclick();
+  assert.equal(n.examItems.children[0].label.textContent, 'SELECT SINGLE');
+  assert.ok(selection.isCollapsed);
+  selection.isCollapsed = false;
+  selection.focusNode = n.examPanel;
+  n.examSelection.onclick();
+  assert.equal(n.examItems.children.length, 1, 'only a selection entirely inside the wiki article is added');
   api.setUser(null);
   storage.clear();
 }
 
-async function checkPaperViewAcrossTabs() {
-  const files = [{ id: 'a', name: 'a.pdf', file: new Blob(['%PDF-'], {type:'application/pdf'}) }];
-  for (const [scenario, initial] of [
-    ['legacy', {page:2, zoom:1.5, scrollTop:99, scrollLeft:33}],
-    ['first open', null],
-    ['current', {page:2, zoom:1.5, panX:-.5, panY:.25}]
-  ]) {
-    const saved = new Map([['view:a', initial]]);
-    const resume = { create: () => ({
-      get: key => saved.get(key), put: (key, value) => saved.set(key, value),
-      read: async () => ({ revision: 1, files })
-    }) };
-    function tab() {
-      let view;
-      // Like the reader, return a fresh snapshot without legacy pixel offsets.
-      const mounted = mount((file, restored) => {
-        const {page = 1, zoom = 1, panX = 0, panY = 0} = restored || {};
-        view = {page, zoom, panX, panY};
-      }, () => ({...view}), {resume});
-      return {...mounted, move: next => { view = next; }};
-    }
-    const idle = tab(), active = tab();
-    await new Promise(resolve => setImmediate(resolve));
-    assert.ok(idle.api.openPaper(0) && active.api.openPaper(0));
-    assert.deepEqual(saved.get('view:a'), initial, scenario + ' must not write on open');
-    const moved = {page:3, zoom:2, panX:.75, panY:-.5};
-    active.move(moved);
-    active.emit('cw:paperview');
-    assert.deepEqual(saved.get('view:a'), moved, scenario + ' saves the active view');
-    idle.emit('pagehide');
-    idle.nodes.examResume.onclick();
-    assert.deepEqual(saved.get('view:a'), moved, scenario + ' must not revert the active view');
-    const dragged = {...moved, panY:.25};
-    active.move(dragged);
-    active.emit('pagehide');
-    assert.deepEqual(saved.get('view:a'), dragged, scenario + ' flushes an unfinished drag');
-    idle.api.setUser(null);
-    active.api.setUser(null);
-    storage.clear();
-  }
-}
-
 async function checkWorkspaces() {
-  const pdf = new Blob(['%PDF-'], {type:'application/pdf'});
-  const files = ['one', 'two'].map(id => ({ id, name: id + '.pdf', file: pdf }));
-  const saved = new Map([['selected', 'two']]);
-  let view;
-  const {api, nodes: n, window} = mount((file, position) => { view = position; }, () => view, {
-    resume: { create: () => ({
-      get: key => saved.get(key), put: (key, value) => saved.set(key, value),
-      read: async () => ({ revision: 1, files })
+  const saved = new Map();
+  const {api, nodes: n, window, submit} = mount({
+    resume: { create: owner => ({
+      get: key => saved.get(owner + '/' + key),
+      put: (key, value) => saved.set(owner + '/' + key, value)
     }) }
   });
   window.CodeWikiPlanner = {
     renderPanel: (_, plan) => plan.items,
     remember: () => api.saveScreen({query: '검색 중', openPart: 'start', openTask: 'report:query'})
   };
-  await new Promise(resolve => setImmediate(resolve));
+  await settle();
   api.chooseProgram('report');
-  saved.set('screen', {active:0, program:'report', query:'보존 검색어', panel:{mode:'reader'}});
+  saved.set('cw.exam.v1:first/screen', {active:0, program:'report', query:'보존 검색어', panel:{mode:'panel'}});
   n.examToggle.onclick();
-  assert.ok(!n.examPanel.hidden && !n.examPlan.hidden && !n.examReader.open);
+  assert.ok(!n.examPanel.hidden && !n.examPlan.hidden);
   n.examText.value = '아직 입력 중';
   n.examText.oninput();
   n.examPending.checked = true;
@@ -634,42 +497,40 @@ async function checkWorkspaces() {
   api.switchWorkspace(true);
   assert.ok(!n.examPanel.hidden && n.examPending.checked && !n.examPlan.hidden);
   assert.equal(scroll.scrollTop, 213);
-  assert.equal(saved.get('screen').query, '보존 검색어', 'wiki actions preserve the planner search');
-  assert.equal(saved.get('screen').panel.mode, 'reader');
-  assert.equal(saved.get('screen').panel.pending, true);
-  assert.equal(saved.get('screen').openTask, 'report:query');
-  api.restorePanel({ mode:'reader', scroll:75, editing:true, pending:false });
-  assert.ok(n.examReader.open && !n.examPlan.hidden);
+  assert.equal(api.readScreen().query, '보존 검색어', 'wiki actions preserve the planner search');
+  assert.equal(api.readScreen().panel.mode, 'panel');
+  assert.equal(api.readScreen().panel.pending, true);
+  assert.equal(api.readScreen().openTask, 'report:query');
+
+  // Old positions must still restore the checklist and never launch a window.
+  n.examClose.onclick();
+  api.restorePanel({mode:'preview', scroll:22});
+  assert.ok(n.examPanel.hidden);
+  api.restorePanel({mode:'reader', scroll:75, editing:true, pending:false});
+  assert.ok(!n.examPanel.hidden && !n.examPlan.hidden);
   assert.equal(n.examHeading.textContent, '체크리스트', 'old edit mode cannot replace the guided checklist');
-  assert.deepEqual(n.examReader.children, [n.examPanel], 'only the checklist moves into the reader');
-  assert.equal(n.examFilename.textContent, 'two.pdf');
   assert.equal(scroll.scrollTop, 75);
-  const savedPanel = saved.get('screen');
+  scroll.onscroll();
+  assert.equal(api.readScreen().panel.mode, 'panel');
+  const savedPanel = api.readScreen();
   api.setMaintenance(true);
-  assert.ok(!n.examReader.open && n.examPanel.hidden && n.examPanel.inert);
-  assert.ok(!n.examReader.children.includes(n.examPanel));
-  assert.equal(api.openPaper(1), false);
-  api.restorePanel({mode:'reader'});
+  assert.ok(n.examPanel.hidden && n.examPanel.inert);
+  api.restorePanel({mode:'panel'});
   api.startChecklist();
-  assert.ok(n.examPanel.hidden && !n.examReader.open, 'late reader restoration stays behind maintenance');
-  assert.equal(saved.get('screen'), savedPanel);
+  assert.ok(n.examPanel.hidden, 'late restoration stays behind maintenance');
+  assert.equal(api.readScreen(), savedPanel);
   api.setMaintenance(false);
   assert.ok(!n.examPanel.inert && n.examPanel.hidden);
   api.startChecklist();
-  assert.ok(n.examReader.open && n.examFilename.textContent === 'two.pdf');
-  assert.equal(api.showGoal(0), false, 'the reference viewer cannot enter the basket editor');
+  assert.ok(!n.examPanel.hidden && !n.examPlan.hidden);
+  assert.equal(scroll.scrollTop, 75);
   scroll.scrollTop = 317;
-  view = {page:2, zoom:1.5, scrollTop:99, scrollLeft:33};
-  const screen = saved.get('screen');
-  const doc = {target:{closest: selector => selector === 'a[data-doc]'}};
-  n.examPanel.onclick(doc);
-  assert.ok(n.examReader.open, 'wait for the route change to capture the current paper');
+  const screen = api.readScreen();
   api.switchWorkspace(false);
-  assert.ok(!n.examReader.open && !n.examPanel.hidden && !n.examPlan.hidden);
+  assert.ok(!n.examPanel.hidden && !n.examPlan.hidden);
   assert.ok(!n.examPending.checked);
   assert.equal(scroll.scrollTop, 317);
-  assert.equal(saved.get('view:two'), view, 'leaving via a wiki link flushes the current reader position');
-  assert.equal(saved.get('screen'), screen, 'a workspace change is not a user closing the reader');
+  assert.equal(api.readScreen(), screen, 'switching workspaces keeps the planner position');
   assert.equal(n.examText.value, '아직 입력 중');
   n.examPending.checked = true;
   n.examPending.onchange();
@@ -678,75 +539,83 @@ async function checkWorkspaces() {
   n.examClose.onclick();
   api.switchWorkspace(false);
   assert.ok(n.examPanel.hidden, 'a subsequent wiki route does not reopen the panel');
-  api.openPaper(0);
-  n.examPanel.onclick({...doc, ctrlKey:true});
-  assert.ok(n.examReader.open, 'opening a second tab leaves this view alone');
-  n.examPanel.onclick(doc);
-  assert.ok(!n.examReader.open, 'wiki links fold the paper even on the same route');
   api.switchWorkspace(true);
-  assert.ok(n.examReader.open && !n.examPlan.hidden);
-  assert.equal(n.examFilename.textContent, 'two.pdf');
-  assert.equal(view.scrollTop, 99);
+  assert.ok(!n.examPanel.hidden && !n.examPlan.hidden);
   assert.equal(scroll.scrollTop, 242, 'closing the wiki panel keeps the last visible checklist position');
   assert.equal(n.examPending.checked, true);
-  n.examResume.onclick();
-  assert.ok(!n.examReader.open && !n.examPanel.hidden && !n.examPlan.hidden);
-  assert.equal(saved.get('screen').panel.mode, 'panel');
-  assert.equal(scroll.scrollTop, 242);
-  assert.equal(n.examPending.checked, true);
-  n.examOpen.onclick();
-  assert.ok(n.examReader.open && n.examFilename.textContent === 'two.pdf');
-  assert.equal(view.scrollTop, 99);
-  n.examClose.onclick();
-  assert.ok(!n.examReader.open && n.examPanel.hidden);
-  api.startChecklist();
-  n.examReader.oncancel({ preventDefault() {} });
-  assert.ok(!n.examReader.open && !n.examPanel.hidden, 'Escape on the paper keeps the checklist');
-  n.examClose.onclick();
-  api.openPaper(0, true);
-  n.examResume.onclick();
-  assert.ok(n.examPanel.hidden && !n.examReader.open, 'a standalone preview returns to the file picker');
-  api.openPaper(0, true);
   api.switchWorkspace(false);
-  assert.ok(n.examPanel.hidden && !n.examReader.open);
+  n.examClose.onclick();
+  n.examNew.onclick();
+  n.examNameForm.onsubmit(submit);
   api.switchWorkspace(true);
-  assert.ok(n.examReader.open && n.examFilename.textContent === 'one.pdf');
-  window.CodeWikiPlanner.remember();
-  assert.equal(saved.get('screen').panel.mode, 'preview');
-  api.switchWorkspace(false);
-  assert.ok(n.examPanel.hidden && !n.examReader.open);
+  assert.ok(n.examPanel.hidden, 'another list does not inherit the previous planner panel');
   api.setUser({...user, id:'second'});
-  await new Promise(resolve => setImmediate(resolve));
+  await settle();
   api.switchWorkspace(true);
-  assert.ok(!n.examReader.open && n.examPanel.hidden);
+  assert.ok(n.examPanel.hidden);
   assert.equal(n.examText.value, '');
+  assert.equal(api.readScreen(), undefined);
   api.setUser(null);
-  storage.clear();
-
-  const late = mount(() => assert.fail('late upload opened the reader on the wiki'));
-  late.api.switchWorkspace(true);
-  late.api.startChecklist();
-  late.api.switchWorkspace(false);
-  assert.ok(late.nodes.examPanel.hidden);
-  late.api.switchWorkspace(true);
-  assert.ok(!late.nodes.examPanel.hidden, 'a docked planner panel resumes without any files');
-  const adding = late.nodes.examFile.onchange({ target: { files: [pdf] } });
-  late.api.switchWorkspace(false);
-  await adding;
-  assert.equal(late.api.papers().length, 1);
-  assert.ok(!late.nodes.examReader.open && late.nodes.examPanel.hidden);
-  late.nodes.examNew.onclick();
-  late.nodes.examNameForm.onsubmit(late.submit);
-  late.api.switchWorkspace(true);
-  assert.ok(late.nodes.examPanel.hidden, 'another list does not inherit the previous planner panel');
-  late.api.setUser(null);
   storage.clear();
 }
 
-async function checkPopup() {
-  let loads = 0, preview = false;
-  const {api, nodes:n, document, window, emit} = mount(() => { loads++; });
-  n.examReader.classList.toggle = (name, active) => { if (name === 'exam-preview') preview = active; };
+async function checkAccountRestore() {
+  const sessions = [];
+  const {api, nodes:n, window, emit} = mount({
+    resume: { create: () => ({get() {}, put() {}}) },
+    sync: { create(options) {
+      const job = { ...options, stopped:false, scheduled:0, flushes:0 };
+      sessions.push(job);
+      return {
+        start: () => new Promise(resolve => { job.finish = resolve; }),
+        stop: () => { job.stopped = true; },
+        current: () => !job.stopped,
+        schedule: () => { job.scheduled++; },
+        flush: async () => { job.flushes++; },
+        pending: () => false
+      };
+    } }
+  });
+  window.CodeWikiPlanner = {renderPanel: (_, plan) => plan.items};
+  const [first] = sessions;
+  assert.equal(first.owner, 'cw.exam.v1:first');
+  assert.ok(api.isRestoring());
+  api.startChecklist();
+  assert.ok(n.examPanel.hidden);
+  api.setUser({...user, id:'second'});
+  assert.ok(first.stopped);
+  const second = sessions[1];
+  assert.equal(second.owner, 'cw.exam.v1:second');
+  first.finish();
+  await settle();
+  assert.ok(api.isRestoring(), 'the previous login cannot end an ongoing restore for another account');
+  storage.set(second.owner, JSON.stringify({active:0,lists:[{
+    title:'두 번째 계정 과제', draft:'두 번째 계정 초안', items:[{text:'할 일', done:true, planner:true, direct:true}]
+  }]}));
+  second.changed(false);
+  second.finish();
+  await settle();
+  assert.ok(!api.isRestoring());
+  assert.equal(n.examText.value, '두 번째 계정 초안');
+  assert.equal(api.plan().title, '두 번째 계정 과제');
+  assert.equal(n.examProgress.value, 1);
+  api.addText('추가한 할 일');
+  assert.ok(second.scheduled > 0, 'checklist edits still schedule account saves');
+  const beforeFocus = second.scheduled;
+  emit('focus');
+  assert.ok(second.scheduled > beforeFocus);
+  assert.equal(await api.flushAccount(), true);
+  assert.equal(second.flushes, 1);
+  api.setUser(null);
+  assert.ok(second.stopped);
+  assert.equal(api.plan(), null);
+  assert.ok(n.examPanel.hidden && n.examToggle.hidden);
+  assert.equal(n.examText.value, '');
+  storage.clear();
+}
+
+function checkPopup() {
+  const {api, nodes:n, document, window, emit} = mount();
   const windows = [];
   const root = () => ({dataset:{theme:'dark'}, hasAttribute:() => false});
   document.documentElement = root();
@@ -764,11 +633,11 @@ async function checkPopup() {
     const doc = {
       documentElement:root(), open() {}, write() {}, close() {}, addEventListener() {},
       getElementById:document.getElementById,
-      body:{append(...nodes) { for (const node of nodes) node.ownerDocument = doc; }}
+      body:{append(...nodes) { doc.controls = nodes; for (const node of nodes) node.ownerDocument = doc; }}
     };
     const events = {};
     const child = {
-      document:doc, closed:false, focusCount:0, setInterval() {},
+      features, document:doc, closed:false, focusCount:0, setInterval() {},
       focus() { this.focusCount++; },
       close() { this.closed = true; events.pagehide?.(); },
       addEventListener(type, callback) { events[type] = callback; }
@@ -777,48 +646,61 @@ async function checkPopup() {
     return child;
   };
   api.switchWorkspace(true);
-  await api.addPapers([Object.assign(new Blob(['%PDF-']), {name:'one.pdf'})]);
-  n.examToggle.onclick();
-  const child = windows[0];
-  assert.equal(n.examReader.ownerDocument, child.document);
-  assert.equal(child.document.documentElement.dataset.theme, 'dark');
-  assert.ok(api.openPaper(0, true) && preview);
   api.chooseProgram('report');
-  api.startChecklist();
-  assert.ok(n.examReader.open && !preview && !n.examPanel.hidden && !n.examPlan.hidden,
-    'starting from a popup preview reveals the guided checklist next to the same paper');
-  n.examResume.onclick();
-  assert.ok(api.openPaper(0, true) && preview);
+  window.CodeWikiTelemetry = {isMenuEnabled: key => key !== 'page:planner'};
   n.examToggle.onclick();
-  assert.ok(n.examReader.open && !preview && !n.examPanel.hidden, 'the header also exits preview mode');
-  assert.equal(loads, 1, 'switching views does not reload the PDF');
+  api.startChecklist();
+  assert.ok(!windows.length && n.examPanel.hidden, 'the planner lock applies to both popup entry points');
+  window.CodeWikiTelemetry = {isMenuEnabled: () => true};
+  api.startChecklist();
+  const child = windows[0];
+  assert.match(child.features, /resizable=yes/);
+  assert.match(child.features, /width=4\d{2}\b/, 'the checklist opens in a narrow window');
+  assert.deepEqual(child.document.controls, [n.examPanel]);
+  assert.equal(n.examPanel.ownerDocument, child.document);
+  assert.equal(child.document.documentElement.dataset.theme, 'dark');
+  assert.ok(!n.examPanel.hidden && !n.examPlan.hidden);
   api.switchWorkspace(false);
-  assert.ok(n.examReader.open && !child.closed, 'switching to the wiki leaves the paper and checklist alone');
+  assert.ok(!n.examPanel.hidden && !child.closed, 'switching to the wiki leaves the checklist open');
   api.switchWorkspace(true);
+  const focusCount = child.focusCount;
   n.examToggle.onclick();
   api.startChecklist();
   assert.equal(windows.length, 1);
-  assert.equal(child.focusCount, 5);
+  assert.equal(child.focusCount, focusCount + 2);
   const link = {dataset:{doc:'unit-02'}};
   let openedDoc;
   window.focus = () => {};
   window.CodeWikiApp = {openDocLink: el => { openedDoc = el; }};
-  n.examPanel.onclick({target:{closest: () => link}, preventDefault() {}});
+  const event = {target:{closest: () => link}, preventDefault() {}};
+  n.examPanel.onclick({...event,ctrlKey:true});
+  assert.equal(openedDoc, undefined, 'a modified click keeps native navigation');
+  n.examPanel.onclick(event);
   assert.equal(openedDoc, link);
-  assert.ok(!n.examReader.open && !n.examPanel.hidden && !child.closed);
+  assert.ok(!n.examPanel.hidden && !child.closed);
   child.close();
   assert.ok(n.examPanel.hidden && n.examPanel.ownerDocument === document);
   n.examToggle.onclick();
-  assert.ok(n.examReader.open && windows.length === 2);
+  assert.ok(!n.examPanel.hidden && windows.length === 2);
   api.setMaintenance(true);
   assert.ok(windows[1].closed && n.examPanel.hidden);
   api.setMaintenance(false);
   api.startChecklist();
   emit('pagehide');
-  assert.ok(windows[2].closed && !n.examReader.open);
+  assert.ok(windows[2].closed && n.examPanel.hidden);
+  api.startChecklist();
+  n.examPanel.onkeydown({key:'Escape', isComposing:true});
+  assert.ok(!windows[3].closed);
+  n.examPanel.onkeydown({key:'Escape', preventDefault() {}});
+  assert.ok(windows[3].closed && n.examPanel.hidden);
+  api.startChecklist();
+  api.setUser(null);
+  assert.ok(windows[4].closed && n.examPanel.hidden && n.examPanel.ownerDocument === document);
+  api.setUser(user);
+  api.switchWorkspace(true);
   window.open = () => null;
   api.startChecklist();
-  assert.ok(n.examReader.open && !n.examPanel.hidden);
+  assert.ok(!n.examPlan.hidden && !n.examPanel.hidden);
   assert.match(n.examAlert.textContent, /팝업/);
   n.examClose.onclick();
   assert.ok(n.examAlert.hidden);
@@ -826,197 +708,16 @@ async function checkPopup() {
   storage.clear();
 }
 
-async function checkCloseDuringAdd() {
-  const file = name => Object.assign(new Blob(['%PDF-'], {type:'application/pdf'}), {name});
-  for (const persistent of [true, false]) {
-    const files = [];
-    const resume = persistent && { create: () => ({
-      get() {}, put() {},
-      read: async () => ({revision: 0, files}),
-      commit: async added => {
-        files.push(...added);
-        return {revision: files.length, files};
-      }
-    }) };
-    const {api, nodes:n, window} = mount(() => {}, undefined, {resume:resume || undefined});
-    window.CodeWikiPlanner = { renderPanel: (_, plan) => plan.items };
-    await new Promise(resolve => setImmediate(resolve));
-    api.switchWorkspace(true);
-    api.chooseProgram('report');
-    await api.addPapers([file('first.pdf')]);
-    api.startChecklist();
-    assert.ok(n.examReader.open);
-    const adding = n.examFile.onchange({target:{files:[file('second.pdf')]}});
-    n.examResume.onclick();
-    assert.equal(await adding, 1);
-    assert.equal(api.papers().length, 2, 'closing a reference must not cancel the save');
-    assert.ok(!n.examReader.open && !n.examPanel.hidden && !n.examPlan.hidden, 'a late save cannot reopen a closed reference');
-    n.examOpen.onclick();
-    assert.equal(n.examFilename.textContent, 'first.pdf');
-    n.examFiles.onchange({target:{selectedIndex:1}});
-    assert.equal(n.examFilename.textContent, 'second.pdf');
-    api.setUser(null);
-    storage.clear();
-  }
-}
-
-async function checkPapers() {
-  const loads = [];
-  let view;
-  const {api, nodes: n} = mount((file, restored) => {
-    loads.push(file.type);
-    view = restored;
-  }, () => view);
-  const file = (name, header) => Object.assign(new Blob([Buffer.from(header, 'latin1')], {type:'application/pdf'}), {name});
-  const pdf = file('1번 문제.pdf', '%PDF-');
-  const png = file('참고 자료.png', '\x89PNG\r\n\x1a\n');
-  const jpg = file('다음 문제.jpg', '\xff\xd8\xff');
-  const bad = file('지원하지 않는 파일.pdf', '<svg />');
-  const papers = (...names) => {
-    assert.deepEqual(Array.from(api.papers(), entry => entry.name), names);
-    assert.ok(api.papers().every(entry => !('file' in entry) && entry.kind));
-  };
-  const select = index => {
-    n.examFiles.selectedIndex = index;
-    n.examFiles.value = String(index);
-    return n.examFiles.onchange({target:n.examFiles});
-  };
-  const active = (name, type) => {
-    assert.ok(n.examReader.open);
-    assert.equal(n.examFilename.textContent, name);
-    assert.equal(api.papers()[n.examFiles.selectedIndex].name, name);
-    assert.equal(n.examFiles.hidden, api.papers().length < 2);
-    assert.equal(loads.at(-1), type);
-  };
-  const cleared = () => {
-    papers();
-    assert.ok(!n.examReader.open);
-    assert.ok(!n.examFilename.textContent);
-    assert.equal(n.examFiles.children.length, 0);
-  };
-
-  n.examText.value = '현재 작성 중인 항목';
-  n.examText.oninput();
-  const saved = [...storage];
-  await api.addPapers([pdf, png]);
-  papers(pdf.name, png.name);
-  assert.equal(loads.length, 0, 'adding files to the planner does not start the reader');
-  assert.ok(!n.examReader.open);
-  assert.equal(mount().api.papers().length, 0, 'paper files are local to the open page');
-  await api.openPaper(1);
-  active(png.name, 'image/png');
-  view = {page:1, zoom:1.5};
-  await select(0);
-  active(pdf.name, 'application/pdf');
-  assert.ok(!view, 'newly opened files have their own view');
-  view = {page:3, zoom:1};
-  await select(1);
-  assert.deepEqual(view, {page:1, zoom:1.5});
-  await select(0);
-  assert.deepEqual(view, {page:3, zoom:1});
-  api.setUser({...user});
-  papers(pdf.name, png.name);
-  active(pdf.name, 'application/pdf');
-  await n.examFile.onchange({target:{files:[bad]}});
-  papers(pdf.name, png.name);
-  active(pdf.name, 'application/pdf');
-
-  // Keep old files and take only the supported members of a mixed selection.
-  n.examResume.onclick();
-  assert.ok(!n.examReader.open);
-  const gif = file('그림.gif', 'GIF89a');
-  const selection = {files:[jpg, bad, gif], value:'local files'};
-  await n.examFile.onchange({target:selection});
-  papers(pdf.name, png.name, jpg.name, gif.name);
-  assert.ok(n.examReader.open);
-  assert.equal(selection.value, '', 'selecting the same file again must be possible');
-  assert.ok(!n.examAlert.hidden);
-  assert.match(n.examAlert.textContent, /1개.*PDF.*이미지/);
-  assert.ok([jpg.name, gif.name].includes(n.examFilename.textContent));
-  await select(2);
-  active(jpg.name, 'image/jpeg');
-  await n.examRemoveFile.onclick();
-  papers(pdf.name, png.name, gif.name);
-  assert.ok(n.examReader.open && [pdf.name, png.name, gif.name].includes(n.examFilename.textContent));
-  await select(1);
-  await api.removePaper(0);
-  papers(png.name, gif.name);
-  active(png.name, 'image/png');
-  n.examBack.onclick();
-  cleared();
-  assert.equal(n.examText.value, '현재 작성 중인 항목');
-  assert.deepEqual([...storage], saved, 'files, file names and the current reader selection stay out of saved plans');
-
-  await api.addPapers([bad, pdf]);
-  papers(pdf.name);
-  assert.ok(!n.examReader.open);
-  await api.openPaper(0);
-  active(pdf.name, 'application/pdf');
-  await n.examRemoveFile.onclick();
-  cleared();
-
-  // A batch started before an account switch cannot overwrite the new reader.
-  await api.addPapers([png, jpg]);
-  await api.openPaper(0);
-  let release;
-  const wait = new Promise(resolve => { release = resolve; });
-  const slow = file('늦게 들어온 첫 계정 파일.pdf', '%PDF-');
-  const slice = slow.slice.bind(slow);
-  slow.slice = (...args) => ({arrayBuffer: async () => {
-    await wait;
-    return slice(...args).arrayBuffer();
-  }});
-  const pending = api.addPapers([slow, pdf]);
-  api.setUser({...user, id:'second'});
-  cleared();
-  await api.addPapers([gif]);
-  await api.openPaper(0);
-  release();
-  await pending;
-  papers(gif.name);
-  active(gif.name, 'image/gif');
-  api.setUser(null);
-  cleared();
-  await api.addPapers([pdf, png]);
-  cleared();
-  storage.clear();
-}
-
 (async () => {
   for (const page of [html, fs.readFileSync('planner.html', 'utf8')]) {
-    const input = page.match(/<input\b[^>]*\bid="examFile"[^>]*>/)?.[0];
-    assert.match(input, /accept="[^"]*application\/pdf,image\/png,image\/jpeg/);
-    assert.match(input, /\bmultiple\b/);
-    assert.match(page, /<select\b[^>]*\bid="examFiles"/);
-    assert.match(page, /<button\b[^>]*\bid="examRemoveFile"/);
-    const reader = page.slice(page.indexOf('<dialog id="examReader"'), page.indexOf('</dialog>', page.indexOf('<dialog id="examReader"')));
-    assert.doesNotMatch(reader, /brand-app-bar/);
-    const [top, bottom] = reader.split('<div class="exam-paging">');
-    assert.doesNotMatch(page, /id="exam(?:Edit|Program)"/);
-    assert.match(top, /id="examReplace"[^>]*>참고자료 추가<\/button>/);
-    assert.match(top, /id="examResume"[^>]*aria-label="참고 자료 닫기"[^>]*>×<\/button>/);
-    assert.doesNotMatch(top, /id="exam(?:RemoveFile|Back)"/);
-    assert.match(bottom, /id="examMore"[\s\S]*?id="examRemoveFile"[\s\S]*?id="examBack"/);
+    assert.match(page, /id="examPanel"/);
+    assert.match(page, /id="examPlan"/);
+    assert.doesNotMatch(page, /id="exam(?:Edit|Program|Open|File\w*|Reader|Pdf|Replace|Resume|RemoveFile|Back)"/);
+    assert.doesNotMatch(page, /js\/(?:exam-pdf|planner-files|planner-sync-files)\.js/);
   }
-  const loaded = [];
-  const paper = mount(file => loaded.push(file.type)).nodes;
-  const choose = header => paper.examFile.onchange({
-    target: {files:[new Blob([Buffer.from(header, 'latin1')], {type:'image/png'})]}
-  });
-  await choose('<svg />');
-  assert.match(paper.examAlert.textContent, /PDF.*이미지/);
-  assert.equal(loaded.length, 0);
-  for (const header of ['%PDF-', '\x89PNG\r\n\x1a\n', '\xff\xd8\xff', 'RIFF1234WEBP',
-    'GIF89a', 'BM', '1234ftypavif']) await choose(header);
-  assert.deepEqual(loaded, ['application/pdf', 'image/png', 'image/jpeg', 'image/webp',
-    'image/gif', 'image/bmp', 'image/avif']);
-  await checkPapers();
-  await checkCloseDuringAdd();
-  await checkPreviews();
-  await checkPaperRecovery();
-  await checkPaperViewAcrossTabs();
   await checkWorkspaces();
-  await checkPopup();
+  await checkAccountRestore();
+  checkPopup();
   let { api, nodes: n, submit } = mount();
   n.examToggle.onclick();
   n.examText.value = '검색조건\n\n <img src=x> \nSALV 출력';
@@ -1043,12 +744,10 @@ async function checkPapers() {
   n.examLists.onchange();
   assert.equal(n.examCount.textContent, '1 / 3 완료');
   assert.ok(n.examItems.children[0].firstElementChild.checked);
-  const pending = n.examFile.onchange({target:{files:[new Blob(['%PDF-'])]}});
   api.setUser(null);
-  await pending;
   assert.ok(n.examToggle.hidden && n.examPanel.hidden);
   assert.equal(n.examItems.children.length, 0);
-  assert.ok(!n.examFilename.textContent);
+  assert.equal(n.examText.value, '');
   api.setUser({...user, id:'second'});
   assert.equal(n.examCount.textContent, '0 / 0 완료');
   reload.localStorage.setItem = () => { throw Error('quota'); };
@@ -1062,5 +761,5 @@ async function checkPapers() {
   other.nodes.examDelete.onclick();
   assert.equal(storage.get(key), 'concurrent write');
   assert.match(other.nodes.examAlert.textContent, /다른 탭/);
-  console.log('PASS: checklist planner bridge, workspace switching, shared progress, escaping, filters, drafts, multiple papers, reader switching, account isolation, stale PDF and storage conflicts');
+  console.log('PASS: checklist planner bridge, workspace switching, popup and fallback, shared progress, escaping, filters, drafts, account sync, isolation and storage conflicts');
 })().catch(e => { console.error(e); process.exitCode = 1; });

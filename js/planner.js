@@ -538,7 +538,7 @@
   let current = 'root', query = '', catalogOpen = false;
   let activeList, openPart = null, openTask = null, updating = false;
   let programPickerMode = null, pendingWiki = null, pickerRequested = false;
-  let pickingPapers = true, resumePending = true, restoringScreen = false;
+  let resumePending = true, restoringScreen = false;
   const programHint = () => mapScope || (['#report', '#screen'].includes(window.location?.hash) ? window.location.hash.slice(1) : 'all');
   const switchingScope = program => !!program && programHint() !== 'all' && programHint() !== program;
   let matches = [], concepts = [], related = [], scope = 'all';
@@ -596,7 +596,7 @@
     }
     if (resumePending) return;
     lists.saveScreen?.({
-      pickingPapers, programPickerMode, query, catalogOpen, current,
+      programPickerMode, query, catalogOpen, current,
       pendingTopic: pendingWiki?.id, openPart, openTask
     });
   }
@@ -605,14 +605,13 @@
     openTask = typeof view?.openTask === 'string' ? view.openTask : null;
   }
   function readScreen(plan) {
-    const view = lists.readScreen?.();
-    if (!view || view.active !== plan.active || view.program !== plan.program ||
-        view.listGeneration !== plan.listGeneration) return;
-    pickingPapers = !!view.pickingPapers;
     if (switchingScope(plan.program)) {
       programPickerMode = 'change';
       return;
     }
+    const view = lists.readScreen?.();
+    if (!view || view.active !== plan.active || view.program !== plan.program ||
+        view.listGeneration !== plan.listGeneration) return;
     if (!plan.program && byId.get(view.pendingTopic)?.source === 'wiki-auto') pendingWiki = byId.get(view.pendingTopic);
     // Old sessions paused at the mandatory Program step. Only restore the
     // picker for an explicit change or an unfinished wiki selection.
@@ -731,7 +730,6 @@
     if (changed || !allowedUser) {
       pickerRequested = false;
       resumePending = true;
-      pickingPapers = true;
       resetPlanner();
     }
     if (triggerEl) triggerEl.hidden = !allowedUser;
@@ -761,7 +759,7 @@
     if (!allowedUser || window.CodeWikiTelemetry?.isMenuEnabled?.('page:planner') === false) return;
     if (program === 'report' || program === 'screen') {
       mapScope = program;
-      if (switchingScope(lists.plan()?.program) && !pickingPapers) {
+      if (switchingScope(lists.plan()?.program)) {
         programPickerMode = 'change';
         catalogOpen = false;
       }
@@ -781,7 +779,7 @@
     if (!el) return;
     const changed = searches?.setUser(user, client, getToken);
     if (changed) {
-      resumePending = pickingPapers = true;
+      resumePending = true;
       resetPlanner();
     }
     const isNew = standaloneHost !== el;
@@ -792,7 +790,7 @@
       if (currentLink) currentLink.onclick = event => {
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        focusOn(el, '.dp-search-input, .cp-paper-card h1, .dp-node h2');
+        focusOn(el, '.dp-search-input, .dp-node h2');
       };
       mount(el);
     }
@@ -804,7 +802,7 @@
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
     standaloneHost = null;
-    resumePending = pickingPapers = true;
+    resumePending = true;
     searches?.setUser(null);
     resetPlanner();
   }
@@ -815,7 +813,7 @@
     }
     if (isPageOpen() && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
       event.preventDefault?.();
-      focusOn(pageEl, '.dp-search-input, .cp-paper-card h1, .dp-node h2');
+      focusOn(pageEl, '.dp-search-input, .dp-node h2');
     }
   });
   window.addEventListener('hashchange', event => {
@@ -843,12 +841,10 @@
     resumeDocument, isActive: () => !!standaloneHost || isPageOpen(),
     refreshMenu() {
       if (query) changeQuery(query, scope, true);
-      if (pageMounted && isPageOpen() && !pickingPapers && !programPickerMode) refreshPlan();
+      if (pageMounted && isPageOpen() && !programPickerMode) refreshPlan();
     }
   };
   const art = {
-    paper: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8m-8 4h5"/>',
-    upload: '<path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
     right: '<path d="m9 6 6 6-6 6"/>',
     arrow: '<path d="M4 12h16m-6-6 6 6-6 6"/>',
@@ -1079,56 +1075,6 @@
     return tasks;
   }
 
-  function paperShortcut() {
-    const count = lists.papers?.().length || 0;
-    return `<button type="button" class="cp-back-btn" data-action="papers">
-      ${icon('paper')} ${count ? '참고 자료 ' + count + '개 변경' : '참고 자료 추가'}</button>`;
-  }
-
-  function previewContent({ name, kind, url, pages, failed }) {
-    const description = kind === 'PDF' && pages ? 'PDF · ' + pages + '쪽' : kind;
-    return `<span class="cp-thumb">${url ? `<img src="${esc(url)}" alt="">` : icon('paper')}</span>
-      <span class="cp-file-details"><strong>${esc(name)}</strong>
-        <small>${esc(description)}${url ? '' : failed ? ' · 미리보기 불가' : ' · 미리보기 준비 중…'}</small>
-        <span>크게 보기 ${icon('right')}</span>
-      </span>`;
-  }
-  window.addEventListener('cw:paperpreview', ({ detail }) => {
-    // Update just the thumbnail so that a keyboard selection or list scroll survives.
-    const button = document.getElementById?.('cp-paper-' + detail);
-    if (!button) return;
-    const info = lists.papers().find(file => file.id === detail);
-    if (info) button.innerHTML = previewContent(info);
-  });
-  function paperPicker() {
-    const papers = lists.papers();
-    const { busy, error, accept } = lists.paperStatus();
-    const disabled = busy ? 'disabled' : '';
-    return `<section class="dp-wrap cp-wrap cp-paper-picker" aria-label="참고 자료 선택">
-      <div class="cp-paper-card${papers.length ? ' has-files' : ''}">
-        <h1 tabindex="-1">참고 자료가 있나요?</h1>
-        <p>PDF와 이미지 파일을 여러 개 선택할 수 있어요.</p>
-        <input type="file" data-paper-files hidden multiple accept="${esc(accept || '')}" aria-label="참고 자료 선택">
-        <button type="button" class="cp-drop" data-action="pick-files" ${disabled}>
-          <span class="cp-upload-icon">${icon('upload')}</span>
-          <strong>${busy ? '파일 확인 중…' : papers.length ? '파일 더 추가하기' : '참고 자료 선택'}</strong>
-          <span>파일을 여기에 끌어다 놓아도 돼요.</span>
-        </button>
-        ${error ? `<p class="cp-warning" role="alert">${esc(error)}</p>` : ''}
-        ${papers.length ? `<ul class="cp-papers" aria-label="선택한 참고 자료">${papers.map((file, index) =>
-          `<li><button type="button" data-paper="${index}" id="cp-paper-${file.id}" title="${esc(file.name)}" ${disabled}>${previewContent(file)}</button>
-            <button type="button" data-remove-paper="${index}" aria-label="${esc(file.name)} 빼기" ${disabled}>${icon('close')}</button></li>`
-        ).join('')}</ul>` : ''}
-        <div class="cp-paper-footer">
-          <small>체크리스트와 자료는 내 계정에 자동 저장돼요.<br>참고 자료는 총 50MB, 최대 128개까지 동기화돼요.</small>
-          <button type="button" class="${papers.length ? 'cp-primary' : 'cp-back-btn'}" data-action="papers-next" ${disabled}>
-            ${papers.length ? '다음' : '없음'} ${icon('arrow')}
-          </button>
-        </div>
-      </div>
-    </section>`;
-  }
-
   function programPicker(plan) {
     const hint = programHint();
     const cards = tree.children.map(child => {
@@ -1149,7 +1095,7 @@
     }).join('');
     return `<section class="dp-wrap cp-wrap cp-program-picker" aria-label="코드플래너 Program 선택">
       <div class="cp-catalog-body dp-node">
-        <div class="cp-picker-head"><h2 tabindex="-1">${tree.question}</h2>${paperShortcut()}</div>
+        <h2 tabindex="-1">${tree.question}</h2>
         ${pendingWiki ? `<p class="cp-pick-note">‘${esc(pendingWiki.displayLabel || pendingWiki.label)}’을 함께 담을게요.
           <button type="button" data-action="cancel-wiki">선택 취소</button></p>` : ''}
         <div class="dp-choices dp-start">${cards}</div>
@@ -1230,13 +1176,9 @@
   function renderSearchBar(plan) {
     return `<form class="cp-search-bar dp-search" role="search" aria-label="할 일 검색">
       <div class="cp-lead">
-        <div class="cp-program">
-          <button type="button" class="cp-back-btn" data-action="papers"
-            aria-label="참고 자료로 뒤로가기" title="참고 자료로 돌아가기">${icon('back')}<span>뒤로가기</span></button>
-          <button type="button" class="cp-program-switch" data-action="change-program"
-            aria-label="${scopeLabels[scope]} · Program 변경" title="Program 변경">
-            <strong>${scopeLabels[scope]}</strong>${icon('right')}</button>
-        </div>
+        <button type="button" class="cp-program-switch" data-action="change-program"
+          aria-label="${scopeLabels[scope]} · Program 변경" title="Program 변경">
+          <strong>${scopeLabels[scope]}</strong>${icon('right')}</button>
         <p class="cp-intro">할 일을 모두 담은 뒤 체크리스트를 시작하세요.</p>
       </div>
       <div class="cp-pill">
@@ -1272,12 +1214,13 @@
       </div>
     </section>`;
   }
+  const planKey = plan => plan && [plan.active, plan.program, plan.listGeneration].join(':');
   function draw(slot, plan = lists.plan()) {
-    if (lists.paperStatus?.().restoring) {
+    if (lists.isRestoring?.()) {
       slot.innerHTML = '<p class="cp-intro" role="status">이전 작업을 불러오는 중…</p>';
       return;
     }
-    const listKey = plan && [plan.active, plan.program, plan.listGeneration].join(':');
+    const listKey = planKey(plan);
     if (activeList !== listKey) {
       if (activeList !== undefined) {
         resetPlanner();
@@ -1296,17 +1239,23 @@
     const showPicker = pickerRequested && (slot !== pageEl || isPageOpen());
     if (showPicker) {
       pickerRequested = false;
-      pickingPapers = catalogOpen = false;
+      catalogOpen = false;
       programPickerMode = 'change';
       pendingWiki = null;
     }
+    // Restore first, then initialize an unassigned list once. Leave an
+    // incompatible legacy list for the learner to choose how to continue.
+    if (plan && !plan.program && !plan.warning && !catalogOpen && !programPickerMode) {
+      const program = programHint() === 'screen' ? 'screen' : 'report';
+      if (!plan.newListFor?.includes(program) && updatePlan(() => lists.chooseProgram(program))) {
+        mapScope = null;
+        plan = lists.plan();
+        activeList = planKey(plan);
+        changeQuery('', program);
+      }
+    }
     const items = plan?.items || [];
-    // A newly selected blank list may come from the wiki. Wait for the
-    // learner to continue before writing a setup task into that list.
-    if (!plan?.program && !catalogOpen && !programPickerMode) pickingPapers = true;
-    if (pickingPapers && lists.paperStatus) {
-      slot.innerHTML = paperPicker();
-    } else if (!catalogOpen && (programPickerMode || !plan?.program)) {
+    if (!catalogOpen && (programPickerMode || !plan?.program)) {
       slot.innerHTML = programPicker(plan);
     } else if (catalogOpen) {
       slot.innerHTML = `<section class="dp-wrap cp-wrap cp-catalog">${renderCatalog(plan)}${basket(plan)}</section>`;
@@ -1377,7 +1326,7 @@
       });
       if (!ready) return false;
       mapScope = pendingWiki = programPickerMode = null;
-      pickingPapers = catalogOpen = false;
+      catalogOpen = false;
       if (program !== scope) {
         activeList = undefined;
         openTask = openPart = null;
@@ -1419,32 +1368,7 @@
       if (!button || button.disabled || !slot.contains(button)) return;
       const { go, action, remove, show, sample, addTopic, scope: selectedScope } = button.dataset;
       if (show !== undefined) return lists.showGoal(Number(show));
-      if (action === 'pick-files') {
-        slot.querySelector('[data-paper-files]').click();
-      } else if (button.dataset.paper !== undefined) {
-        lists.openPaper(Number(button.dataset.paper), true);
-      } else if (button.dataset.removePaper !== undefined) {
-        const removed = lists.removePaper(Number(button.dataset.removePaper));
-        if (removed?.then) return removed.then(() => focusOn(slot, '[data-action="pick-files"]'));
-        focusOn(slot, '[data-action="pick-files"]');
-      } else if (action === 'papers') {
-        if (lists.paperStatus?.().busy) return;
-        pickingPapers = true;
-        draw(slot);
-        focusOn(slot, '.cp-paper-card h1');
-      } else if (action === 'papers-next') {
-        const status = lists.paperStatus?.();
-        const plan = lists.plan();
-        if (!plan || status?.busy || status?.restoring) return;
-        const program = plan.program || (programHint() === 'screen' ? 'screen' : 'report');
-        // Never silently fork an existing list or override a selected wiki task.
-        if (pendingWiki || switchingScope(plan.program) || plan.newListFor?.includes(program)) {
-          pickingPapers = catalogOpen = false;
-          programPickerMode = pendingWiki ? 'start' : 'change';
-          draw(slot);
-          focusOn(slot, '.dp-node h2');
-        } else if (!enterProgram(program)) return;
-      } else if (action === 'find') {
+      if (action === 'find') {
         recordSearch();
         const results = slot.querySelector('.dp-search-results');
         results?.querySelector?.('[data-add-topic]:not(:disabled), a, [data-action="browse"]')?.focus?.();
@@ -1524,34 +1448,12 @@
       }
       remember();
     };
-    slot.onchange = event => {
-      const box = event.target;
-      if (box.matches('[data-paper-files]')) {
-        const batch = Array.from(box.files);
-        box.value = '';
-        return lists.addPapers(batch);
-      }
-    };
-    slot.ondragover = event => {
-      if (!pickingPapers || !event.dataTransfer?.types.includes('Files')) return;
-      event.preventDefault();
-      slot.querySelector('.cp-drop')?.classList.add('is-dragging');
-    };
-    slot.ondragleave = event => {
-      if (!slot.contains(event.relatedTarget)) slot.querySelector('.cp-drop')?.classList.remove('is-dragging');
-    };
-    slot.ondrop = event => {
-      if (!pickingPapers || !event.dataTransfer?.files.length) return;
-      event.preventDefault();
-      slot.querySelector('.cp-drop')?.classList.remove('is-dragging');
-      return lists.addPapers(event.dataTransfer.files);
-    };
   }
   function refreshPlan() {
     if (updating) return;
     const plan = lists.plan();
     if (!plan) {
-      resumePending = pickingPapers = true;
+      resumePending = true;
       resetPlanner();
     }
     const slot = standaloneHost && !standaloneHost.hidden ? standaloneHost :
@@ -1559,7 +1461,7 @@
     if (!slot) return;
     // A side-panel edit or another tab may update the plan during a search.
     // Keep a manually opened step and the text caret, but never switch focus
-    // away from a checklist input or an open exam.
+    // away from a checklist input.
     const field = document.activeElement;
     const restore = field?.classList?.contains('dp-search-input') && slot.contains(field);
     const range = restore && [field.selectionStart, field.selectionEnd];

@@ -79,7 +79,7 @@
       kind: 'Screen 0100 · PBO',
       placement: 'O01 Include에 작성합니다. 자동 생성한 MODULE과 ENDMODULE이 있으면 그 사이에 본문만 넣으세요.',
       input: 'gt_books를 비워 둔 상태로 관련 객체를 Activate하고 F8로 Screen 0100을 엽니다.',
-      expected: 'CONTROL_AREA에 SBOOK 기준 Column이 보이고 표시된 예약은 0건입니다. 같은 화면의 PBO가 반복돼도 두 Object를 다시 만들지 않습니다.',
+      expected: 'MY_CONTROL_AREA에 SBOOK 기준 Column이 보이고 표시된 예약은 0건입니다. 같은 화면의 PBO가 반복돼도 두 Object를 다시 만들지 않습니다.',
       requirements: 'SAP GUI에서 실행합니다. Layout의 Custom Control Name과 container_name이 일치하고 TOP Include 선언과 PBO 호출이 준비되어 있어야 합니다.'
     },
     'PUSHBUTTON · HID로 PA_CON 숨기기': {

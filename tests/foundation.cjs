@@ -226,19 +226,19 @@ function createHarness(initialHash = '#doc/welcome-abap') {
     'START-OF-SELECTION.', 'PERFORM GET_DATA.', 'CALL SCREEN 100.'
   ].join(' '));
   assert.match(example.top, /\bOK_CODE (?:LIKE|TYPE) SY-UCOMM\b/);
-  assert.match(example.top, /\bGO_CONT TYPE REF TO CL_GUI_CUSTOM_CONTAINER\b/);
-  assert.match(example.top, /\bGO_ALV TYPE REF TO CL_GUI_ALV_GRID\b/);
+  assert.match(example.top, /\bGO_CONTAINER TYPE REF TO CL_GUI_CUSTOM_CONTAINER\b/);
+  assert.match(example.top, /\bGO_ALV_GRID TYPE REF TO CL_GUI_ALV_GRID\b/);
   assert.match(example.top, /\bGT_DATA TYPE (?:STANDARD )?TABLE OF SBOOK\b/);
   assert.match(example.top, /\bGS_DATA LIKE LINE OF GT_DATA\b/);
   assert.equal(example.flow, 'PROCESS BEFORE OUTPUT. MODULE STATUS_0100. MODULE CLEAR_OK_CODE. MODULE INIT_ALV. PROCESS AFTER INPUT. MODULE USER_COMMAND_0100.');
   assert.match(example.o01, /MODULE STATUS_0100 OUTPUT\. SET PF-STATUS 'S100'\. SET TITLEBAR 'T100'\. ENDMODULE\./);
   assert.match(example.o01, /MODULE CLEAR_OK_CODE OUTPUT\. CLEAR OK_CODE\. ENDMODULE\./);
   // Ignore nested SY-SUBRC checks when finding the end of the first PBO branch.
-  const init = example.o01.match(/MODULE INIT_ALV OUTPUT\. IF GO_CONT IS INITIAL\. (.*?) ENDMODULE\./);
+  const init = example.o01.match(/MODULE INIT_ALV OUTPUT\. IF GO_CONTAINER IS INITIAL\. (.*?) ENDMODULE\./);
   assert.ok(init, 'INIT_ALV creates controls only on first display');
   const firstPbo = init[1].replace(/IF SY-SUBRC\b.*?ENDIF\./g, '').split(/\b(?:ELSE|ENDIF)\./)[0];
-  assert.match(firstPbo, /CREATE OBJECT GO_CONT\b.*CONTAINER_NAME *= *'MY_CONTROL_AREA'.*CREATE OBJECT GO_ALV\b.*I_PARENT *= *GO_CONT\b/);
-  assert.match(firstPbo, /GO_ALV->SET_TABLE_FOR_FIRST_DISPLAY\b.*I_STRUCTURE_NAME *= *'SBOOK'.*IT_OUTTAB *= *GT_DATA\b/);
+  assert.match(firstPbo, /CREATE OBJECT GO_CONTAINER\b.*CONTAINER_NAME *= *'MY_CONTROL_AREA'.*CREATE OBJECT GO_ALV_GRID\b.*I_PARENT *= *GO_CONTAINER\b/);
+  assert.match(firstPbo, /GO_ALV_GRID->SET_TABLE_FOR_FIRST_DISPLAY\b.*I_STRUCTURE_NAME *= *'SBOOK'.*IT_OUTTAB *= *GT_DATA\b/);
   assert.match(example.i01, /MODULE USER_COMMAND_0100 INPUT\. CASE OK_CODE\. WHEN 'BACK' OR 'CANCEL'\. LEAVE TO SCREEN 0\. WHEN 'EXIT'\. LEAVE PROGRAM\. ENDCASE\. ENDMODULE\./);
   assert.match(example.f01, /FORM GET_DATA\. SELECT \* FROM SBOOK INTO CORRESPONDING FIELDS OF TABLE @?GT_DATA\. ENDFORM\./);
 

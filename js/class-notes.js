@@ -4136,7 +4136,8 @@ ENDLOOP.`),
   putBc405(3, 'SAP List Viewer (ALV) 생성', 'SAP List Viewer (ALV) Creation', 85,
     'Screen 0100의 Control Area에 Container와 ALV Grid를 연결하고, Column을 정하는 DDIC Structure와 화면에 표시할 행을 구분합니다.',
     ['SAP List Viewer (ALV) Creation', 'ALV Grid Control', 'Container Screen', 'Control Area', 'Container Control',
-      'CL_GUI_CUSTOM_CONTAINER', 'CL_GUI_ALV_GRID', 'INIT_CONTROL_PROCESSING', 'CONTROL_AREA',
+      'CL_GUI_CUSTOM_CONTAINER', 'CL_GUI_ALV_GRID', 'INIT_CONTROL_PROCESSING', 'MY_CONTROL_AREA',
+      'CONTAINER_NAME', 'I_PARENT', 'go_container', 'go_alv_grid',
       'CREATE OBJECT', 'Instance Constructor', 'ABAP Objects Patterns', 'SET_TABLE_FOR_FIRST_DISPLAY', 'I_STRUCTURE_NAME', 'IT_OUTTAB'],
     [
       { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 87', pending: true, label: 'ALV 기능 이해', desc: 'Lesson: Using ALV Functionality (p. 87) — 준비 중' },
@@ -4150,14 +4151,14 @@ ENDLOOP.`),
         blocks: [
           text('[[bc405-02|Selection Screen]]에서 실행한 Report가 `CALL SCREEN 100.`으로 [[screen-program-structure|Screen 0100]]을 엽니다. 먼저 예약 내역을 표시할 영역을 만들고, PBO에서 그 자리에 ALV Grid를 연결합니다.'),
           { type: 'flow', caption: 'Screen 0100에서 ALV Grid가 보이기까지', steps: [
-            { badge: '1', title: 'Control Area', desc: 'Layout에 Custom Control을 배치하고 Name을 정합니다.' },
+            { badge: '1', title: 'Control Area', desc: 'Layout에 Custom Control을 배치하고 Name에 `MY_CONTROL_AREA`를 입력합니다.' },
             { badge: '2', title: 'Container Control', desc: '`container_name`에 Layout의 Name을 전달합니다.' },
             { badge: '3', title: 'ALV Grid Control', desc: '`i_parent`에 방금 만든 Container를 전달합니다.' },
             { badge: '4', title: 'Data Display', desc: 'Column 기준과 표시할 행을 Grid에 전달합니다.' }
           ] },
           { type: 'practice', title: 'Screen 0100의 Control Area 준비',
             steps: [
-              { step: '1', action: 'Layout에 Custom Control 배치', detail: 'Screen 0100의 Layout에서 영역을 드래그하고 더블클릭하세요. Name에 CONTROL_AREA를 대문자로 입력하고 저장하세요.' },
+              { step: '1', action: 'Layout에 Custom Control 배치', detail: 'Screen 0100의 Layout에서 영역을 드래그하고 더블클릭하세요. Name에 MY_CONTROL_AREA를 대문자로 입력하고 저장하세요.' },
               { step: '2', action: 'TOP Include에 전역 변수 선언', detail: '두 Reference Variable과 출력용 Internal Table을 선언하세요. TYPE REF TO는 생성한 Object의 참조를 담을 변수를 준비합니다.' },
               { step: '3', action: 'Flow Logic의 PBO에 MODULE 추가', detail: 'PROCESS BEFORE OUTPUT 아래에 MODULE init_control_processing.을 추가하고 이름을 더블클릭해 O01 Include에 생성하세요.' }
             ]
@@ -4175,12 +4176,14 @@ ENDLOOP.`),
           { type: 'practice', title: 'ALV Grid Control 최초 표시',
             steps: [
               { step: '1', action: 'O01에서 Create Object 선택', detail: 'MODULE init_control_processing OUTPUT 안에 커서를 두고 Pattern → ABAP Objects Patterns → Create Object를 선택하세요.' },
-              { step: '2', action: 'Container 생성', detail: 'CL_GUI_CUSTOM_CONTAINER의 container_name에 Layout에서 입력한 Name을 전달하세요.' },
-              { step: '3', action: 'ALV Grid 생성', detail: 'CL_GUI_ALV_GRID의 i_parent에는 방금 생성한 Container의 참조를 전달하세요.' },
+              { step: '2', action: 'Container 생성', detail: 'go_container를 생성할 때 CONTAINER_NAME에 Layout의 Custom Control 이름을 넣으세요.' },
+              { step: '3', action: 'ALV Grid 생성', detail: 'go_alv_grid를 생성할 때 I_PARENT에 방금 만든 go_container를 넘기세요.' },
               { step: '4', action: 'SET_TABLE_FOR_FIRST_DISPLAY 호출', detail: 'DDIC Structure 이름과 출력용 Internal Table을 연결하세요. Activate 후 F8로 실행해 Column 제목을 확인하세요.' }
             ]
           },
           table(['Parameter', '수업 예제', '결정하는 내용'], [
+            ['`CONTAINER_NAME`', "`'MY_CONTROL_AREA'`", '`go_container`를 연결할 Screen 0100의 Custom Control 이름입니다. Layout의 Name과 같아야 합니다.'],
+            ['`I_PARENT`', '`go_container`', '`go_alv_grid`를 표시할 부모 Container입니다.'],
             ['`I_STRUCTURE_NAME`', "`'SBOOK'`", '[[bc430-02|ABAP Dictionary]]의 필드 정의를 읽어 Column을 구성합니다.'],
             ['`IT_OUTTAB`', '`gt_books`', '실제로 표시할 행을 담은 전역 Internal Table입니다. 비어 있으면 Column만 보입니다.']
           ]),
@@ -4188,11 +4191,11 @@ ENDLOOP.`),
   IF go_container IS INITIAL.
     CREATE OBJECT go_container
       EXPORTING
-        container_name = 'CONTROL_AREA'
+        container_name = 'MY_CONTROL_AREA'
       EXCEPTIONS
         OTHERS         = 1.
     IF sy-subrc <> 0.
-      MESSAGE 'Check CONTROL_AREA' TYPE 'S' DISPLAY LIKE 'E'.
+      MESSAGE 'Check MY_CONTROL_AREA' TYPE 'S' DISPLAY LIKE 'E'.
       LEAVE TO SCREEN 0.
     ENDIF.
 
@@ -4215,8 +4218,8 @@ ENDLOOP.`),
 ENDMODULE.`),
           { type: 'callout', style: 'point', title: '12/16 · 여기까지가 틀 만들기',
             body: '`SBOOK`을 지정해도 DB에서 예약을 읽어 오지는 않습니다. 이번 단계에서는 빈 Grid와 Column을 확인하세요. 다음 주제인 데이터 삽입은 [[abap-thinking-flow|Report Program의 데이터 삽입]]에서 따로 살펴볼 수 있습니다.' },
-          text('필기 보완 · `go_cont`와 `go_alv`는 선언과 일치하도록 각각 `go_container`와 `go_alv_grid`로 통일했습니다. PBO가 반복돼도 Object를 한 번만 만들도록 `IS INITIAL`을 추가하고 생성 실패 시 [[unit-03|sy-subrc]]를 검사합니다.',
-            '코드플래너와 파운데이션의 Screen 0100 · ALV 예제는 같은 역할에 `MY_CONTROL_AREA`, `init_alv`, `go_alv_grid`, `gt_output`을 씁니다. 한 Program에서는 이미 만든 이름을 그대로 쓰고 초기화 MODULE을 한 번만 연결하세요.')
+          text('`IF go_container IS INITIAL.` 안에서 `go_container`와 `go_alv_grid`를 생성하면 PBO가 반복돼도 두 Object를 한 번만 만듭니다. 각 `CREATE OBJECT` 직후 [[unit-03|sy-subrc]]를 확인하세요.',
+            '코드플래너와 파운데이션의 `init_alv`가 여기서 작성한 `init_control_processing`과 같은 역할을 합니다. PBO에는 둘 중 하나만 연결하세요.')
         ]
       },
       pendingSec('ex', 'Exercise 7', 'p. 107', 'Exercise 7: Prepare the Container Screen for the ALV Grid Control (준비 중)'),
@@ -4512,7 +4515,7 @@ ENDMODULE.`),
        END OF ts_output.
 DATA gt_output TYPE TABLE OF ts_output.
 DATA gs_output LIKE LINE OF gt_output.
-DATA go_alv TYPE REF TO cl_salv_table.`
+DATA go_salv TYPE REF TO cl_salv_table.`
                   },
                   {
                     name: '계산용 테이블',
@@ -4629,15 +4632,15 @@ ENDLOOP.`
                 badge: 'END-OF-SELECTION / 출력',
                 title: '완성된 출력용 Internal Table(`gt_output`)을 ALV로 표시',
                 code: 'CL_SALV_TABLE · FACTORY → DISPLAY',
-                desc: '출력 전에 조회·계산·`MODIFY`를 끝냅니다. **Screen 0100 · ALV Grid Control**을 지정한 과제는 [[bc405-03|ALV Grid Control]]에서 Custom Control과 Container를 연결하고 PBO에서 Grid를 표시합니다. SALV로 전체 화면을 출력할 때는 아래처럼 `FACTORY`에 `gt_output`을 넘기고 `go_alv`의 `DISPLAY`를 호출합니다. 실습 Program `ZABAP_F##_23`과 [[exam-2026-12-01|11/30 Exam 1-1]] · [[exam-2026-11-30-2|11/30 Exam 1-2]]에서도 전체 SALV 연결 코드를 확인할 수 있습니다.',
+                desc: '출력 전에 조회·계산·`MODIFY`를 끝냅니다. **Screen 0100 · ALV Grid Control**을 지정한 과제는 [[bc405-03|ALV Grid Control]]에서 Custom Control과 Container를 연결하고 PBO에서 Grid를 표시합니다. SALV로 전체 화면을 출력할 때는 아래처럼 `FACTORY`에 `gt_output`을 넘기고 `go_salv`의 `DISPLAY`를 호출합니다. 실습 Program `ZABAP_F##_23`과 [[exam-2026-12-01|11/30 Exam 1-1]] · [[exam-2026-11-30-2|11/30 Exam 1-2]]에서도 전체 SALV 연결 코드를 확인할 수 있습니다.',
                 snippet: `END-OF-SELECTION.
   TRY.
       CALL METHOD cl_salv_table=>factory
         IMPORTING
-          r_salv_table = go_alv
+          r_salv_table = go_salv
         CHANGING
           t_table      = gt_output.
-      CALL METHOD go_alv->display.
+      CALL METHOD go_salv->display.
     CATCH cx_salv_msg.
       MESSAGE 'ALV 화면을 생성하지 못했습니다.'
         TYPE 'S' DISPLAY LIKE 'E'.
@@ -4661,7 +4664,7 @@ TYPES: BEGIN OF ts_output,
        END OF ts_output.
 DATA gt_output TYPE TABLE OF ts_output.
 DATA gs_output LIKE LINE OF gt_output.
-DATA go_alv TYPE REF TO cl_salv_table.
+DATA go_salv TYPE REF TO cl_salv_table.
 
 " [선언부] 계산용 테이블 (고객 ID별 예약 건수)
 TYPES: BEGIN OF ts_data,
@@ -4733,10 +4736,10 @@ END-OF-SELECTION.
   TRY.
       CALL METHOD cl_salv_table=>factory
         IMPORTING
-          r_salv_table = go_alv
+          r_salv_table = go_salv
         CHANGING
           t_table      = gt_output.
-      CALL METHOD go_alv->display.
+      CALL METHOD go_salv->display.
     CATCH cx_salv_msg.
       MESSAGE 'ALV 화면을 생성하지 못했습니다.'
         TYPE 'S' DISPLAY LIKE 'E'.
@@ -4757,18 +4760,20 @@ END-OF-SELECTION.
     filterTocByTab: true,
     hideSectionNumbers: true,
     title: 'SAP GUI 프로그램 정리표',
-    subtitle: 'SE80 · Package ZBC400_F## · ZBC410_F## 실습 Program 파트별 가이드',
-    aliases: ['SAP GUI 프로그램 정리표', '프로그램 정리표', '실습 프로그램 정리표', 'ZBC400_F##', 'ZBC410_F##'],
+    subtitle: 'SE80 · Package ZBC400_F## · ZBC410_F## · ZBC405_F## 실습 Program 정리',
+    aliases: ['SAP GUI 프로그램 정리표', '프로그램 정리표', '실습 프로그램 정리표', 'ZBC400_F##', 'ZBC410_F##', 'ZBC405_F##'],
     tcodes: [],
     specs: {
       'ZBC400_F##': 'BC400 · BC430 Report & Dictionary 실습',
-      'ZBC410_F##': 'BC410 Screen Program (Dynpro) 실습'
+      'ZBC410_F##': 'BC410 Screen Program (Dynpro) 실습',
+      'ZBC405_F##': 'BC405 Selection Screen · ALV 실습'
     },
     sectionTabs: [
       { id: 'zbc400', label: 'ZBC400_F##', desc: 'SE80 Package ZBC400_F## 아래에 정리된 기존 BC400(ABAP 기초) · BC430(ABAP Dictionary) 실습 Program 목록입니다.' },
-      { id: 'zbc410', label: 'ZBC410_F##', desc: 'SE80 Package ZBC410_F## 아래에 새로 생성하는 BC410 Screen Program(Dynpro) 실습 Program 목록입니다.' }
+      { id: 'zbc410', label: 'ZBC410_F##', desc: 'SE80 Package ZBC410_F## 아래에 생성한 BC410 Screen Program(Dynpro) 실습 Program 목록입니다.' },
+      { id: 'zbc405', label: 'ZBC405_F##', desc: 'BC405의 F4 Help, Selection Screen, ALV 실습 Program을 확인합니다.' }
     ],
-    summary: '좌측 사이드바의 **ZBC400_F##**(기존 BC400 · BC430 실습 Program)과 **ZBC410_F##**(BC410 Screen Program 신규 Package) 하위 메뉴에서 과정별 실습 Program을 확인할 수 있습니다. F## 자리에 본인 번호를 넣어 SE80 또는 SE38에서 열어 복습하세요.',
+    summary: '왼쪽에서 실습 Package를 선택하세요. **ZBC400_F##**은 BC400 · BC430, **ZBC410_F##**은 BC410, **ZBC405_F##**은 BC405 실습입니다. `F##`에 본인 번호를 넣어 SE80에서 열어 보세요.',
     sections: [
       progSec('zbc400', 'SE80에서 ZBC400_F## 열기',
         {
@@ -4856,7 +4861,7 @@ END-OF-SELECTION.
           type: 'callout',
           style: 'point',
           title: '기존 Package와 분리 기준',
-          body: '기존 BC400 · BC430 실습 Program은 사이드바 **`ZBC400_F##`** 하위 메뉴에 유지되며, BC410 Screen Program(Dynpro) 수업부터 새로 생성하는 객체와 Program은 이 **`ZBC410_F##`** 하위 메뉴에 정리됩니다.'
+          body: 'BC410 Screen Program은 `ZBC410_F##`에서 찾으세요. BC400 · BC430 실습은 `ZBC400_F##`, BC405 Selection Screen과 ALV 실습은 `ZBC405_F##`에 있습니다.'
         }
       ),
       progSec('zbc410', 'ZBC410_F## · Screen Program (Dynpro) 실습 목록',
@@ -4869,9 +4874,148 @@ END-OF-SELECTION.
           ['`SAPMZNAVI_SCREEN_F##`', '**Screen 내비게이팅 시연**', '강사님이 Screen 간 내비게이팅(Static `Next Screen`, Dynamic `SET SCREEN` / `LEAVE TO SCREEN`, `CALL SCREEN` 후 `LEAVE TO SCREEN 0.` 복귀 스택)을 보여 주기 위해 만든 시연용 Program'],
           ['`SAPMZQUIZM1_F##`', '**수업 퀴즈**', 'Screen Program 퀴즈 실습 — `PAI` `GET_DATA`(`YT1001_F00` 사번 `pernr` 기준 `SELECT SINGLE`, 미조회 시 `CLEAR yt1001_f00.`, 성별 `gesch` `\'1\'`/`\'2\'`에 따라 `gv_male`/`gv_female` Radio Button 매핑) · `USER_COMMAND_0100`(`LEAVE TO SCREEN 0.`)']
         ])
+      ),
+      progSec('zbc405', 'ZBC405_F## · 실습 Program 7개',
+        text('[[sap-tcode-reference|SE80]]의 Repository Browser에서 **Package**에 `ZBC405_F##`을 입력하세요. **Programs**를 펼치고 Object Name을 더블클릭하세요.'),
+        table(['Object Name', 'Description', '실습 내용'], [
+          ['`ZALV_F##`', 'Report ZALV_F##', '[[bc405-03|ALV Grid Control]]'],
+          ['`ZBC405_ABAP_F##_01`', 'F4 Help', '[[bc405-02|ON VALUE-REQUEST]]로 F4 Help 연결'],
+          ['`ZBC405_F##_ALV`', 'Unit 3 Exercise 7', '[[bc405-03|Control Area와 Container Control]] 준비 · [[abap-textbook|BC405]] p. 107'],
+          ['`ZBC405_F##_COPY`', 'Program ZBC405_F##_SOL', 'SOL 복사본 · 조회 결과를 `gt_flights`에 담아 [[bc405-01|WRITE]]로 출력'],
+          ['`ZBC405_F##_SOL`', 'Include ZBC405_F##_SOL', '교재 Exercise에서 만든 원본 · [[bc405-02|TABBED BLOCK]]과 Pushbutton'],
+          ['`ZBC405_PROCESS`', 'Process', '파운데이션 예제 · Screen 0100에서 [[bc405-03|SET_TABLE_FOR_FIRST_DISPLAY]] 호출'],
+          ['`ZQUIZ_F##_11`', 'Report ZQUIZ_F##_11', 'Quiz 11']
+        ])
+      ),
+      progSec('zbc405', 'SOL과 COPY 비교',
+        text('두 코드의 Include 주석은 `ZBC405_F##_SOL_E01`로 같습니다. Selection Screen에 탭 3개가 보이면 SOL, 한 화면에 조건이 모여 있으면 COPY입니다.'),
+        table(['확인할 부분', 'SOL · 교재 Exercise 원본', 'COPY · SOL 복사본'], [
+          ['[[bc405-02|Selection Screen]]', '`1100` Flight connections · `1200` Flight date · `1300` Flight type을 탭으로 구성', '항공사·항공편·비행일과 Radio Button Group을 한 화면에 배치'],
+          ['출발지·도착지', '[[bc405-02|SSCRFIELDS-UCOMM]]이 `HID`이면 `MODIF ID CIT`로 묶은 `so_dep`과 `so_arr`의 표시 여부를 전환', '도시 입력칸 없음'],
+          ['`START-OF-SELECTION`', '`SELECT ... INTO gs_flight`로 한 행씩 읽고 `ENDSELECT` 전에 `PERFORM write_display USING gs_flight.` 호출', '`SELECT ... INTO TABLE gt_flights`로 모은 뒤 [[unit-05|LOOP AT]]으로 한 행씩 출력'],
+          ['출력 형식', '`FORM write_display`에서 확인', '`COLOR COL_TOTAL` · `RIGHT-JUSTIFIED` · [[bc405-01|USING EDIT MASK]]']
+        ]),
+        text('두 Program 모두 `so_car`의 Default 범위는 `AA`부터 `QF`까지입니다. `INITIALIZATION`에서 `AZ`를 제외하고, `so_fld`에는 `NO-EXTENSION`을 적용합니다.',
+          '`DV_FLIGHTS`에서 조회할 항공편은 Radio Button으로 정합니다. `pa_all`은 전체, `pa_dom`은 국내선(출발국 = 도착국), 기본값 `pa_int`는 국제선(출발국 ≠ 도착국)입니다.',
+          'SOL의 `so_dep`과 `so_arr`는 현재 [[abap-sql-guide|WHERE]] 조건에 들어 있지 않아 도시를 입력해도 조회 결과는 바뀌지 않습니다.')
       )
     ]
   };
+  // One Element per tab. Keep the two screen types in the same order throughout.
+  const elementTabs = [];
+  const elementSections = [];
+  function element(id, label, title, aliases, rows, links) {
+    elementTabs.push({ id, label, hideCount: true });
+    elementSections.push({
+      tab: id, title, aliases: [label, ...aliases],
+      blocks: [
+        { ...table(['단계', 'Report · Selection Screen', 'Dynpro · Screen Painter'], rows), rowHeaders: true },
+        text('관련 문서 · ' + links.join(' · '))
+      ]
+    });
+  }
+
+  element('pushbutton', 'Pushbutton', 'Pushbutton · 상세 조건 숨기기', ['버튼 만들기', '푸시버튼', '버튼 기능 연결', '버튼 비교'], [
+    ['준비', '선언부에 `TABLES sscrfields.`를 작성합니다.', 'TOP에 `DATA ok_code TYPE sy-ucomm.`을 선언하고 Screen 0100의 Element List에서 OK 필드에 `OK_CODE`를 입력합니다.'],
+    ['만들기', '선언부에 `SELECTION-SCREEN PUSHBUTTON 1(15) btn USER-COMMAND hid.`<br>`INITIALIZATION`에서 `btn = \'Hide details\'.`', 'Layout에서 Pushbutton을 배치합니다. Text는 `Hide details`, Function Code는 `HID`로 지정합니다.'],
+    ['클릭 처리', '`AT SELECTION-SCREEN`에서 `IF sscrfields-ucomm = \'HID\'.` 안에 동작을 작성합니다.', 'Flow Logic의 PAI에서 `MODULE user_command_0100.`을 더블클릭해 I01에 만듭니다. `CASE ok_code.`의 `WHEN \'HID\'.`에 동작을 작성합니다.'],
+    ['숨기기', '선언부에 `DATA gv_hide TYPE abap_bool.`을 추가합니다. 위 IF 안에서 `gv_hide = abap_true.`로 설정하고 `ENDIF.`로 닫습니다.', 'TOP에 `DATA gv_hide TYPE abap_bool.`을 추가합니다. 위 WHEN 안에서 `gv_hide = abap_true.`로 설정하고 `ENDCASE.`로 닫습니다.'],
+    ['다시 표시', '`AT SELECTION-SCREEN OUTPUT`에서 `gv_hide`가 참이면 대상 필드를 숨깁니다.', '다음 PBO에서 O01의 MODULE이 `gv_hide`를 확인하고 대상 필드를 숨깁니다.'],
+    ['확인', '`btn`에는 문구가 들어갑니다. 클릭하면 `sscrfields-ucomm`에 `HID`가 들어오는지 확인하세요.', '`ok_code`에 `HID`가 들어오는지 확인하세요. 다음 PBO에서 `CLEAR ok_code.`로 이전 명령을 지웁니다.']
+  ], ['[[bc405-02|SELECTION-SCREEN PUSHBUTTON]]', '[[bc410-01|Push Button]]', '[[sap-gui-programs|ZBC405_F##_SOL]]']);
+
+  element('input', 'I/O Field', 'I/O Field · 항공사 한 곳 입력하기', ['입력칸', '입력 필드', '값 하나 입력', 'PARAMETERS 비교'], [
+    ['만들기', '첫 Event 앞에 `PARAMETERS p_car TYPE scarr-carrid.`를 작성합니다.', 'TOP에 `DATA gv_car TYPE scarr-carrid.`를 선언하고 Activate합니다. Layout에서 Get from Program으로 `GV_CAR`를 배치합니다.'],
+    ['값 읽기', '입력값은 `p_car`에 들어옵니다. `START-OF-SELECTION`에서 조회 조건으로 사용합니다.', 'I/O Field와 Program 변수의 Name을 맞춥니다. PAI에서 `gv_car`를 읽습니다.'],
+    ['확인', '항공사를 바꾸고 F8을 눌러 조회 결과를 확인하세요.', '항공사를 입력하고 Enter를 누른 뒤 PAI에서 값이 바뀌었는지 확인하세요.']
+  ], ['[[bc405-02|PARAMETERS]]', '[[bc410-01|Layout Editor]]', '[[bc410-01|Identical Name]]']);
+
+  element('range', '범위 입력', '범위 입력 · 시작일과 종료일 받기', ['기간 입력', '날짜 범위', 'SELECT-OPTIONS 비교', 'LOW HIGH'], [
+    ['만들기', '선언부에 `DATA gv_date TYPE sy-datum.`과 `SELECT-OPTIONS so_date FOR gv_date.`를 작성합니다.', 'TOP에 `gv_from`과 `gv_to`를 `TYPE sy-datum`으로 선언합니다. Layout에서 두 I/O Field를 배치합니다.'],
+    ['조회', '`START-OF-SELECTION`에서 `WHERE fldate IN so_date`를 사용합니다.', 'PAI에서 두 날짜를 확인한 뒤 조회 코드에 `WHERE fldate BETWEEN gv_from AND gv_to`를 사용합니다.'],
+    ['차이', 'Multiple Selection을 열면 포함·제외 조건을 여러 행으로 지정할 수 있습니다.', '두 필드만으로는 Multiple Selection이 생기지 않습니다. 종료일을 비웠을 때의 처리도 직접 정하세요.']
+  ], ['[[bc405-02|SELECT-OPTIONS]]', '[[unit-06|WHERE]]', '[[bc410-04|FIELD · CHAIN]]']);
+
+  element('checkbox', 'Checkbox', 'Checkbox · 한 가지 옵션 켜고 끄기', ['체크박스', '체크 박스', 'Checkbox 비교'], [
+    ['만들기', '선언부에 `PARAMETERS p_full AS CHECKBOX USER-COMMAND chk.`를 작성합니다.', 'TOP에 `DATA gv_full TYPE c LENGTH 1.`을 선언하고 Layout에 같은 Name의 Checkbox를 배치합니다.'],
+    ['선택 확인', '`IF p_full = \'X\'.`이면 체크한 상태입니다.', 'PAI에서 `IF gv_full = \'X\'.`로 확인합니다.'],
+    ['즉시 반응', '`USER-COMMAND chk`가 있으면 클릭할 때 `AT SELECTION-SCREEN`이 실행됩니다. `sscrfields-ucomm`은 `CHK`입니다.', 'Checkbox의 Function Code를 `CHK`로 지정하면 클릭할 때 PAI가 실행되고 `ok_code`에 `CHK`가 들어옵니다.'],
+    ['확인', 'F8에서만 사용할 조건이라면 `USER-COMMAND`를 생략할 수 있습니다.', '체크를 해제하면 `gv_full`이 공백으로 돌아오는지 확인하세요.']
+  ], ['[[bc405-02|AS CHECKBOX]]', '[[bc410-03|Checkbox]]']);
+
+  element('radio', 'Radio Button', 'Radio Button · 여러 항목 중 하나 선택하기', ['라디오버튼', '라디오 버튼', 'Radio Button 비교'], [
+    ['만들기', '`PARAMETERS p_all RADIOBUTTON GROUP g1 DEFAULT \'X\' USER-COMMAND typ.`<br>`PARAMETERS p_int RADIOBUTTON GROUP g1.`', 'TOP에 길이 1의 `gv_all`, `gv_int`를 선언합니다. Layout에 Radio Button 두 개를 배치하고 함께 선택해 하나의 Radio Button Group으로 묶습니다.'],
+    ['기본값', '같은 Group 중 한 항목에만 `DEFAULT \'X\'`를 줍니다.', '첫 화면을 열기 전에 `gv_all = \'X\'.`를 지정합니다. PBO마다 다시 대입하면 선택한 값이 초기화됩니다.'],
+    ['선택 처리', 'Group의 첫 항목에만 `USER-COMMAND`를 지정합니다. `AT SELECTION-SCREEN`에서 `CASE \'X\'.`로 선택한 변수를 구분합니다.', '즉시 처리하려면 Group에 Function Code `TYP`를 지정합니다. PAI에서 `ok_code`를 확인하고 `gv_all`과 `gv_int` 중 값이 `X`인 항목을 찾습니다.']
+  ], ['[[bc405-02|RADIOBUTTON GROUP]]', '[[bc410-03|Radio Button Group]]', '[[sap-gui-programs|ZBC405_F##_COPY]]']);
+
+  element('listbox', 'Listbox', 'Listbox · 목록에서 값 고르기', ['드롭다운', '리스트박스', '콤보박스', 'Dropdown'], [
+    ['만들기', '선언부에 `PARAMETERS p_car TYPE scarr-carrid AS LISTBOX VISIBLE LENGTH 20.`을 작성합니다.', 'Layout에서 I/O Field를 선택하고 Dropdown 속성을 Listbox로 설정합니다. TOP의 변수명과 Name을 맞춥니다.'],
+    ['목록 준비', 'DDIC에서 제공하는 값 목록을 먼저 확인합니다. 직접 채울 때는 `AT SELECTION-SCREEN OUTPUT`에서 `VRM_SET_VALUES`에 ID `P_CAR`와 값 목록을 넘깁니다.', '직접 채울 때는 PBO의 O01에서 `VRM_SET_VALUES`를 호출합니다. ID는 Layout의 필드 Name과 같아야 합니다.'],
+    ['확인', '선택 후 `p_car`에 표시 문구와 연결된 Key가 들어오는지 확인하세요.', '선택 즉시 PAI가 필요하면 Function Code를 지정하세요. 선택한 Key는 필드 변수에서 확인합니다.']
+  ], ['[[bc430-09|AS LISTBOX]]', '[[bc410-01|Layout Editor]]']);
+
+  element('layout', 'Text · Box · Line', 'Text · Box · Line · 입력칸과 설명 배치하기', ['라벨', '구분선', '한 줄 배치', '블록', '라인 그리기'], [
+    ['Text', '기본 이름은 Selection Texts에 지정합니다. 한 줄로 배치할 때 `SELECTION-SCREEN COMMENT 1(15) text-001 FOR FIELD p_car.`로 설명을 연결합니다.', 'Layout에서 Text를 배치하고 표시할 문구를 입력합니다. I/O Field는 그 옆에 놓습니다.'],
+    ['Box', '`SELECTION-SCREEN BEGIN OF BLOCK b1 WITH FRAME TITLE text-001.`과 `SELECTION-SCREEN END OF BLOCK b1.` 사이에 필드를 넣습니다.', 'Layout에서 Box를 그려 관련 필드를 묶고 제목을 입력합니다.'],
+    ['Line', '같은 행에 놓을 때는 `BEGIN OF LINE`과 `END OF LINE`을 사용합니다. 가로 구분선은 `SELECTION-SCREEN ULINE.`입니다.', 'Layout에서 필드의 행과 열을 맞추고 간격이나 Box로 그룹을 구분합니다.']
+  ], ['[[bc405-02|COMMENT FOR FIELD]]', '[[bc405-02|SELECTION-SCREEN ULINE]]', '[[bc410-01|Layout Editor]]']);
+
+  element('attributes', '숨김 · 잠금', '화면 속성 · 버튼으로 도시 입력칸 숨기기', ['동적 변경', '화면 제어', '입력 비활성화', '필드 숨기기', 'MODIF ID 비교'], [
+    ['대상 지정', '`SELECT-OPTIONS so_dep FOR gs_flight-cityfrom MODIF ID cit.`처럼 대상에 `MODIF ID cit`를 붙입니다.', 'Layout에서 대상 필드의 Group1에 `CIT`를 입력합니다. 설명 Text도 함께 숨기려면 같은 그룹을 지정하세요.'],
+    ['클릭 처리', '`AT SELECTION-SCREEN`에서 `sscrfields-ucomm`이 `HID`이면 전역 숨김 상태를 전환합니다.', 'PAI의 I01에서 `ok_code`가 `HID`이면 전역 숨김 상태를 전환합니다.'],
+    ['적용 위치', '`AT SELECTION-SCREEN OUTPUT`에서 `LOOP AT SCREEN.`을 작성합니다.', 'PBO의 O01 MODULE에서 `LOOP AT SCREEN.`을 작성합니다.'],
+    ['숨기기', '`IF screen-group1 = \'CIT\' AND gv_hide = abap_true.`<br>`screen-active = 0.`<br>`MODIFY SCREEN.`<br>`ENDIF.`<br>`ENDLOOP.`', '같은 조건과 코드를 O01의 LOOP 안에 사용합니다. 필드를 보이게 두고 입력만 막으려면 `screen-active = 0.` 대신 `screen-input = 0.`을 사용합니다.'],
+    ['확인', '다시 누르면 보이게 하려면 클릭할 때마다 `gv_hide = xsdbool( gv_hide = abap_false ).`로 상태를 바꾸세요.', '같은 방식으로 I01에서 상태를 바꾸세요. 숨긴 필드의 입력값은 남아 있으니 조회 조건도 확인하세요.']
+  ], ['[[bc405-02|MODIF ID와 AT SELECTION-SCREEN OUTPUT]]', '[[bc410-01|Group1]]']);
+
+  element('help', 'F1 · F4', 'F1 · F4 · 필드에 도움말 연결하기', ['검색 도움말', '입력 도움말', 'F4 비교', 'POV POH'], [
+    ['먼저 확인', 'DDIC 필드를 참조해 기본 Search Help가 뜨는지 확인합니다.', 'Layout에서 필드의 Dictionary 참조와 기본 F4 Help를 확인합니다.'],
+    ['F4', '`AT SELECTION-SCREEN ON VALUE-REQUEST FOR p_car.` 아래에 값 목록을 여는 코드를 씁니다. 범위 입력은 `so_car-low`와 `so_car-high`를 따로 연결합니다.', 'Flow Logic의 `PROCESS ON VALUE-REQUEST.` 아래에 `FIELD gv_car MODULE f4_car.`를 씁니다. `f4_car`를 더블클릭해 INPUT MODULE을 만듭니다.'],
+    ['F1', '`AT SELECTION-SCREEN ON HELP-REQUEST FOR p_car.`에서 필드 설명을 제공합니다.', '`PROCESS ON HELP-REQUEST.` 아래에 `FIELD gv_car MODULE help_car.`를 작성합니다.'],
+    ['확인', 'F4에서 고른 값이 요청한 입력칸에 돌아오는지 확인하세요.', 'F4를 눌렀을 때 POV의 MODULE에 진입하는지 확인하세요.']
+  ], ['[[bc405-02|ON VALUE-REQUEST]]', '[[bc410-04|POV]]', '[[bc430-09|Search Help]]']);
+
+  element('validation', 'Input Check', 'Input Check · 잘못된 입력 다시 받기', ['입력 검증', '필수 입력', '입력값 확인'], [
+    ['필수 입력', '`PARAMETERS p_car TYPE scarr-carrid OBLIGATORY.`로 지정합니다.', 'Layout의 해당 I/O Field에서 Input 속성을 Required로 지정합니다.'],
+    ['검사 위치', '`AT SELECTION-SCREEN ON p_car.`에서 값을 확인합니다. 여러 조건을 함께 볼 때는 `AT SELECTION-SCREEN`을 사용합니다.', 'PAI Flow Logic에 `FIELD gv_car MODULE check_car.`를 작성합니다. `check_car`를 더블클릭해 I01에서 검사합니다.'],
+    ['오류 처리', '잘못된 값이면 `MESSAGE ... TYPE \'E\'.`로 다시 입력하게 합니다.', '여러 필드를 함께 수정해야 하면 `CHAIN.`과 `ENDCHAIN.` 안에 관련 FIELD와 검사 MODULE을 묶습니다.']
+  ], ['[[bc405-02|Input Check]]', '[[bc410-04|FIELD · CHAIN]]']);
+
+  element('subscreen', 'Subscreen', 'Subscreen · 화면 안에 입력 영역 넣기', ['서브스크린', '화면 분할', 'Subscreen 비교'], [
+    ['만들기', '`SELECTION-SCREEN BEGIN OF SCREEN 1100 AS SUBSCREEN.`과 `SELECTION-SCREEN END OF SCREEN 1100.` 사이에 입력 조건을 선언합니다.', 'Layout에서 Subscreen Area를 배치하고 Name을 `SUB_AREA`로 지정합니다. 넣을 Screen 0110의 Type은 Subscreen으로 설정합니다.'],
+    ['연결', 'Selection Screen의 탭에 `DEFAULT SCREEN 1100`을 지정합니다.', '메인 Screen의 PBO에 `CALL SUBSCREEN sub_area INCLUDING sy-repid \'0110\'.`을 작성합니다.'],
+    ['입력 전달', 'Selection Screen Event에서 값을 처리합니다. `sy-dynnr`로 현재 Subscreen 번호를 확인하세요.', '메인 Screen의 PAI에는 `CALL SUBSCREEN sub_area.`를 작성합니다. 값을 사용하는 MODULE보다 앞에 둡니다.']
+  ], ['[[bc405-02|AS SUBSCREEN]]', '[[bc410-05|CALL SUBSCREEN]]']);
+
+  element('tabstrip', 'Tabstrip', 'Tabstrip · 탭을 눌러 화면 바꾸기', ['탭 전환', '탭 만들기', '탭스트립', 'Tabstrip 비교'], [
+    ['만들기', '`SELECTION-SCREEN BEGIN OF TABBED BLOCK tabs FOR 8 LINES.` 안에 `SELECTION-SCREEN TAB (15) tab1 USER-COMMAND comm1 DEFAULT SCREEN 1100.`을 놓고 `SELECTION-SCREEN END OF BLOCK tabs.`로 닫습니다.', 'TOP에 `CONTROLS tabs TYPE TABSTRIP.`을 선언합니다. Layout에 같은 Name의 Tabstrip과 Subscreen Area를 배치하고 탭마다 Function Code를 줍니다.'],
+    ['첫 탭', '`INITIALIZATION`에서 `tab1`에 제목을 넣고 `tabs-activetab = \'COMM1\'.`과 `tabs-dynnr = 1100.`을 지정합니다.', 'PBO에서 활성 탭과 연결할 Screen을 정합니다. 사용자가 선택한 탭이 매번 첫 탭으로 돌아가지 않게 하세요.'],
+    ['전환', '각 탭의 `DEFAULT SCREEN` 번호와 선언한 Subscreen 번호를 맞춥니다.', 'Local 방식은 탭마다 Area를 두고 `FctType P`로 전환합니다. PAI 방식은 공용 Area에 표시할 번호와 `tabs-activetab`을 PAI에서 바꿉니다.']
+  ], ['[[bc405-02|TABBED BLOCK]]', '[[bc410-06|Local Tabstrip 만드는 방법]]', '[[bc410-06|PAI Tabstrip 만드는 방법]]']);
+
+  element('toolbar', 'Application Toolbar', 'Application Toolbar · 상단에 버튼 추가하기', ['툴바 버튼', '상단 버튼', 'GUI Status 비교'], [
+    ['만들기', '선언부에 `TABLES sscrfields.`와 `SELECTION-SCREEN FUNCTION KEY 1.`을 작성합니다.', 'PBO의 O01에 `SET PF-STATUS \'S100\'.`을 작성합니다. `S100`을 더블클릭해 GUI Status를 만듭니다.'],
+    ['표시', '`INITIALIZATION`에서 `sscrfields-functxt_01 = \'Details\'.`를 지정합니다.', 'Menu Painter에서 Application Toolbar에 Function Code `DET`와 문구를 지정하고 Activate합니다.'],
+    ['클릭 처리', '`AT SELECTION-SCREEN`에서 `sscrfields-ucomm = \'FC01\'`인지 확인합니다.', 'PAI의 I01에서 `CASE ok_code.` 아래 `WHEN \'DET\'.`에 동작을 작성합니다.']
+  ], ['[[bc410-02|Application Toolbar]]', '[[bc410-02|SET PF-STATUS]]', '[[sap-tcode-reference|SE41]]']);
+
+  element('control', 'Custom Control', 'Custom Control · Screen 0100에 ALV Grid 표시하기', ['ALV 영역', '커스텀 컨트롤', 'Container 비교'], [
+    ['역할', 'Selection Screen에서 조회 조건을 입력받습니다. 이 예제에서 Grid가 들어갈 영역은 Screen 0100에 만듭니다.', 'Screen 0100의 Layout에 Custom Control을 배치하고 Name에 `MY_CONTROL_AREA`를 입력합니다.'],
+    ['연결', '`START-OF-SELECTION`에 `PERFORM get_data.`를 쓰고 그 아래 `CALL SCREEN 100.`을 작성합니다. `100`을 더블클릭해 Screen을 만듭니다.', 'PBO에서 `MODULE init_alv.`를 더블클릭해 O01에 만듭니다. `IF go_container IS INITIAL.` 안에서 `container_name = \'MY_CONTROL_AREA\'`로 Container를 생성합니다.'],
+    ['확인', 'F8로 조회한 뒤 Screen 0100이 열리는지 확인합니다.', '`go_alv_grid` 생성 시 `i_parent = go_container`를 넘깁니다. `set_table_for_first_display`에서 출력용 Internal Table을 연결합니다.']
+  ], ['[[bc405-03|Control Area와 Container Control]]', '[[bc405-03|SET_TABLE_FOR_FIRST_DISPLAY]]', '[[sap-gui-programs|ZBC405_PROCESS]]']);
+
+  docs['screen-elements'] = {
+    id: 'screen-elements', track: 'abap', studentOnly: true, categoryId: '학습 가이드',
+    title: 'Screen Element 비교',
+    subtitle: 'Element를 선택해 만드는 위치와 동작을 연결하는 코드를 비교하세요.',
+    summary: '같은 Report에서도 화면에 따라 작성 위치가 달라집니다. **Selection Screen**은 선언부와 Event Block에서, `CALL SCREEN 100.`으로 연 **Screen 0100**은 Layout과 PBO·PAI에서 작업하세요.',
+    aliases: ['Screen Element 비교', '화면 요소 비교', 'Element별 비교', 'Selection Screen과 Dynpro 비교', 'Report와 Screen Program 비교'],
+    hideAllTab: true, defaultTab: 'pushbutton', hideToc: true, hideSectionNumbers: true,
+    sectionTabs: elementTabs, sections: elementSections
+  };
+
   const screenSec = (tab, title, ...blocks) => ({ tab, title, blocks });
   docs['screen-program-structure'] = {
     id: 'screen-program-structure',
@@ -7021,7 +7165,8 @@ DELETE gt_output WHERE book_cnt < pa_cnt.
   methodRelated.blocks[0].paragraphs.push('[[abap-thinking-flow|Report Program 사고 흐름]]의 Decision Tree에서 Function Module·Method를 불러오고, 값을 보내고 받는 순서를 볼 수 있어요.');
   docs['sap-gui-programs'].sections.push(
     { tab: 'zbc400', ...related(['unit-02', 'unit-04', 'unit-05', 'unit-07', 'bc430-02', 'bc430-03', 'bc430-09', 'basic-session-review', 'abap-thinking-flow', 'abap-sql-guide', 'sap-tcode-reference']) },
-    { tab: 'zbc410', ...related(['bc410-01', 'bc410-02', 'bc410-03', 'bc410-04', 'bc410-05', 'bc410-06', 'screen-program-structure', 'unit-02', 'unit-07', 'abap-thinking-flow', 'sap-tcode-reference', 'sap-gui-shortcuts']) }
+    { tab: 'zbc410', ...related(['bc410-01', 'bc410-02', 'bc410-03', 'bc410-04', 'bc410-05', 'bc410-06', 'screen-program-structure', 'unit-02', 'unit-07', 'abap-thinking-flow', 'sap-tcode-reference', 'sap-gui-shortcuts']) },
+    { tab: 'zbc405', ...related(['bc405-01', 'bc405-02', 'bc405-03', 'unit-05', 'unit-06', 'abap-sql-guide', 'sap-tcode-reference', 'sap-gui-shortcuts']) }
   );
   docs['screen-program-structure'].sections.push(
     { tab: 'structure', ...related(['bc410-01', 'bc410-02', 'bc410-03', 'bc410-04', 'bc410-05', 'bc410-06', 'unit-02', 'sap-gui-programs', 'abap-thinking-flow', 'sap-tcode-reference', 'sap-gui-shortcuts']) },
@@ -7043,6 +7188,22 @@ DELETE gt_output WHERE book_cnt < pa_cnt.
   const bc40507Rel = docs['bc405-07']?.sections?.find(s => s.title === '관련 문서');
   if (bc40507Rel?.blocks?.[0]?.paragraphs?.[0]) {
     bc40507Rel.blocks[0].paragraphs[0] += ' · [[abap-sql-guide|ABAP SQL 가이드]]';
+  }
+  for (const [unit, programs] of Object.entries({
+    'bc405-01': ['ZBC405_F##_COPY'],
+    'bc405-02': ['ZBC405_ABAP_F##_01', 'ZBC405_F##_SOL', 'ZBC405_F##_COPY'],
+    'bc405-03': ['ZALV_F##', 'ZBC405_F##_ALV', 'ZBC405_PROCESS']
+  })) {
+    const rel = docs[unit].sections.find(s => s.title === '관련 문서');
+    rel.blocks[0].paragraphs.push('[[sap-gui-programs|ZBC405_F##]] 실습 Program · ' + programs.map(name => '[[sap-gui-programs|' + name + ']]').join(' · '));
+  }
+  for (const [id, label] of Object.entries({
+    'bc405-02': 'Pushbutton', 'bc405-03': 'Custom Control', 'bc410-01': 'I/O Field',
+    'bc410-02': 'Application Toolbar', 'bc410-03': 'Checkbox', 'bc410-04': 'F1 · F4',
+    'bc410-05': 'Subscreen', 'bc410-06': 'Tabstrip', 'bc430-09': 'Listbox'
+  })) {
+    const rel = docs[id].sections.find(s => s.title === '관련 문서');
+    rel.blocks[0].paragraphs.push('Selection Screen과 Dynpro에서 비교하기 · [[screen-elements|' + label + ']]');
   }
   for (const reportDocId of ['bc405-01', 'bc405-02', 'bc405-10']) {
     const rel = docs[reportDocId]?.sections?.find(s => s.title === '관련 문서');

@@ -28,7 +28,6 @@ model.document.getElementById = id => elements.get(id) || null;
 const storage = new Map([['cw.exam.v1:planner-test', JSON.stringify({
   active: 0, lists: [{ title: '<img src=x>', draft: '', items: [] }]
 })]]);
-window.CodeWikiExamPdf = { close() {} };
 window.dispatchEvent = () => {};
 vm.runInNewContext(fs.readFileSync('js/exam-checklist.js', 'utf8'), {
   window, Option: class { constructor(text, value) { this.textContent = text; this.value = String(value); } }, CustomEvent: class {},
@@ -130,18 +129,13 @@ async function visit(node) {
   noDetails();
 }
 (async()=>{
-  assert.match(slot.innerHTML, /참고 자료가 있나요\?[\s\S]*data-paper-files hidden multiple/);
-  assert.doesNotMatch(slot.innerHTML, /cp-program-picker|dp-search-input/);
-  await click({action: 'papers-next'});
+  assert.doesNotMatch(slot.innerHTML, /참고 ?자료|type="file"|data-action="papers|뒤로가기/);
+  assert.equal(slot.ondrop, undefined);
   assert.match(slot.innerHTML, /cp-landing[\s\S]*Executable Program[\s\S]*dp-search-input[\s\S]*data-action="start"/);
   assert.doesNotMatch(slot.innerHTML, /cp-program-picker|data-scope=|data-remove=/);
   assert.deepEqual(addedGoals(), ['report-start', 'screen-report']);
   assert.ok(lists.plan().items.every(item => item.setup));
-  assert.match(slot.innerHTML, /data-action="papers"/);
   await click({sample: 'Screen 100'});
-  await click({action: 'papers'});
-  assert.match(slot.innerHTML, /data-action="papers-next"[\s\S]*없음/);
-  await click({action: 'papers-next'});
   assert.match(slot.innerHTML, /dp-search-input" value="Screen 100"/);
   assert.deepEqual(addedGoals(), ['report-start', 'screen-report']);
   assert.match(slot.innerHTML, /data-add-topic="screen-report" disabled[\s\S]*기본 포함/);
@@ -217,7 +211,7 @@ async function visit(node) {
   assert.doesNotMatch(slot.innerHTML, /data-go="report"|data-add-topic="report-start"/);
   await visit(tree.children.find(n => n.id === 'dynpro'));
   await click({ action: 'close-catalog' });
-  assert.doesNotMatch(slot.innerHTML, /data-action="(?:programs|open-paper)"|참고 자료 \d+개 보기/);
+  assert.doesNotMatch(slot.innerHTML, /data-action="(?:programs|open-paper)"|참고 ?자료/);
   elements.get('examClose').onclick();
   await changeProgram();
   await click({ scope: 'report' });
@@ -424,6 +418,7 @@ async function visit(node) {
       quizModeBtn: makeEl('quizModeBtn')
     };
     nodes.appLayout.querySelector = selector => selector === '.docked-sidebar' ? nodes.wikiSidebar : null;
+    const plan = { title: '목록', items: [] };
     const pageWin = {
       WIKI_WIDGETS: {},
       scrollY: 0,
@@ -455,8 +450,8 @@ async function visit(node) {
       CodeWikiFiStudy: { leave: () => peerLeaves.push('fi') },
       CodeWikiObjectGame: { leave: () => peerLeaves.push('object-game') },
       CodeWikiKnowledgeMap: { leave: () => peerLeaves.push('map') },
-      CodeWikiExamChecklist: { plan: () => ({ title: '목록', items: [] }), taskID: (t, k) => t + ':' + k,
-        paperStatus: () => ({}), papers: () => [] }
+      CodeWikiExamChecklist: { plan: () => plan, taskID: (t, k) => t + ':' + k,
+        chooseProgram(program) { plan.program = program; return true; } }
     };
     const pageCtx = vm.createContext({
       window: pageWin, URL,
@@ -512,8 +507,8 @@ async function visit(node) {
   assert.equal(h.nodes.openPlannerBtn.classList.contains('active'), true);
   assert.equal(h.nodes.openPlannerBtn.getAttribute('aria-current'), 'page');
   assert.equal(h.nodes.brandHomeLink.classList.contains('is-inactive'), true, '코드위키 brand dims while 코드플래너 is active');
-  assert.ok(h.nodes.plannerPage.innerHTML.includes('참고 자료가 있나요'));
-  assert.match(h.nodes.plannerPage.innerHTML, /cp-paper-picker/, 'the wiki route starts with optional files');
+  assert.match(h.nodes.plannerPage.innerHTML, /cp-landing[\s\S]*Executable Program[\s\S]*dp-search-input/);
+  assert.doesNotMatch(h.nodes.plannerPage.innerHTML, /참고 ?자료|type="file"|cp-paper-picker/);
   assert.deepEqual(h.peerLeaves, ['board', 'admin', 'study', 'mentoring', 'foundation', 'fi', 'object-game', 'map']);
   assert.equal(h.getCleared(), 0, 'the hidden sidebar retains its article selection');
   assert.equal(h.titles.at(-1), '코드플래너');
@@ -539,10 +534,18 @@ async function visit(node) {
 
   const reload = createPageHarness('#planner');
   assert.equal(reload.getHash(), '#planner', 'direct reload on #planner preserves hash during auth restore');
+  const restoring = reload.pageWin.CodeWikiExamChecklist;
+  restoring.isRestoring = () => true;
   reload.api.setUser({ id: 'stu1', role: 'student', status: 'approved' });
   assert.equal(reload.getHash(), '#planner');
   assert.equal(reload.nodes.plannerPage.hidden, false);
   assert.equal(reload.nodes.appShell.classList.contains('planner-hidden'), true);
+  assert.match(reload.nodes.plannerPage.innerHTML, /이전 작업을 불러오는 중/);
+  assert.equal(restoring.plan().program, undefined, 'do not save a starter before account sync finishes');
+  restoring.plan().program = 'screen';
+  restoring.isRestoring = () => false;
+  reload.api.refreshMenu();
+  assert.match(reload.nodes.plannerPage.innerHTML, /Module Pool Program[\s\S]*dp-search-input/);
 
   const tabs = createPageHarness('#doc/abap-sql-guide/classic');
   let profile = { id: 'stu1', role: 'student', status: 'approved', full_name: '기존 이름' };
@@ -609,7 +612,7 @@ async function visit(node) {
         type: 'practice',
         title: 'SE51 Custom Container로 CL_GUI_ALV_GRID 띄우는 절차',
         steps: [
-          { step: '1', action: 'SE51 Layout에 Custom Control(MY_CONT)을 배치한다', detail: 'Screen 0100에 컨테이너 영역을 그린다.' },
+          { step: '1', action: 'SE51 Layout에 Custom Control(MY_CONTROL_AREA)을 배치한다', detail: 'Screen 0100에 컨테이너 영역을 그린다.' },
           { step: '2', action: 'PBO에서 CL_GUI_CUSTOM_CONTAINER와 CL_GUI_ALV_GRID 객체를 생성한다', detail: 'CREATE OBJECT로 최초 1회만 생성한다.' },
           { step: '3', action: 'SET_TABLE_FOR_FIRST_DISPLAY로 Internal Table을 출력한다', detail: 'I_STRUCTURE_NAME과 IT_OUTTAB을 연결한다.' }
         ]
@@ -617,7 +620,7 @@ async function visit(node) {
       {
         type: 'code',
         label: 'ALV Grid 생성 예시',
-        code: 'CREATE OBJECT go_cont EXPORTING container_name = \'MY_CONT\'.\nCREATE OBJECT go_alv EXPORTING i_parent = go_cont.'
+        code: 'CREATE OBJECT go_container EXPORTING container_name = \'MY_CONTROL_AREA\'.\nCREATE OBJECT go_alv_grid EXPORTING i_parent = go_container.'
       }
     ]
   });

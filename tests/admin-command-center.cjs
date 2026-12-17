@@ -70,8 +70,8 @@ async function testTelemetryAndLiveNotice() {
   let forcedLogoutMsg = '';
   let liveNoticeShown = null;
   const checklistLocks = [];
-  let readerOpen = false;
-  let closedWithoutDetaching = false;
+  let popupOpen = false;
+  let dialogOpen = false;
   const nodes = new Map();
 
   function el(id) {
@@ -140,7 +140,7 @@ async function testTelemetryAndLiveNotice() {
     CodeWikiExamChecklist: {
       setMaintenance(locked) {
         checklistLocks.push(locked);
-        if (locked) readerOpen = false;
+        if (locked) popupOpen = false;
       }
     },
     CodeWikiNotice: {
@@ -186,8 +186,8 @@ async function testTelemetryAndLiveNotice() {
       hidden: false,
       body: el('body'),
       getElementById: el,
-      querySelectorAll: selector => readerOpen && selector === 'dialog[open]'
-        ? [{close() { closedWithoutDetaching = true; }}] : [],
+      querySelectorAll: selector => dialogOpen && selector === 'dialog[open]'
+        ? [{close() { dialogOpen = false; }}] : [],
       addEventListener: (k, fn) => { docEvents[k] = fn; },
       removeEventListener() {}
     },
@@ -303,13 +303,13 @@ async function testTelemetryAndLiveNotice() {
   assert.ok(errCall && errCall.args.p_meta.message.includes('[redacted]') && !errCall.args.p_meta.message.includes('12345678'), 'UUIDs stripped from error logs');
 
   // Maintenance mode locks student screen and sets appLayout inert.
-  readerOpen = true;
+  popupOpen = dialogOpen = true;
   syncResponse = { data: { maintenance: { enabled: true, message: '점검 중입니다' }, feature_flags: {}, spotlight: { active: false }, active_notice: null, direct_messages: [] } };
   await tel.syncNow(true);
   assert.equal(el('maintenanceOverlay').classList.contains('hidden'), false, 'maintenance overlay shown for student');
   assert.equal(el('appLayout').inert, true, 'background appLayout marked inert during maintenance');
-  assert.equal(readerOpen, false);
-  assert.equal(closedWithoutDetaching, false, 'reader releases the checklist before generic dialog cleanup');
+  assert.equal(popupOpen, false, 'maintenance closes the checklist popup');
+  assert.equal(dialogOpen, false, 'maintenance closes other dialogs');
   await tel.syncNow(true);
   assert.deepEqual(checklistLocks, [false, true], 'polling does not close the same checklist twice');
   syncResponse.data.maintenance.enabled = false;

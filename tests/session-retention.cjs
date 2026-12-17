@@ -54,6 +54,7 @@ function boot(storage, rpc) {
   assert.equal(app.get('sbScreenProgramItem').hidden,false);
   assert.equal(app.get('sbProgramCatalogItem').hidden,false);
   assert.equal(app.get('sbErrorGuideItem').hidden,false);
+  assert.equal(app.get('sbScreenElementsItem').hidden,false);
   assert.equal(app.get('sbBasicSessionItem').hidden,false);
   assert.equal(app.get('sbProgramReviewGroup').hidden,false);
   assert.equal(app.get('sbSqlGuideItem').hidden,false);
@@ -65,6 +66,7 @@ function boot(storage, rpc) {
   assert.equal(app.get('sbScreenProgramItem').hidden,true,'Screen Program structure stays student-only');
   assert.equal(app.get('sbProgramCatalogItem').hidden,true,'program catalog stays student-only');
   assert.equal(app.get('sbErrorGuideItem').hidden,true,'error guide stays student-only outside the learning tools group');
+  assert.equal(app.get('sbScreenElementsItem').hidden,true,'element guide stays student-only outside the learning tools group');
   assert.equal(app.get('sbBasicSessionItem').hidden,true,'Basic Session Review stays student-only');
   assert.equal(app.get('sbProgramReviewGroup').hidden,true,'Program Review stays student-only');
   assert.equal(app.get('sbSqlGuideItem').hidden,true,'ABAP SQL guide stays student-only');

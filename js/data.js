@@ -173,7 +173,8 @@ window.WIKI_DOCS = {
           ["[[abap-sql-guide|ABAP SQL 가이드]]", "Open SQL 구문법(Classic) · 신문법(7.40+) 분리 레퍼런스"],
           ["[[abap-thinking-flow|Report Program]]", "Internal Table 구조 · Internal Table 만들기 · 사고 흐름 · 데이터 삽입 · 검색조건 · 데이터 계산"],
           ["[[screen-program-structure|Screen Program]]", "Screen Program 구조 (Report 비유 · 전체 구조 · PBO/PAI 흐름 · Include 4종) · Screen Program 만들기 (10단계)"],
-          ["[[sap-gui-programs|SAP GUI 프로그램 정리표]]", "SE80 · Package ZBC400_F## · ZBC410_F## 실습 Program 파트별 가이드"],
+          ["[[screen-elements|Screen Element 비교]]", "Selection Screen과 Dynpro에서 Element를 만들고 동작을 연결하는 방법"],
+          ["[[sap-gui-programs|SAP GUI 프로그램 정리표]]", "SE80 · Package ZBC400_F## · ZBC410_F## · ZBC405_F## 실습 Program 정리"],
           ["[[basic-session-review|11/26 Basic Session]]", "ABAP 시험 대비 Basic Session 핵심 강조점 · 실전 코드 리뷰 · 모범 개선안"],
           ["[[sap-tcode-reference|T-Code 모음]]", "개발 도구 · ABAP Dictionary · 시스템 조회 · 전송 관리"],
           ["[[sap-gui-shortcuts|단축키 모음]]", "명령 필드 · 화면 이동 · ABAP 편집기"],
@@ -256,7 +257,7 @@ window.WIKI_DOC_REDIRECT_TABS = {
     ["데이터와 개발 객체 탐색", [
       ["SE16", "Data Browser", "테이블 이름과 조회 조건을 입력하여 저장된 데이터 조회"],
       ["SE84", "Repository Information System", "Program 등 저장소의 개발 객체를 조건별로 검색"],
-      ["SE80", "Object Navigator", "Package·Program·Function Group·Class 등 개발 객체를 통합 탐색"],
+      ["SE80", "Object Navigator", "Package·Program·Function Group·Class 등 개발 객체를 통합 탐색 · [[sap-gui-programs|ZBC405_F##]] 실습 Program 목록"],
       ["SE11", "ABAP Dictionary", "Table·Structure·Data Element·Domain·View·Search Help 등 ABAP Dictionary 객체 정의와 유지보수"],
       ["SE14", "Database Utility", "테이블 구조 변경·축소 시 Activate and adjust database 수행 및 Table Conversion(QCM) 수습"],
       ["SM30", "Maintain Table Views", "Maintenance View 및 Table Maintenance Generator로 생성한 Customer Table 데이터 유지보수"]
@@ -267,8 +268,8 @@ window.WIKI_DOC_REDIRECT_TABS = {
       ["BAPI", "BAPI Explorer", "BOR(Business Object Repository) 기준 표준 BAPI 목록·인터페이스·문서 탐색"],
       ["SE24", "Class Builder", "Global Class와 Interface 관리 · [[bc405-03|CL_GUI_CUSTOM_CONTAINER]]와 [[bc405-03|CL_GUI_ALV_GRID]]의 CONSTRUCTOR 및 Method Parameter 확인"],
       ["SE91", "Message Maintenance", "Message Class 생성·메시지 번호(000~999)·문구 관리"],
-      ["SE41", "Menu Painter", "메뉴·툴바·기능 키를 구성하는 GUI Status(Function Type E 등)와 GUI Title 관리 ([[bc410-01|BC410 Unit 1]] · [[bc410-02|BC410 Unit 2]] · [[bc410-04|BC410 Unit 4]])"],
-      ["SE51", "Screen Painter", "Dynpro Screen의 Attributes · Layout(F6) · [[bc405-03|Custom Control]] · Element List(OK_CODE) · Flow Logic · Subscreen · Tabstrip 편집 ([[bc410-01|BC410 Unit 1]] · [[bc410-05|BC410 Unit 5]] · [[bc410-06|BC410 Unit 6]] · [[screen-program-structure|Screen Program 구조]])"]
+      ["SE41", "Menu Painter", "메뉴·툴바·기능 키를 구성하는 GUI Status(Function Type E 등)와 GUI Title 관리 ([[screen-elements|Application Toolbar]] · [[bc410-01|BC410 Unit 1]] · [[bc410-02|BC410 Unit 2]] · [[bc410-04|BC410 Unit 4]])"],
+      ["SE51", "Screen Painter", "Dynpro Screen의 Attributes · Layout(F6) · [[bc405-03|Custom Control]] · Element List(OK_CODE) · Flow Logic · Subscreen · Tabstrip 편집 ([[screen-elements|Screen Element 비교]] · [[bc410-01|BC410 Unit 1]] · [[bc410-05|BC410 Unit 5]] · [[bc410-06|BC410 Unit 6]] · [[screen-program-structure|Screen Program 구조]])"]
     ]],
     ["Change Request와 실행 코드 관리", [
       ["SE09", "Transport Organizer", "Change Request와 Task 생성·조회·관리·Release"],

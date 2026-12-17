@@ -1,4 +1,4 @@
-/* Search the wiki's public learning material, never a user's papers or notes.
+/* Search the wiki's public learning material, never a user's personal notes.
  * Keep search-only goals separate from automatic checklist classification. */
 (() => {
   'use strict';
@@ -27,8 +27,9 @@
 
   function scopeFor(doc, section) {
     const source = section.sourceDocId || doc.id;
+    if (source === 'screen-elements') return 'both';
     if (/^(bc410-|screen-program-structure)/.test(source) || /^(bc410|zbc410)$/i.test(section.tab)) return 'screen';
-    if (/^(bc405-|unit-07$|basic-session-review$)/.test(source) || /^(bc405|zbc400)$/i.test(section.tab)) return 'report';
+    if (/^(bc405-|unit-07$|basic-session-review$)/.test(source) || /^(bc405|zbc400|zbc405)$/i.test(section.tab)) return 'report';
     if (/Selection[ -]Screen|SELECT-OPTIONS|PARAMETERS|START-OF-SELECTION/i.test(section.title)) return 'report';
     if (/\b(?:Dynpro|PBO|PAI|Module Pool|Tabstrip|OK_CODE)\b|Screen Program/i.test(section.title)) return 'screen';
     return 'both';

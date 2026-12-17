@@ -9,7 +9,7 @@ const host = {hidden: true, innerHTML: ''};
 const gate = {hidden: true, innerHTML: '', querySelector: () => null};
 const chip = {hidden: true, textContent: ''};
 const nodes = {plannerStandaloneHost: host, plannerAuthGate: gate, cpUserChip: chip};
-let now = 1_000_000, timerId = 0, owner = null, paper = '';
+let now = 1_000_000, timerId = 0, owner = null, activeStep = '';
 function on(name, handler) { (events[name] ||= []).push(handler); }
 function emit(name, payload = {}) {
   for (const handler of events[name] || []) handler(payload);
@@ -41,7 +41,7 @@ const window = {
   supabase: {createClient: () => ({rpc})},
   CodeWikiExamChecklist: {
     setUser(user) {
-      if (owner !== user?.id) paper = '';
+      if (owner !== user?.id) activeStep = '';
       owner = user?.id || null;
     }
   },
@@ -71,7 +71,7 @@ function take(name, token) {
   assert.equal(req.args.p_token, token);
   if (name === 'cw_presence_heartbeat') assert.equal(req.args.p_list, false);
   if (name === 'cw_client_sync') assert.equal(req.args.p_doc_id, 'page:planner');
-  assert.doesNotMatch(JSON.stringify(req.args), /private draft|private paper/);
+  assert.doesNotMatch(JSON.stringify(req.args), /private draft|private step/);
   return req;
 }
 async function reply(req, value) {
@@ -95,19 +95,19 @@ function locked() {
   assert.equal(host.hidden, true);
   assert.equal(host.innerHTML, '');
   assert.equal(chip.textContent, '');
-  assert.equal(paper, '');
+  assert.equal(activeStep, '');
 }
 
 (async () => {
   emit('DOMContentLoaded');
   await login('session-a', 'a');
   host.innerHTML = 'private draft';
-  paper = 'private paper';
+  activeStep = 'private step';
   nextTimer();
   await reply(take('cw_client_sync', 'session-a'), {data:{}});
   assert.deepEqual(mounts, ['a']);
   assert.equal(host.innerHTML, 'private draft');
-  assert.equal(paper, 'private paper');
+  assert.equal(activeStep, 'private step');
 
   nextTimer();
   await reply(take('cw_client_sync', 'session-a'), {error: {code:'NETWORK_ERROR'}});
@@ -119,7 +119,7 @@ function locked() {
   await reply(take('cw_client_sync', 'session-a'), {data:{}});
   assert.deepEqual(mounts, ['a']);
   assert.equal(host.innerHTML, 'private draft');
-  assert.equal(paper, 'private paper');
+  assert.equal(activeStep, 'private step');
 
   document.hidden = true;
   document.visibilityState = 'hidden';
@@ -155,7 +155,7 @@ function locked() {
   assert.equal(owner, 'c');
   assert.deepEqual(mounts, ['a', 'b', 'c']);
   host.innerHTML = 'private draft';
-  paper = 'private paper';
+  activeStep = 'private step';
   nextTimer();
   await reply(take('cw_client_sync', 'session-c'), revoked);
   locked();
@@ -170,7 +170,7 @@ function locked() {
   changeSession('session-e');
   await login('session-e', 'e');
   host.innerHTML = 'private draft';
-  paper = 'private paper';
+  activeStep = 'private step';
   emit('focus');
   await reply(take('cw_client_sync', 'session-e'), {
     data: {maintenance: {enabled:true, message:'점검 중 <안내>'}}
@@ -182,5 +182,5 @@ function locked() {
   assert.equal(storage.get(tokenKey), 'session-e', 'maintenance does not invalidate credentials');
   assert.equal(timers.size, 0);
   assert.equal(requests.length, 0);
-  console.log('PASS: standalone planner revalidation, user switching, paper and draft retention, retry, forced logout and maintenance');
+  console.log('PASS: standalone planner revalidation, user switching, step and draft retention, retry, forced logout and maintenance');
 })().catch(error => { console.error(error); process.exitCode = 1; });

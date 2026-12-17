@@ -33,6 +33,7 @@ assert.equal(resolveDocumentPageTitle(docs['welcome-abap']), '홈');
 assert.equal(resolveDocumentPageTitle(docs['education-schedule']), '교육 일정');
 assert.equal(resolveDocumentPageTitle(docs['sap-gui-programs']), 'ZBC400_F##');
 assert.equal(resolveDocumentPageTitle(docs['sap-gui-programs'], 'zbc410'), 'ZBC410_F##');
+assert.equal(resolveDocumentPageTitle(docs['sap-gui-programs'], 'zbc405'), 'ZBC405_F##');
 assert.equal(resolveDocumentPageTitle(docs['screen-program-structure']), 'Screen Program 구조');
 assert.equal(resolveDocumentPageTitle(docs['screen-program-structure'], 'structure'), 'Screen Program 구조');
 assert.equal(resolveDocumentPageTitle(docs['screen-program-structure'], 'build'), 'Screen Program 만들기');

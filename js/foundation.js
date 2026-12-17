@@ -526,8 +526,8 @@ START-OF-SELECTION.
       doc: 'screen-program-structure', tab: 'structure', term: 'TOP Include',
       code: `DATA ok_code LIKE sy-ucomm.
 
-DATA: go_cont TYPE REF TO cl_gui_custom_container,
-      go_alv  TYPE REF TO cl_gui_alv_grid.
+DATA: go_container TYPE REF TO cl_gui_custom_container,
+      go_alv_grid  TYPE REF TO cl_gui_alv_grid.
 
 DATA: gt_data TYPE TABLE OF sbook,
       gs_data LIKE LINE OF gt_data.`
@@ -546,8 +546,8 @@ MODULE clear_ok_code OUTPUT.
 ENDMODULE.
 
 MODULE init_alv OUTPUT.
-  IF go_cont IS INITIAL.
-    CREATE OBJECT go_cont
+  IF go_container IS INITIAL.
+    CREATE OBJECT go_container
       EXPORTING
         container_name              = 'MY_CONTROL_AREA'
       EXCEPTIONS
@@ -562,9 +562,9 @@ MODULE init_alv OUTPUT.
       RETURN.
     ENDIF.
 
-    CREATE OBJECT go_alv
+    CREATE OBJECT go_alv_grid
       EXPORTING
-        i_parent          = go_cont
+        i_parent          = go_container
       EXCEPTIONS
         error_cntl_create = 1
         error_cntl_init   = 2
@@ -576,7 +576,7 @@ MODULE init_alv OUTPUT.
       RETURN.
     ENDIF.
 
-    CALL METHOD go_alv->set_table_for_first_display
+    CALL METHOD go_alv_grid->set_table_for_first_display
       EXPORTING
         i_structure_name              = 'SBOOK'
       CHANGING

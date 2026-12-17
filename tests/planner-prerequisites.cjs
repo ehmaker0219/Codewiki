@@ -30,7 +30,7 @@ const listeners = new Map();
 const window = {
   addEventListener(type, listener) { listeners.set(type, listener); },
   dispatchEvent(event) { listeners.get(event.type)?.(); },
-  CodeWikiExamPdf: { close() {} }, CODEWIKI_PLANNER_STANDALONE: true, location: { hash: '#screen' }
+  CODEWIKI_PLANNER_STANDALONE: true, location: { hash: '#screen' }
 };
 const context = vm.createContext({
   window, Option: class {}, CustomEvent: class { constructor(type) { this.type = type; } },
@@ -272,8 +272,7 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
     assert.equal(row[1], key);
     await clickPlan({ action: 'step-done', task: key, owner: row[2] });
   };
-  assert.match(slot.innerHTML, /참고 자료가 있나요/);
-  await click({action: 'papers-next'});
+  assert.doesNotMatch(slot.innerHTML, /참고 ?자료|type="file"/);
   assert.match(slot.innerHTML, /Module Pool Program[\s\S]*dp-search-input/, 'respect the explicit #screen link');
   assert.doesNotMatch(slot.innerHTML, /cp-program-picker/);
   window.location.hash = '';
@@ -360,7 +359,6 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   const student = { ...user, id: 'combined' };
   api.setUser(null);
   api.setUser(student);
-  await click({action: 'papers-next'});
   const rows = () => window.CodeWikiPlanner.orderedTasks(api.plan().items);
   const byId = id => rows().find(row => row.id === id);
   const saved = () => storage.get('cw.exam.v1:combined');
@@ -445,31 +443,19 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   await next('direct');
   assert.ok(manual.members.every(checked));
 
-  // A matching URL resumes the same list directly, with or without files.
+  // A matching URL resumes the same list without duplicating its setup.
   const priorProgress = saved();
+  window.CodeWikiPlanner.unmountStandalone();
+  api.setUser(null);
   window.location.hash = '#report';
-  for (const attach of [true, false]) {
-    window.CodeWikiPlanner.unmountStandalone();
-    api.setUser(null);
-    api.setUser(student);
-    window.CodeWikiPlanner.mountStandalone(slot, student);
-    assert.match(slot.innerHTML, /참고 자료가 있나요/);
-    assert.equal(api.papers().length, 0);
-    if (attach) {
-      const file = Object.assign(new Blob(['%PDF-1.7'], {type: 'application/pdf'}), {name: '과제.pdf'});
-      await slot.onchange({ target: { matches: selector => selector === '[data-paper-files]', files: [file] } });
-      assert.match(slot.innerHTML, /과제\.pdf/);
-    }
-    assert.match(slot.innerHTML, attach ? /data-action="papers-next"[^>]*>\s*다음/ : /data-action="papers-next"[^>]*>\s*없음/);
-    await click({action: 'papers-next'});
-    assert.doesNotMatch(slot.innerHTML, /cp-program-picker/);
-    assert.match(slot.innerHTML, /cp-landing[\s\S]*dp-search-input/);
-    assert.deepEqual(Array.from(api.papers(), paper => paper.name), attach ? ['과제.pdf'] : []);
-    assert.equal(saved(), priorProgress);
-    assert.ok(manual.members.every(checked));
-    assert.ok(query.members.every(checked));
-  }
-  console.log('PASS: adding or skipping files resumes the saved Program and preserves progress');
+  api.setUser(student);
+  window.CodeWikiPlanner.mountStandalone(slot, student);
+  assert.doesNotMatch(slot.innerHTML, /cp-program-picker|cp-paper-picker/);
+  assert.match(slot.innerHTML, /cp-landing[\s\S]*dp-search-input/);
+  assert.equal(saved(), priorProgress);
+  assert.ok(manual.members.every(checked));
+  assert.ok(query.members.every(checked));
+  console.log('PASS: direct entry resumes the saved Program and preserves progress');
 
   assert.equal(api.plan().program, 'report');
   assert.equal(api.plan().items[0].setup, true);
@@ -481,7 +467,6 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
 
   api.setUser(null);
   api.setUser({ ...student, id: 'multiple-hits' });
-  await click({action: 'papers-next'});
   await click({sample: '입력'});
   await click({addTopic: 'options'});
   assert.match(slot.innerHTML, /dp-search-input" value="입력"/);
@@ -506,7 +491,6 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   for (const scope of ['report', 'screen']) {
     api.setUser(null);
     api.setUser({ ...student, id: 'shared-structure-' + scope });
-    await click({action: 'papers-next'});
     if (scope === 'screen') {
       await click({action: 'change-program'});
       await click({scope});
@@ -541,6 +525,8 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   storage.set(mixedKey, JSON.stringify({active: 0, lists: [prior]}));
   api.setUser(null);
   api.setUser({ ...student, id: 'legacy' });
+  assert.match(slot.innerHTML, /cp-program-picker/);
+  assert.equal(JSON.parse(storage.get(mixedKey)).lists.length, 1, 'never silently fork a mixed legacy list');
   assert.ok(api.chooseProgram('screen'));
   assert.deepEqual(JSON.parse(storage.get(mixedKey)).lists[0], prior);
   assert.equal(api.plan().items.length, 2);
@@ -553,19 +539,8 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   console.log('PASS: mixed list preservation, idempotent setup and selected Program in the side panel');
 
   // Enable screen persistence only here so the earlier lists predate any saved UI state.
-  const originals = new Map();
-  context.Blob = Blob;
   context.crypto = require('node:crypto');
   context.localStorage.removeItem = key => storage.delete(key);
-  window.CodeWikiPlannerFiles = {
-    async read(key) { return originals.get(key) ?? {revision: null, files: []}; },
-    async write(key, expected, files) {
-      assert.equal(originals.get(key)?.revision ?? null, expected);
-      const revision = context.crypto.randomUUID();
-      originals.set(key, {revision, files: structuredClone(files)});
-      return revision;
-    }
-  };
   vm.runInContext(fs.readFileSync('js/planner-resume.js', 'utf8'), context, {filename: 'planner-resume'});
   window.location.hash = '';
   const login = async id => {
@@ -575,19 +550,15 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
     api.setUser(account);
     window.CodeWikiPlanner.mountStandalone(slot, account);
     await new Promise(resolve => setImmediate(resolve));
-    assert.equal(api.paperStatus().restoring, false);
-    assert.equal(api.paperStatus().error, '');
+    assert.equal(api.isRestoring(), false);
+    assert.equal(api.plan().warning, '');
   };
   await login('legacy');
-  assert.match(slot.innerHTML, /참고 자료가 있나요/);
-  await click({action: 'papers-next'});
   assert.doesNotMatch(slot.innerHTML, /cp-program-picker/);
   assert.match(slot.innerHTML, /Module Pool Program[\s\S]*dp-search-input/);
   assert.equal(state('screen-start', 'pool'), true);
 
   await login('resume-a');
-  assert.match(slot.innerHTML, /참고 자료가 있나요/);
-  await click({action: 'papers-next'});
   assert.match(slot.innerHTML, /Executable Program[\s\S]*dp-search-input/);
   assert.doesNotMatch(slot.innerHTML, /cp-program-picker/);
   await click({sample: 'Structure'});
@@ -603,17 +574,16 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   slot.oninput({target: {classList: {contains: name => name === 'dp-search-input'}, value: '다음에 찾을 필드'}});
 
   await login('resume-b');
-  assert.match(slot.innerHTML, /참고 자료가 있나요/);
+  assert.match(slot.innerHTML, /dp-search-input" value=""/);
   assert.doesNotMatch(slot.innerHTML, /다음에 찾을 필드/);
-  assert.equal(api.plan().items.length, 0);
+  assert.deepEqual(Array.from(api.plan().items, item => item.topic), ['report-start', 'screen-report']);
   assert.equal(elements.get('examPanel').hidden, true);
   assert.equal(pending.checked, false);
-  const pdf = Object.assign(new Blob(['%PDF-1.7'], {type: 'application/pdf'}), {name: '별도 자료.pdf'});
-  await slot.onchange({target: {matches: selector => selector === '[data-paper-files]', files: [pdf]}});
-  assert.match(slot.innerHTML, /별도 자료\.pdf/);
+  await click({sample: '두 번째 검색어'});
+  // Even a previously saved upload screen must resume the selected list directly.
+  api.saveScreen({...api.readScreen(), pickingPapers: true});
 
   await login('resume-a');
-  assert.equal(api.papers().length, 0);
   assert.equal(api.plan().program, 'report');
   assert.equal(state('report-start', 'reportPackage'), true);
   assert.match(slot.innerHTML, /dp-search-input" value="다음에 찾을 필드"/);
@@ -624,14 +594,15 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   assert.ok(checklist.innerHTML.includes(`data-step="${hint.index}" aria-expanded="true"`));
   assert.match(checklist.innerHTML, /cp-syntax[\s\S]*TYPE TABLE OF &lt;Structure&gt;/);
   await login('resume-b');
-  assert.match(slot.innerHTML, /별도 자료\.pdf/);
-  assert.doesNotMatch(slot.innerHTML, /다음에 찾을 필드/);
-  console.log('PASS: legacy first entry and account-scoped restoration of search, step, filter, scroll and files');
+  assert.match(slot.innerHTML, /dp-search-input" value="두 번째 검색어"/);
+  assert.doesNotMatch(slot.innerHTML, /다음에 찾을 필드|cp-paper-picker/);
+  await click({action: 'clear-query'});
+  assert.equal('pickingPapers' in api.readScreen(), false);
+  console.log('PASS: legacy first entry and account-scoped restoration of search, step, filter and scroll');
 
   // A saved detail from the old calculation section must reopen inside the
   // new Event Block, even if a different section has the first unfinished step.
   await login('event-blocks');
-  await click({action: 'papers-next'});
   for (const addTopic of ['initial', 'required', 'select', 'calculate', 'salv']) await click({addTopic});
   await click({action: 'start'});
   await next('reportPackage');
@@ -659,16 +630,17 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
     const list = { title: '같은 제목', draft: '', program, items: program
       ? [{ topic: 'report-start', text: 'Report Program 만들기', planner: true, done: false }] : [] };
     storage.set('cw.exam.v1:' + id, JSON.stringify({active: 0, lists: [list, list]}));
+    if (!program) {
+      // A wiki task pending before the upgrade still requires an explicit choice.
+      const pendingTopic = guide.wikiSync.topics.find(topic => topic.course === 'BC405').id;
+      storage.set('cw.planner.v1:' + encodeURIComponent('cw.exam.v1:' + id) + ':screen',
+        JSON.stringify({active: 0, programPickerMode: 'start', pendingTopic}));
+    }
     await login(id);
     if (program) {
-      await click({action: 'papers-next'});
       await click({sample: '삭제 전 검색어'});
       await click({action: 'change-program'});
     } else {
-      // A pending wiki goal can still be restored from the former startup picker.
-      const pendingTopic = guide.wikiSync.topics.find(topic => topic.course === 'BC405').id;
-      api.saveScreen({pickingPapers: false, programPickerMode: 'start', pendingTopic});
-      await login(id);
       assert.match(slot.innerHTML, /data-action="cancel-wiki"/);
     }
     const view = api.readScreen();
@@ -677,18 +649,13 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
     elements.get('examDelete').onclick();
     assert.equal(api.plan().active, 0);
     assert.doesNotMatch(slot.innerHTML, /삭제 전 검색어|data-action="cancel-wiki"/);
-    if (program) assert.match(slot.innerHTML, /dp-search-input" value=""/);
-    else {
-      assert.match(slot.innerHTML, /cp-paper-picker/);
-      await click({action: 'papers-next'});
-    }
+    assert.match(slot.innerHTML, /dp-search-input" value=""/);
     assert.deepEqual(Array.from(api.plan().items, t => t.topic), ['report-start', 'screen-report']);
     if (program) {
       // A suspended tab may still have the screen saved before deletion.
       storage.set('cw.planner.v1:' + encodeURIComponent('cw.exam.v1:' + id) + ':screen', JSON.stringify(view));
       await login(id);
-      assert.match(slot.innerHTML, /참고 자료가 있나요/);
-      await click({action: 'papers-next'});
+      assert.match(slot.innerHTML, /dp-search-input" value=""/);
       assert.doesNotMatch(slot.innerHTML, /삭제 전 검색어/);
     }
   }

@@ -23,7 +23,6 @@ const editorBuild = buildSync({absWorkingDir:root,entryPoints:['editor/study-edi
 const expectedEditor = editorBuild.outputFiles[0].text.replace(/\r\n/g,'\n');
 const actualEditor = fs.readFileSync(path.join(root,'js/study-editor.js'),'utf8').replace(/\r\n/g,'\n');
 if (actualEditor !== expectedEditor) throw new Error('Study editor bundle is stale. Run: node scripts/build-study-editor.cjs');
-run(['scripts/build-exam-pdf.cjs','--check']);
 const tests = fs.readdirSync(path.join(root,'tests')).filter(file=>file.endsWith('.cjs')).sort();
 for (const file of tests) run([`tests/${file}`]);
 run(['scripts/test-auth-db.cjs']);

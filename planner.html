@@ -22,10 +22,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=7425f1d399f6" />
+  <link rel="stylesheet" href="css/style.css?v=fa51ec90fc2a" />
   <link rel="stylesheet" href="css/theme.css?v=f67385752131" />
-  <link rel="stylesheet" href="css/exam-checklist.css?v=bd17d8c0caa7" />
-  <link rel="stylesheet" href="css/planner.css?v=db4dcb7dc1e2" />
+  <link rel="stylesheet" href="css/exam-checklist.css?v=45e8df47d8e8" />
+  <link rel="stylesheet" href="css/planner.css?v=361f715d1968" />
 </head>
 <body class="cp-standalone-body">
   <div class="cp-standalone-layout" id="appLayout">
@@ -71,14 +71,12 @@
     <main id="plannerStandaloneHost" class="planner-page" aria-label="코드플래너" hidden></main>
     <section id="plannerAuthGate" class="cp-auth-gate" aria-label="코드플래너 접근 안내" hidden></section>
 
-    <footer class="site-footer">코드플래너 · 코드위키 자동 연동 · 최근 업데이트 <time id="siteUpdatedAt" datetime="2026-12-16T11:30:15.839Z" data-version="a10e0920bc4c9f18">2026.12.16 20:30 (KST)</time></footer>
+    <footer class="site-footer">코드플래너 · 코드위키 자동 연동 · 최근 업데이트 <time id="siteUpdatedAt" datetime="2026-12-17T00:56:10.973Z" data-version="b9e89a6719452891">2026.12.17 09:56 (KST)</time></footer>
   </div>
 
   <aside id="examPanel" aria-label="체크리스트" hidden>
     <div class="exam-bar">
       <h2 id="examHeading">체크리스트</h2>
-      <input type="file" id="examFile" accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.avif,application/pdf,image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif" multiple hidden />
-      <button id="examOpen" class="exam-soft" title="PDF 또는 이미지 열기">참고 자료 열기</button>
       <button id="examClose" aria-label="체크리스트 닫기" title="체크리스트 닫기">×</button>
     </div>
     <div class="exam-summary">
@@ -121,67 +119,35 @@
       <button id="examDelete">목록 삭제</button>
     </div>
   </aside>
-  <dialog id="examReader" aria-label="참고 자료와 체크리스트">
-    <div class="exam-paper">
-      <div class="exam-bar">
-        <strong id="examFilename"></strong>
-        <select id="examFiles" aria-label="참고 자료 선택" hidden></select>
-        <button id="examReplace" title="PDF 또는 이미지 추가">참고자료 추가</button>
-        <button id="examResume" aria-label="참고 자료 닫기" title="참고 자료 닫기">×</button>
-      </div>
-      <div id="examPdf" tabindex="0" aria-label="참고 자료 본문">
-        <p id="examPdfStatus" role="status"></p>
-        <div id="examSheet"></div>
-      </div>
-      <div class="exam-paging">
-        <div class="exam-page-tools" role="group" aria-label="페이지와 확대">
-          <button id="examPrev" aria-label="이전 쪽">‹</button>
-          <input id="examPage" type="number" min="1" value="1" aria-label="쪽 번호" />
-          <span id="examPages"></span>
-          <button id="examNext" aria-label="다음 쪽">›</button>
-          <button id="examLess" aria-label="축소">−</button>
-          <button id="examFit" title="페이지 전체 맞춤">100%</button>
-          <button id="examMore" aria-label="확대">＋</button>
-        </div>
-        <div class="exam-file-tools" role="group" aria-label="참고 자료 삭제">
-          <button id="examRemoveFile" title="목록에서 현재 파일만 삭제">현재 파일 삭제</button>
-          <button id="examBack" aria-label="참고 자료 모두 삭제" title="저장된 참고 자료 모두 삭제">모두 삭제</button>
-        </div>
-      </div>
-    </div>
-  </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 
   <!-- Part 1 live wiki data (Single Source of Truth for auto-sync) -->
-  <script src="js/data.js?v=e52bc8cafa14"></script>
-  <script src="js/class-notes.js?v=b6cfe335d5f9"></script>
+  <script src="js/data.js?v=3fb56d0f2252"></script>
+  <script src="js/class-notes.js?v=2b2605856fe5"></script>
   <script src="js/exam-reviews.js?v=223476b9f07b"></script>
-  <script src="js/error-guide.js?v=56eb2de7a6d1"></script>
+  <script src="js/error-guide.js?v=474186772f16"></script>
   <script src="js/lesson-days.js?v=55a265063ccf"></script>
   <script src="js/decision-tree-data.js?v=178070004d45"></script>
   <script src="js/selection-tree-data.js?v=8f64843c0b9d"></script>
   <script src="js/learning-tools.js?v=6b5bd9ea28c9"></script>
 
   <!-- Part 2 standalone CodePlanner engine -->
-  <script src="js/exam-pdf.js?v=1b61cfc98b67"></script>
   <script src="js/exam-workflows.js?v=5aec5440c458"></script>
-  <script src="js/planner-topics.js?v=abc0eb7a3a2e"></script>
+  <script src="js/planner-topics.js?v=644289fe86ec"></script>
   <script src="js/planner-alv.js?v=41c5d35df1e9"></script>
   <script src="js/planner-wiki-sync.js?v=dfb6b6f10b1b"></script>
   <script src="js/planner-actions.js?v=7cfc1f76dc60"></script>
-  <script src="js/planner-wiki-index.js?v=2e4895c28b78"></script>
+  <script src="js/planner-wiki-index.js?v=3671606dbe2c"></script>
   <script src="js/planner-standalone.js?v=ade8f2eb0504"></script>
   <script src="js/exam-guidance.js?v=456d59862527"></script>
-  <script src="js/planner-files.js?v=dc31697a3bc8"></script>
-  <script src="js/planner-resume.js?v=27a3d1864e84"></script>
-  <script src="js/planner-sync-files.js?v=d97ee13c663f"></script>
-  <script src="js/planner-sync.js?v=b87656a488d8"></script>
-  <script src="js/exam-checklist.js?v=af7cdc787250"></script>
+  <script src="js/planner-resume.js?v=2bf1d44fcf0c"></script>
+  <script src="js/planner-sync.js?v=efd0362e63f2"></script>
+  <script src="js/exam-checklist.js?v=7219ed0edf03"></script>
   <script src="js/planner-search-log.js?v=7fd0f8e8fc34"></script>
-  <script src="js/report-map-data.js?v=88a68aef1684"></script>
+  <script src="js/report-map-data.js?v=7cb21150ca8f"></script>
   <script src="js/screen-map-data.js?v=313aa157c864"></script>
   <script src="js/planner-concepts.js?v=128dec09046d"></script>
-  <script src="js/planner.js?v=7e2ff29e991b"></script>
+  <script src="js/planner.js?v=84a9b2cd504b"></script>
 </body>
 </html>

@@ -68,7 +68,7 @@ function dayButton(date){
  assert.ok(match,`expected a visible date button for ${date}`);
  const text=match[2].replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
  const label=match[1].match(/aria-label="([^"]*)"/)?.[1]??text;
- return {text,label};
+ return {text,label,opening:match[1],content:match[2]};
 }
 function selectDay(date){
  listeners['day-'+date+':click']();
@@ -127,11 +127,12 @@ for(const {date,title,field,topic,links} of courseDays){
   assert.ok(button.text.includes(title),`${view} should preserve the schedule label ${title}`);
   assert.ok(button.text.includes(field),`${view} should identify ${title} as ${field}`);
   assert.ok(button.label.includes(field),`${view} should announce ${field} on the date button`);
-  const rawMatch=container.innerHTML.match(new RegExp(`<button\\b[^>]*data-calendar-day="${date}"[^>]*>[\\s\\S]*?</button>`));
+  assert.doesNotMatch(button.opening, /\bis-pou\b/, `${view} should leave the date container unstyled on ${date}`);
   if(api.isPouEntry(entries.get(date))){
-   assert.ok(rawMatch && rawMatch[0].includes('is-pou') && rawMatch[0].includes('POU 주간'),`${view} should highlight POU day ${date}`);
+   assert.match(button.content, /<span class="schedule-event kind-\w+ is-pou">/, `${view} should highlight the event on ${date}`);
+   assert.ok(button.label.includes('POU 주간'),`${view} should announce POU week on ${date}`);
   } else {
-   assert.ok(rawMatch && !rawMatch[0].includes('is-pou'),`${view} should not mark non-POU day ${date} as POU`);
+   assert.doesNotMatch(button.content, /\bis-pou\b/, `${view} should not mark non-POU day ${date} as POU`);
   }
  }
  const detail=selectDay(date);

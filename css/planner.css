@@ -365,68 +365,12 @@
 }
 .dp-wrap details[open] > summary::after { transform: rotate(225deg); margin-top: 3px; }
 
-/* Select local papers, then choose a Program for the current question. */
-.cp-paper-picker, .cp-program-picker {
+.cp-program-picker {
   min-height: calc(100dvh - var(--cp-topbar, 58px) - var(--cp-page-top, 0px) - 72px);
   display: flex;
   flex-direction: column;
   justify-content: center;
 }
-.cp-paper-card {
-  width: 100%;
-  max-width: 580px;
-  margin: 0 auto;
-  padding: clamp(20px, 4vw, 32px);
-  border: 1px solid var(--border-subtle);
-  border-radius: 18px;
-  background: var(--bg-card);
-  box-shadow: var(--shadow-card);
-}
-.cp-paper-card h1 { font-size: 23px; line-height: 1.4; letter-spacing: -.035em; outline: none; }
-.cp-paper-card > p { margin-top: 6px; }
-.cp-paper-card .cp-drop {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  gap: 4px;
-  margin-top: 20px;
-  padding: 24px 12px;
-  text-align: center;
-  color: var(--text-sub);
-  font-size: 13px;
-  border-radius: 14px;
-  border: 1.5px dashed var(--text-muted);
-  background: var(--bg-subtle);
-}
-.cp-drop:hover, .cp-drop.is-dragging { border-color: var(--toss-blue); background: var(--toss-blue-soft); }
-.cp-drop strong { color: var(--toss-blue); font-size: 16px; }
-.cp-upload-icon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 7px; border-radius: 14px; color: var(--toss-blue); background: var(--toss-blue-soft); }
-.cp-upload-icon .dp-icon { width: 23px; height: 23px; }
-.cp-paper-footer, .cp-picker-head, .cp-papers li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.cp-paper-footer { margin-top: 20px; }
-.cp-paper-footer small { font-size: 12px; text-wrap: pretty; }
-.cp-paper-footer button { flex: none; min-height: 40px; }
-.cp-paper-footer .cp-back-btn { padding-inline: 16px; font-size: 14px; }
-.cp-paper-card.has-files .cp-drop { padding: 12px; flex-direction: row; gap: 9px; flex-wrap: wrap; }
-.cp-paper-card.has-files .cp-upload-icon { width: 24px; height: 24px; background: none; margin: 0; }
-.cp-paper-card.has-files .cp-drop strong { font-size: 14px; }
-.cp-papers { margin-top: 12px; max-height: max(140px, 34dvh); overflow: auto; overscroll-behavior: contain; }
-.cp-papers li { border-bottom: 1px solid var(--border-subtle); }
-.cp-papers button { display: flex; align-items: center; gap: 14px; padding: 10px; border-radius: 10px; }
-.cp-papers [data-paper] { flex: 1; min-width: 0; padding-left: 2px; color: var(--text-strong); text-align: left; }
-.cp-thumb { flex: none; display: grid; place-items: center; width: 112px; height: 82px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); border-radius: 9px; overflow: hidden; }
-.cp-thumb img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
-.cp-file-details { display: grid; gap: 4px; min-width: 0; }
-.cp-file-details strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; }
-.cp-file-details small { font-size: 12px; color: var(--text-sub); }
-.cp-file-details > span { display: flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 650; color: var(--toss-blue); }
-.cp-file-details .dp-icon { width: 13px; height: 13px; }
-.cp-papers button:hover { background: var(--bg-subtle); color: var(--toss-blue); }
-.cp-papers button:is(:hover, :focus-visible) .cp-thumb { border-color: var(--toss-blue); }
-.cp-picker-head { margin-bottom: 14px; flex-wrap: wrap; }
-.cp-program-picker .cp-picker-head :is(h2, button) { margin: 0; }
 
 /* Anchor the input itself at mid-screen. Suggestions grow below it. */
 .cp-landing {
@@ -465,14 +409,9 @@
   flex-direction: column;
   gap: var(--cp-field-gap);
 }
-.cp-program {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-}
-.cp-program .cp-back-btn { justify-self: start; white-space: nowrap; min-height: 36px; }
 .cp-program-switch {
   display: inline-flex;
+  align-self: center;
   align-items: center;
   gap: 6px;
   padding: 5px 8px;
@@ -482,10 +421,9 @@
 }
 .cp-program-switch:hover { background: var(--bg-subtle); color: var(--toss-blue); }
 .cp-program-switch .dp-icon { transform: rotate(90deg); color: var(--text-muted); }
-.cp-program strong { font-size: 20px; line-height: 1.3; letter-spacing: -.02em; }
+.cp-program-switch strong { font-size: 20px; line-height: 1.3; letter-spacing: -.02em; }
 @container (max-width: 380px) {
-  .cp-program .cp-back-btn span { display: none; }
-  .cp-program strong { font-size: 16px; }
+  .cp-program-switch strong { font-size: 16px; }
   .cp-program-switch { padding-inline: 3px; }
 }
 .dp-search-results > [data-action="browse"] {
@@ -925,11 +863,6 @@
   .dp-search-input { font-size: 14px; }
   .cp-intro { font-size: 14px; }
   .cp-program-picker .dp-start-link { white-space: normal; max-width: 65px; }
-  .cp-paper-footer { align-items: stretch; flex-direction: column; }
-  .cp-paper-card.has-files .cp-drop > span:last-child { display: none; }
-  .cp-thumb { width: 80px; height: 66px; }
-  .cp-papers button { gap: 10px; padding-inline: 6px; }
-  .cp-paper-footer .cp-back-btn { justify-content: center; }
   .cp-program-picker .cp-catalog-body { padding: 14px; }
   .cp-basket { padding: 14px; }
   .cp-basket-head h2 { font-size: 14px; }

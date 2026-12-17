@@ -146,7 +146,7 @@
   }
   function eventBadge(entry) {
     const pou = isPouEntry(entry);
-    return `<span class="schedule-event kind-${entry.kind}${pou?' is-pou':''}">${pou?'<span class="schedule-pou-pill">POU 주간</span>':''}${esc(entry.title)}${entry.courseInfo ? `<small class="schedule-course-area">${esc(entry.courseInfo.area)}</small>` : ''}</span>`;
+    return `<span class="schedule-event kind-${entry.kind}${pou?' is-pou':''}">${pou?'<span class="visually-hidden">POU 주간 </span>':''}${esc(entry.title)}${entry.courseInfo ? `<small class="schedule-course-area">${esc(entry.courseInfo.area)}</small>` : ''}</span>`;
   }
   function progressBanner(progress) {
     if (!progress) return '';
@@ -203,7 +203,7 @@
     const lesson=visible?lessonFor(key):null;
     const heading=(entry ? entry.title : day===0 || day===6 ? '주말' : '등록 일정 없음')+(pou ? ' · POU 주간' : '')+(visible && entry.courseInfo ? ' · '+entry.courseInfo.area : '')+(lesson?.summary ? ' · 수업 정리: '+lesson.summary : '')+birthdaysFor(key).map(b=>' · '+b.full_name+' 생일').join('');
     const badge=visible ? eventBadge(entry)+(lesson?.summary?`<span class="schedule-lesson-summary" title="${esc(lesson.summary)}">${esc(lesson.summary)}</span>`:'')+entry.milestones.map(m=>`<span class="schedule-milestone${m===completion?.title?' schedule-completion-badge':''}">${esc(m)}</span>`).join('') : '';
-    return `<button type="button" class="schedule-day ${selected===key?'selected':''} ${isToday?'today':''} ${pou?'is-pou':''} ${lesson?'has-lesson':''} ${day===0?'sunday':day===6?'saturday':''}" data-calendar-day="${key}" aria-pressed="${selected===key}" aria-label="${esc(fullDate(key)+' · '+heading+(entry?.milestones.length?' · '+entry.milestones.join(', '):''))}" ${isToday?'aria-current="date"':''}>
+    return `<button type="button" class="schedule-day ${selected===key?'selected':''} ${isToday?'today':''} ${lesson?'has-lesson':''} ${day===0?'sunday':day===6?'saturday':''}" data-calendar-day="${key}" aria-pressed="${selected===key}" aria-label="${esc(fullDate(key)+' · '+heading+(entry?.milestones.length?' · '+entry.milestones.join(', '):''))}" ${isToday?'aria-current="date"':''}>
       <span class="schedule-date-number">${Number(key.slice(-2))}${isToday?'<small>오늘</small>':''}</span>${badge}${birthdayBadges(key)}</button>`;
   }
   function detail() {
@@ -274,7 +274,7 @@
       <div class="schedule-month-meta"><p id="scheduleMonthSummary" aria-live="polite">${monthTitle(month)} · 교육 ${active}일 · 휴강 ${off}일${notedDays?` · 수업 정리 ${notedDays}일`:''}${filter!=='all'?' · '+(filter==='birthday'?'우리 반 생일':labels[filter]):''}</p><div class="schedule-legend" aria-label="일정 색상 범례">${Object.entries(labels).map(([key,label])=>`<span><i class="kind-${key}" aria-hidden="true"></i>${label}</span>`).join('')}<span><i class="kind-pou" aria-hidden="true"></i>POU 주간</span></div></div>
       <div class="schedule-layout"><div class="schedule-main">
         ${view==='calendar'?`<div class="schedule-calendar" role="group" aria-label="${monthTitle(month)} 교육 일정"><div class="schedule-weekdays">${weekdays.map(d=>`<span>${d}</span>`).join('')}</div><div class="schedule-grid">${cells.map(key=>dayButton(key,currentDate)).join('')}</div></div>`:
-          `<div class="schedule-list">${listDates.length?listDates.map(key=>{const e=byDate.get(key),pou=matches(e)&&isPouEntry(e),lesson=matches(e)?lessonFor(key):null,ms=matches(e)?esc(e.milestones.join(' · ')):'',ls=lesson?.summary?`<span class="schedule-list-lesson">${esc(lesson.summary)}</span>`:'',noteCell=ms&&ls?`${ms} ${ls}`:(ms||ls);return `<button type="button" class="schedule-list-item${selected===key?' selected':''}${pou?' is-pou':''}" data-calendar-day="${key}" aria-pressed="${selected===key}"><span>${fullDate(key)}</span><span>${matches(e)?eventBadge(e):''}${birthdayBadges(key)}</span><span>${noteCell}</span></button>`}).join(''):'<p class="schedule-empty">이번 달에는 선택한 분류의 일정이 없습니다.</p>'}</div>`}
+          `<div class="schedule-list">${listDates.length?listDates.map(key=>{const e=byDate.get(key),lesson=matches(e)?lessonFor(key):null,ms=matches(e)?esc(e.milestones.join(' · ')):'',ls=lesson?.summary?`<span class="schedule-list-lesson">${esc(lesson.summary)}</span>`:'',noteCell=ms&&ls?`${ms} ${ls}`:(ms||ls);return `<button type="button" class="schedule-list-item${selected===key?' selected':''}" data-calendar-day="${key}" aria-pressed="${selected===key}"><span>${fullDate(key)}</span><span>${matches(e)?eventBadge(e):''}${birthdayBadges(key)}</span><span>${noteCell}</span></button>`}).join(''):'<p class="schedule-empty">이번 달에는 선택한 분류의 일정이 없습니다.</p>'}</div>`}
         ${view==='calendar'&&!listDates.length?'<p class="schedule-empty">이번 달에는 선택한 분류의 일정이 없습니다.</p>':''}
       </div><div id="scheduleDetailPanel">${detail()}</div></div>
       <details class="schedule-overview"${overviewOpen?' open':''}><summary>전체 과정과 주요 일정</summary><div class="schedule-phase-grid">${data.phases.map(p=>`<section><h3>${esc(p.name)}</h3><p class="schedule-phase-period">${esc(p.period)}</p><p>${esc(p.description)}</p></section>`).join('')}</div><h2>주요 일정</h2><div class="schedule-key-dates">${milestones.map(m=>`<button type="button" data-schedule-jump="${m.date}"><time>${m.date.replaceAll('-','.')}</time><span>${esc(m.title)}</span></button>`).join('')}</div></details>
