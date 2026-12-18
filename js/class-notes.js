@@ -4234,7 +4234,7 @@ ENDMODULE.`),
     ['ALV Design', 'ALV Layout Variant', 'Field Catalog', 'IS_VARIANT', 'I_SAVE', 'DISVARIANT', 'IS_LAYOUT', 'LVC_S_LAYO',
       'EXCP_FNAME', 'IT_SORT', 'LVC_T_SORT', 'INFO_FNAME', 'CTAB_FNAME', 'LVC_T_SCOL', 'ALV 신호등', 'ALV 행 색상',
       'ALV Cell Color', 'IT_TOOLBAR_EXCLUDING', 'MC_FC_SUM', 'ALV Toolbar 숨기기',
-      'SET_SORT', 'SET_EXCLUDE_FUNTIONS', 'MC_FC_EXCL_ALL', 'EXCP_LED', 'Booking Lists'],
+      'SET_SORT', 'SET_EXCLUDE_FUNTIONS', 'SET_EXCLUDE_FUNCTIONS', 'MC_FC_EXCL_ALL', 'EXCP_LED', 'Booking Lists'],
     [
       { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 144', label: 'Layout Variant', desc: '저장된 모양을 불러오고 본인 전용·공용 저장 범위를 정합니다.' },
       { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 153', label: 'ALV Layout 변경', desc: '출력용 필드를 준비하고 Layout과 Sort 기준을 정합니다.' },
@@ -4314,7 +4314,7 @@ ENDFORM.`)
       },
       { tab: 'l2', badge: 'Lesson 2', page: 'p. 153', title: 'IT_SORT · 항공사별로 최근 비행일부터 정렬하기',
         blocks: [
-          text('파운데이션의 `SET_SORT`는 `CUSTOMID` 오름차순으로 예약을 모으고, 같은 고객 안에서는 `ORDER_DATE` 내림차순으로 정렬합니다. 아래 예제는 같은 원리를 항공사와 비행일에 적용합니다.'),
+          text('파운데이션의 `SET_SORT`에는 과제에 맞는 두 필드를 대문자로 넣으세요. 첫 필드는 오름차순, 첫 값이 같으면 두 번째 필드는 내림차순입니다. 아래 예제는 항공사와 비행일을 사용합니다.'),
           text('예를 들어 AA 항공편 두 건과 LH 항공편 한 건이 있다면 AA를 먼저 모으고, 그 안에서 `FLDATE`가 더 늦은 예약부터 보여 줍니다. `SPOS`는 기준을 적용하는 순서이고 `FIELDNAME`은 정렬할 Column입니다.'),
           code('F01 Include · SET_SORTING에서 두 정렬 기준 설정', `FORM set_sorting.
   DATA ls_sort TYPE lvc_s_sort.
@@ -4336,7 +4336,7 @@ ENDFORM.`),
       },
       { tab: 'l3', badge: 'Lesson 3', page: 'p. 158', title: 'INFO_FNAME과 CTAB_FNAME · 행 전체와 Cell 색상 구분하기',
         blocks: [
-          text('파운데이션의 [[sap-gui-programs|ZBC405_PROCESS]]에서는 `GET_DATA`가 수하물 무게에 따라 `LIGHT`를 채웁니다. `SET_LAYOUT`에서 `EXCP_LED`를 켜고 행 색상은 `COLOR`, Cell 색상은 `ITAB_COL`에 연결합니다.'),
+          text('파운데이션의 [[sap-gui-programs|ZBC405_PROCESS]]에서는 `GET_DATA`에서 과제의 숫자 필드와 기준값에 따라 `LIGHT`를 채웁니다. `SET_LAYOUT`에서 `EXCP_LED`를 켜고 행 색상은 `COLOR`, Cell 색상은 `ITAB_COL`에 연결합니다.'),
           { type: 'practice', title: 'ALV Grid에 신호등과 색상 적용하기',
             planner: {phase: 'display', stage: 8, groupPrefix: 'ALV · 출력', keywords: ['ALV Grid 색상', 'ALV Design', '신호등', '행 색상', 'Cell Color', 'CTAB_FNAME', 'INFO_FNAME', 'EXCP_FNAME']},
             steps: [

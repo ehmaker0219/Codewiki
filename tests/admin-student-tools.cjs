@@ -216,7 +216,7 @@ async function testDynamicStudentGrants() {
     structuredClone,
     Intl
   });
-  for (const file of ['learning-tools', 'mentoring-model', 'mentoring', 'foundation']) {
+  for (const file of ['learning-tools', 'mentoring-model', 'mentoring', 'alv-template', 'foundation']) {
     vm.runInContext(fs.readFileSync(`js/${file}.js`, 'utf8'), ctx);
   }
 

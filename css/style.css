@@ -3620,6 +3620,12 @@ body.maintenance-locked {
   white-space: pre;
 }
 
+.foundation-snippet-code mark {
+  background: #ffeab0;
+  color: #623900;
+  border-radius: 3px;
+}
+
 /* Keep source text inline so copying a row doesn't add a second line break. */
 .foundation-snippet-code .sap-code-line,
 .foundation-snippet-code .sap-code-number {

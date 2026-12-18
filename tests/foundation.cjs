@@ -1,6 +1,10 @@
 const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
+const renderer = fs.readFileSync('js/app.js', 'utf8');
+const renderEditorCode = vm.runInNewContext(renderer.slice(renderer.indexOf('  function renderEditorCode('),
+  renderer.indexOf('  // 개별 블록(Block) 렌더러')) + '\nrenderEditorCode;');
+const withoutMarks = html => html.replace(/<\/?mark>/g, '');
 
 const OWNER_ID = '2eafc83d-09cd-4ea6-98a8-9bbb1ebdeb06';
 const ADMIN_ID = 'a56f9325-c658-4be4-893a-4b2c1fd0a1f5';
@@ -77,9 +81,7 @@ function createHarness(initialHash = '#doc/welcome-abap') {
           pages.set(name, route);
         },
         getCurrentDocId: () => 'welcome-abap',
-        renderEditorCode: raw => String(raw).split('\n').map((line, i) =>
-          `<span class="sap-code-line"><span class="sap-code-number" aria-hidden="true">${i + 1}</span><span class="sap-code-source">${line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span></span>`
-        ).join('\n')
+        renderEditorCode
       }
     },
     document: {
@@ -91,7 +93,7 @@ function createHarness(initialHash = '#doc/welcome-abap') {
     clearTimeout
   });
 
-  for (const file of ['data', 'class-notes', 'foundation']) {
+  for (const file of ['data', 'class-notes', 'alv-template', 'foundation']) {
     vm.runInContext(fs.readFileSync('js/' + file + '.js', 'utf8'), ctx);
   }
   return {
@@ -178,7 +180,7 @@ function createHarness(initialHash = '#doc/welcome-abap') {
     const code = h.copied.at(-1);
     assert.doesNotMatch(code, /^\s*(?:MODULE \w+ (?:INPUT|OUTPUT)|FORM \w+|ENDMODULE|ENDFORM)\./im,
       id + ' should paste into an existing MODULE or FORM');
-    assert.ok(h.nodes.foundationPage.innerHTML.includes(h.window.CodeWikiApp.renderEditorCode(code)),
+    assert.ok(withoutMarks(h.nodes.foundationPage.innerHTML).includes(renderEditorCode(code)),
       id + ' must display the same source as the clipboard');
     return code;
   };
@@ -194,7 +196,7 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   const plannerSnippets = {
     includes: 'main', events: 'e01', perform: 'e01', data: 'top',
     status: 'status', clear: 'clear', init: 'init', control: 'init',
-    buttons: 'buttons', layout: 'layout', select: 'select', flow: 'flow'
+    buttons: 'buttons', layout: 'layout', select: 'select', flow: 'flow', sort: 'sort', exclude: 'exclude'
   };
   const removedTargets = ['full', 'screen-full', 'planner-alv-full', 'process-o01', 'process-i01', 'process-f01',
     ...Object.keys(plannerSnippets).map(key => 'planner-alv-' + key)];
@@ -204,6 +206,9 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   // Each MODULE and FORM body has its own copy button and destination.
   switchMode('alv');
   assert.match(alvHtml, /코드 예시 · ZBC405_PROCESS/);
+  assert.doesNotMatch(alvHtml, /\b(sbook|sflight|scarr|spfli|luggweight|invoice|customid|order_date|carrid|connid|fldate)\b/i);
+  assert.match(alvHtml, /<mark>&lt;DDIC_TYPE&gt;<\/mark>/);
+  assert.match(alvHtml, /<mark>&lt;DB_TABLE&gt;<\/mark>/);
   assert.match(alvHtml, /data-doc="bc405-04" data-doc-tab="l1"/);
   assert.doesNotMatch(alvHtml, /<details\b|foundation-group-planner-alv-|&lt;DDIC Structure&gt;/);
   const cards = [...alvHtml.matchAll(/<article class="foundation-snippet"[^>]*>([\s\S]*?)<\/article>/g)].map(m => m[1]);
@@ -244,7 +249,8 @@ function createHarness(initialHash = '#doc/welcome-abap') {
     if (part === 'e01') {
       assert.match(card, /F3.*각각 더블클릭/);
       assert.match(card, /PERFORM get_data\. 줄을 주석 처리/);
-      assert.match(code, /^SELECT-OPTIONS :\n  so_car FOR gs_data-carrid /);
+      assert.match(code, /^SELECT-OPTIONS :\n  so_car FOR gs_data-<FIELD_1> /);
+      assert.deepEqual([...code.matchAll(/" DEFAULT '([^']+)'/g)].map(m => m[1]), ['AA', '0017', '20260528']);
       assert.doesNotMatch(code, /pa_vari/i);
     }
     if (part === 'top') {
@@ -294,16 +300,16 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   }
   assert.equal(example.e01, [
     'SELECT-OPTIONS :',
-    "SO_CAR FOR GS_DATA-CARRID NO-EXTENSION NO INTERVALS DEFAULT 'AA',",
-    "SO_CON FOR GS_DATA-CONNID NO-EXTENSION NO INTERVALS DEFAULT '0017',",
-    "SO_FDT FOR GS_DATA-FLDATE NO-EXTENSION NO INTERVALS DEFAULT '20260528'.",
+    'SO_CAR FOR GS_DATA-<FIELD_1> NO-EXTENSION NO INTERVALS,',
+    'SO_CON FOR GS_DATA-<FIELD_2> NO-EXTENSION NO INTERVALS,',
+    'SO_FDT FOR GS_DATA-<FIELD_3> NO-EXTENSION NO INTERVALS.',
     'INITIALIZATION.', 'AT SELECTION-SCREEN OUTPUT.', 'AT SELECTION-SCREEN.',
     'START-OF-SELECTION.', 'PERFORM GET_DATA.', 'CALL SCREEN 100.'
   ].join(' '));
   assert.match(example.top, /\bOK_CODE (?:LIKE|TYPE) SY-UCOMM\b/);
   assert.match(example.top, /\bGO_CONTAINER TYPE REF TO CL_GUI_CUSTOM_CONTAINER\b/);
   assert.match(example.top, /\bGO_ALV_GRID TYPE REF TO CL_GUI_ALV_GRID\b/);
-  assert.match(example.top, /\bTYPES *: BEGIN OF TS_DATA\. INCLUDE TYPE SBOOK\. TYPES *: LIGHT TYPE CHAR1, COLOR TYPE CHAR4, ITAB_COL TYPE LVC_T_SCOL, END OF TS_DATA\./);
+  assert.match(example.top, /\bTYPES *: BEGIN OF TS_DATA\. INCLUDE TYPE <DDIC_TYPE>\. TYPES *: LIGHT TYPE CHAR1, COLOR TYPE CHAR4, ITAB_COL TYPE LVC_T_SCOL, END OF TS_DATA\./);
   assert.match(example.top, /\bGT_DATA TYPE (?:STANDARD )?TABLE OF TS_DATA\b/);
   assert.match(example.top, /\bGS_DATA LIKE LINE OF GT_DATA\b/);
   assert.equal((example.top.match(/\bGT_DATA (?:TYPE|LIKE)\b/g) || []).length, 1);
@@ -326,16 +332,16 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   assert.equal(nextPbo, 'GO_ALV_GRID->REFRESH_TABLE_DISPLAY( ). ENDIF.',
     'later PBOs refresh the existing grid without recreating it or querying again');
   assert.match(firstPbo, /CREATE OBJECT GO_CONTAINER\b.*CONTAINER_NAME *= *'MY_CONTROL_AREA'.*CREATE OBJECT GO_ALV_GRID\b.*I_PARENT *= *GO_CONTAINER\b/);
-  assert.match(firstPbo, /GO_ALV_GRID->SET_TABLE_FOR_FIRST_DISPLAY\b.*I_STRUCTURE_NAME *= *'SBOOK'.*IT_OUTTAB *= *GT_DATA\b/);
+  assert.match(firstPbo, /GO_ALV_GRID->SET_TABLE_FOR_FIRST_DISPLAY\b.*I_STRUCTURE_NAME *= *'<DDIC_TYPE>'.*IT_OUTTAB *= *GT_DATA\b/);
   assert.match(firstPbo, /I_PARENT = GO_CONTAINER\b.*GS_VARIANT-REPORT = SY-CPROG\. PERFORM SET_LAYOUT\. CALL METHOD GO_ALV_GRID->SET_TABLE_FOR_FIRST_DISPLAY EXPORTING .*IS_VARIANT = GS_VARIANT I_SAVE = 'U' IS_LAYOUT = GS_LAYOUT CHANGING IT_OUTTAB = GT_DATA\b/);
   assert.doesNotMatch(example.init, /PA_VARI|PERFORM SET_SORT|PERFORM SET_EXCLUDE|GT_EXCLUDE|GT_UIFUNC|IT_TOOLBAR_EXCLUDING|IT_FIELDCATALOG|IT_SORT|IT_FILTER/);
   assert.equal(example.buttons, "CASE OK_CODE. WHEN 'BACK' OR 'CANCEL'. LEAVE TO SCREEN 0. WHEN 'EXIT'. LEAVE PROGRAM. ENDCASE.");
-  assert.match(example.select, /^SELECT \* FROM SBOOK INTO CORRESPONDING FIELDS OF TABLE GT_DATA WHERE CARRID IN SO_CAR AND CONNID IN SO_CON AND FLDATE IN SO_FDT\./);
-  assert.match(example.select, /LOOP AT GT_DATA INTO GS_DATA\. IF GS_DATA-LUGGWEIGHT >= 30\. GS_DATA-LIGHT = '1'\. ELSEIF GS_DATA-LUGGWEIGHT >= 10\. GS_DATA-LIGHT = '2'\. ELSE\. GS_DATA-LIGHT = '3'\. ENDIF\./);
-  assert.match(example.select, /IF GS_DATA-INVOICE = 'X'\. GS_DATA-COLOR = 'C' && 701\. ENDIF\./);
-  assert.match(example.select, /IF GS_DATA-CLASS = 'F'\. GS_ITCOL-FNAME = 'CLASS'\. GS_ITCOL-COLOR-COL = COL_TOTAL\. GS_ITCOL-COLOR-INT = 1\. GS_ITCOL-COLOR-INV = 0\. APPEND GS_ITCOL TO GS_DATA-ITAB_COL\. ENDIF\. MODIFY GT_DATA FROM GS_DATA\. ENDLOOP\.$/);
-  assert.equal(example.layout, "GS_LAYOUT-GRID_TITLE = 'BOOKING LISTS'. GS_LAYOUT-ZEBRA = 'X'. GS_LAYOUT-CWIDTH_OPT = 'X'. GS_LAYOUT-EXCP_FNAME = 'LIGHT'. GS_LAYOUT-EXCP_LED = 'X'. GS_LAYOUT-INFO_FNAME = 'COLOR'. GS_LAYOUT-CTAB_FNAME = 'ITAB_COL'.");
-  assert.equal(example.sort, "DATA LS_SORT TYPE LVC_S_SORT. LS_SORT-FIELDNAME = 'CUSTOMID'. LS_SORT-UP = 'X'. APPEND LS_SORT TO GT_SORT. CLEAR LS_SORT. LS_SORT-FIELDNAME = 'ORDER_DATE'. LS_SORT-DOWN = 'X'. APPEND LS_SORT TO GT_SORT.");
+  assert.match(example.select, /^SELECT \* FROM <DB_TABLE> INTO CORRESPONDING FIELDS OF TABLE GT_DATA WHERE <FIELD_1> IN SO_CAR AND <FIELD_2> IN SO_CON AND <FIELD_3> IN SO_FDT\./);
+  assert.match(example.select, /LOOP AT GT_DATA INTO GS_DATA\. IF GS_DATA-<VALUE_FIELD> >= 30\. GS_DATA-LIGHT = '1'\. ELSEIF GS_DATA-<VALUE_FIELD> >= 10\. GS_DATA-LIGHT = '2'\. ELSE\. GS_DATA-LIGHT = '3'\. ENDIF\./);
+  assert.match(example.select, /IF GS_DATA-<FLAG_FIELD> = 'X'\. GS_DATA-COLOR = 'C' && 701\. ENDIF\./);
+  assert.match(example.select, /IF GS_DATA-<CELL_FIELD> = 'F'\. GS_ITCOL-FNAME = '<CELL_FIELD>'\. GS_ITCOL-COLOR-COL = COL_TOTAL\. GS_ITCOL-COLOR-INT = 1\. GS_ITCOL-COLOR-INV = 0\. APPEND GS_ITCOL TO GS_DATA-ITAB_COL\. ENDIF\. MODIFY GT_DATA FROM GS_DATA\. ENDLOOP\.$/);
+  assert.equal(example.layout, "GS_LAYOUT-GRID_TITLE = '<GRID_TITLE>'. GS_LAYOUT-ZEBRA = 'X'. GS_LAYOUT-CWIDTH_OPT = 'X'. GS_LAYOUT-EXCP_FNAME = 'LIGHT'. GS_LAYOUT-EXCP_LED = 'X'. GS_LAYOUT-INFO_FNAME = 'COLOR'. GS_LAYOUT-CTAB_FNAME = 'ITAB_COL'.");
+  assert.equal(example.sort, "DATA LS_SORT TYPE LVC_S_SORT. LS_SORT-FIELDNAME = '<SORT_FIELD_1>'. LS_SORT-UP = 'X'. APPEND LS_SORT TO GT_SORT. CLEAR LS_SORT. LS_SORT-FIELDNAME = '<SORT_FIELD_2>'. LS_SORT-DOWN = 'X'. APPEND LS_SORT TO GT_SORT.");
   assert.equal(example.exclude, 'APPEND CL_GUI_ALV_GRID=>MC_FC_EXCL_ALL TO GT_UIFUNC.');
 
   // Flex rows add a visual line break to the literal newline on native Ctrl+C.
@@ -344,27 +350,48 @@ function createHarness(initialHash = '#doc/welcome-abap') {
 
   // Module Pool and Report retain their own independently copyable snippets.
   switchMode('screen');
+  const originalFields = /\b(?:sflight|scarr|spfli|sdyn_conn|sairport|carrid|connid|fldate|carrname|airpfrom)\b/i;
+  const lessonCode = (id, label) => h.window.WIKI_DOCS[id].sections
+    .flatMap(section => section.blocks || []).find(block => block.label === label)?.code;
+  assert.doesNotMatch(h.nodes.foundationPage.innerHTML, originalFields);
+  assert.match(withoutMarks(h.nodes.foundationPage.innerHTML), /&lt;SCREEN_STRUCTURE&gt;-&lt;FIELD_1&gt;/);
   assert.doesNotMatch(h.nodes.foundationPage.innerHTML, /data-copy-target="process-|gv_gubun/);
   assert.match(h.nodes.foundationPage.innerHTML, /TOP 기본 선언 \(TABLES · OK_CODE\)/);
   assert.match(h.nodes.foundationPage.innerHTML, /STATUS_0100 \(GUI Status · GUI Title\)/);
   assert.match(h.nodes.foundationPage.innerHTML, /USER_COMMAND_0100 \(OK_CODE 분기 \+ CLEAR\)/);
-  assert.match(await copyCode('screen-top'), /ok_code\s+TYPE sy-ucomm/);
+  const screenTop = await copyCode('screen-top');
+  assert.match(screenTop, /TABLES: <SCREEN_STRUCTURE>\.[\s\S]*ok_code\s+TYPE sy-ucomm[\s\S]*wa_data TYPE <DB_TABLE>\./);
   assert.match(await copyCode('screen-flow-logic'), /PROCESS BEFORE OUTPUT\.[\s\S]*PROCESS AFTER INPUT\./);
   assert.match(await copyCode('screen-status'), /SET PF-STATUS 'STATUS_0100'/);
-  for (const id of ['screen-clear-ok', 'screen-cursor', 'screen-modify', 'screen-tabstrip', 'screen-exit-command', 'screen-get-data']) {
+  for (const id of ['screen-clear-ok', 'screen-modify', 'screen-tabstrip', 'screen-exit-command']) {
     assert.match(await copyCode(id), /^  \S/);
   }
+  assert.equal(await copyCode('screen-cursor'), "  SET CURSOR FIELD '<SCREEN_STRUCTURE>-<FIELD_1>'.");
+  const screenQuery = await copyCode('screen-get-data');
+  assert.match(screenQuery, /^  SELECT SINGLE \*\s+INTO wa_data\s+FROM <DB_TABLE>[\s\S]*CLEAR wa_data\./);
   assert.match(await copyCode('screen-tabstrip-declarations'), /^CONTROLS:/);
-  assert.match(await copyCode('screen-field-chain'), /MODULE check_sflight ON CHAIN-REQUEST\./);
+  const chain = await copyCode('screen-field-chain');
+  for (const n of [1, 2, 3]) {
+    assert.ok(screenQuery.includes(`<FIELD_${n}> = <SCREEN_STRUCTURE>-<FIELD_${n}>`));
+    assert.ok(chain.includes(`<SCREEN_STRUCTURE>-<FIELD_${n}>`));
+  }
+  assert.match(chain, /MODULE check_input ON CHAIN-REQUEST\./);
   const command = await copyCode('screen-user-command');
   assert.match(command, /CLEAR ok_code\./);
   assert.match(command, /CASE save_ok\./);
   assert.match(command, /LEAVE TO SCREEN 0\./);
-  assert.match(await copyCode('pov-flow'), /PROCESS ON VALUE-REQUEST\.[\s\S]*MODULE f4_airpfrom\./);
+  const pov = await copyCode('pov-flow');
+  assert.match(pov, /TABLES <SCREEN_STRUCTURE>\.\s+DATA gt_airport TYPE TABLE OF <F4_TABLE>\./);
+  assert.match(pov, /PROCESS ON VALUE-REQUEST\.\s+FIELD <SCREEN_STRUCTURE>-<FIELD_1> MODULE f4_airpfrom\./);
   assert.match(h.nodes.foundationPage.innerHTML, /I01 Include · MODULE F4_AIRPFROM/);
-  assert.match(await copyCode('pov-module'), /^  SELECT [\s\S]*F4IF_INT_TABLE_VALUE_REQUEST[\s\S]*SDYN_CONN-AIRPFROM/);
+  const povModule = await copyCode('pov-module');
+  assert.match(povModule, /^  SELECT \* FROM <F4_TABLE> INTO TABLE gt_airport\.[\s\S]*F4IF_INT_TABLE_VALUE_REQUEST/);
+  assert.match(povModule, /retfield\s*= '<F4_KEY>'[\s\S]*dynprofield\s*= '<SCREEN_STRUCTURE>-<FIELD_1>'/);
+  assert.match(lessonCode('bc410-04', 'F4IF_INT_TABLE_VALUE_REQUEST · 출발 공항 ID 반환'), /FROM sairport[\s\S]*SDYN_CONN-AIRPFROM/);
 
   switchMode('report');
+  assert.doesNotMatch(h.nodes.foundationPage.innerHTML, originalFields);
+  assert.match(withoutMarks(h.nodes.foundationPage.innerHTML), /&lt;DB_TABLE&gt;-&lt;FIELD_1&gt;/);
   assert.doesNotMatch(h.nodes.foundationPage.innerHTML, /data-copy-target="process-/);
   const tables = await copyCode('tables');
   assert.match(tables, /TYPES: BEGIN OF ts_data,/);
@@ -372,11 +399,15 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   assert.match(tables, /DATA gs_data LIKE LINE OF gt_data\./);
   assert.match(tables, /DATA gs_output LIKE LINE OF gt_output\./);
   assert.doesNotMatch(tables, /rt_carr|gv_begda|REPORT |PUSHBUTTON|F4IF_|TABBED BLOCK|VALUE-REQUEST/);
-  assert.match(await copyCode('selection'), /SELECT-OPTIONS:[\s\S]*so_carr FOR gs_data-carrid/);
-  assert.match(await copyCode('select'), /SELECT carrid connid fldate/);
+  for (const n of [1, 2, 3]) {
+    assert.equal(tables.split(`<FIELD_${n}> TYPE <DB_TABLE>-<FIELD_${n}>`).length - 1, 2);
+  }
+  assert.match(await copyCode('selection'), /SELECT-OPTIONS:\s+so_carr FOR gs_data-<FIELD_1>,\s+so_date FOR gs_data-<FIELD_3>\./);
+  assert.match(await copyCode('default-carrier'), /so_carr-low\s+= '<DEFAULT_VALUE>'/);
+  assert.match(await copyCode('select'), /SELECT <FIELD_1> <FIELD_2> <FIELD_3>[\s\S]*FROM <DB_TABLE>\s+WHERE <FIELD_1> IN so_carr\s+AND <FIELD_3> IN so_date\./);
   assert.match(await copyCode('output'), /LOOP AT gt_data/);
   const rangeDeclarations = await copyCode('range-declarations');
-  assert.match(rangeDeclarations, /DATA rt_carr TYPE RANGE OF scarr-carrid\./);
+  assert.match(rangeDeclarations, /DATA rt_carr TYPE RANGE OF <DB_TABLE>-<FIELD_1>\./);
   assert.doesNotMatch(rangeDeclarations, /APPEND/);
   const range = await copyCode('range');
   assert.match(range, /APPEND rs_carr TO rt_carr\./);
@@ -395,13 +426,38 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   const tabs = await copyCode('selection-tabs-declarations');
   for (const n of [1,2,3]) {
     assert.ok(tabs.includes('BEGIN OF SCREEN 10' + n + ' AS SUBSCREEN.'));
+    assert.ok(tabs.includes(`TYPE <DB_TABLE>-<FIELD_${n}>.`));
     assert.ok(tabs.includes('tab' + n + ' USER-COMMAND comm' + n + ' DEFAULT SCREEN 10' + n + '.'));
   }
   assert.match(await copyCode('selection-tabs'), /tabs-activetab\s*= 'TAB2'\.[\s\S]*tabs-dynnr\s*= '0102'\./);
-  assert.match(await copyCode('carrier-f4-declarations'), /DATA gt_carr TYPE TABLE OF ts_carr\./);
-  assert.match(await copyCode('carrier-f4'), /ON VALUE-REQUEST FOR so_carr-low\.[\s\S]*F4IF_INT_TABLE_VALUE_REQUEST[\s\S]*dynprofield\s*= 'SO_CARR-LOW'[\s\S]*value_tab\s*= gt_carr/);
-  assert.match(await copyCode('pushbutton-hide'), /USER-COMMAND hid\.[\s\S]*WHEN 'HID'\./);
-  assert.match(await copyCode('pushbutton-group'), /screen-group1 = 'CON'/);
+  const f4Declaration = await copyCode('carrier-f4-declarations');
+  assert.match(f4Declaration, /<F4_KEY>\s+TYPE <F4_TABLE>-<F4_KEY>,\s+<F4_TEXT> TYPE <F4_TABLE>-<F4_TEXT>/);
+  assert.match(f4Declaration, /DATA gt_carr TYPE TABLE OF ts_carr\./);
+  const reportF4 = await copyCode('carrier-f4');
+  assert.match(reportF4, /ON VALUE-REQUEST FOR so_carr-low\.\s+SELECT <F4_KEY> <F4_TEXT> FROM <F4_TABLE> INTO TABLE gt_carr\./);
+  assert.match(reportF4, /F4IF_INT_TABLE_VALUE_REQUEST[\s\S]*retfield\s*= '<F4_KEY>'[\s\S]*dynprofield\s*= 'SO_CARR-LOW'[\s\S]*value_tab\s*= gt_carr/);
+  const hide = await copyCode('pushbutton-hide');
+  assert.match(hide, /TABLES sscrfields\.[\s\S]*pa_con TYPE <DB_TABLE>-<FIELD_2>\./);
+  assert.match(hide, /USER-COMMAND hid\.[\s\S]*WHEN 'HID'\./);
+  assert.match(await copyCode('pushbutton-group'), /gv_conn TYPE <DB_TABLE>-<FIELD_2>\.[\s\S]*screen-group1 = 'CON'/);
+  assert.match(lessonCode('bc405-02', 'PUSHBUTTON · HID로 PA_CON 숨기기'), /pa_con TYPE spfli-connid\./);
+
+  // Validate the actual highlighted output of every copy target, including
+  // optional declarations and the lesson snippets inserted at runtime.
+  for (const mode of ['alv','report','screen']) {
+    switchMode(mode);
+    const html = h.nodes.foundationPage.innerHTML;
+    assert.doesNotMatch(html, /\b(?:sbook|sflight|scarr|spfli|sdyn_conn|sairport)\b/i);
+    assert.equal((html.match(/<mark>/g) || []).length,
+      (html.match(/<mark>&lt;[A-Z][A-Z0-9_]*&gt;<\/mark>/g) || []).length);
+    for (const [, id] of html.matchAll(/data-copy-target="([^"]+)"/g)) {
+      const code = await copyCode(id);
+      assert.doesNotMatch(code, /<mark>|&lt;|&gt;/);
+      for (const slot of code.match(/<[A-Z][A-Z0-9_]*>/g) || []) {
+        assert.ok(html.includes('<mark>&lt;' + slot.slice(1, -1) + '&gt;</mark>'), id + ': ' + slot);
+      }
+    }
+  }
 
   // A Planner deep link must respect current identity, grant, session and menu locks.
   const jump = createHarness('#planner');
@@ -440,11 +496,12 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   reveal();
   assert.equal(scrolled, '#foundation-process-init');
   const planner = { window: {} };
+  vm.runInNewContext(fs.readFileSync('js/alv-template.js', 'utf8'), planner);
   vm.runInNewContext(fs.readFileSync('js/planner-alv.js', 'utf8'), planner);
   const steps = [...planner.window.CodeWikiReportAlv.steps.values()];
   // The walkthrough splits the copied Includes into smaller hints. Compare the
   // actual declarations and bindings, ignoring indentation and DATA chaining.
-  const normalize = text => text.toUpperCase().replace(/\s+/g, ' ').replace(/\s*:\s*/g, ': ');
+  const normalize = text => text.toUpperCase().replace(/".*$/gm, '').replace(/\s+/g, ' ').replace(/\s*:\s*/g, ': ');
   const syntax = normalize(steps.map(step => step.syntax).join('\n'));
   for (const fragment of [
     example.main,
@@ -456,6 +513,13 @@ function createHarness(initialHash = '#doc/welcome-abap') {
     ...firstPbo.match(/(?:I_STRUCTURE_NAME|IT_OUTTAB) = \S+/g)
   ]) assert.ok(syntax.includes(normalize(fragment)), 'Missing ALV guide syntax: ' + fragment);
   assert.doesNotMatch(JSON.stringify(steps), /\b(?:gt_output|gt_exclude)\b/i);
+  for (const step of steps.filter(s => ['sort','exclude','select','layout'].some(key => s.snippet === 'planner-alv-' + key))) {
+    const part = plannerSnippets[step.snippet.slice('planner-alv-'.length)];
+    const body = step.syntax.replace(/^\*.*$/gm, '').replace(/".*$/gm, '').trim();
+    for (const line of body.split('\n').filter(Boolean)) {
+      assert.ok(example[part].includes(normalize(line.trim())), step.key + ' should match the copied FORM body');
+    }
+  }
   const targets = steps.map(step => step.snippet).filter(Boolean);
   for (const key of targets) assert.ok(Object.hasOwn(plannerSnippets, key.slice('planner-alv-'.length)), key);
   for (const [suffix, part] of Object.entries(plannerSnippets)) {
@@ -498,6 +562,11 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   assert.match(html, /id="openFoundationBtn"[^>]*hidden/);
   assert.match(html, /id="foundationPage"[^>]*hidden/);
   assert.match(html, /src="js\/foundation\.js(?:\?v=[^"]+)?"/);
+  for (const entry of [html, fs.readFileSync('planner.html','utf8')]) {
+    const shared = entry.indexOf('src="js/alv-template.js');
+    assert.ok(shared >= 0 && shared < entry.indexOf('src="js/planner-alv.js'));
+    if (entry === html) assert.ok(shared < entry.indexOf('src="js/foundation.js'));
+  }
 
   const authJs = fs.readFileSync('js/auth.js', 'utf8');
   assert.match(authJs, /CodeWikiFoundation\?\.setUser\?\.\(user\)/);

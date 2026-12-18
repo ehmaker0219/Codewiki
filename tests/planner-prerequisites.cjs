@@ -45,7 +45,7 @@ const context = vm.createContext({
   }
 });
 for (const name of ['data','class-notes','exam-reviews','error-guide','lesson-days','decision-tree-data',
-  'selection-tree-data', 'learning-tools', 'exam-workflows', 'planner-topics', 'planner-alv', 'planner-wiki-sync',
+  'selection-tree-data', 'learning-tools', 'exam-workflows', 'planner-topics', 'alv-template', 'planner-alv', 'planner-wiki-sync',
   'exam-guidance', 'exam-checklist','report-map-data','screen-map-data','planner-concepts','planner']) {
   vm.runInContext(fs.readFileSync('js/' + name + '.js', 'utf8'), context, { filename: name });
 }
@@ -148,9 +148,9 @@ const setGuide = (key, checked) => {
   assert.match(hint('reportName').instruction, /Event Block 4개/);
   assert.equal(hint('reportName').syntax, [
     'SELECT-OPTIONS :',
-    "  so_car FOR gs_data-carrid NO-EXTENSION NO INTERVALS DEFAULT 'AA',",
-    "  so_con FOR gs_data-connid NO-EXTENSION NO INTERVALS DEFAULT '0017',",
-    "  so_fdt FOR gs_data-fldate NO-EXTENSION NO INTERVALS DEFAULT '20260528'.",
+    "  so_car FOR gs_data-<FIELD_1> NO-EXTENSION NO INTERVALS, \" DEFAULT 'AA'",
+    "  so_con FOR gs_data-<FIELD_2> NO-EXTENSION NO INTERVALS, \" DEFAULT '0017'",
+    "  so_fdt FOR gs_data-<FIELD_3> NO-EXTENSION NO INTERVALS. \" DEFAULT '20260528'",
     '', 'INITIALIZATION.', '', 'AT SELECTION-SCREEN OUTPUT.', '', 'AT SELECTION-SCREEN.', '', 'START-OF-SELECTION.'
   ].join('\n'));
   assert.equal(hint('command').syntax, 'DATA ok_code LIKE sy-ucomm.');
@@ -163,15 +163,18 @@ const setGuide = (key, checked) => {
   assert.match(hint('gridGuard').instruction, /go_container/);
   assert.match(hint('gridGuard').syntax, /^IF go_container IS INITIAL\./);
   assert.match(hint('gridRefs').syntax, /^\*화면 생성용\nDATA:[\s\S]*go_alv_grid\s+TYPE REF TO cl_gui_alv_grid\./);
-  assert.match(hint('gridStructure').where, /SE11.*TS_DATA.*전/);
-  assert.match(hint('gridStructure').instruction, /있으면.*SBOOK.*없으면.*Create.*Structure.*Components.*Activate/);
+  assert.match(hint('gridStructure').where, /TOP.*TS_DATA.*전/);
+  assert.match(hint('gridStructure').instruction, /Global Structure.*더블클릭/);
+  assert.doesNotMatch(JSON.stringify(hints), /\b(?:SBOOK|SFLIGHT|SCARR|SPFLI|CARRID|CONNID|FLDATE|LUGGWEIGHT|INVOICE|CUSTOMID|ORDER_DATE)\b/i);
   assert.equal(hint('gridStructure').reference.tab, 'build-table');
   for (const key of ['gridRowType','gridTable','gridOptions']) {
     assert.match(hint(key).where, /^TOP Include/);
     assert.equal(hint(key).snippet, 'planner-alv-data');
   }
   assert.match(hint('gridRowType').instruction, /INCLUDE TYPE.*Global Structure/);
-  assert.match(hint('gridFirst').instruction, /I_STRUCTURE_NAME.*INCLUDE TYPE.*Global Structure/);
+  assert.match(hint('gridFirst').instruction, /I_STRUCTURE_NAME.*INCLUDE TYPE.*대문자/);
+  assert.match(hint('gridRowType').syntax, /INCLUDE TYPE <DDIC_TYPE>\./);
+  assert.match(hint('gridFirst').syntax, /i_structure_name\s+= '<DDIC_TYPE>'/);
   assert.match(hint('formSql').instruction, /FROM.*DB Table.*View/);
   assert.doesNotMatch(JSON.stringify(hints), /GT_OUTPUT|GT_EXCLUDE/i);
   assert.ok(!defaults.some(t => ['saveOk','keep','clear','layoutVars','gridLayoutDecl'].includes(t.key)));
@@ -184,7 +187,15 @@ const setGuide = (key, checked) => {
   assert.equal(hint('gridLayout').syntax, 'PERFORM set_layout.');
   assert.equal(hint('gridLayoutForm').snippet, 'planner-alv-layout');
   assert.match(hint('gridLayoutForm').where, /^F01/);
-  assert.match(hint('gridLayoutForm').syntax, /FORM set_layout\.[\s\S]*gs_layout-zebra\s*= 'X'\.\s+gs_layout-cwidth_opt = 'X'\./);
+  assert.match(hint('gridLayoutForm').syntax, /gs_layout-zebra\s*= 'X'\..*\n\s+gs_layout-cwidth_opt = 'X'\./);
+  assert.match(hint('gridDisplayFields').syntax, /'LIGHT'[\s\S]*'COLOR'[\s\S]*'ITAB_COL'/);
+  assert.match(hint('formSql').syntax, /FROM <DB_TABLE>[\s\S]*WHERE <FIELD_1> IN so_car/);
+  assert.match(hint('gridLight').syntax, />= 30[\s\S]*>= 10[\s\S]*gs_data-light = '3'/);
+  assert.match(hint('gridRowColor').syntax, /gs_data-color = 'C' && 701/);
+  assert.match(hint('gridCellColor').syntax, /APPEND gs_itcol TO gs_data-itab_col/);
+  assert.match(hint('gridSort').syntax, /ls_sort-up = 'X'[\s\S]*ls_sort-down = 'X'/);
+  assert.match(hint('gridExclude').syntax, /mc_fc_excl_all TO gt_uifunc/);
+  for (const info of hints) assert.doesNotMatch(info.syntax || '', /^\s*(?:FORM |ENDFORM\.)/im);
   assert.match(hint('gridFirst').syntax, /go_alv_grid->set_table_for_first_display[\s\S]*is_variant\s*= gs_variant\s+i_save\s*= 'U'\s+is_layout\s*= gs_layout/);
   assert.match(hint('gridVariantCheck').instruction, /PA_VARI/);
   assert.equal(hint('gridRefresh').snippet, 'planner-alv-init');
@@ -210,11 +221,12 @@ const setGuide = (key, checked) => {
   setGuide('callScreen', true);
   assert.equal(api.plan().items.length, 0);
   const sequence = ['reportType','reportSave','dynproTop','makeE01','reportName','callScreen','makeTop','o01','i01','f01',
-    'command','gridRefs','gridStructure','gridRowType','gridTable','gridOptions','gridVariantDecl','activate','create0100','ok','openLayout','gridControl','controlName',
+    'command','gridRefs','gridOptions','gridStructure','gridRowType','gridTable','gridVariantDecl','activate','create0100','ok','openLayout','gridControl','controlName',
     'vertical','horizontal','saveLayout','modules','before','statusName','status','keyBACK','keyEXIT','keyCANCEL',
     'titleName','titlebar','after','backNormal','callClear','makeClear','pboClear','callInit','makeInit',
-    'gridGuard','gridCreate','gridVariant','gridLayout','gridLayoutForm','gridFirst','gridRefresh',
-    'reportCheck','reportRun','gridVariantCheck','performData','makeForm','cleanForm','formSql'];
+    'gridGuard','gridCreate','gridVariant','gridLayout','gridLayoutForm','gridDisplayFields','gridFirst','gridRefresh',
+    'reportCheck','reportRun','gridVariantCheck','performData','makeForm','cleanForm','formSql',
+    'gridLoop','gridLight','gridRowColor','gridCellColor','gridModify','gridCheckData','gridSort','gridExclude','gridCheckOptions'];
   const positions = sequence.map(key => defaults.findIndex(t => t.key === key));
   assert.ok(positions.every((pos,i) => pos >= 0 && (!i || pos > positions[i-1])), positions.join(','));
   assert.match(hint('create0100').instruction, /더블클릭/);
@@ -371,10 +383,12 @@ for (const [name, items] of [
   assert.ok(api.plan().items[0].done);
   api.setUser(null);
 }
-// Finishing an earlier guide doesn't mark the newly added TOP steps as done.
-{
-  const id = 'alv-before-display-fields';
-  const added = ['gridStructure','gridRowType','gridOptions'];
+// Finishing an earlier walkthrough doesn't mark new TOP or ALV design steps as done.
+for (const added of [
+  ['gridOptions','gridStructure','gridRowType'],
+  ['gridDisplayFields','gridLoop','gridLight','gridRowColor','gridCellColor','gridModify','gridCheckData','gridSort','gridExclude','gridCheckOptions']
+]) {
+  const id = 'alv-before-' + added[0];
   const previous = [...window.CodeWikiReportAlv.steps.keys()].filter(key => !added.includes(key));
   const alv = [
     { ...oldGoal('report-start', keys('report-start')), done: true },
@@ -385,7 +399,7 @@ for (const [name, items] of [
   api.setUser({id});
   assert.deepEqual(Array.from(tasksFor('alv').filter(row => !row.done), row => row.key), added);
   assert.equal(storage.get('cw.exam.v1:' + id), raw);
-  setGuide('gridStructure', true);
+  setGuide(added[0], true);
   api.setUser(null);
   api.setUser({id});
   assert.deepEqual(Array.from(tasksFor('alv').filter(row => !row.done), row => row.key), added.slice(1));
@@ -860,6 +874,11 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
     if (['gridRowType','gridTable','gridOptions'].includes(row.key)) {
       assert.match(guideSlot.innerHTML, /data-snippet="planner-alv-data"/);
     }
+    if (['gridSort', 'gridExclude'].includes(row.key)) {
+      const snippet = row.key === 'gridSort' ? 'planner-alv-sort' : 'planner-alv-exclude';
+      assert.ok(guideSlot.innerHTML.includes('data-snippet="' + snippet + '"'));
+      await clickPlan({snippet});
+    }
     if (['dynproTop', 'reportName', 'performData'].includes(row.key)) {
       const button = guideSlot.innerHTML.match(/data-snippet="([^"]+)">파운데이션 · ([^<]+)/);
       assert.ok(button, row.key);
@@ -868,7 +887,7 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
     }
     await next(row.key);
   }
-  assert.deepEqual(opened, ['planner-alv-includes','planner-alv-events','planner-alv-perform']);
+  assert.deepEqual(opened, ['planner-alv-includes','planner-alv-events','planner-alv-perform','planner-alv-sort','planner-alv-exclude']);
   assert.match(visible(), /ALV 만들기를 모두 마쳤어요/);
   assert.equal(elements.get('alvProgress').value, walkthrough.length);
   assert.equal(api.plan().items.length, 1);

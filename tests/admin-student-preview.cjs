@@ -96,7 +96,7 @@ function makeNode(id) {
     Intl
   });
 
-  for (const file of ['learning-tools', 'mentoring-model', 'mentoring', 'foundation', 'fi-study', 'study']) {
+  for (const file of ['learning-tools', 'mentoring-model', 'mentoring', 'alv-template', 'foundation', 'fi-study', 'study']) {
     vm.runInContext(fs.readFileSync(`js/${file}.js`, 'utf8'), ctx);
   }
 

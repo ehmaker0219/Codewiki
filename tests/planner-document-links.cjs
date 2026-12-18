@@ -7,7 +7,7 @@ const context = vm.createContext({ window, URLSearchParams });
 for (const name of ['data', 'class-notes', 'exam-reviews', 'error-guide', 'lesson-days', 'textbook',
   'example-notes', 'decision-tree-data', 'decision-tree', 'selection-tree-data', 'selection-tree',
   'table-build-tree', 'learning-tools', 'report-map-data', 'screen-map-data', 'exam-workflows',
-  'planner-topics', 'planner-alv', 'planner-wiki-sync', 'exam-guidance']) {
+  'planner-topics', 'alv-template', 'planner-alv', 'planner-wiki-sync', 'exam-guidance']) {
   vm.runInContext(source(name), context, { filename: name });
 }
 const { WIKI_DOCS: docs, CodeWikiLearning: learning, CodeWikiExamGuidance: guidance } = window;

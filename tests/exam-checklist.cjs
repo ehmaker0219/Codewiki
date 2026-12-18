@@ -10,7 +10,7 @@ const storage = new Map();
 const user = { id: 'first', role: 'student', status: 'approved' };
 const model = vm.createContext({ window: {} });
 for (const name of ['data', 'class-notes', 'exam-reviews', 'decision-tree-data', 'decision-tree',
-  'selection-tree-data', 'selection-tree', 'learning-tools', 'exam-workflows', 'planner-topics', 'planner-alv', 'planner-wiki-sync', 'exam-guidance']) {
+  'selection-tree-data', 'selection-tree', 'learning-tools', 'exam-workflows', 'planner-topics', 'alv-template', 'planner-alv', 'planner-wiki-sync', 'exam-guidance']) {
   vm.runInContext(fs.readFileSync('js/' + name + '.js', 'utf8'), model);
 }
 const guide = model.window.CodeWikiExamGuidance;

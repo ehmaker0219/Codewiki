@@ -10,19 +10,19 @@
       {
         id: "tables",
         title: "계산용 · 출력용 Internal Table",
-        note: "SFLIGHT와 CARRID·CONNID·FLDATE를 본인 DB Table·Structure와 필드에 맞게 바꾸세요.",
+        note: "조회할 DB Table과 필드 3개를 넣으세요. SELECT 결과를 옮길 수 있도록 TS_DATA와 TS_OUTPUT의 필드 이름을 맞추세요.",
         doc: "unit-05",
         term: "TYPE TABLE OF",
         code: `TYPES: BEGIN OF ts_data,
-         carrid TYPE sflight-carrid,
-         connid TYPE sflight-connid,
-         fldate TYPE sflight-fldate,
+         <FIELD_1> TYPE <DB_TABLE>-<FIELD_1>,
+         <FIELD_2> TYPE <DB_TABLE>-<FIELD_2>,
+         <FIELD_3> TYPE <DB_TABLE>-<FIELD_3>,
        END OF ts_data.
 
 TYPES: BEGIN OF ts_output,
-         carrid TYPE sflight-carrid,
-         connid TYPE sflight-connid,
-         fldate TYPE sflight-fldate,
+         <FIELD_1> TYPE <DB_TABLE>-<FIELD_1>,
+         <FIELD_2> TYPE <DB_TABLE>-<FIELD_2>,
+         <FIELD_3> TYPE <DB_TABLE>-<FIELD_3>,
        END OF ts_output.
 
 DATA gt_data TYPE TABLE OF ts_data.
@@ -33,12 +33,12 @@ DATA gs_output LIKE LINE OF gt_output.`
       {
         id: "selection",
         title: "검색조건 선언",
-        note: "위에서 선언한 gs_data의 필드 타입을 사용합니다.",
+        note: "GS_DATA에서 첫 번째 검색조건과 날짜에 해당하는 필드를 지정하세요.",
         doc: "unit-07",
         term: "SELECT-OPTIONS",
         code: `SELECT-OPTIONS:
-  so_carr FOR gs_data-carrid,
-  so_date FOR gs_data-fldate.`
+  so_carr FOR gs_data-<FIELD_1>,
+  so_date FOR gs_data-<FIELD_3>.`
       }
     ]
   },
@@ -50,21 +50,21 @@ DATA gs_output LIKE LINE OF gt_output.`
     features: [
       {
         id: "default-carrier",
-        title: "항공사 기본값",
-        note: "기본값 AA를 바꾸세요. Selection Screen에서 다시 변경할 수 있습니다.",
+        title: "SO_CARR 기본값",
+        note: "첫 번째 검색조건에 맞는 값을 넣으세요. Selection Screen에서 다시 변경할 수 있습니다.",
         doc: "unit-07",
         term: "INITIALIZATION",
         code: `CLEAR so_carr.
 so_carr-sign   = 'I'.
 so_carr-option = 'EQ'.
-so_carr-low    = 'AA'.
+so_carr-low    = '<DEFAULT_VALUE>'.
 APPEND so_carr.`
       },
       {
         id: "year",
         title: "올해 시작일 · 종료일",
         optional: true,
-        note: "고정된 올해 기간이 필요할 때 사용하세요. SELECT에서는 WHERE fldate BETWEEN gv_begda AND gv_endda로 연결합니다.",
+        note: "올해로 기간을 고정할 때 SELECT의 날짜 조건을 <FIELD_3> BETWEEN gv_begda AND gv_endda로 바꾸세요.",
         doc: "unit-07",
         term: "INITIALIZATION",
         declarations: `DATA: gv_begda TYPE sy-datum,
@@ -81,15 +81,15 @@ CONCATENATE sy-datum(4) '1231' INTO gv_endda.`
         tab: "l2",
         term: "Selection Screen을 나누는 Subscreen · TABBED BLOCK",
         declarations: `SELECTION-SCREEN BEGIN OF SCREEN 101 AS SUBSCREEN.
-  PARAMETERS pa_carr TYPE scarr-carrid.
+  PARAMETERS pa_carr TYPE <DB_TABLE>-<FIELD_1>.
 SELECTION-SCREEN END OF SCREEN 101.
 
 SELECTION-SCREEN BEGIN OF SCREEN 102 AS SUBSCREEN.
-  PARAMETERS pa_conn TYPE spfli-connid.
+  PARAMETERS pa_conn TYPE <DB_TABLE>-<FIELD_2>.
 SELECTION-SCREEN END OF SCREEN 102.
 
 SELECTION-SCREEN BEGIN OF SCREEN 103 AS SUBSCREEN.
-  PARAMETERS pa_date TYPE sflight-fldate.
+  PARAMETERS pa_date TYPE <DB_TABLE>-<FIELD_3>.
 SELECTION-SCREEN END OF SCREEN 103.
 
 SELECTION-SCREEN BEGIN OF TABBED BLOCK tabs FOR 5 LINES.
@@ -97,9 +97,9 @@ SELECTION-SCREEN BEGIN OF TABBED BLOCK tabs FOR 5 LINES.
   SELECTION-SCREEN TAB (10) tab2 USER-COMMAND comm2 DEFAULT SCREEN 102.
   SELECTION-SCREEN TAB (10) tab3 USER-COMMAND comm3 DEFAULT SCREEN 103.
 SELECTION-SCREEN END OF BLOCK tabs.`,
-        code: `tab1 = '항공사'.
-tab2 = '항공편'.
-tab3 = '비행일'.
+        code: `tab1 = '조건 1'.
+tab2 = '조건 2'.
+tab3 = '날짜'.
 tabs-prog      = sy-repid.
 tabs-activetab = 'TAB2'.
 tabs-dynnr     = '0102'.`
@@ -115,7 +115,7 @@ tabs-dynnr     = '0102'.`
       {
         id: "required-condition",
         title: "검색조건 입력 검사",
-        note: "항공사와 날짜가 모두 비어 있으면 입력 화면에서 안내합니다.",
+        note: "두 검색조건이 모두 비어 있으면 Selection Screen에서 안내합니다.",
         doc: "unit-07",
         term: "AT SELECTION-SCREEN",
         code: `IF so_carr[] IS INITIAL AND so_date[] IS INITIAL.
@@ -131,22 +131,22 @@ ENDIF.`
     features: [
       {
         id: "carrier-f4",
-        title: "항공사 F4 목록을 SO_CARR-LOW에 연결",
+        title: "F4 목록을 SO_CARR-LOW에 연결",
         optional: true,
-        note: "기본 검색조건의 so_carr를 사용합니다. HIGH에도 연결하려면 별도 Event를 만들고 FOR와 DYNPROFIELD의 LOW를 모두 HIGH로 바꾸세요.",
+        note: "F4 목록에서 돌려줄 필드를 <F4_KEY>에 대문자로 쓰고 설명 필드는 <F4_TEXT>에 쓰세요. HIGH에도 연결하려면 별도 Event에서 FOR와 DYNPROFIELD의 LOW를 모두 HIGH로 바꾸세요.",
         doc: "bc405-02",
         tab: "l3",
         term: "Input Check와 F1 · F4 요청 구분",
         declarations: `TYPES: BEGIN OF ts_carr,
-         carrid   TYPE scarr-carrid,
-         carrname TYPE scarr-carrname,
+         <F4_KEY>  TYPE <F4_TABLE>-<F4_KEY>,
+         <F4_TEXT> TYPE <F4_TABLE>-<F4_TEXT>,
        END OF ts_carr.
 DATA gt_carr TYPE TABLE OF ts_carr.`,
         code: `AT SELECTION-SCREEN ON VALUE-REQUEST FOR so_carr-low.
-  SELECT carrid carrname FROM scarr INTO TABLE gt_carr.
+  SELECT <F4_KEY> <F4_TEXT> FROM <F4_TABLE> INTO TABLE gt_carr.
   CALL FUNCTION 'F4IF_INT_TABLE_VALUE_REQUEST'
     EXPORTING
-      retfield    = 'CARRID'
+      retfield    = '<F4_KEY>'
       dynpprog    = sy-repid
       dynpnr      = sy-dynnr
       dynprofield = 'SO_CARR-LOW'
@@ -158,7 +158,7 @@ DATA gt_carr TYPE TABLE OF ts_carr.`,
       no_values_found = 2
       OTHERS          = 3.
   IF sy-subrc <> 0.
-    MESSAGE '항공사 목록을 표시할 수 없습니다.' TYPE 'S' DISPLAY LIKE 'E'.
+    MESSAGE 'F4 목록을 표시할 수 없습니다.' TYPE 'S' DISPLAY LIKE 'E'.
   ENDIF.`
       }
     ]
@@ -173,17 +173,17 @@ DATA gt_carr TYPE TABLE OF ts_carr.`,
         id: "range",
         title: "Range 조건 만들기",
         optional: true,
-        note: "SELECT 전에 실행하세요. SCARR-CARRID와 AA를 바꾸고, 조회 조건을 WHERE carrid IN rt_carr로 바꾸면 됩니다.",
+        note: "SELECT 전에 범위를 채우고 첫 번째 조회 조건을 WHERE <FIELD_1> IN rt_carr로 바꾸세요.",
         doc: "abap-thinking-flow",
         tab: "selection-conditions",
         term: "TYPE RANGE OF",
-        declarations: `DATA rt_carr TYPE RANGE OF scarr-carrid.
+        declarations: `DATA rt_carr TYPE RANGE OF <DB_TABLE>-<FIELD_1>.
 DATA rs_carr LIKE LINE OF rt_carr.`,
         code: `CLEAR rt_carr.
 CLEAR rs_carr.
 rs_carr-sign   = 'I'.
 rs_carr-option = 'EQ'.
-rs_carr-low    = 'AA'.
+rs_carr-low    = '<DEFAULT_VALUE>'.
 APPEND rs_carr TO rt_carr.`
       },
       {
@@ -192,11 +192,11 @@ APPEND rs_carr TO rt_carr.`
         note: "조회할 Table·필드·검색조건을 바꾸세요. 결과는 gt_data에 담깁니다.",
         doc: "unit-06",
         term: "SELECT",
-        code: `SELECT carrid connid fldate
+        code: `SELECT <FIELD_1> <FIELD_2> <FIELD_3>
   INTO CORRESPONDING FIELDS OF TABLE gt_data
-  FROM sflight
-  WHERE carrid IN so_carr
-    AND fldate IN so_date.
+  FROM <DB_TABLE>
+  WHERE <FIELD_1> IN so_carr
+    AND <FIELD_3> IN so_date.
 
 IF gt_data IS INITIAL.
   MESSAGE '조회된 데이터가 없습니다.' TYPE 'S' DISPLAY LIKE 'E'.
@@ -254,14 +254,14 @@ ENDTRY.`
       {
         id: "screen-top",
         title: "TOP 기본 선언 (TABLES · OK_CODE)",
-        note: "SDYN_CONN과 SFLIGHT를 본인 Table/Structure로 바꾸세요. Screen Element List 맨 아래 OK 칸에 OK_CODE 입력이 필수입니다.",
+        note: "Layout에서 쓸 Structure는 <SCREEN_STRUCTURE>에, 조회할 DB Table은 <DB_TABLE>에 넣으세요. Screen Element List의 OK 칸에는 OK_CODE를 입력하세요.",
         doc: "screen-program-structure",
         term: "TOP Include",
-        code: `TABLES: sdyn_conn.
+        code: `TABLES: <SCREEN_STRUCTURE>.
 
-DATA: ok_code    TYPE sy-ucomm,
-      save_ok    TYPE sy-ucomm,
-      wa_sflight TYPE sflight.`
+DATA: ok_code TYPE sy-ucomm,
+      save_ok TYPE sy-ucomm,
+      wa_data TYPE <DB_TABLE>.`
       }
     ]
   },
@@ -319,7 +319,7 @@ PROCESS AFTER INPUT.
         note: "화면이 열릴 때 커서를 둘 Screen Element 이름을 대문자 문자열로 지정하세요.",
         doc: "bc410-01",
         term: "SET CURSOR FIELD",
-        code: `  SET CURSOR FIELD 'SDYN_CONN-CARRID'.`
+        code: `  SET CURSOR FIELD '<SCREEN_STRUCTURE>-<FIELD_1>'.`
       },
       {
         id: "screen-modify",
@@ -393,18 +393,18 @@ DATA: dynnr TYPE sy-dynnr.`,
       {
         id: "screen-get-data",
         title: "MODULE GET_DATA (단건 SELECT + 미조회 초기화)",
-        note: "조회할 Table과 키 필드를 바꾸세요. 조회 실패 시 이전 값이 화면에 남지 않도록 CLEAR 합니다.",
+        note: "WHERE 왼쪽에 DB Table의 키 필드, 오른쪽에 대응하는 Screen 필드를 넣으세요. 필요한 조건만 남기고 마지막에 마침표를 찍으세요.",
         doc: "bc410-01",
         term: "Identical Name",
         code: `  SELECT SINGLE *
-    INTO wa_sflight
-    FROM sflight
-    WHERE carrid = sdyn_conn-carrid
-      AND connid = sdyn_conn-connid
-      AND fldate = sdyn_conn-fldate.
+    INTO wa_data
+    FROM <DB_TABLE>
+    WHERE <FIELD_1> = <SCREEN_STRUCTURE>-<FIELD_1>
+      AND <FIELD_2> = <SCREEN_STRUCTURE>-<FIELD_2>
+      AND <FIELD_3> = <SCREEN_STRUCTURE>-<FIELD_3>.
 
   IF sy-subrc <> 0.
-    CLEAR wa_sflight.
+    CLEAR wa_data.
     MESSAGE '조회된 데이터가 없습니다.' TYPE 'S' DISPLAY LIKE 'E'.
   ENDIF.`
       },
@@ -427,10 +427,10 @@ DATA: dynnr TYPE sy-dynnr.`,
         doc: "bc410-04",
         term: "FIELD",
         code: `CHAIN.
-  FIELD: sdyn_conn-carrid,
-         sdyn_conn-connid,
-         sdyn_conn-fldate.
-  MODULE check_sflight ON CHAIN-REQUEST.
+  FIELD: <SCREEN_STRUCTURE>-<FIELD_1>,
+         <SCREEN_STRUCTURE>-<FIELD_2>,
+         <SCREEN_STRUCTURE>-<FIELD_3>.
+  MODULE check_input ON CHAIN-REQUEST.
 ENDCHAIN.`
       },
       {
@@ -460,20 +460,28 @@ ENDIF.`
   }
 ];
 
-  // Reuse the lesson examples below REPORT. Keep optional exercises out of the
-  // starter code so they cannot redefine existing Events, fields or MODULEs.
+  // Adapt only the Foundation copy. The lesson source and search terms stay intact.
+  function lessonTemplate(code) {
+    return code.replace(/^REPORT\s+\S+\.\s*/i, '')
+      .replace(/\bspfli-connid\b/gi, '<DB_TABLE>-<FIELD_2>')
+      .replace(/\bsdyn_conn-airpfrom\b/gi, '<SCREEN_STRUCTURE>-<FIELD_1>')
+      .replace(/\bsdyn_conn\b/gi, '<SCREEN_STRUCTURE>')
+      .replace(/\bsairport\b/gi, '<F4_TABLE>')
+      .replace(/(retfield\s*=\s*)'ID'/i, "$1'<F4_KEY>'")
+      .replace('공항 목록', 'F4 목록');
+  }
   function addLessonExamples(groups, id, title, doc, tab, note, examples) {
     const blocks = window.WIKI_DOCS?.[doc]?.sections?.filter(section => section.tab === tab)
       .flatMap(section => section.blocks || []) || [];
     const features = [];
-    for (const [key, label, placement] of examples) {
+    for (const [key, label, placement, displayTitle] of examples) {
       const block = blocks.find(b => b.type === 'code' && b.label === label);
       if (!block) continue;
-      const code = block.code.replace(/^REPORT\s+\S+\.\s*/i, '');
+      const code = lessonTemplate(block.code);
       // Only unwrap a complete definition. Flow Logic contains MODULE calls
       // that belong in the pasted code. Preserve indentation and column-one *.
       const module = code.match(/^MODULE (\w+) (INPUT|OUTPUT)\.\r?\n([\s\S]+?)\r?\nENDMODULE\.$/i);
-      const heading = module ? `${module[2].toUpperCase() === 'INPUT' ? 'I01' : 'O01'} Include · MODULE ${module[1].toUpperCase()}` : label;
+      const heading = module ? `${module[2].toUpperCase() === 'INPUT' ? 'I01' : 'O01'} Include · MODULE ${module[1].toUpperCase()}` : displayTitle || label;
       features.push({ id: key, title: heading, note: placement, doc, tab, term: label,
         code: module ? module[3] : code, optional: true });
     }
@@ -486,68 +494,39 @@ ENDIF.`
     ]);
   addLessonExamples(SCREEN_GROUPS, 'screen-pov', 'PROCESS ON VALUE-REQUEST · F4 Help', 'bc410-04', 'l2',
     'Screen 0100에서 값을 받을 입력칸과 목록에서 가져올 필드를 구분하세요.', [
-      ['pov-flow', 'POV · 공항 목록 선언과 Screen 0100 Flow Logic', 'TOP Include와 Flow Logic에 나눠 작성하세요. 이미 있는 TABLES 선언은 생략하세요.'],
-      ['pov-module', 'F4IF_INT_TABLE_VALUE_REQUEST · 출발 공항 ID 반환', 'F4_AIRPFROM의 MODULE과 ENDMODULE 사이에 붙여넣으세요. F4IF_INT_TABLE_VALUE_REQUEST로 출발 공항 ID를 반환합니다.']
+      ['pov-flow', 'POV · 공항 목록 선언과 Screen 0100 Flow Logic', 'TOP Include와 Flow Logic에 나눠 작성하세요. 이미 있는 TABLES 선언은 생략하세요.', 'POV · F4 목록 선언과 Screen 0100 Flow Logic'],
+      ['pov-module', 'F4IF_INT_TABLE_VALUE_REQUEST · 출발 공항 ID 반환', 'F4_AIRPFROM의 MODULE과 ENDMODULE 사이에 붙여넣으세요. RETFIELD에는 목록에서 가져올 필드 이름을, DYNPROFIELD에는 값을 받을 Screen 필드 이름을 대문자로 쓰세요.']
     ]);
 
+  const alv = window.CodeWikiAlvTemplate;
   const PROCESS_SNIPPETS = [
     {
       id: 'process-main', title: 'Main Program · ZBC405_PROCESS · Include 5개',
       note: 'REPORT 문 아래에 붙여넣고 Include 이름을 내 Program에 맞게 바꾸세요. 저장한 뒤 마지막 줄의 E01 이름을 먼저 더블클릭해 생성하세요.',
       doc: 'unit-01', tab: 'l1', term: 'Include Program',
-      code: `INCLUDE : zbc405_process_top,
-          zbc405_process_o01,
-          zbc405_process_i01,
-          zbc405_process_f01,
-          zbc405_process_e01.`
+      code: alv.includes
     },
     {
       id: 'process-e01', title: 'E01 Include · ZBC405_PROCESS_E01 · Selection Screen과 Event Block',
-      note: '세 검색조건은 각각 한 값만 입력합니다. E01을 저장하고 F3으로 돌아가 TOP, O01, I01, F01 이름을 각각 더블클릭해 생성하세요. 빈 ALV를 먼저 확인하려면 F01에 FORM get_data를 만들 때까지 PERFORM get_data. 줄을 주석 처리하세요.',
+      note: '세 필드를 GET_DATA의 WHERE 조건과 맞추세요. Default 값이 필요하면 각 줄의 쉼표나 마침표 앞에 DEFAULT를 넣으세요. 빈 ALV부터 확인하려면 PERFORM get_data. 줄을 주석 처리하세요. 저장 후 F3으로 돌아가 나머지 Include를 각각 더블클릭하세요.',
       doc: 'abap-thinking-flow', tab: 'flow', term: 'START-OF-SELECTION',
-      code: `SELECT-OPTIONS :
-  so_car FOR gs_data-carrid NO-EXTENSION NO INTERVALS DEFAULT 'AA',
-  so_con FOR gs_data-connid NO-EXTENSION NO INTERVALS DEFAULT '0017',
-  so_fdt FOR gs_data-fldate NO-EXTENSION NO INTERVALS DEFAULT '20260528'.
-
-INITIALIZATION.
-
-AT SELECTION-SCREEN OUTPUT.
-
-AT SELECTION-SCREEN.
-
-START-OF-SELECTION.
+      code: `${alv.events}
   PERFORM get_data.
   CALL SCREEN 100.`
     },
     {
       id: 'process-top', title: 'TOP Include · ZBC405_PROCESS_TOP',
-      note: 'TOP을 Activate한 뒤 Screen 0100의 Element List에 OK_CODE를 입력하세요. Selection Screen에서 Layout 이름을 받을 때만 TOP과 INIT_ALV의 PA_VARI 두 줄을 함께 주석 해제하세요.',
+      note: 'INCLUDE TYPE에 출력용 DDIC Structure나 DB Table 이름을 넣고 Activate하세요. Layout 이름을 입력받을 때만 TOP과 INIT_ALV의 PA_VARI 주석을 함께 해제하세요.',
       doc: 'screen-program-structure', tab: 'structure', term: 'TOP Include',
       code: `DATA ok_code LIKE sy-ucomm.
 
-*화면 생성용
-DATA:
-  go_container TYPE REF TO cl_gui_custom_container, "container 변수
-  go_alv_grid  TYPE REF TO cl_gui_alv_grid. "alv grid 변수
+${alv.refs}
 
-*디자인용
-DATA:
-  gs_variant TYPE disvariant, "layout 저장 가능용
-  gs_layout  TYPE lvc_s_layo, "레이아웃 조절용
-  gt_sort    TYPE lvc_t_sort, "정렬용
-  gs_itcol   TYPE lvc_s_scol, "칼럼 디자인용
-  gt_uifunc  TYPE ui_functions. "바 펑션 조절용
+${alv.options}
 
-TYPES: BEGIN OF ts_data.
-         INCLUDE TYPE sbook.
-TYPES:   light    TYPE char1,
-         color    TYPE char4,
-         itab_col TYPE lvc_t_scol,
-       END OF ts_data.
+${alv.rowType}
 
-DATA: gt_data TYPE TABLE OF ts_data,
-      gs_data LIKE LINE OF gt_data.
+${alv.table}
 
 * PARAMETERS pa_vari TYPE disvariant-variant.`
     },
@@ -566,7 +545,7 @@ DATA: gt_data TYPE TABLE OF ts_data,
     },
     {
       id: 'process-init', title: 'O01 Include · MODULE INIT_ALV OUTPUT',
-      note: 'Custom Control 이름은 MY_CONTROL_AREA로 지정하세요. 첫 PBO에서 Grid를 만들고, 다음 PBO부터 REFRESH_TABLE_DISPLAY로 GT_DATA의 변경 내용을 표시합니다. *로 시작하는 줄은 필요한 옵션만 주석을 해제하세요.',
+      note: 'Custom Control은 MY_CONTROL_AREA로 만드세요. I_STRUCTURE_NAME에 TOP의 INCLUDE TYPE 이름을 대문자로 넣으세요. 다음 PBO에서는 REFRESH_TABLE_DISPLAY로 Grid를 갱신합니다.',
       doc: 'bc405-03', tab: 'l3', term: 'SET_TABLE_FOR_FIRST_DISPLAY',
       code: `  IF go_container IS INITIAL.
     CREATE OBJECT go_container
@@ -632,7 +611,7 @@ DATA: gt_data TYPE TABLE OF ts_data,
 *       i_buffer_active               =
 *       i_bypassing_buffer            =
 *       i_consistency_check           =
-        i_structure_name              = 'SBOOK'
+        i_structure_name              = '<DDIC_TYPE>'
         is_variant                    = gs_variant
         i_save                        = 'U'  " U 본인 전용, X 공용, A 둘 다
 *       i_default                     = 'X'
@@ -676,80 +655,37 @@ DATA: gt_data TYPE TABLE OF ts_data,
     },
     {
       id: 'process-select', title: 'F01 Include · FORM GET_DATA',
-      note: 'E01의 검색조건으로 SBOOK을 조회합니다. LUGGWEIGHT에 따라 신호등을 정하고 INVOICE가 X인 행과 CLASS가 F인 Cell에 색상을 지정합니다.',
+      note: 'FROM에는 조회할 DB Table이나 View를 넣으세요. LIGHT, COLOR, ITAB_COL은 과제에 맞게 필드와 조건을 바꾸고, 쓰지 않는 IF 구문은 빼세요.',
       doc: 'unit-06', term: 'INTO CORRESPONDING FIELDS OF TABLE',
-      code: `  SELECT *
-    FROM sbook
-    INTO CORRESPONDING FIELDS OF TABLE gt_data
-    WHERE carrid IN so_car
-      AND connid IN so_con
-      AND fldate IN so_fdt.
+      code: `${alv.select}
 
   LOOP AT gt_data INTO gs_data.
-    IF gs_data-luggweight >= 30.
-      gs_data-light = '1'.
-    ELSEIF gs_data-luggweight >= 10.
-      gs_data-light = '2'.
-    ELSE.
-      gs_data-light = '3'.
-    ENDIF.
+${alv.light}
 
-    IF gs_data-invoice = 'X'.
-      gs_data-color = 'C' && 701.
-    ENDIF.
+${alv.rowColor}
 
-    IF gs_data-class = 'F'.
-      gs_itcol-fname = 'CLASS'.
-      gs_itcol-color-col = col_total.
-      gs_itcol-color-int = 1.
-      gs_itcol-color-inv = 0.
-      APPEND gs_itcol TO gs_data-itab_col.
-    ENDIF.
+${alv.cellColor}
 
     MODIFY gt_data FROM gs_data.
   ENDLOOP.`
     },
     {
       id: 'process-layout', title: 'F01 Include · FORM SET_LAYOUT',
-      note: 'INIT_ALV에서 SET_LAYOUT을 더블클릭해 F01에 생성하세요. 신호등과 행·Cell 색상은 GT_DATA의 LIGHT, COLOR, ITAB_COL에 값을 넣으면 표시됩니다.',
+      note: 'INIT_ALV에서 SET_LAYOUT을 더블클릭해 F01에 생성하세요. 제목을 바꾸고 신호등과 행·Cell 색상은 GT_DATA에 추가한 필드와 연결하세요.',
       doc: 'bc405-04', tab: 'l2', term: 'IS_LAYOUT',
-      code: `  gs_layout-grid_title = 'Booking Lists'. "제목
-  gs_layout-zebra = 'X'. "격자 색깔
-  gs_layout-cwidth_opt = 'X'. "컬럼 너비 자동 조절
-*  gs_layout-no_toolbar = 'X'. "툴바 없애기
-*  gs_layout-no_headers = 'X'. "헤더 없애기
-*  gs_layout-totals_bef = 'X'. "토탈을 맨앞에 표시하기
-*  gs_layout-no_hgridln = 'X'. "수평선 없애기
-*  gs_layout-no_vgridln = 'X'. "수직선 없애기
-  gs_layout-excp_fname = 'LIGHT'. "아이콘 표시를 위해 만든 필드 명시
-  gs_layout-excp_led = 'X'. "아이콘 바꾸기
-  gs_layout-info_Fname = 'COLOR'.
-  gs_layout-ctab_fname  = 'ITAB_COL'.`
+      code: alv.layout + '\n' + alv.displayFields
     },
     {
       id: 'process-sort', title: 'F01 Include · FORM SET_SORT', optional: true,
-      note: 'INIT_ALV에서 CLEAR gt_sort, PERFORM set_sort, IT_SORT의 주석을 해제하고 SET_SORT를 더블클릭하세요. CUSTOMID 오름차순으로 정렬하고 같은 고객의 예약은 ORDER_DATE가 최신인 순서로 표시합니다.',
+      note: 'INIT_ALV에서 CLEAR gt_sort, PERFORM set_sort, IT_SORT의 주석을 해제하고 SET_SORT를 더블클릭하세요. 첫 필드는 오름차순, 같은 값 안에서 두 번째 필드는 내림차순입니다.',
       doc: 'bc405-04', tab: 'l2', term: 'IT_SORT',
-      code: `  DATA ls_sort TYPE lvc_s_sort.
-
-  ls_sort-fieldname = 'CUSTOMID'.
-  ls_sort-up = 'X'.
-  APPEND ls_sort TO gt_sort.
-
-  CLEAR ls_sort.
-  ls_sort-fieldname = 'ORDER_DATE'.
-  ls_sort-down = 'X'.
-  APPEND ls_sort TO gt_sort.`
+      code: alv.sort
     },
     {
       id: 'process-exclude', title: 'F01 Include · FORM SET_EXCLUDE_FUNTIONS', optional: true,
       note: 'INIT_ALV에서 CLEAR gt_uifunc, PERFORM set_exclude_funtions, IT_TOOLBAR_EXCLUDING의 주석을 해제하고 SET_EXCLUDE_FUNTIONS를 더블클릭하세요. 일부 기능만 숨기려면 MC_FC_EXCL_ALL을 주석 처리하고 원하는 줄만 켜세요.',
       doc: 'bc405-04', tab: 'l3', term: 'IT_TOOLBAR_EXCLUDING',
-      code: `*  APPEND cl_gui_alv_grid=>mc_fc_filter TO gt_uifunc. " mc_fc_filter 기능 삭제
-*  APPEND cl_gui_alv_grid=>mc_fc_detail TO gt_uifunc.
-*  APPEND cl_gui_alv_grid=>mc_fc_sum TO gt_uifunc.
-*  APPEND cl_gui_alv_grid=>mc_fc_find TO gt_uifunc.
-  APPEND cl_gui_alv_grid=>mc_fc_excl_all TO gt_uifunc.`
+      code: alv.exclude
     },
     {
       id: 'process-flow', title: 'Screen 0100 · Flow Logic',
@@ -778,12 +714,14 @@ PROCESS AFTER INPUT.
     ['planner-alv-buttons', 'process-buttons'],
     ['planner-alv-layout', 'process-layout'],
     ['planner-alv-select', 'process-select'],
+    ['planner-alv-sort', 'process-sort'],
+    ['planner-alv-exclude', 'process-exclude'],
     ['planner-alv-flow', 'process-flow']
   ]);
   const modes = {
     alv: {
       label: 'Screen 0100 · ALV',
-      intro: 'SBOOK 예약 목록을 Screen 0100의 ALV Grid에 표시합니다. 기본 Layout을 적용하고 본인 전용 Layout Variant를 저장하거나 불러올 수 있습니다.',
+      intro: 'Screen 0100에 ALV Grid를 표시합니다. 출력용 DDIC 타입과 조회할 DB Table은 서로 다를 수 있어요.',
       groups: [{
         id: 'process', title: '코드 예시 · ZBC405_PROCESS',
         note: 'MODULE과 FORM은 본문만 복사됩니다. 이미 생성된 시작 줄과 종료 줄 사이에 붙여넣으세요.',
@@ -828,8 +766,9 @@ PROCESS AFTER INPUT.
 
   function renderCodeHtml(raw) {
     const renderer = window.CodeWikiApp?.renderEditorCode;
-    if (typeof renderer === 'function') return renderer(raw, true, true);
-    return esc(raw);
+    const html = typeof renderer === 'function' ? renderer(raw, true, true) : esc(raw);
+    // Mark only escaped template names, leaving the original clipboard text intact.
+    return html.replace(/&lt;[A-Z][A-Z0-9_]*&gt;/g, '<mark>$&</mark>');
   }
 
   function hasFoundationGrant(subject) {
@@ -958,7 +897,7 @@ PROCESS AFTER INPUT.
     host.innerHTML = `
       <header class="foundation-header">
         <h1>파운데이션</h1>
-        <p>${esc(intro)}</p>
+        <p>${esc(intro)} <strong>강조된 &lt;이름&gt;은 괄호까지 과제에 맞게 바꾸세요.</strong></p>
         ${activeMode === 'alv' ? '<a class="foundation-snippet-link wiki-link" href="#doc/bc405-04/l1" data-doc="bc405-04" data-doc-tab="l1" data-doc-term="Layout Variant">ALV Design · Layout Variant와 저장 범위 보기 →</a>' : ''}
         <div class="foundation-mode-tabs" role="tablist" aria-label="파운데이션 프로그램 유형">
           ${Object.entries(modes).map(([id, mode]) => `<button type="button" class="foundation-mode-tab${activeMode === id ? ' active' : ''}" role="tab" aria-selected="${activeMode === id}" data-foundation-mode="${id}">${esc(mode.label)}</button>`).join('')}

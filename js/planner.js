@@ -484,10 +484,8 @@
     // Calculate dependency pointers only after rows are in visible checklist order.
     function withinBlock(row) {
       if (row.block) {
-        // Build the frame before fetching data. Insert extra declarations
-        // before TOP activation and leave room for work before SELECT.
+        // Follow the walkthrough order, keeping TOP activation after declarations.
         if (row.key === 'activate') return 10000;
-        if (row.key === 'formSql') return 599;
         if (row.step) return row.step.order;
         return row.stage * 100 + taskOrder(row) + 20;
       }
@@ -904,8 +902,12 @@
     const stepDoc = reference ? `<div class="dp-stage-links">${reference}</div>` : '';
     if (row.step?.snippet && window.CodeWikiFoundation?.isOwnerUser?.(window.CodeWikiAuth?.getCurrentUser?.()) &&
         window.CodeWikiTelemetry?.isMenuEnabled?.('page:foundation') !== false) {
-      const label = row.part === 'includes' ? '파운데이션 · Include 5개' :
-        row.part === 'events' || row.key === 'performData' ? '파운데이션 · E01' : '파운데이션';
+      const destination = {
+        'planner-alv-includes': 'Include 5개', 'planner-alv-events': 'E01', 'planner-alv-perform': 'E01',
+        'planner-alv-select': 'GET_DATA', 'planner-alv-layout': 'SET_LAYOUT',
+        'planner-alv-sort': 'SET_SORT', 'planner-alv-exclude': 'SET_EXCLUDE_FUNTIONS'
+      }[row.step.snippet];
+      const label = destination ? '파운데이션 · ' + destination : '파운데이션';
       return `<button type="button" class="cp-foundation" data-snippet="${esc(row.step.snippet)}">${label} ↗</button>` + stepDoc;
     }
     if (stepDoc) return stepDoc;

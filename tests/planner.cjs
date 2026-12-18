@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const window = { WIKI_WIDGETS:{}, CODEWIKI_PLANNER_STANDALONE: true, addEventListener() {} };
 const model = vm.createContext({ window, document: {querySelector: () => null} });
 for (const name of ['data','class-notes','exam-reviews','lesson-days','decision-tree-data','decision-tree','selection-tree-data',
-  'selection-tree','learning-tools','exam-workflows','planner-topics','planner-alv','planner-wiki-sync','exam-guidance']) {
+  'selection-tree','learning-tools','exam-workflows','planner-topics','alv-template','planner-alv','planner-wiki-sync','exam-guidance']) {
   vm.runInContext(fs.readFileSync('js/' + name + '.js','utf8'), model);
 }
 // Use the same task IDs, shared checks and saved progress as the real checklist.
@@ -541,7 +541,7 @@ async function visit(node) {
       history: { replaceState: (_s, _t, u) => { hash = u; } }
     });
     for (const name of ['data', 'class-notes', 'exam-reviews', 'lesson-days', 'decision-tree-data', 'decision-tree', 'selection-tree-data',
-      'selection-tree', 'learning-tools', 'exam-workflows', 'planner-topics', 'planner-alv', 'planner-wiki-sync', 'exam-guidance', 'planner']) {
+      'selection-tree', 'learning-tools', 'exam-workflows', 'planner-topics', 'alv-template', 'planner-alv', 'planner-wiki-sync', 'exam-guidance', 'planner']) {
       vm.runInContext(fs.readFileSync('js/' + name + '.js', 'utf8'), pageCtx);
     }
     return {
