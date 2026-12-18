@@ -22,7 +22,7 @@ async function main() {
       records.push({...args});return visit();
     }}) }, addEventListener: (name, fn) => { winEvents[name] = fn; } };
   const telemetry=fs.readFileSync('js/telemetry.js','utf8');
-  const sql=fs.readFileSync('migrations/20261216-feature-tab-visits.sql','utf8');
+  const sql=fs.readFileSync('migrations/20261218-alv-tab-visits.sql','utf8');
   const featureKeys=src=>[...src.matchAll(/'(page:[a-z-]+)'/g)].map(m=>m[1]).sort();
   const pages=featureKeys(telemetry.split('const featurePages = [')[1].split('];')[0]);
   assert.deepEqual(featureKeys(sql.split('p_tab_key not in (')[1].split(')')[0]),pages,
@@ -74,12 +74,16 @@ async function main() {
     await flush();
   };
   await feature('#planner','planner-hidden');
+  await feature('#alv','alv-hidden');
+  await feature('#alv','alv-hidden');
   await feature('#map','map-hidden');
   await feature('#screen-map','map-hidden');
   await feature('#fi','fi-study-hidden');
   await feature('#planner','planner-hidden');
-  assert.deepEqual(keys().slice(-5),['page:planner','page:map','page:screen-map','page:fi','page:planner']);
+  assert.deepEqual(keys().slice(-6),['page:planner','page:alv','page:map','page:screen-map','page:fi','page:planner']);
   assert.equal(tel.tabVisitLabel('page:planner'),'코드플래너');
+  assert.equal(tel.tabVisitLabel('page:alv'),'ALV 만들기');
+  assert.equal(tel.tabVisitLabel('page:alv/private'),'');
   assert.equal(tel.tabVisitLabel('page:fi'),'FI 공부');
   assert.equal(tel.tabVisitLabel('page:screen-map'),'Screen Program');
   // A rejected key cannot block the document that follows it.

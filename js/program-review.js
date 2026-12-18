@@ -40,6 +40,9 @@
     return validId(id) ? id : '';
   }
 
+  // ALV has its own address and switch but still inherits the planner lock.
+  const featureParent = key => key === 'page:alv' ? 'page:planner' : '';
+
   function isEnabled(key, flags) {
     if (!key || typeof key !== 'string') return true;
     const map = flags?.programReviewTabs;
@@ -49,8 +52,7 @@
       const id = flagId(path);
       if (id && Object.hasOwn(locks, id) && locks[id] === false) return false;
       const slash = path.lastIndexOf('/');
-      if (slash < 0) break;
-      path = path.slice(0, slash);
+      path = slash < 0 ? featureParent(path) : path.slice(0, slash);
     }
     return true;
   }
@@ -59,7 +61,7 @@
   // Parent toggles preserve any individual locks below them.
   function getMenu() {
     const rows = new Map();
-    const add = (row, group, parent = '') => {
+    const add = (row, group, parent = featureParent(row.key)) => {
       const setting = flagId(row.key);
       if (setting && !rows.has(row.key)) rows.set(row.key, { ...row, setting, group, parent });
     };

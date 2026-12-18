@@ -483,13 +483,12 @@ ENDMODULE.`,
     const doc = window.WIKI_DOCS[docId];
     if (!doc || window.CodeWikiTelemetry?.isMenuEnabled?.(docId, tab, mode) === false ||
         (doc.programReview && window.CodeWikiTelemetry?.isProgramReviewEnabled?.(docId) === false)) return '';
-    const suffix = mode || (doc.sidebarTabs && tab);
-    const hash = '#doc/' + docId + (suffix ? '/' + suffix : '');
+    const path = window.CodeWikiApp?.documentPath?.(doc, tab, mode) || [docId, mode, tab].filter(Boolean).join('/');
+    const hash = '#doc/' + path;
     const standalone = Boolean(window.CODEWIKI_PLANNER_STANDALONE);
     // A new tab cannot read data-doc-* from the opener. Carry just the curated
     // reference in the fragment, never the learner's search or checklist text.
     const hints = [];
-    if (standalone && tab && !doc.sidebarTabs) hints.push('tab=' + encodeURIComponent(tab));
     if (standalone && term) hints.push('term=' + encodeURIComponent(term));
     if (standalone && sectionId) hints.push('section=' + encodeURIComponent(sectionId));
     const href = standalone ? 'index.html' + hash + (hints.length ? '?' + hints.join('&') : '') : hash;

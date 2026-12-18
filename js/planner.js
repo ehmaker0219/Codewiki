@@ -695,14 +695,6 @@
     triggerEl?.setAttribute?.('aria-current', 'page');
     brandHomeEl?.removeAttribute?.('aria-current');
     brandHomeEl?.setAttribute?.('href', wikiTab?.hash || '#doc/welcome-abap');
-    window.CodeWikiBoard?.closeIfActive?.();
-    window.CodeWikiAdminMembers?.leave?.();
-    window.CodeWikiStudy?.leave?.();
-    window.CodeWikiMentoring?.leave?.();
-    window.CodeWikiFoundation?.leave?.();
-    window.CodeWikiFiStudy?.leave?.();
-    window.CodeWikiObjectGame?.leave?.();
-    window.CodeWikiKnowledgeMap?.leave?.();
     if (!wikiTab?.article) window.CodeWikiApp?.clearDocumentSelection?.();
     window.CodeWikiApp?.setPageTitle?.('코드플래너');
     document.getElementById?.('quizModeBtn')?.classList?.add?.('hidden');
@@ -819,7 +811,8 @@
       focusOn(pageEl, '.dp-search-input, .dp-node h2');
     }
   });
-  window.addEventListener('hashchange', event => {
+  if (window.CodeWikiApp?.registerPage) window.CodeWikiApp.registerPage('planner', routePage);
+  else window.addEventListener('hashchange', event => {
     if (!standaloneHost) return routePage(event);
     if (programPickerMode !== 'start') programPickerMode = switchingScope(lists.plan()?.program) ? 'change' : null;
     catalogOpen = false;

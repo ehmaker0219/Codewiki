@@ -44,6 +44,13 @@ assert.equal(visits.length, 0, 'wait for the auth scroll reset');
 frames.shift()();
 assert.equal(visits.pop().tab, 'l2');
 
+// Pre-existing links from standalone windows still support tab query hints.
+window.location.hash = '#doc/bc410-06?tab=l2&term=Tabstrip';
+context.init();
+assert.equal(window.location.hash, '#doc/bc410-06/l2');
+frames.shift()();
+assert.equal(visits.pop().tab, 'l2');
+
 const links = [window.CodeWikiReportMapData, window.CodeWikiScreenMapData].flatMap(map =>
   map.stages.flatMap(stage => [stage, ...stage.branches].map(item => item.link)));
 for (const { reference } of window.CodeWikiReportAlv.steps.values()) {
@@ -58,7 +65,7 @@ for (const link of links) {
   assert.deepEqual(visits.pop().point, target, link.term);
 }
 open({ docId: 'abap-sql-guide', tab: 'filter', mode: 'classic', term: 'WHERE' });
-assert.equal(window.location.hash, '#doc/abap-sql-guide/classic');
+assert.equal(window.location.hash, '#doc/abap-sql-guide/classic/filter');
 frames.shift()();
 assert.equal(visits.pop().mode, 'classic');
 open({ docId: 'abap-thinking-flow', tab: 'selection-conditions', term: '연도를 날짜 범위로 바꾸기' });

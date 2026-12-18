@@ -1244,29 +1244,36 @@
   const activeMounts = new Map();
   const progressUserId = user => user?.role === 'student' && user.status === 'approved' ? user.id : null;
 
-  function storageKey(uid) {
-    return uid ? `codewiki_sql_practice_v1:${uid}` : '';
+  // Progress is additive. A marker per problem lets two tabs finish different
+  // questions concurrently without racing on a read/modify/write of one array.
+  const solvedPrefix = 'codewiki_sql_practice_v2:';
+  const solvedKey = (uid, id) => `${solvedPrefix}${uid}:${id}`;
+  const solvedBadge = '<span class="sqlp-solved-badge">✓ 푼 문제</span>';
+  function loadSolved(uid, problems) {
+    const solved = new Set();
+    if (!uid) return solved;
+    // Keep old progress readable, even if a newer tab has already added markers.
+    try {
+      const legacy = JSON.parse(localStorage.getItem(`codewiki_sql_practice_v1:${uid}`));
+      if (Array.isArray(legacy)) {
+        for (const {id} of problems) if (legacy.includes(id)) solved.add(id);
+      }
+    } catch {}
+    try {
+      for (const {id} of problems) if (localStorage.getItem(solvedKey(uid, id)) === '1') solved.add(id);
+    } catch {}
+    return solved;
   }
 
-  function loadSolved(uid) {
-    const key = storageKey(uid);
-    if (!key) return new Set();
-    try {
-      const raw = localStorage.getItem(key);
-      const parsed = raw ? JSON.parse(raw) : [];
-      return new Set(Array.isArray(parsed) ? parsed.filter(id => typeof id === 'string') : []);
-    } catch {
-      return new Set();
+  function syncSolved(key) {
+    for (const inst of activeMounts.values()) {
+      if (!inst.isConnected()) inst.dispose();
+      else inst.syncSolved(key);
     }
   }
-
-  function saveSolved(uid, solvedSet) {
-    const key = storageKey(uid);
-    if (!key) return;
-    try {
-      localStorage.setItem(key, JSON.stringify([...solvedSet]));
-    } catch {}
-  }
+  window.addEventListener?.('storage', event => {
+    if (event.newValue === '1' && event.key?.startsWith(solvedPrefix)) syncSolved(event.key);
+  });
 
   /* ===================== Inline Markdown Helper ===================== */
   function fmtInline(text) {
@@ -1317,7 +1324,7 @@
     }
 
     let userId = currentUserId || progressUserId(window.CodeWikiAuth?.getCurrentUser?.());
-    let solved = loadSolved(userId);
+    let solved = loadSolved(userId, bank.problems);
     let activeCategory = 'all';
     let currentIndex = 0;
     const drafts = new Map();
@@ -1383,7 +1390,7 @@
                 <span class="sqlp-chip">${esc(prob.categoryLabel)}</span>
                 <span class="sqlp-chip ${levelClass}">${esc(prob.level)}</span>
                 ${prob.syntax === 'either' ? '<span class="sqlp-chip is-dual">구문법 · 신문법 모두 채점</span>' : '<span class="sqlp-chip is-strict">Strict Mode 필수</span>'}
-                ${isSolved ? '<span class="sqlp-solved-badge">✓ 푼 문제</span>' : ''}
+                ${isSolved ? solvedBadge : ''}
               </div>
               <p class="sqlp-prompt">${fmtInline(prob.prompt)}</p>
               ${prob.note ? `<p class="sqlp-note">${fmtInline(prob.note)}</p>` : ''}
@@ -1517,7 +1524,11 @@
       window.CodeWikiTelemetry?.trackQuizAnswer?.('sql-practice', prob.id, `${prob.num} ${prob.title || ''}`.trim(), res.status === 'correct');
       if (res.status === 'correct' && !solved.has(prob.id)) {
         solved.add(prob.id);
-        saveSolved(userId, solved);
+        if (userId) {
+          const key = solvedKey(userId, prob.id);
+          try { localStorage.setItem(key, '1'); } catch {}
+          syncSolved(key); // The writing window does not receive a storage event.
+        }
       }
       render();
     }
@@ -1621,6 +1632,20 @@
         for (const [type, handler, capture] of listeners) slot.removeEventListener(type, handler, capture);
         if (activeMounts.get(slot) === instance) activeMounts.delete(slot);
       },
+      syncSolved(key) {
+        if (disposed || !userId) return;
+        const problem = bank.problems.find(p => solvedKey(userId, p.id) === key);
+        if (!problem || solved.has(problem.id)) return;
+        solved.add(problem.id);
+        // A full render would replace the live editor and interrupt typing.
+        const count = slot.querySelector('.sqlp-progress-pill strong');
+        if (count) count.textContent = String(solved.size);
+        const option = slot.querySelector('#sqlpJumpSelect')?.options[filteredProblems().indexOf(problem)];
+        if (option) option.textContent += ' ✓';
+        if (currentProblem().id === problem.id) {
+          slot.querySelector('.sqlp-qhead-meta')?.insertAdjacentHTML('beforeend', solvedBadge);
+        }
+      },
       syncUser(nextUserId) {
         if (disposed) return;
         if (!slot.isConnected) {
@@ -1629,7 +1654,7 @@
         }
         if (nextUserId === userId) return;
         userId = nextUserId;
-        solved = loadSolved(userId);
+        solved = loadSolved(userId, bank.problems);
         drafts.clear();
         hintStep.clear();
         answerOpen.clear();

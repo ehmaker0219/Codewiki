@@ -13,19 +13,27 @@ async function board() {
   const requests = [], nodes = new Map();
   const get = id => { if (!nodes.has(id)) nodes.set(id,node()); return nodes.get(id); };
   const context = {document:{getElementById:get,querySelector:get,querySelectorAll:()=>[]}, window:{CodeWikiAuth:{
-    getSessionToken:()=>token,getCurrentUser:()=>({id:token,role:'student'}),isSupabaseConfigured:()=>true,
+    getSessionToken:()=>token,getCurrentUser:()=>({id:token,role:'student',status:'approved'}),isSupabaseConfigured:()=>true,
     getSupabaseClient:()=>({rpc:()=>new Promise(resolve=>requests.push(resolve))})
   }}};
+  let route;
+  context.window.CodeWikiApp = {registerPage(name, sync) {assert.equal(name,'board');route=sync;}};
+  context.window.location = {hash:'#alv'};
   vm.runInNewContext(fs.readFileSync('js/board.js','utf8'),context);
-  const api = context.window.CodeWikiBoard, article = get('articleContainer');
-  const first = api.openBoardView();
+  const api = context.window.CodeWikiBoard, article = get('boardPage');
+  const {window} = context;
+  await api.openBoardView();
+  assert.equal(window.location.hash,'#board','the board link changes the URL before rendering');
+  assert.equal(article.innerHTML,'');
+  const first = route();
   await flush();
   assert.equal(requests.length,1,'badge and board share one read');
-  api.closeIfActive(); article.innerHTML = 'new document';
+  window.location.hash='#planner'; route(); article.innerHTML = 'new document';
   requests.shift()({data:[]}); await first;
   assert.equal(article.innerHTML,'new document','late board response cannot overwrite a document');
 
-  const second = api.openBoardView(); await flush();
+  window.location.hash='#board';
+  const second = route(); await flush();
   token = 'b'; article.innerHTML = 'new session';
   requests.shift()({data:[]}); await second;
   assert.equal(article.innerHTML,'new session','old account response is ignored');

@@ -415,7 +415,7 @@ async function visit(node) {
   lists.switchWorkspace(false);
   assert.equal(alvButton.hidden, false);
   const beforeGuide = savedLists();
-  alvButton.onclick();
+  lists.startAlv();
   assert.ok(!elements.get('alvPanel').hidden);
   const alv = rows('alv');
   assert.deepEqual(savedLists(), beforeGuide, 'opening the guide alone must not alter the list');
@@ -586,7 +586,7 @@ async function visit(node) {
   assert.equal(h.nodes.brandHomeLink.classList.contains('is-inactive'), true, '코드위키 brand dims while 코드플래너 is active');
   assert.match(h.nodes.plannerPage.innerHTML, /cp-landing[\s\S]*Report Program[\s\S]*dp-search-input/);
   assert.doesNotMatch(h.nodes.plannerPage.innerHTML, /참고 ?자료|type="file"|cp-paper-picker/);
-  assert.deepEqual(h.peerLeaves, ['board', 'admin', 'study', 'mentoring', 'foundation', 'fi', 'object-game', 'map']);
+  assert.deepEqual(h.peerLeaves, [], 'planner must not tear down other workspaces itself');
   assert.equal(h.getCleared(), 0, 'the hidden sidebar retains its article selection');
   assert.equal(h.titles.at(-1), '코드플래너');
   assert.equal(h.nodes.quizModeBtn.classList.contains('hidden'), true);
@@ -670,9 +670,7 @@ async function visit(node) {
   assert.ok(html.indexOf('js/planner-wiki-sync.js') > 0 && html.indexOf('js/planner-wiki-sync.js') < html.indexOf('js/exam-guidance.js'), 'planner-wiki-sync loads before exam-guidance');
   assert.match(plannerCss, /#plannerPage\[hidden\][\s\S]*#openPlannerBtn\[hidden\][\s\S]*\.app-shell\.planner-hidden\s*\{\s*display:\s*none\s*!important/);
   assert.match(fs.readFileSync('js/auth.js', 'utf8'), /CodeWikiPlanner\?\.setUser\?\.\(user\)/);
-  assert.match(fs.readFileSync('js/app.js', 'utf8'), /CodeWikiPlanner\?\.leave\?\.\(\)/);
-  assert.match(fs.readFileSync('js/app.js', 'utf8'), /"#planner"/);
-  assert.match(fs.readFileSync('js/app.js', 'utf8'), /'planner-hidden'/);
+  assert.ok(fs.readFileSync('js/planner.js', 'utf8').includes("registerPage('planner', routePage)"));
 
   // 6. Live Wiki update simulation: adding a new BC405 ALV procedure to WIKI_DOCS automatically creates a Planner recipe.
   const liveWin = { WIKI_WIDGETS: {}, addEventListener() {} };
@@ -771,7 +769,7 @@ async function visit(node) {
   }
   assert.equal(saWin.CODEWIKI_PLANNER_STANDALONE, true);
   const extLink = saWin.CodeWikiExamGuidance.documentLink({ docId: 'bc410-06', tab: 'l2', term: 'Tabstrip', label: '탭 비교' });
-  assert.match(extLink, /href="index\.html#doc\/bc410-06\?tab=l2&amp;term=Tabstrip"[^>]*target="_blank" rel="noopener noreferrer"/, 'standalone wiki links preserve the lesson and topic in a new tab');
+  assert.match(extLink, /href="index\.html#doc\/bc410-06\/l2\?term=Tabstrip"[^>]*target="_blank" rel="noopener noreferrer"/, 'standalone wiki links preserve the lesson and topic in a new tab');
 
   await saWin.CodeWikiPlannerStandalone.syncSession();
   assert.equal(saNodes.plannerStandaloneHost.hidden, true, 'unauthenticated user is blocked on planner.html');

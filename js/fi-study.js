@@ -298,14 +298,6 @@
     if (open) trigger?.setAttribute('aria-current', 'page');
     else trigger?.removeAttribute('aria-current');
     if (!open) return;
-    window.CodeWikiBoard?.closeIfActive?.();
-    window.CodeWikiAdminMembers?.leave?.();
-    window.CodeWikiStudy?.leave?.();
-    window.CodeWikiMentoring?.leave?.();
-    window.CodeWikiFoundation?.leave?.();
-    window.CodeWikiPlanner?.leave?.();
-    window.CodeWikiObjectGame?.leave?.();
-    window.CodeWikiKnowledgeMap?.leave?.();
     window.CodeWikiApp?.clearDocumentSelection?.();
     window.CodeWikiApp?.setPageTitle?.('FI 공부');
     document.getElementById('quizModeBtn')?.classList.add('hidden');
@@ -359,7 +351,8 @@
     }
   });
 
-  window.addEventListener('hashchange', route);
+  if (window.CodeWikiApp?.registerPage) window.CodeWikiApp.registerPage('fi', route);
+  else window.addEventListener('hashchange', route);
 
   window.CodeWikiFiStudy = {
     OWNER_ID,

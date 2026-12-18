@@ -44,9 +44,9 @@ function mount(id) {
     window: { location: { hash: `#doc/${id}` }, CodeWikiTelemetry: {
       trackDocView: (docId, title, view) => calls.push({ docId, title, ...view })
     } },
-    history: { replaceState(_state, _title, hash) { ctx.window.location.hash = hash; } }
+    history: { pushState(_state, _title, hash) { ctx.window.location.hash = hash; }, replaceState(_state, _title, hash) { ctx.window.location.hash = hash; } }
   };
-  vm.runInNewContext(app.slice(start, end), ctx);
+  vm.runInNewContext(app.slice(app.indexOf('  function documentPath('), app.indexOf('  const pageRoutes')) + app.slice(start, end), ctx);
   return { calls, tabs, modes, article, panels, sections, ctx, tocCard, defaultTocSlot, tocLinks };
 }
 
@@ -88,20 +88,23 @@ for (const section of thinking.sections) {
 const review = mount('basic-session-review');
 review.tabs.find(b => b.dataset.docTab === 'review').events.click();
 assert.equal(review.calls.at(-1).tabId, 'review', 'in-page click reports the new view without a hash change');
-assert.equal(review.ctx.window.location.hash, '#doc/basic-session-review');
+assert.equal(review.ctx.window.location.hash, '#doc/basic-session-review/review');
 let prevented = false;
 review.tabs.find(b => b.dataset.docTab === 'review').events.keydown({ key: 'ArrowRight', preventDefault() { prevented = true; } });
 assert.ok(prevented);
+assert.equal(review.ctx.window.location.hash, '#doc/basic-session-review/solution');
 assert.equal(review.calls.at(-1).tabId, 'solution', 'keyboard tab switches are reported too');
 
 const sql = mount('abap-sql-guide');
 sql.article._applyDocView('filter', 'new');
 assert.equal(sql.calls.at(-1).tabId, 'filter');
+assert.equal(sql.ctx.window.location.hash, '#doc/abap-sql-guide/new/filter');
 assert.equal(sql.calls.at(-1).modeId, 'new');
 sql.modes.find(b => b.dataset.docMode === 'practice').events.click();
 assert.equal(sql.calls.at(-1).modeId, 'practice', 'widget early-return still reports presence');
 assert.equal(sql.calls.at(-1).tabId, undefined, 'widget does not report the hidden previous section tab');
 assert.equal(sql.panels[0].hidden, false);
+assert.equal(sql.ctx.window.location.hash, '#doc/abap-sql-guide/practice');
 sql.modes.find(b => b.dataset.docMode === 'classic').events.click();
 assert.equal(sql.calls.at(-1).modeId, 'classic');
 assert.equal(sql.calls.at(-1).tabId, 'filter', 'returning from widget restores and reports the visible section');

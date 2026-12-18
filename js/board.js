@@ -54,20 +54,38 @@
     return window.CodeWikiLearning?.rpcWithTimeout ? window.CodeWikiLearning.rpcWithTimeout(run) : run();
   }
 
-  const articleContainer = document.getElementById("articleContainer");
-  const sidebarRight = document.querySelector(".sidebar-right");
+  const boardPage = document.getElementById("boardPage");
   const writeModal = document.getElementById("boardWriteModal");
   const openBoardBtn = document.getElementById("openBoardBtn");
   const boardOpenCountBadge = document.getElementById("boardOpenCountBadge");
 
   const boardLocked = () => window.CodeWikiTelemetry?.isMenuEnabled?.('page:board') === false;
+  // The board remains readable in student preview. Every route into its
+  // shared post form (including missing-document links) is read-only there.
+  const postLocked = () => boardLocked() || window.CodeWikiAuth?.isAdminPreviewMode?.();
+
+  // Check the live token as well. Another tab can change it before the
+  // storage event clears this page's old account and buttons.
+  function postActor() {
+    const user = window.CodeWikiAuth?.getCurrentUser();
+    if (!user?.id || boardUserKey !== `${user.id}:${user.role}` || !boardToken ||
+        boardToken !== window.CodeWikiAuth.getSessionToken() || postLocked()) return null;
+    return user;
+  }
+
+  // Only deletion also permits the approved author of that particular post.
+  function canManagePost(deleting = null, user = postActor()) {
+    return user?.role === 'admin' || (user?.status === 'approved' && deleting?.author_id === user.id);
+  }
 
   // Keep the form in memory only. A dismissed, submitted or replaced draft
   // must not reappear when a later settings refresh unlocks the board.
   function syncMenuLock() {
-    if (!writeModal || !document.getElementById('boardWriteForm')) return;
-    const submit = document.getElementById('submitPostBtn');
-    if (boardLocked()) {
+    if (!writeModal) return;
+    const writing = document.getElementById('boardWriteForm');
+    if (!writing && !document.getElementById('replyForm')) return;
+    const submit = document.getElementById(writing ? 'submitPostBtn' : 'saveReplyBtn');
+    if (writing ? postLocked() : !canManagePost()) {
       if (!writeModal.classList.contains('hidden')) suspendedPost = modalVersion;
       submit.disabled = true;
       writeModal.classList.add('hidden');
@@ -76,7 +94,7 @@
       suspendedPost = null;
       submit.disabled = false;
       writeModal.classList.remove('hidden');
-      document.getElementById('postTitle')?.focus?.();
+      document.getElementById(writing ? 'postTitle' : 'replyNote')?.focus?.();
     }
   }
 
@@ -102,26 +120,28 @@
   }
 
   // 게시판 뷰 열기 (중앙 메인 영역을 건의 게시판으로 전환)
+  function routeBoard() {
+    if (window.location.hash !== '#board') return closeIfActive();
+    if (boardUserKey && !boardLocked()) return openBoardView();
+  }
+
   async function openBoardView() {
     if (boardLocked()) return;
-    window.CodeWikiObjectGame?.leave();
-    window.CodeWikiAdminMembers?.leave();
-    window.CodeWikiStudy?.leave();
-    window.CodeWikiMentoring?.leave();
-    window.CodeWikiFoundation?.leave?.();
-    window.CodeWikiFiStudy?.leave?.();
-    window.CodeWikiPlanner?.leave?.();
-    window.CodeWikiKnowledgeMap?.leave?.();
+    if (window.location && window.location.hash !== '#board') {
+      window.location.hash = '#board';
+      return;
+    }
     const version = ++viewVersion, token = window.CodeWikiAuth?.getSessionToken();
     const isCurrent = () => version === viewVersion && isBoardViewActive && token === window.CodeWikiAuth?.getSessionToken();
-    articleContainer.classList.remove('calendar-article', 'sql-practice-mode');
-    articleContainer._applyDocView = null;
-    document.querySelector(".app-shell")?.classList.remove("sql-practice-wide");
+    if (!isBoardViewActive) {
+      boardPage.innerHTML = '<p role="status">건의 게시판을 불러오는 중입니다.</p>';
+      window.scrollTo?.({ top: 0, behavior: 'instant' });
+    }
     window.CodeWikiApp?.clearDocumentSelection?.();
     isBoardViewActive = true;
     window.CodeWikiApp?.setPageTitle?.("건의 게시판");
     if (openBoardBtn) openBoardBtn.classList.add("active");
-    if (sidebarRight) sidebarRight.classList.add("hidden");
+    openBoardBtn?.setAttribute?.("aria-current", "page");
     document.querySelector(".app-shell")?.classList.add("board-mode-shell");
 
     document.getElementById("quizModeBtn")?.classList.add("hidden");
@@ -130,7 +150,7 @@
     try { posts = await fetchPosts(); }
     catch {
       if (!isCurrent()) return;
-      articleContainer.innerHTML = '<div class="board-header-wrap"><h1 class="article-main-title">건의 게시판</h1></div><p role="alert">게시글을 불러오지 못했습니다.</p><button id="retryBoardBtn" class="toss-chip-btn">다시 시도</button><button id="backToWikiBtn" class="toss-chip-btn">위키 문서로 돌아가기</button>';
+      boardPage.innerHTML = '<div class="board-header-wrap"><h1 class="article-main-title">건의 게시판</h1></div><p role="alert">게시글을 불러오지 못했습니다.</p><button id="retryBoardBtn" class="toss-chip-btn">다시 시도</button><button id="backToWikiBtn" class="toss-chip-btn">위키 문서로 돌아가기</button>';
       document.getElementById('retryBoardBtn').addEventListener('click',openBoardView);
       document.getElementById('backToWikiBtn').addEventListener('click',()=>closeBoardViewAndReturn());
       return;
@@ -143,9 +163,10 @@
   }
 
   function renderBoardPosts(posts) {
-    const currentUser = window.CodeWikiAuth?.getCurrentUser();
     const previewing = Boolean(window.CodeWikiAuth?.isAdminPreviewMode?.());
-    const isAdmin = currentUser?.role === "admin" && !previewing;
+    const actor = postActor();
+    const isAdmin = actor?.role === 'admin';
+    const canAct = deleting => isBoardViewActive && loadedPosts === posts && canManagePost(deleting);
 
     const openCount = posts.filter(p => p.status === "open").length;
     const doneCount = posts.filter(p => p.status === "done").length;
@@ -156,7 +177,7 @@
       return true;
     });
 
-    articleContainer.innerHTML = `
+    boardPage.innerHTML = `
       <div class="board-header-wrap">
         <div>
           <h1 class="article-main-title">건의 게시판</h1>
@@ -190,7 +211,7 @@
             : filtered
                 .map(post => {
                   const isDone = post.status === "done";
-                  const canDelete = !previewing && (isAdmin || (currentUser && post.author_id === currentUser.id));
+                  const canDelete = canManagePost(post, actor);
                   return `
                   <div class="board-post-card ${isDone ? "post-done" : ""}">
                     <div class="board-post-top">
@@ -261,7 +282,7 @@
     `;
 
     // 필터 탭 이벤트 (캐시된 목록으로 즉시 재렌더링)
-    articleContainer.querySelectorAll("[data-filter]").forEach(btn => {
+    boardPage.querySelectorAll("[data-filter]").forEach(btn => {
       btn.addEventListener("click", () => {
         currentFilter = btn.getAttribute("data-filter");
         renderBoardPosts(loadedPosts || posts);
@@ -279,7 +300,7 @@
     });
 
     // 문서 바로가기 링크 클릭
-    articleContainer.querySelectorAll("[data-jump-doc]").forEach(link => {
+    boardPage.querySelectorAll("[data-jump-doc]").forEach(link => {
       link.addEventListener("click", e => {
         e.preventDefault();
         const docId = link.getAttribute("data-jump-doc");
@@ -288,8 +309,9 @@
     });
 
     // 관리자: AI 프롬프트 복사 버튼
-    articleContainer.querySelectorAll(".copy-prompt-btn").forEach(btn => {
+    boardPage.querySelectorAll(".copy-prompt-btn").forEach(btn => {
       btn.addEventListener("click", () => {
+        if (!canAct()) return;
         const pid = Number(btn.getAttribute("data-post-id"));
         const post = posts.find(p => p.id === pid);
         if (!post) return;
@@ -307,8 +329,9 @@
     });
 
     // 관리자: 반영 완료 / 대기 토글
-    articleContainer.querySelectorAll(".toggle-status-btn").forEach(btn => {
+    boardPage.querySelectorAll(".toggle-status-btn").forEach(btn => {
       btn.addEventListener("click", async () => {
+        if (!canAct()) return;
         const pid = Number(btn.getAttribute("data-post-id"));
         const target = posts.find(p => p.id === pid);
         if (!target) return;
@@ -322,8 +345,9 @@
     });
 
     // 관리자: 한 줄 답변 메모 남기기
-    articleContainer.querySelectorAll(".reply-note-btn").forEach(btn => {
+    boardPage.querySelectorAll(".reply-note-btn").forEach(btn => {
       btn.addEventListener("click", async () => {
+        if (!canAct()) return;
         const pid = Number(btn.getAttribute("data-post-id"));
         const target = posts.find(p => p.id === pid);
         if (!target) return;
@@ -332,10 +356,13 @@
     });
 
     // 삭제 버튼
-    articleContainer.querySelectorAll(".delete-post-btn").forEach(btn => {
+    boardPage.querySelectorAll(".delete-post-btn").forEach(btn => {
       btn.addEventListener("click", async () => {
-        if (typeof window.confirm === "function" && !window.confirm("이 건의글을 삭제할까요?")) return;
         const pid = Number(btn.getAttribute("data-post-id"));
+        const target = posts.find(p => p.id === pid);
+        if (!target || !canAct(target)) return;
+        if (typeof window.confirm === "function" && !window.confirm("이 건의글을 삭제할까요?")) return;
+        if (!canAct(target)) return;
         await runPostAction(btn, () => changePost('cw_delete_post', {p_post_id:pid}));
 
       });
@@ -345,7 +372,7 @@
   async function changePost(name, args) {
     const client = window.CodeWikiAuth?.getSupabaseClient();
     if (!client) throw new Error('서버 연결을 확인해 주세요.');
-    const {error} = await runTimedRpc(client, name, {p_token:window.CodeWikiAuth.getSessionToken(), ...args});
+    const {error} = await runTimedRpc(client, name, {p_token:boardToken, ...args});
     if (error) throw error;
   }
 
@@ -359,7 +386,7 @@
 
   async function runPostAction(button, operation) {
     if (button.disabled) return;
-    const version = viewVersion, token = window.CodeWikiAuth?.getSessionToken();
+    const version = viewVersion, token = boardToken;
     button.disabled = true;
     try { await operation(); await refreshAfterChange(version,token); }
     catch { if (token === window.CodeWikiAuth?.getSessionToken()) window.alert('변경 내용을 저장하지 못했습니다. 다시 시도해 주세요.'); }
@@ -367,6 +394,7 @@
   }
 
   function openReplyModal(target, trigger) {
+    if (!canManagePost() || suspendedPost === modalVersion) return;
     const modalRequest = ++modalVersion;
     writeModal._saving = false;
     writeModal.classList.remove("hidden");
@@ -395,7 +423,7 @@
     input.value = target.admin_note || "";
     input.focus();
     const dismiss = () => {
-      if (saving) return;
+      if (saving || modalRequest !== modalVersion) return;
       ++modalVersion;
       writeModal.classList.add("hidden");
       trigger?.focus();
@@ -405,12 +433,13 @@
     form.addEventListener("keydown", e => { if (e.key === "Escape") dismiss(); });
     form.addEventListener("submit", async e => {
       e.preventDefault();
-      if (saving) return;
+      if (saving || modalRequest !== modalVersion || writeModal.classList.contains('hidden')) return;
+      if (!canManagePost()) return syncMenuLock();
       saving = true;
       writeModal._saving = true;
       save.disabled = close.disabled = true;
       save.textContent = "저장 중…";
-      const version = viewVersion, token = window.CodeWikiAuth?.getSessionToken();
+      const version = viewVersion, token = boardToken;
       const errorBox = document.getElementById("replyError");
       errorBox.textContent = "";
       try {
@@ -418,20 +447,21 @@
         const status = document.getElementById("replyDone").checked ? "done" : "open";
         const client = window.CodeWikiAuth?.getSupabaseClient();
         if (!client) throw new Error("서버 연결을 확인한 뒤 다시 시도해 주세요.");
-        const runRpc = () => client.rpc("cw_update_post", {
-          p_token: window.CodeWikiAuth?.getSessionToken(),
+        const { error } = await runTimedRpc(client, "cw_update_post", {
+          p_token: token,
           p_post_id: target.id, p_status: status, p_admin_note: note
         });
-        const { error } = await (window.CodeWikiLearning?.rpcWithTimeout ? window.CodeWikiLearning.rpcWithTimeout(runRpc) : runRpc());
         if (error) throw error;
         if (token !== window.CodeWikiAuth?.getSessionToken()) return;
         if (modalRequest !== modalVersion) {
           await refreshAfterChange(version, token);
           return;
         }
+        suspendedPost = null;
         writeModal.classList.add("hidden");
         await refreshAfterChange(version,token);
       } catch (error) {
+        if (modalRequest !== modalVersion || token !== window.CodeWikiAuth?.getSessionToken()) return;
         const raw = String(error?.message || "");
         const detail = (error?.code === "TIMEOUT" || raw === "TIMEOUT")
           ? "응답 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요."
@@ -443,31 +473,31 @@
         errorBox.textContent = `답변을 저장하지 못했습니다. ${detail}`;
       } finally {
         saving = false;
-        if (modalRequest === modalVersion) writeModal._saving = false;
-        save.disabled = close.disabled = false;
-        save.textContent = "답변 저장";
+        if (modalRequest === modalVersion) {
+          writeModal._saving = false;
+          save.disabled = close.disabled = false;
+          save.textContent = "답변 저장";
+          syncMenuLock();
+        }
       }
     });
   }
 
   function closeBoardViewAndReturn(targetDocId) {
-    ++viewVersion;
-    isBoardViewActive = false;
-    if (openBoardBtn) openBoardBtn.classList.remove("active");
-    document.querySelector(".app-shell")?.classList.remove("board-mode-shell");
-
-    if (window.CodeWikiApp) {
-      const normalized = window.WIKI_DOC_REDIRECTS?.[targetDocId] || targetDocId;
-      const redirectTab = window.WIKI_DOC_REDIRECT_TABS?.[targetDocId] || null;
-      const docs = window.WIKI_DOCS || {};
-      const resolved = normalized && docs[normalized] ? normalized : (window.CodeWikiApp.getCurrentDocId() || "welcome-abap");
-      window.CodeWikiApp.openDoc(docs[resolved] ? resolved : "welcome-abap", normalized && docs[normalized] ? redirectTab : null);
+    const app = window.CodeWikiApp;
+    if (!app) return;
+    const normalized = window.WIKI_DOC_REDIRECTS?.[targetDocId] || targetDocId;
+    if (normalized && window.WIKI_DOCS?.[normalized]) {
+      app.openDoc(normalized, window.WIKI_DOC_REDIRECT_TABS?.[targetDocId]);
+    } else {
+      const view = app.getCurrentDocView?.();
+      app.openDoc(view?.id || app.getCurrentDocId() || "welcome-abap", view?.tabId, view?.modeId);
     }
   }
 
   // 건의글 작성 모달 열기 (특정 문서 하단에서 누르면 preselectedDocId가 자동 선택됨!)
   function openWriteModal(preselectedDocId, missingTitle = "") {
-    if (boardLocked() || suspendedPost === modalVersion) return;
+    if (postLocked() || suspendedPost === modalVersion) return;
     const modalRequest = ++modalVersion;
     const currentUser = window.CodeWikiAuth?.getCurrentUser();
     const isAdmin = currentUser?.role === "admin";
@@ -553,7 +583,7 @@
     form.addEventListener("submit", async e => {
       e.preventDefault();
       if (saving || modalRequest !== modalVersion || writeModal.classList.contains('hidden')) return;
-      if (boardLocked()) return syncMenuLock();
+      if (postLocked()) return syncMenuLock();
       saving = true;
       writeModal._saving = true;
       const submit = document.getElementById('submitPostBtn'), errorBox = document.getElementById('postError');
@@ -616,30 +646,40 @@
     if (e.target === writeModal && !writeModal._saving) { ++modalVersion; writeModal.classList.add("hidden"); }
   });
 
-  openBoardBtn?.addEventListener("click", () => {
-    if (isBoardViewActive) {
-      closeBoardViewAndReturn();
-    } else {
-      openBoardView();
-    }
+  openBoardBtn?.addEventListener("click", event => {
+    if (!isBoardViewActive || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    closeBoardViewAndReturn();
   });
 
   function closeIfActive() {
     ++viewVersion;
     if (isBoardViewActive) {
       isBoardViewActive = false;
+      openBoardBtn?.removeAttribute?.("aria-current");
+      boardPage.innerHTML = "";
       if (openBoardBtn) openBoardBtn.classList.remove("active");
       document.querySelector(".app-shell")?.classList.remove("board-mode-shell");
     }
   }
 
   let boardUserKey = null;
+  let boardToken = null;
+  let boardPreview = false;
   // Reset on logout, account switch (including another tab) and loss of approval,
   // so no previous user's posts, admin controls or unsent drafts stay in the DOM.
   function setUser(user) {
     const approved = Boolean(user && (user.status === "approved" || user.role === "admin"));
     const nextKey = approved ? `${user.id}:${user.role}` : null;
-    if (nextKey === boardUserKey) return;
+    boardToken = approved ? window.CodeWikiAuth?.getSessionToken() : null;
+    // Entering or leaving preview keeps the same authenticated admin.
+    const previewing = Boolean(window.CodeWikiAuth?.isAdminPreviewMode?.());
+    const previewChanged = boardPreview !== previewing;
+    boardPreview = previewing;
+    if (nextKey === boardUserKey) {
+      if (previewChanged && isBoardViewActive && loadedPosts) renderBoardPosts(loadedPosts);
+      return syncMenuLock();
+    }
     boardUserKey = nextKey;
     pendingRead = null;
     loadedPosts = null;
@@ -657,8 +697,8 @@
     }
     const wasActive = isBoardViewActive;
     closeIfActive();
+    if (approved && window.location?.hash === "#board") return routeBoard();
     if (wasActive) {
-      if (articleContainer) articleContainer.innerHTML = "";
       const app = window.CodeWikiApp;
       app?.openDoc?.(app.getCurrentDocId?.() || "welcome-abap");
     }
@@ -673,7 +713,9 @@
     refreshBadge
   };
 
+  window.CodeWikiApp?.registerPage?.("board", routeBoard);
   if (window.CodeWikiAuth?.getCurrentUser()) {
+    setUser(window.CodeWikiAuth.getCurrentUser());
     refreshBadge();
   }
 })();

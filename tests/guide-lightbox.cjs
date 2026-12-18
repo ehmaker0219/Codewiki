@@ -75,5 +75,5 @@ assert.equal(background.inert, false, 'navigation/logout must unlock the backgro
 assert.notEqual(document.activeElement, trigger, 'navigation/logout must not restore focus to the previous page');
 assert.match(source, /function renderDocument\(docId\) \{\s*closeGuideLightbox\(false\)/);
 assert.match(source, /syncAccess: \(\) => \{\s*closeGuideLightbox\(false\)/);
-assert.match(source, /window\.addEventListener\("hashchange", \(\) => \{\s*closeGuideLightbox\(false\)/);
+assert.match(source, /window\.addEventListener\("hashchange", event => \{\s*closeGuideLightbox\(false\)/);
 console.log('PASS: guide lightbox Tab/Escape focus, inert restoration, safe caption/path, reuse and navigation/session cleanup');

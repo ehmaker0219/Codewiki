@@ -213,8 +213,7 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   const css = fs.readFileSync('css/style.css', 'utf8');
   assert.match(css, /#fiStudyPage\[hidden\][\s\S]*display:\s*none\s*!important/, 'fiStudyPage[hidden] must override .fi-study-page display:flex');
   assert.match(fs.readFileSync('js/auth.js', 'utf8'), /CodeWikiFiStudy\?\.setUser\?\.\(user\)/);
-  assert.match(fs.readFileSync('js/app.js', 'utf8'), /CodeWikiFiStudy\?\.leave\?\.\(\)/);
-  assert.match(fs.readFileSync('js/app.js', 'utf8'), /"#fi"/);
+  assert.ok(fs.readFileSync('js/fi-study.js','utf8').includes("registerPage('fi', route)"));
 
   console.log('PASS: FI Study grants, revocation, legacy default, menu locks, prompt copy, admin preview and logout cleanup');
 })().catch(err => {

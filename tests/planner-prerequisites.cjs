@@ -104,17 +104,19 @@ const setGuide = (key, checked) => {
 // A first visit to the wiki needs no planner visit or Program selection.
 {
   const learner = { id: 'wiki-first' };
+  const previousHash = window.location.hash;
+  window.location.hash = '#alv';
   window.CODEWIKI_PLANNER_STANDALONE = false;
   api.setUser(learner);
   const alv = elements.get('examAlvToggle');
   assert.ok(!alv.hidden);
-  alv.onclick();
+  assert.ok(!elements.get('alvPanel').hidden);
   assert.match(elements.get('alvPlan').innerHTML, /Program 생성/);
   setGuide('reportPackage', true);
   api.setUser(null);
   api.setUser(learner);
-  alv.onclick();
   assert.equal(elements.get('alvProgress').value, 1);
+  window.location.hash = previousHash;
   assert.equal(api.plan().program, undefined);
   assert.equal(api.plan().items.length, 0);
   api.setUser(null);
@@ -138,14 +140,20 @@ const setGuide = (key, checked) => {
   assert.match(opening[2].title, /E01.*Event Block/);
   assert.match(opening[3].title, /더블클릭/);
   assert.equal(hint('dynproTop').snippet, 'planner-alv-includes');
-  assert.equal(hint('dynproTop').syntax, ['top','e01','o01','i01','f01'].map(name => 'INCLUDE zbc405_process_' + name + '.').join('\n'));
+  assert.equal(hint('dynproTop').syntax, 'INCLUDE : ' + ['top','o01','i01','f01','e01'].map(name => 'zbc405_process_' + name).join(',\n          ') + '.');
   assert.match(hint('makeE01').instruction, /E01.*더블클릭/);
   for (const key of ['reportName','callScreen','create0100','performData','makeForm']) assert.match(hint(key).where, /^E01 Include/);
   assert.equal(hint('reportName').snippet, 'planner-alv-events');
   assert.equal(hint('performData').snippet, 'planner-alv-perform');
   assert.match(hint('reportName').instruction, /Event Block 4개/);
-  assert.equal(hint('reportName').syntax, 'INITIALIZATION.\n\nAT SELECTION-SCREEN OUTPUT.\n\nAT SELECTION-SCREEN.\n\nSTART-OF-SELECTION.');
-  assert.equal(hint('command').syntax, 'DATA ok_code TYPE sy-ucomm.');
+  assert.equal(hint('reportName').syntax, [
+    'SELECT-OPTIONS :',
+    "  so_car FOR gs_data-carrid NO-EXTENSION NO INTERVALS DEFAULT 'AA',",
+    "  so_con FOR gs_data-connid NO-EXTENSION NO INTERVALS DEFAULT '0017',",
+    "  so_fdt FOR gs_data-fldate NO-EXTENSION NO INTERVALS DEFAULT '20260528'.",
+    '', 'INITIALIZATION.', '', 'AT SELECTION-SCREEN OUTPUT.', '', 'AT SELECTION-SCREEN.', '', 'START-OF-SELECTION.'
+  ].join('\n'));
+  assert.equal(hint('command').syntax, 'DATA ok_code LIKE sy-ucomm.');
   assert.match(hint('ok').title, /OK_CODE/);
   assert.equal(hint('callScreen').syntax, 'CALL SCREEN 100.');
   assert.match(hint('create0100').title, /Screen 0100/);
@@ -154,7 +162,7 @@ const setGuide = (key, checked) => {
   assert.match(hint('makeInit').instruction, /O01.*OUTPUT/);
   assert.match(hint('gridGuard').instruction, /go_container/);
   assert.match(hint('gridGuard').syntax, /^IF go_container IS INITIAL\./);
-  assert.match(hint('gridRefs').syntax, /go_alv_grid TYPE REF TO cl_gui_alv_grid/);
+  assert.match(hint('gridRefs').syntax, /^\*화면 생성용\nDATA:[\s\S]*go_alv_grid\s+TYPE REF TO cl_gui_alv_grid\./);
   assert.match(hint('gridStructure').where, /SE11.*TS_DATA.*전/);
   assert.match(hint('gridStructure').instruction, /있으면.*SBOOK.*없으면.*Create.*Structure.*Components.*Activate/);
   assert.equal(hint('gridStructure').reference.tab, 'build-table');
@@ -168,17 +176,19 @@ const setGuide = (key, checked) => {
   assert.doesNotMatch(JSON.stringify(hints), /GT_OUTPUT|GT_EXCLUDE/i);
   assert.ok(!defaults.some(t => ['saveOk','keep','clear','layoutVars','gridLayoutDecl'].includes(t.key)));
   assert.doesNotMatch(JSON.stringify(hints), /save_ok|save ok|Get from Program/i);
-  assert.match(hint('gridVariantDecl').syntax, /gs_layout TYPE lvc_s_layo/);
-  assert.match(hint('gridVariantDecl').syntax, /gs_variant TYPE disvariant\.\s+PARAMETERS pa_vari TYPE disvariant-variant\./);
+  assert.match(hint('gridOptions').syntax, /gs_layout\s+TYPE lvc_s_layo/);
+  assert.match(hint('gridOptions').syntax, /^\*디자인용\nDATA:\n  gs_variant TYPE disvariant,/);
+  assert.match(hint('gridVariantDecl').syntax, /^\* PARAMETERS pa_vari TYPE disvariant-variant\./m);
   assert.match(hint('gridCreate').syntax, /CREATE OBJECT go_alv_grid\s+EXPORTING i_parent = go_container/);
-  assert.match(hint('gridVariant').syntax, /gs_variant-report\s*= sy-cprog\.\s+gs_variant-variant = pa_vari\./);
+  assert.match(hint('gridVariant').syntax, /gs_variant-report\s*= sy-cprog\.\n\* gs_variant-variant = pa_vari\./);
   assert.equal(hint('gridLayout').syntax, 'PERFORM set_layout.');
   assert.equal(hint('gridLayoutForm').snippet, 'planner-alv-layout');
   assert.match(hint('gridLayoutForm').where, /^F01/);
   assert.match(hint('gridLayoutForm').syntax, /FORM set_layout\.[\s\S]*gs_layout-zebra\s*= 'X'\.\s+gs_layout-cwidth_opt = 'X'\./);
   assert.match(hint('gridFirst').syntax, /go_alv_grid->set_table_for_first_display[\s\S]*is_variant\s*= gs_variant\s+i_save\s*= 'U'\s+is_layout\s*= gs_layout/);
   assert.match(hint('gridVariantCheck').instruction, /PA_VARI/);
-  assert.match(hint('gridRefresh').syntax, /go_alv_grid->refresh_table_display/);
+  assert.equal(hint('gridRefresh').snippet, 'planner-alv-init');
+  assert.match(hint('gridRefresh').syntax, /^ELSEIF go_alv_grid IS BOUND\.\s+go_alv_grid->refresh_table_display\( \)\.$/);
   assert.match(hint('performData').syntax, /START-OF-SELECTION\.\s+PERFORM get_data\.\s+CALL SCREEN 100\./);
   assert.match(hint('makeForm').instruction, /더블클릭.*F01/);
   assert.match(hint('backNormal').syntax, /^CASE ok_code\.\s+WHEN 'BACK' OR 'CANCEL'\.\s+LEAVE TO SCREEN 0\./);
@@ -470,7 +480,7 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   elements.get('examClose').onclick();
   await click({ sample: '라디오버튼으로 화면 변경' });
   assert.match(slot.innerHTML, /data-add-topic="screen-radio"/);
-  assert.match(slot.innerHTML, /index.html#doc\/bc410-03\?tab=l3&amp;term=Radio%20Button%20Group/);
+  assert.match(slot.innerHTML, /index.html#doc\/bc410-03\/l3\?term=Radio%20Button%20Group/);
   assert.equal(api.plan().items.length, 0);
   await click({ addTopic: 'screen-radio' });
   assert.match(slot.innerHTML, /담은 할 일 1개/);
@@ -925,4 +935,78 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
     }
   }
   console.log('PASS: deleted lists cannot pass a query or a pending wiki selection to the next list');
+
+  // The wiki's ALV guide can be used before the planner first assigns Report.
+  // Its position belongs to the assignment even when its Program changes.
+  const wikiFirst = {...student, id: 'wiki-first-position'};
+  window.CodeWikiPlanner.unmountStandalone();
+  api.setUser(null);
+  window.CODEWIKI_PLANNER_STANDALONE = false;
+  window.location.hash = '#alv';
+  window.CodeWikiPlanner.setUser(wikiFirst);
+  api.setUser(wikiFirst);
+  assert.equal(api.plan().program, undefined);
+  await next('reportPackage');
+  const alvFilter = elements.get('alvPending');
+  alvFilter.checked = true;
+  alvFilter.onchange();
+  const selected = tasksFor('alv').find(row => row.key === 'gridFirst');
+  await clickPlan({part: selected.part});
+  await clickPlan({step: String(selected.index)});
+  guideSlot.parentElement.scrollTop = 124;
+  guideSlot.parentElement.onscroll();
+  const oldView = api.readScreen();
+  assert.equal(oldView.alvPosition.openTask, selected.id);
+  elements.get('alvClose').onclick();
+  window.location.hash = '';
+  window.CODEWIKI_PLANNER_STANDALONE = true;
+  window.CodeWikiPlanner.mountStandalone(slot, wikiFirst);
+  assert.equal(api.plan().program, 'report');
+  await click({sample: 'Structure'});
+  const checkPosition = (completed = 1) => {
+    assert.equal(alvFilter.checked, true);
+    assert.equal(guideSlot.parentElement.scrollTop, 124);
+    assert.ok(guideSlot.innerHTML.includes(`data-step="${selected.index}" aria-expanded="true"`));
+    assert.equal(elements.get('alvProgress').value, completed);
+  };
+  assert.ok(api.startAlv());
+  checkPosition();
+  assert.equal(pending.checked, false);
+  assert.ok(api.chooseProgram('screen'));
+  checkPosition();
+  await login(wikiFirst.id);
+  assert.ok(api.startAlv());
+  checkPosition();
+  await login('wiki-first-other');
+  assert.ok(api.startAlv());
+  assert.equal(alvFilter.checked, false);
+  assert.equal(guideSlot.parentElement.scrollTop, 0);
+  await login(wikiFirst.id);
+  assert.ok(api.startAlv());
+  checkPosition();
+  api.startChecklist();
+  elements.get('examDelete').onclick();
+  storage.set('cw.planner.v1:' + encodeURIComponent('cw.exam.v1:' + wikiFirst.id) + ':screen', JSON.stringify(oldView));
+  await login(wikiFirst.id);
+  assert.ok(api.startAlv());
+  assert.equal(alvFilter.checked, false);
+  assert.equal(guideSlot.parentElement.scrollTop, 0);
+  assert.equal(step()[1], 'reportPackage');
+
+  // A planner edit can be the first action after upgrading the old ALV panel.
+  const legacyGuide = 'wiki-first-legacy-position';
+  storage.set('cw.planner.v1:' + encodeURIComponent('cw.exam.v1:' + legacyGuide) + ':screen', JSON.stringify({
+    active: 0, openPart: selected.part, openTask: selected.id, panel: {alv: true, pending: true, scroll: 124}
+  }));
+  await login(legacyGuide);
+  await click({sample: 'Structure'});
+  assert.ok(api.startAlv());
+  checkPosition(0);
+  assert.ok(api.addText('과제별 저장'));
+  assert.ok(api.chooseProgram('screen'));
+  assert.equal(api.plan().active, 1);
+  assert.equal(alvFilter.checked, false);
+  assert.equal(guideSlot.parentElement.scrollTop, 0);
+  assert.equal(step()[1], 'reportPackage');
+  console.log('PASS: ALV position survives Program selection and changes without crossing accounts or a reused list index');
 })().catch(err => { console.error(err); process.exitCode = 1; });

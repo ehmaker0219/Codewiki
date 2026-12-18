@@ -10,6 +10,7 @@ const { CodeWikiSpotlight: links, WIKI_DOCS: docs } = window;
 const rows = links.catalog();
 const keys = Array.from(rows, row => row.key);
 assert.equal(keys.length, new Set(keys).size);
+assert.ok(keys.includes('page:alv'));
 assert.ok(keys.includes('page:planner') && keys.indexOf('page:planner') < keys.indexOf('page:map'));
 assert.ok(!keys.some(key => /^page:(admin|mentoring|fi|foundation)$/.test(key)));
 const payload = row => ({ doc_id: row.id, section_id: row.section });
@@ -59,14 +60,28 @@ window.scrollTo = () => {};
 const ctx = vm.createContext({
   window, activeDocTabs: new Map(), activeDocModes: new Map(), currentDocId:'abap-sql-guide',
   articleContainer: { _applyDocView(tab, mode) { applied.push([tab, mode]); } },
-  history: { replaceState(a, b, hash) { window.location.hash = hash; } }
+  history: { pushState(a, b, hash) { window.location.hash = hash; } }
 });
 vm.runInContext(app.slice(app.indexOf('  function parseDocHash('), app.indexOf('  window.CodeWikiApp = {')) +
   'window.CodeWikiApp.openDoc = navigateTo;', ctx);
+// A copied link must reopen the same published tab after a full page load.
+for (const row of rows.filter(row => !row.page)) {
+  const path = ctx.documentPath(docs[row.id], row.tab, row.mode);
+  const parsed = ctx.parseDocHash(path);
+  assert.equal(parsed.docId, row.id, row.key);
+  if (row.tab) assert.equal(parsed.redirectTab, row.tab, row.key);
+  if (row.mode) assert.equal(parsed.modeHint, row.mode, row.key);
+  assert.equal(ctx.returnDestination('#doc/' + path), '#doc/' + path, row.key);
+}
+ctx.registerPage(['board', 'map', 'alv'], () => {});
+for (const hash of ['#board', '#map']) assert.equal(ctx.returnDestination(hash), hash);
+for (const hash of ['#alv', '#admin', '#doc/missing', '#doc/__proto__', '#missing']) {
+  assert.equal(ctx.returnDestination(hash), '#doc/welcome-abap');
+}
 links.open(target('abap-sql-guide/new/join'));
 links.open(target('abap-sql-guide/classic/dml'));
 assert.deepEqual(applied, [['join','new'], ['dml','classic']]);
-assert.equal(window.location.hash, '#doc/abap-sql-guide/classic');
+assert.equal(window.location.hash, '#doc/abap-sql-guide/classic/dml');
 
 // A deployment can add a tab to an old course, change a label and remove a
 // destination in one pass. No Git checkout, clock or manual ranking needed.

@@ -34,6 +34,7 @@ declare
   bad jsonb;
   map jsonb;
   saved jsonb;
+  remaining integer;
 begin
   r := public.cw_admin_update_setting(s, 'feature_flags', '{"programReviewTabs":{"basic-session-review":false}}');
   assert r->>'code' = 'CW_ADMIN_REQUIRED', 'students cannot change review availability';
@@ -58,6 +59,12 @@ begin
   r := public.cw_client_sync(s, 'unit-03', 'ABAP', 'desktop', 'review-lock-client');
   assert r->'feature_flags'->'programReviewTabs'->'exam-2030-01-02' = 'false', 'student runtime receives tab-level state';
   assert not (r->'feature_flags'->'programReviewTabs' ? 'future-unconfigured-review'), 'new tabs remain unset/available';
+
+  r := public.cw_admin_update_setting(a, 'feature_flags', '{"programReviewTabs":{"page_planner":true,"page_alv":false}}');
+  assert (r->>'ok')::boolean;
+  r := public.cw_client_sync(s, 'page:alv', 'ALV 만들기', 'desktop', 'review-lock-client');
+  assert r->'feature_flags'->'programReviewTabs'->'page_planner' = 'true';
+  assert r->'feature_flags'->'programReviewTabs'->'page_alv' = 'false';
 
   for bad in select value from jsonb_array_elements('[
     {}, {"dataGame":false}, {"programReviewTabs":null}, {"programReviewTabs":[]},
@@ -89,11 +96,11 @@ begin
   r := public.cw_admin_update_setting(a, 'feature_flags', '{"programReviewTabs":{"doc_abap-sql-guide":true}}');
   assert r->'value'->'programReviewTabs' @> '{"doc_abap-sql-guide":true,"doc_abap-sql-guide_new_select":false,"page_planner":false,"exam-2030-01-02":false}';
 
-  -- Six IDs already exist. Exercise 1,018 further submenu IDs in bounded
-  -- patches, including 200-key writes and a merged state larger than 32 KiB.
-  for first_id in 1..1018 by 200 loop
+  -- Fill the remaining slots using 200-key patches and a merged state over 32 KiB.
+  select 1024 - count(*) into remaining from jsonb_each(r->'value'->'programReviewTabs');
+  for first_id in 1..remaining by 200 loop
     select jsonb_object_agg(rpad('doc_unit-' || n || '_lesson_',120,'x'), false)
-      into map from generate_series(first_id, least(first_id+199, 1018)) n;
+      into map from generate_series(first_id, least(first_id+199, remaining)) n;
     r := public.cw_admin_update_setting(a, 'feature_flags', jsonb_build_object('programReviewTabs', map));
     assert (r->>'ok')::boolean, 'valid menu patches can grow the catalog past 200';
   end loop;

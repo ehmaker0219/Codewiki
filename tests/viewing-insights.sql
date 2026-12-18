@@ -14,7 +14,7 @@ declare
   v_top_doc jsonb;
   feature text;
   features constant text[] := array['page:board','page:study','page:mentoring','page:foundation','page:fi',
-                                   'page:planner','page:map','page:screen-map','page:data-game'];
+                                   'page:planner','page:alv','page:map','page:screen-map','page:data-game'];
 begin
   -- Create temporary admin + two approved students in this rolled-back transaction.
   insert into public.cw_users (username, password_hash, full_name, role, status, session_token, session_expires_at)

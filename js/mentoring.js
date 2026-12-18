@@ -631,7 +631,6 @@
       }
       return;
     }
-    window.CodeWikiBoard?.closeIfActive();window.CodeWikiFoundation?.leave?.();window.CodeWikiFiStudy?.leave?.();window.CodeWikiPlanner?.leave?.();
     window.CodeWikiApp?.clearDocumentSelection?.();
     if(!preview)window.CodeWikiApp?.setPageTitle?.('멘토링');
     document.getElementById('quizModeBtn')?.classList.add('hidden');
@@ -782,9 +781,10 @@
     if(e?.data&&typeof e.data==='object'&&e.data.actorId&&e.data.actorId!==actor?.id)return;
     $('mentoringUpdates').hidden=false;
   });
-  window.addEventListener('hashchange',route);
+  if (window.CodeWikiApp?.registerPage) window.CodeWikiApp.registerPage('mentoring', route);
+  else window.addEventListener('hashchange', route);
   window.addEventListener('online',()=>{if(dirty&&local?.draft)scheduleSave();});
   window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
-  trigger.addEventListener('click',()=>{if(session||previewActor){location.hash='#mentoring';route();}});
+  trigger.addEventListener('click',()=>{if(session||previewActor){if(location.hash==='#mentoring')route();else location.hash='#mentoring';}});
   window.CodeWikiMentoring={setUser,leave(){if(location.hash==='#mentoring')history.replaceState(null,'','#doc/'+(window.CodeWikiApp?.getCurrentDocId()||'welcome-abap'));route();}};
 })();

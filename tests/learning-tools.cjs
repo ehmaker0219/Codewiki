@@ -533,7 +533,7 @@ const gridTop = dec16.sections[2].blocks.find(b => b.type === 'code' && b.label.
 assert.match(gridTop.code, /go_alv_grid\s+TYPE REF TO cl_gui_alv_grid\.\s+DATA gt_books TYPE STANDARD TABLE OF sbook\./,
   'Unit 4 can replace just the output table declaration without breaking the Unit 3 DATA chain');
 assert.match(JSON.stringify(dec16.sections[3]), /container_name\s*=\s*'MY_CONTROL_AREA'/);
-for (const term of ['MY_CONTROL_AREA', 'CONTAINER_NAME', 'I_PARENT', 'go_container', 'go_alv_grid']) {
+for (const term of ['MY_CONTROL_AREA', 'CONTAINER_NAME', 'I_PARENT', 'go_container', 'go_alv_grid', 'REFRESH_TABLE_DISPLAY']) {
   const hits = tools.search(index, term);
   for (const id of ['bc405-03', dec16.id]) assert.ok(hits.some(r => r.doc.id === id), term + ' in ' + id);
 }

@@ -31,9 +31,9 @@ const read = name => fs.readFileSync(name, 'utf8');
   assert.equal(get('boardWriteModal').innerHTML, '', 'losing approval resets board state');
   board.setUser(student);
   return board.openBoardView().then(() => {
-    get('articleContainer').innerHTML = '<button>admin action</button>';
+    get('boardPage').innerHTML = '<button>admin action</button>';
     board.setUser(null);
-    assert.equal(get('articleContainer').innerHTML, '', 'logout removes the rendered board');
+    assert.equal(get('boardPage').innerHTML, '', 'logout removes the rendered board');
     assert.deepEqual(opened, ['abap-basics'], 'the current document is rendered again');
   });
 })().then(() => {
@@ -54,17 +54,17 @@ const read = name => fs.readFileSync(name, 'utf8');
 
   // 4. Navigation renders once: a hash change defers to the hashchange handler, and admin redirects from student home / student-only docs.
   const app = read('js/app.js');
-  const slice = app.slice(app.indexOf('  // When the hash changes, render once'), app.indexOf('  window.CodeWikiApp = {'));
+  const slice = app.slice(app.indexOf('  function parseDocHash('), app.indexOf('  window.CodeWikiApp = {'));
   const renders = [];
   let adminHomeCalls = 0, currentRole = 'student';
   const scrolled = [], appliedViews = [];
   const targetSection = { hidden: true, dataset: { sectionTab: 'l2' }, offsetWidth: 1,
     classList: { add(c){ this.added = c; }, remove(){} }, scrollIntoView(opts){ scrolled.push(opts); } };
-  const nav = {window:{location:{hash:'#study'}, WIKI_DOCS:{'abap-basics':{}, 'welcome-abap':{isHome:true}, 'abap-thinking-flow':{studentOnly:true}}, scrollTo(){},
+  const nav = {window:{location:{hash:'#study'}, WIKI_DOCS:{'abap-basics':{id:'abap-basics', sectionTabs:[{id:'l2'}]}, 'welcome-abap':{id:'welcome-abap',isHome:true}, 'abap-thinking-flow':{id:'abap-thinking-flow',studentOnly:true}}, scrollTo(){},
       CodeWikiAuth:{getCurrentUser:()=>({role:currentRole})}, CodeWikiAdminMembers:{openHome(){adminHomeCalls++;}}},
     document:{getElementById:id=>id==='sec-3'?targetSection:null, querySelectorAll:()=>[]},
     articleContainer:{_applyDocView(tab, mode){ appliedViews.push([tab, mode]); if (tab === 'l2') targetSection.hidden = false; }, querySelector:()=>({hidden:false})},
-    currentDocId:'abap-basics', history:{replaceState(_a,_b,h){ nav.window.location.hash = h; }},
+    currentDocId:'abap-basics', activeDocTabs:new Map(), activeDocModes:new Map(), history:{pushState(_a,_b,h){nav.window.location.hash=h;},replaceState(_a,_b,h){ nav.window.location.hash = h; }},
     getHomeDocId:()=>'welcome-abap', renderDocument:id=>renders.push(id), currentTrack:'abap'};
   vm.runInNewContext(slice + '\nwindow.navigateTo = navigateTo; window.isDocAccessible = isDocAccessible; window.pending = () => pendingNavigation; window.consumeSection = consumePendingSection;', nav);
   nav.window.navigateTo('abap-basics');
@@ -77,6 +77,17 @@ const read = name => fs.readFileSync(name, 'utf8');
   assert.deepEqual(appliedViews, [['l2', null]], 'hidden target section activates its tab before scrolling');
   assert.equal(scrolled.length, 1, 'same-doc section jump scrolls directly to target section');
   assert.equal(targetSection.classList.added, 'search-jump-highlight', 'target section receives jump highlight');
+  // A document may have been locked while the board hid the current article.
+  nav.window.location.hash = '#board';
+  nav.window.CodeWikiTelemetry = {isMenuEnabled: id => id !== 'abap-basics'};
+  nav.window.navigateTo('abap-basics', 'l2');
+  assert.equal(nav.window.location.hash, '#doc/welcome-abap', 'returning from the board cannot strand a student on a locked document');
+  assert.equal(nav.window.pending(), 'welcome-abap');
+  assert.equal(adminHomeCalls, 0, 'student fallback stays in the wiki');
+  nav.window.location.hash = '#board';
+  nav.window.CodeWikiTelemetry.isMenuEnabled = () => true;
+  nav.window.navigateTo('abap-basics', 'l2');
+  assert.equal(nav.window.location.hash, '#doc/abap-basics/l2', 'the original tab is restored while accessible');
   currentRole = 'admin';
   assert.equal(nav.window.isDocAccessible(nav.window.WIKI_DOCS['welcome-abap']), false, 'student home must not be accessible to admin');
   assert.equal(nav.window.isDocAccessible(nav.window.WIKI_DOCS['abap-thinking-flow']), false, 'studentOnly docs must not be accessible to admin');

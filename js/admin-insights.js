@@ -72,6 +72,7 @@
     'page:foundation': '파운데이션',
     'page:fi': 'FI 공부',
     'page:planner': '코드플래너',
+    'page:alv': 'ALV 만들기',
     'page:map': 'Report Program',
     'page:screen-map': 'Screen Program',
     'page:data-game': 'DATA 미니게임',
@@ -246,7 +247,7 @@
   function spotlightOptions(targets, selected, query = '') {
     const words = query.toLowerCase().trim().split(/\s+/);
     const rows = targets.filter(row => {
-      const text = (row.title + ' ' + row.key).toLowerCase();
+      const text = (row.title.replace(/\s+/g, '') + ' ' + row.key).toLowerCase();
       return words.every(word => text.includes(word));
     });
     const prompt = rows.length ? '화면을 선택하세요 (' + rows.length + '개)' : '검색 결과가 없어요';

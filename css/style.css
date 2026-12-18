@@ -2365,6 +2365,11 @@ body:not(.authenticated) .app-layout {
 /* ==========================================================================
    수정 · 업데이트 건의 게시판 (Toss Style Feedback Board)
    ========================================================================== */
+.app-shell:not(.board-mode-shell) #boardPage,
+.app-shell.board-mode-shell :is(#articleContainer, #sidebarRight) {
+  display: none;
+}
+
 .app-shell.board-mode-shell {
   grid-template-columns: minmax(0, 1fr);
 }

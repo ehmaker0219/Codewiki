@@ -306,7 +306,6 @@
     host.hidden=!open;shell.classList.toggle('study-hidden',open);
     document.getElementById('openStudyBtn')?.classList.toggle('active',open);
     if(!open){closeImageLightbox();return;}
-    window.CodeWikiBoard?.closeIfActive();window.CodeWikiFoundation?.leave?.();window.CodeWikiFiStudy?.leave?.();window.CodeWikiPlanner?.leave?.();
     window.CodeWikiApp?.clearDocumentSelection?.();
     window.CodeWikiApp?.setPageTitle?.('내 공부방');
     document.getElementById('quizModeBtn')?.classList.add('hidden');
@@ -361,6 +360,7 @@
       <div class="study-layout" id="studyLayout"><aside class="study-library" aria-label="내 필기"><div class="study-library-heading"><h2>내 필기</h2><div class="study-library-actions"><button type="button" id="studyNew" class="toss-primary-btn">+ 새 노트</button><button type="button" id="studyLibraryToggle" class="study-library-toggle" aria-controls="studyLibraryContent" aria-expanded="true" aria-label="내 필기 접기" title="내 필기 접기">${line('m14 6-6 6 6 6')}</button></div></div>
       <div class="study-library-content" id="studyLibraryContent">
       <label class="sr-only" for="studySearch">노트 제목 검색</label><input id="studySearch" type="search" placeholder="노트 제목 검색"><div class="study-import"><button type="button" id="studyImport" class="toss-chip-btn" title="TXT·MD 파일을 여러 개 선택할 수 있습니다">TXT · MD 가져오기</button><input type="file" id="studyFile" accept=".txt,.md,text/plain,text/markdown" multiple hidden><p id="studyImportStatus" role="status" aria-live="polite"></p></div>
+      <details id="studyDrafts" class="study-drafts" hidden><summary>다른 탭의 임시 필기</summary><div id="studyDraftList" class="study-list"></div></details>
       <div id="studyFolders" class="study-folders"></div><p id="studyListStatus" role="status"></p><button type="button" id="studyRetryList" class="toss-chip-btn" hidden>목록 다시 불러오기</button><div id="studyList" class="study-list"></div></div></aside>
       <section class="study-notebook"><div id="studyEmpty" class="study-empty"><span aria-hidden="true">✎</span><h2>첫 페이지를 펼쳐 보세요</h2><p>새 노트를 만들거나 메모장 파일을 가져오세요.</p></div>
       <div id="studyEditor" hidden><div class="study-note-heading"><label class="sr-only" for="studyTitle">노트 제목</label><input id="studyTitle" class="study-title" maxlength="120" placeholder="노트 제목">
@@ -385,7 +385,7 @@
       <div id="studyImageLightbox" class="study-image-lightbox" role="dialog" aria-modal="true" aria-label="이미지 크게 보기" hidden><button type="button" id="studyLightboxClose" class="study-lightbox-close" aria-label="닫기" title="닫기 (Esc)">✕</button><img id="studyLightboxImg" class="study-lightbox-img" alt=""><p id="studyLightboxCaption" class="study-lightbox-caption"></p></div>`;
     setLibraryCollapsed(false);
     byId('studyLibraryToggle').addEventListener('click',()=>setLibraryCollapsed(!byId('studyLibraryContent').hidden));
-    byId('studyNew').addEventListener('click',()=>void createNote());
+    byId('studyNew').addEventListener('click',()=>createNote());
     byId('studyRetryList').addEventListener('click',()=>{void list();void folders?.load();});
     byId('studySearch').addEventListener('input',renderList);
     byId('studyImport').addEventListener('click',()=>byId('studyFile').click());
@@ -563,8 +563,24 @@
       if(match&&document.activeElement===document.body)match.focus({preventScroll:true});
     }
   }
+  function renderDrafts() {
+    if(!mounted||!store||host.hidden)return;
+    const s=store,entries=s.otherDrafts();
+    const details=byId('studyDrafts'),list=byId('studyDraftList');
+    details.hidden=!entries.length;
+    list.innerHTML=entries.map(({title,savedAt},index)=>
+      `<button type="button" class="study-note-link" data-draft="${index}"><strong>${esc(title||'제목 없는 노트')}</strong><span>${esc(date(savedAt))} · 사본으로 열기</span></button>`
+    ).join('');
+    list.querySelectorAll('[data-draft]').forEach(button=>button.addEventListener('click',()=>{
+      if(store!==s||transition||s.busy)return;
+      const draft=entries[button.dataset.draft].read();
+      if(!draft){renderDrafts();window.alert('이미 저장했거나 삭제한 임시 필기입니다.');return;}
+      createNote((draft.title||'제목 없는 노트').slice(0,115)+' (사본)',draft.body);
+    }));
+  }
   async function list() {
     if(!store||loading)return;
+    renderDrafts();
     const s=store,version=++loadVersion,changes=new Map();listChanges=changes;
     loading=true;byId('studyListStatus').textContent='목록 불러오는 중…';byId('studyRetryList').hidden=true;
     try {
@@ -596,13 +612,13 @@
     catch {if(store===s)window.alert('노트를 불러오지 못했습니다. 다시 시도해 주세요.');}
     finally {if(store===s)lock(false);}
   }
-  async function createNote(title='',body='') {
+  function createNote(title='',body='') {
     if(transition||!store)return;lock(true);const s=store;let created=false;
     try {
       if(s.dirty){window.alert('현재 글을 저장한 뒤 새 노트를 만들어 주세요.');return;}
       const nextTitle=(title||defaultNoteTitle()).slice(0,120);
       if(!s.select({id:crypto.randomUUID(),title:nextTitle,body,revision:0}))return;
-      created=true;s.edit(nextTitle,body);fill();if(body)await s.save();
+      created=true;s.edit(nextTitle,body);fill();
     }
     finally {if(store===s){lock(false);if(created)byId('studyTitle').focus();}}
   }
@@ -666,10 +682,12 @@
     const lb=byId('studyImageLightbox');
     if(lb&&!lb.hidden){e.preventDefault();closeImageLightbox();}
   });
-  window.addEventListener('hashchange',route);
+  if (window.CodeWikiApp?.registerPage) window.CodeWikiApp.registerPage('study', route);
+  else window.addEventListener('hashchange', route);
   window.addEventListener('pointerdown',e=>{
     if(host.hidden)return;
     host.querySelectorAll('.study-table-menu[open],.study-color-menu[open]').forEach(menu=>{if(!menu.contains(e.target))menu.open=false;});
   });
   window.addEventListener('beforeunload',e=>{if(store?.dirty){e.preventDefault();e.returnValue='';}});
+  window.addEventListener('focus',renderDrafts);
 })();

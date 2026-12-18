@@ -340,7 +340,7 @@ assert.match(html, /<details class="sidebar-menu-group" id="sbThinkingFlowItem"/
 // Exercise the real router: same-document sidebar links and browser history
 // switch sections without destroying the mounted Decision Tree.
 const app = fs.readFileSync('js/app.js','utf8');
-const router = app.slice(app.indexOf('  // When the hash changes, render once'), app.indexOf('  window.CodeWikiApp = {'));
+const router = app.slice(app.indexOf('  function parseDocHash('), app.indexOf('  window.CodeWikiApp = {'));
 const hashStart = app.indexOf('    window.addEventListener("hashchange"');
 const hashHandler = app.slice(hashStart, app.indexOf('    const quizModeBtn', hashStart));
 const applied = [], rendered = [], handlers = {};
@@ -395,7 +395,9 @@ assert.deepEqual(applied.at(-1),['flow',null]);
 // document context even though renderDocument does not run again.
 const resumedView = {id:doc.id, tabId:'flow'};
 const visits = [];
-nav.appShell.classList.contains = name => name === 'planner-hidden';
+nav.window.location.hash = '#planner';
+nav.registerPage('planner', () => {});
+nav.window.location.hash = '#doc/abap-thinking-flow/flow';
 nav.window.CodeWikiPlanner = {resumeDocument: hash => hash === '#doc/abap-thinking-flow/flow'};
 nav.window.CodeWikiApp = {getCurrentDocView: () => resumedView};
 nav.window.CodeWikiTelemetry = {trackDocView: (...args) => visits.push(args)};

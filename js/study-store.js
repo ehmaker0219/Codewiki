@@ -1,51 +1,110 @@
 /* Private draft persistence and serialized, revision-checked server writes. */
 (() => {
-  function resolveTabId(explicit) {
-    if (explicit !== undefined) return explicit;
+  function resolveTabId() {
+    const fresh=globalThis.crypto?.randomUUID?.() || (Date.now().toString(36) + '-' + Math.random().toString(36).slice(2));
     try {
       const ss = globalThis.sessionStorage;
-      if (!ss) return null;
+      if (!ss) return fresh;
       const storageKey = 'codewiki_study_tab_v1';
-      let id = ss.getItem(storageKey);
-      if (!id) {
-        id = globalThis.crypto?.randomUUID?.() || (Date.now().toString(36) + '-' + Math.random().toString(36).slice(2));
-        ss.setItem(storageKey, id);
-      }
+      const previous=ss.getItem(storageKey);
+      // Duplicating a browser tab also copies its sessionStorage. An ordinary
+      // reload releases this marker on pagehide, a duplicate inherits it.
+      const activeKey=storageKey+':active';
+      const id=previous&&!ss.getItem(activeKey)?previous:fresh;
+      ss.setItem(storageKey,id);
+      const mark=active=>{
+        try {if(active)ss.setItem(activeKey,id);else if(ss.getItem(activeKey)===id)ss.removeItem(activeKey);} catch {}
+      };
+      window.addEventListener?.('pagehide',()=>mark(false));
+      window.addEventListener?.('pageshow',()=>mark(true));
+      mark(true);
       return id;
-    } catch { return null; }
+    } catch { /* Keep this page isolated even if session storage is disabled. */ }
+    return fresh;
   }
+  let pageTab;
   function create({rpc,storage,owner,token,onChange=()=>{},requestTimeout=15000,tabId}) {
     const isConflict=error=>error?.code==='PT409'||error?.code==='40001';
-    const key='codewiki_study_draft_v1:'+owner;
-    const myTab=resolveTabId(tabId);
+    const legacyKey='codewiki_study_draft_v1:'+owner;
+    const prefix=legacyKey+':tab:';
+    const myTab=tabId||(pageTab??=resolveTabId());
+    const key=prefix+encodeURIComponent(myTab);
     const conflictMessage='서버에 다른 버전이 있습니다. 현재 글로 저장하면 서버 글을 바꿉니다.';
     let current=null,dirty=false,alive=true,pending=null,saving=false,conflicted=false,sequence=0,inFlightSeq=-1,queued=false,status='',cacheFailed=false;
-    // Drafts are stored per note in one owner-scoped slot tagged by tabId.
-    // A tab only removes the draft it wrote itself, so opening or saving a note
-    // in another tab never deletes or overwrites a different tab's unsaved draft.
+    // Keep the existing per-note format, but never read/modify/write another
+    // tab's slot. This also prevents concurrent edits to different notes racing.
     let ownedId=null;
+    const legacyIds=new Set();
     const emit=()=>{if(alive)onChange();};
     const validDraft=d=>d&&/^[a-f0-9-]{36}$/i.test(d.id)&&typeof d.title==='string'&&d.title.length<=120&&typeof d.body==='string'&&d.body.length<=200000&&Number.isInteger(d.revision)&&d.revision>=0;
-    const isOwnDraft=d=>!d?.ownerTab||!myTab||d.ownerTab===myTab;
-    function readDrafts() {
+    const isOwnDraft=d=>!d?.ownerTab||d.ownerTab===myTab;
+    function readDrafts(slot) {
       let raw=null;
-      try {raw=JSON.parse(storage.getItem(key)||'null');} catch {return {};}
+      try {raw=JSON.parse(storage.getItem(slot)||'null');} catch {return {};}
       if(!raw||typeof raw!=='object')return {};
       if(raw.v===2&&raw.drafts&&typeof raw.drafts==='object')return {...raw.drafts};
       return validDraft(raw)?{[raw.id]:raw}:{}; // legacy single-draft format
     }
+    function writeDrafts(slot,drafts) {
+      if(Object.keys(drafts).length)storage.setItem(slot,JSON.stringify({v:2,drafts}));
+      else storage.removeItem(slot);
+    }
+    function readOwnDrafts() {
+      const drafts=readDrafts(key);
+      const legacy=readDrafts(legacyKey);
+      for(const [id,d] of Object.entries(legacy)) {
+        if(!validDraft(d)||d.id!==id||!isOwnDraft(d))continue;
+        legacyIds.add(id);
+        drafts[id]??=d;
+      }
+      return drafts;
+    }
+    // Recovery is opt-in. Copy to a new note, never take ownership of a
+    // different tab's live buffer or write the recovered text to the server.
+    function otherDrafts() {
+      if(!alive)return [];
+      const entries=[];
+      const collect=slot=>{
+        for(const d of Object.values(readDrafts(slot))) {
+          if(!validDraft(d)||(slot===legacyKey&&isOwnDraft(d)))continue;
+          const {id,title,savedAt}=d;
+          entries.push({title,savedAt,read:()=>{
+            const latest=alive&&readDrafts(slot)[id];
+            return validDraft(latest)&&latest.id===id?latest:null;
+          }});
+        }
+      };
+      collect(legacyKey);
+      try {
+        for(let i=0;i<storage.length;i++){
+          const slot=storage.key(i);
+          if(slot?.startsWith(prefix)&&slot!==key)collect(slot);
+        }
+      } catch { /* Other tabs may have no accessible storage. */ }
+      return entries.sort((a,b)=>(b.savedAt||0)-(a.savedAt||0));
+    }
     const persist=()=>{
       try {
-        const drafts=readDrafts();
+        const drafts=readDrafts(key);
+        const previous=ownedId;
         if(current&&dirty){
-          if(ownedId&&ownedId!==current.id&&isOwnDraft(drafts[ownedId]))delete drafts[ownedId];
-          drafts[current.id]={...current,saveConflict:conflicted,savedAt:Date.now(),...(myTab?{ownerTab:myTab}:{})};
+          if(ownedId&&ownedId!==current.id)delete drafts[ownedId];
+          drafts[current.id]={...current,saveConflict:conflicted,savedAt:Date.now(),ownerTab:myTab};
           ownedId=current.id;
         } else if(ownedId){
-          if(isOwnDraft(drafts[ownedId]))delete drafts[ownedId];
+          delete drafts[ownedId];
           ownedId=null;
         } else {cacheFailed=false;return;}
-        if(Object.keys(drafts).length)storage.setItem(key,JSON.stringify({v:2,drafts}));else storage.removeItem(key);
+        writeDrafts(key,drafts);
+        // Retire a legacy copy only after the new slot or server save succeeds.
+        if(legacyIds.has(previous)){
+          const legacy=readDrafts(legacyKey);
+          if(legacy[previous]&&isOwnDraft(legacy[previous])){
+            delete legacy[previous];
+            writeDrafts(legacyKey,legacy);
+          }
+          legacyIds.delete(previous);
+        }
         cacheFailed=false;
       }
       catch {cacheFailed=true;}
@@ -70,9 +129,7 @@
     }
     function restore() {
       try {
-        const drafts=Object.values(readDrafts()).filter(validDraft);
-        if(!drafts.length)return;
-        const ownDrafts=myTab?drafts.filter(d=>!d.ownerTab||d.ownerTab===myTab):drafts;
+        const ownDrafts=Object.values(readOwnDrafts()).filter(d=>validDraft(d)&&isOwnDraft(d));
         if(!ownDrafts.length)return;
         const latest=ownDrafts.reduce((a,b)=>(Number(b.savedAt)||0)>(Number(a.savedAt)||0)?b:a);
         applyRestoredDraft(latest);
@@ -80,7 +137,7 @@
     }
     function getDraft(id) {
       if(!id)return null;
-      const d=readDrafts()[id];
+      const d=readOwnDrafts()[id];
       return validDraft(d)&&isOwnDraft(d)?d:null;
     }
     function restoreDraft(id) {
@@ -168,7 +225,7 @@
     restore();
     return {get current(){return current;},get dirty(){return dirty;},get busy(){return saving;},
       get status(){return cacheFailed?'브라우저 임시 저장을 사용할 수 없습니다. 저장하거나 내려받아 주세요.':status;},
-      edit,select,save,call,getDraft,restoreDraft,dispose(){alive=false;},get conflicted(){return conflicted;},get alive(){return alive;}};
+      edit,select,save,call,getDraft,restoreDraft,otherDrafts,dispose(){alive=false;},get conflicted(){return conflicted;},get alive(){return alive;}};
   }
   window.CodeWikiStudyStore={create};
 })();

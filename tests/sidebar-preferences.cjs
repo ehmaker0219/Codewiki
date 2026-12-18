@@ -8,6 +8,7 @@ const source = [
   fragment('  const defaultCategories', '  // 문서 데이터'),
   fragment('  function initSidebarPreferences()', '  function initControls()'),
   fragment('  function renderCategoryNavigation()', '  function renderEditorCode('),
+  fragment('  const pageRoutes', '  let pendingNavigation'),
   'const sidebarPrefs = initSidebarPreferences();',
   'const syncAccess = ' + fragment('syncAccess: () => {', '\n  };').slice('syncAccess: '.length)
 ].join('\n');

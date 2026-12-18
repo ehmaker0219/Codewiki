@@ -110,7 +110,7 @@ assert.deepEqual(ordered(true), [0,1,4,5,3]);
 list.grouped = false;
 assert.deepEqual(ordered(false), [0,1,2,3,4,5]);
 
-function mount({resume, sync} = {}) {
+function mount({resume, sync, hash} = {}) {
   const nodes = {};
   const events = [];
   function node() {
@@ -141,7 +141,7 @@ function mount({resume, sync} = {}) {
   };
   const listeners = new Map();
   const emit = (type, event = {}) => listeners.get(type)?.forEach(fn => fn(event));
-  const window = { CodeWikiExamGuidance: guide, CodeWikiPlannerResume: resume, CodeWikiPlannerSync: sync,
+  const window = { location: {hash}, CodeWikiExamGuidance: guide, CodeWikiPlannerResume: resume, CodeWikiPlannerSync: sync,
     addEventListener(type, listener) {
       if (!listeners.has(type)) listeners.set(type, []);
       listeners.get(type).push(listener);
@@ -154,10 +154,11 @@ function mount({resume, sync} = {}) {
   });
   const localStorage = store(storage);
   window.sessionStorage = store(new Map());
-  vm.runInNewContext(source, { document, window, localStorage, setTimeout, clearTimeout, crypto: { randomUUID }, confirm: () => true,
+  vm.runInNewContext(source, { URL, document, window, localStorage, setTimeout, clearTimeout, crypto: { randomUUID }, confirm: () => true,
     Option: class { constructor(text, value) { this.text = this.textContent = text; this.value = String(value); } },
     CustomEvent: class { constructor(type) { this.type = type; } } });
   const api = window.CodeWikiExamChecklist;
+  if (hash === '#alv') window.CodeWikiPlanner = {renderPanel: (_, plan) => plan.items};
   api.setUser(user);
   const submit = { preventDefault() {} };
   return { api, nodes, localStorage, sessionStorage: window.sessionStorage, submit, events, emit, document, window };
@@ -658,7 +659,7 @@ function checkPopup() {
   };
   assert.ok(!n.examAlvToggle.hidden, 'only ALV is offered on wiki login');
   window.CodeWikiTelemetry = {isMenuEnabled: key => key !== 'page:planner'};
-  n.examAlvToggle.onclick();
+  api.startAlv();
   api.startAlv();
   api.switchWorkspace(true);
   assert.ok(n.examAlvToggle.hidden, 'only checklist is offered in the planner');
@@ -695,7 +696,7 @@ function checkPopup() {
   assert.equal(n.examPlan.hidden, false);
   api.switchWorkspace(false);
   assert.ok(!n.examAlvToggle.hidden);
-  n.examAlvToggle.onclick();
+  api.startAlv();
   assert.ok(!n.alvPanel.hidden && !child.closed);
   assert.equal(child.document.title, '체크리스트 · 코드플래너');
   assert.equal(windows.length, 1, 'ALV stays inside the wiki');
@@ -704,7 +705,7 @@ function checkPopup() {
   assert.ok(!n.examPending.checked);
   n.alvClose.onclick();
   assert.ok(n.alvPanel.hidden && !child.closed);
-  n.examAlvToggle.onclick();
+  api.startAlv();
   assert.deepEqual(Array.from(api.plan().items, item => item.topic), ['parameter']);
   api.switchWorkspace(true);
   assert.ok(n.examAlvToggle.hidden && !child.closed);
@@ -747,7 +748,7 @@ function checkPopup() {
   api.setUser(null);
   assert.ok(windows[4].closed && n.examPanel.hidden && n.examPanel.ownerDocument === document);
   api.setUser(user);
-  n.examAlvToggle.onclick();
+  api.startAlv();
   assert.equal(windows.length, 5);
   assert.ok(!n.alvPanel.hidden);
   api.switchWorkspace(true);
@@ -760,10 +761,10 @@ function checkPopup() {
   assert.equal(n.examPanel.ownerDocument, windows[6].document);
   n.examClose.onclick();
   api.switchWorkspace(false);
-  n.examAlvToggle.onclick();
+  api.startAlv();
   n.alvPopup.onclick();
   assert.equal(n.alvPanel.ownerDocument, windows[7].document);
-  n.examAlvToggle.onclick();
+  n.examAlvToggle.onclick({preventDefault() {}});
   assert.equal(windows[7].focusCount, 2);
   api.switchWorkspace(true);
   api.startChecklist();
@@ -780,14 +781,14 @@ function checkPopup() {
   n.examClose.onclick();
   assert.ok(n.examAlert.hidden);
   api.switchWorkspace(false);
-  n.examAlvToggle.onclick();
+  api.startAlv();
   assert.ok(!n.alvPanel.hidden && n.examPanel.hidden);
   api.switchWorkspace(true);
   assert.ok(n.alvPanel.hidden, 'inline ALV stays out of the planner');
   api.restorePanel({alv:true,mode:'panel'});
   assert.ok(n.examPanel.hidden, 'a legacy ALV panel never opens in the planner');
   api.switchWorkspace(false);
-  n.examAlvToggle.onclick();
+  api.startAlv();
   window.CodeWikiTelemetry = {isMenuEnabled: () => false};
   api.closeForMenuLock();
   assert.ok(n.alvPanel.hidden && n.examPanel.hidden, 'a remote lock also closes the inline wiki guide');
@@ -799,13 +800,41 @@ function checkPopup() {
 (async () => {
   const standalone = fs.readFileSync('planner.html', 'utf8');
   assert.equal(html.match(/id="examAlvToggle"/g)?.length, 1);
-  assert.match(html, /<span>홈<\/span>\s*<\/a>\s*<button[^>]+id="examAlvToggle"[^>]+class="sb-menu-item"[^>]+aria-controls="alvPanel"[^>]*>[\s\S]*?<span>ALV 만들기<\/span>\s*<\/button>\s*<details[^>]+id="sbThinkingFlowItem"/);
+  assert.match(html, /<span>홈<\/span>\s*<\/a>\s*<a href="#alv" id="examAlvToggle"[^>]+class="sb-menu-item"[^>]+aria-controls="alvPanel"[^>]*>[\s\S]*?<span>ALV 만들기<\/span>\s*<\/a>\s*<details[^>]+id="sbThinkingFlowItem"/);
   assert.doesNotMatch(standalone, /id="examAlvToggle"/);
   for (const page of [html, standalone]) {
     assert.match(page, /id="examPanel"/);
     assert.match(page, /id="examPlan"/);
     assert.doesNotMatch(page, /id="exam(?:Edit|Program|Open|File\w*|Reader|Pdf|Replace|Resume|RemoveFile|Back)"/);
     assert.doesNotMatch(page, /js\/(?:exam-pdf|planner-files|planner-sync-files)\.js/);
+  }
+  {
+    const {nodes, window, emit, api} = mount({hash:'#alv'});
+    assert.equal(nodes.alvPanel.hidden, false);
+    window.location.hash = '#doc/unit-02';
+    emit('hashchange');
+    assert.ok(nodes.alvPanel.hidden);
+    window.location.hash = '#alv';
+    emit('hashchange', {oldURL:'https://example.org/index.html#doc/unit-02'});
+    assert.ok(!nodes.alvPanel.hidden);
+    nodes.alvClose.onclick();
+    assert.equal(window.location.hash, '#doc/unit-02');
+    emit('hashchange');
+    // A feature visited after a document must replace that stale return URL.
+    for (const previous of ['#map', '#board', '#doc/abap-sql-guide/new/join']) {
+      window.location.hash = '#alv';
+      emit('hashchange', {oldURL:'https://example.org/index.html' + previous});
+      nodes.alvClose.onclick();
+      assert.equal(window.location.hash, previous);
+      emit('hashchange');
+      assert.ok(nodes.alvPanel.hidden);
+    }
+    window.location.hash = '#alv';
+    window.CodeWikiTelemetry = {isMenuEnabled: () => false};
+    emit('hashchange');
+    assert.ok(nodes.alvPanel.hidden);
+    assert.equal(window.location.hash, '#doc/welcome-abap');
+    api.setUser(null);
   }
   await checkWorkspaces();
   await checkAccountRestore();

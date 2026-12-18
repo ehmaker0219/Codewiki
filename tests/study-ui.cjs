@@ -7,6 +7,9 @@ let noteNow=null;
 function get(id){if(!elements.has(id))elements.set(id,{innerHTML:'',textContent:'',value:'',hidden:false,events:{},dataset:{},
   classList:{toggle(){},remove(){},add(){}},addEventListener(name,handler){this.events[name]=handler;},
   querySelector(selector){return get(selector.replace(/^#/,''));},querySelectorAll(selector){
+    if(id==='studyDraftList'&&selector==='[data-draft]')return [...this.innerHTML.matchAll(/data-draft="([0-9]+)"/g)].map(([,index])=>{
+      const button=get('draft-'+index);button.dataset.draft=index;return button;
+    });
     if(id!=='studyList'||selector!=='[data-note]')return [];
     return [...this.innerHTML.matchAll(/data-note="([^"]+)"/g)].map(([,noteId])=>{
       const button=get('note-'+noteId);button.dataset.note=noteId;return button;
@@ -16,7 +19,8 @@ const context={window:{location:{hash:'#study'},addEventListener(){},alert:m=>al
   Date:class extends Date {constructor(...args){super(...(args.length?args:noteNow?[noteNow]:[]));}static now(){return noteNow?Date.parse(noteNow):Date.now();}},
   document:{getElementById:get,querySelectorAll:()=>[],createElement(tag){assert.equal(tag,'a');return {click(){downloadedName=this.download;}};}},
   Blob,URL:{createObjectURL(blob){downloadedBlob=blob;return 'blob:test';},revokeObjectURL(){}},
-  localStorage:{getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)},
+  localStorage:{getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k),
+    get length(){return memory.size;},key:i=>[...memory.keys()][i]},
   crypto:{randomUUID},AbortController,setTimeout:()=>++timerSchedules,clearTimeout(){},history:{replaceState(){}},console};
 const client={rpc:async(name,args)=>{
  calls.push(name);
@@ -134,6 +138,25 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
  assert.equal(editorBody,backupBody,'reimport retains rich text and multiline tables');
  assert.deepEqual(codec.parse(editorBody),codec.parse(backupBody));
  assert.ok([...saved.values()].some(note=>note.body===backupBody),'reimport saves the lossless body');
+ api.setUser(null);saved.clear();memory.clear();
+ const closedTab=context.window.CodeWikiStudyStore.create({owner:'study-owner',tabId:'closed',storage:context.localStorage});
+ const originalId=randomUUID();
+ closedTab.select({id:originalId,title:'Closed',body:'',revision:0});
+ closedTab.edit('<img>','recoverable');closedTab.dispose();
+ api.setUser({id:'other-student',role:'student',status:'approved'});await flush();
+ assert.equal(get('studyDrafts').hidden,true);
+ api.setUser({id:'study-owner',role:'student',status:'approved'});await flush();
+ assert.equal(get('studyDrafts').hidden,false);
+ assert.match(get('studyDraftList').innerHTML,/&lt;img&gt;/,'draft titles cannot inject markup');
+ assert.equal(editorBody,'','a different tab is never auto-opened');
+ const beforeCopy=calls.length;
+ get('draft-0').events.click();await flush();
+ assert.equal(editorBody,'recoverable');
+ assert.equal(get('studyTitle').value,'<img> (사본)');
+ assert.equal(calls.length,beforeCopy,'manual recovery does not write to the server');
+ get('studySave').events.click();await flush();
+ assert.equal(saved.size,1);assert.ok(!saved.has(originalId),'recovery saves to a new note');
+ assert.equal(context.window.CodeWikiStudyStore.create({owner:'study-owner',tabId:'closed',storage:context.localStorage}).current.body,'recoverable');
  api.setUser(null);saved.clear();memory.clear();
  api.setUser({id:'study-owner',role:'student',status:'approved',full_name:'Test Student'});await flush();assert.equal(get('studyWorkspace').hidden,false);
  const importFile=async file=>{await get('studyFile').events.change({target:{files:[file],value:'file'}});await flush();};

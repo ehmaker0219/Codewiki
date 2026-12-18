@@ -16,7 +16,7 @@ const delegated = {
   hoverPreviewCard: { classList: { add() {} } },
   navigateTo(...args) { visits.push(args); }
 };
-vm.runInNewContext(app.slice(app.indexOf('  function parseDocHash('), app.indexOf('  const STUDENT_ONLY_HASHES')), delegated);
+vm.runInNewContext(app.slice(app.indexOf('  function parseDocHash('), app.indexOf('  const pageRoutes')), delegated);
 vm.runInNewContext(app.slice(app.indexOf('  function initWikiLinks()'), app.indexOf('  function movePreviewCard')), delegated);
 delegated.initWikiLinks();
 function click(docId, label, attrs = {}, isWikiLink = true, extras = {}) {
@@ -96,7 +96,7 @@ const nav = {
   articleContainer: { querySelector: () => ({ hidden: true }), _applyDocView(tab, mode) { applied.push([tab, mode]); section.hidden = false; } },
   setTimeout(fn) { timers.push(fn); return timers.length; }, clearTimeout(id) { cleared.push(id); }
 };
-vm.runInNewContext(app.slice(app.indexOf('  // When the hash changes, render once'), app.indexOf('  window.CodeWikiApp = {')), nav);
+vm.runInNewContext(app.slice(app.indexOf('  function parseDocHash('), app.indexOf('  window.CodeWikiApp = {')), nav);
 assert.equal(nav.focusDocumentSection('sec-2', 'l2', 'classic', { blockIndex: 0, rowIndex: 1, term: 'READ TABLE' }), true);
 assert.deepEqual(applied, [['l2', 'classic']], 'hidden tab and syntax mode activate before scrolling');
 assert.equal(details.open, true, 'a folded explanation opens before it is pointed to');

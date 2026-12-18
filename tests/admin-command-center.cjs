@@ -8,6 +8,7 @@ const read = rel => fs.readFileSync(path.join(root, rel), 'utf8');
 const flush = () => new Promise(resolve => setImmediate(resolve));
 const featureTabs = [
   { key: 'page:planner', label: '코드플래너', visits: 10 },
+  { key: 'page:alv', label: 'ALV 만들기', visits: 9 },
   { key: 'page:fi', label: 'FI 공부', visits: 8 },
   { key: 'page:screen-map', label: 'Screen Program', visits: 5 }
 ];
@@ -236,6 +237,12 @@ async function testTelemetryAndLiveNotice() {
   };
   assert.equal(await show('exam-2026-12-01', '', 'locked'), false);
   assert.equal(await show('page:admin', '', 'admin'), false);
+  assert.equal(await show('page:alv', '', 'alv'), true);
+  assert.match(el('liveSpotlightBanner').innerHTML, /<strong>ALV 만들기<\/strong>/);
+  el('spotlightGoBtn').click();
+  assert.equal(window.location.hash, '#alv', 'the banner opens ALV directly');
+  assert.equal(el('liveSpotlightBanner').hidden, true);
+  window.location.hash = '#doc/abap-basics';
   const switchTab = hash => {
     window.location.hash = hash;
     winEvents.hashchange();
@@ -268,26 +275,36 @@ async function testTelemetryAndLiveNotice() {
   assert.equal(switchTab('#doc/abap-basics'), false, 'a stopped announcement is never restored');
 
   // A live feature lock closes only the active route. A child lock leaves siblings accessible.
-  let plannerClosed = 0;
-  window.CodeWikiPlanner.leave = () => { plannerClosed++; };
+  const beforeLock = openedDocs.length;
   const flagId = window.CodeWikiProgramReview.flagId;
   const locks = syncResponse.data.feature_flags.programReviewTabs;
   switchTab('#planner');
   locks[flagId('page:planner')] = false;
   locks[flagId('abap-sql-guide/new/select')] = false;
   await tel.syncNow(true);
-  assert.equal(plannerClosed, 1);
+  assert.deepEqual(openedDocs.slice(beforeLock), [['welcome-abap']], 'the shared router replaces a locked planner with home once');
   assert.equal(window.location.hash, '#doc/welcome-abap');
   assert.equal(tel.isMenuEnabled('page:planner'), false);
+  assert.equal(tel.isMenuEnabled('page:alv'), false);
   assert.equal(tel.isMenuEnabled('abap-sql-guide', 'select', 'new'), false);
   assert.equal(tel.isMenuEnabled('abap-sql-guide', 'filter', 'new'), true);
   assert.equal(tel.isMenuEnabled('abap-sql-guide', 'select', 'classic'), true);
   assert.equal(await show('page:planner', '', 'planner-locked'), false);
+  assert.equal(await show('page:alv', '', 'alv-parent-locked'), false);
   locks[flagId('page:planner')] = true;
   syncResponse.data.spotlight = { active: false };
   await tel.syncNow(true);
   assert.equal(tel.isMenuEnabled('page:planner'), true);
+  assert.equal(tel.isMenuEnabled('page:alv'), true);
   assert.equal(tel.isMenuEnabled('abap-sql-guide', 'select', 'new'), false);
+  switchTab('#planner');
+  locks[flagId('page:alv')] = false;
+  await tel.syncNow(true);
+  assert.equal(window.location.hash, '#planner', 'locking only ALV leaves the planner open');
+  assert.equal(openedDocs.length, beforeLock + 1);
+  switchTab('#alv');
+  assert.equal(window.location.hash, '#doc/welcome-abap');
+  assert.deepEqual(openedDocs.slice(beforeLock + 1), [['welcome-abap']]);
 
   // Anonymous search empty + quiz answer + sanitized client error telemetry.
   tel.trackSearch('없는키워드', 0);
@@ -475,6 +492,11 @@ async function testSubtabPresence() {
   h.advance(5000);
   view('abap-basics', {});
   assert.equal(h.tracking('doc_stay').at(-1).args.p_target, 'basic-session-review', 'resumed article time belongs to the wiki');
+  h.window.location.hash = '#alv';
+  h.events.hashchange();
+  sync = await h.flushNavigation();
+  assert.equal(sync.p_doc_id, 'page:alv');
+  assert.equal(sync.p_doc_label, 'ALV 만들기');
   view('basic-session-review', { tabId: 'all' });
   sync = await h.flushNavigation();
   assert.equal(sync.p_doc_id, 'basic-session-review/all');
@@ -655,7 +677,7 @@ async function testReorganizedAdminViews() {
     },
     CodeWikiLearning: { escape: s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) },
     CodeWikiTelemetry: {
-      spotlightPages: () => [['page:planner', '코드플래너']],
+      spotlightPages: () => [['page:planner', '코드플래너'], ['page:alv', 'ALV 만들기']],
       notifyRuntimeUpdate: () => { notifyCount++; },
       tabVisitLabel: key => ({ 'page:study': '내 공부방', 'page:map': 'ABAP 사고 흐름', 'abap-thinking-flow/decision-tree': 'ABAP 사고 흐름 › 결정 트리' }[key] || '')
     }
@@ -725,6 +747,12 @@ async function testReorganizedAdminViews() {
   assert.equal(notifyCount, 1, 'triggers one realtime broadcast after batch DM send');
   assert.match(lastMessage, /2명에게 1:1 알림을 발송/);
   assert.match(tableEl.innerHTML, /value="page:planner"/);
+  assert.match(tableEl.innerHTML, /value="page:alv">ALV 만들기<\/option>/);
+  for (const value of ['ALV', 'alv 만들기', 'ALV만들기']) {
+    ctrl.handleInput({target: {id:'adminSpotlightSearch', value}});
+    assert.match(select.innerHTML, /value="page:alv">ALV 만들기<\/option>/, value);
+    assert.doesNotMatch(select.innerHTML, /page:planner/);
+  }
   assert.match(tableEl.innerHTML, /value="unit-05\/l2".*Table &lt;img&gt;/);
   ctrl.handleInput({target: {id:'adminSpotlightSearch',value:'BC400 table'}});
   assert.match(select.innerHTML, /value="unit-05\/l2"/);
@@ -736,8 +764,11 @@ async function testReorganizedAdminViews() {
   assert.equal(settingCalls.length, 0, 'an invalid target does not reach the server');
   await send('unit-05/l2');
   await send('page:planner');
+  await send('page:alv');
+  assert.equal(settingCalls.at(-1).p_value.label, 'ALV 만들기');
   assert.deepEqual(settingCalls.map(({p_key, p_value:v}) => [p_key,v.doc_id,v.section_id,v.message]), [
-    ['spotlight','unit-05','view:l2','함께 봐요'], ['spotlight','page:planner','','함께 봐요']
+    ['spotlight','unit-05','view:l2','함께 봐요'], ['spotlight','page:planner','','함께 봐요'],
+    ['spotlight','page:alv','','함께 봐요']
   ]);
   settingCalls.length = 0;
 
@@ -1055,7 +1086,7 @@ async function testStudentMenuLocks() {
   for (const row of window.CodeWikiSpotlight.catalog()) {
     if (row.id !== 'welcome-abap') assert.ok(keys.has(row.key), row.key);
   }
-  for (const id of ['page:planner', 'page:fi', 'page:mentoring', 'page:foundation', 'abap-sql-guide/new', 'unit-02/l1']) {
+  for (const id of ['page:planner', 'page:alv', 'page:fi', 'page:mentoring', 'page:foundation', 'abap-sql-guide/new', 'unit-02/l1']) {
     assert.ok(keys.has(id), id);
   }
   assert.ok(!keys.has('page:admin') && !keys.has('welcome-abap'));
@@ -1091,6 +1122,9 @@ async function testStudentMenuLocks() {
   } });
   const search = value => ctrl.handleInput({ target: { id: 'adminFlagSearch', value } });
   const planner = catalog.flagId('page:planner');
+  const alv = catalog.flagId('page:alv');
+  assert.equal(menu.find(row => row.key === 'page:alv').parent, 'page:planner');
+  assert.ok(window.CodeWikiSpotlight.catalog(settings.feature_flags).some(row => row.key === 'page:alv'));
   ctrl.ensureLoaded('controls');
   await flush();
   assert.ok(table.innerHTML.includes(`data-program-review-flag="${planner}" checked`));
@@ -1101,6 +1135,10 @@ async function testStudentMenuLocks() {
   assert.equal(settings.feature_flags.programReviewTabs['basic-session-review'], false);
   assert.ok(table.innerHTML.includes(`data-program-review-flag="${planner}"`), 'locked pages remain available to admins');
   assert.equal(catalog.isEnabled('page:planner', settings.feature_flags), false);
+  assert.equal(catalog.isEnabled('page:alv', settings.feature_flags), false);
+  assert.ok(!window.CodeWikiSpotlight.catalog(settings.feature_flags).some(row => row.key === 'page:alv'));
+  assert.match(table.innerHTML, /data-program-review-flag="page_alv"\s+disabled/);
+  await change(alv, true);
   assert.equal(catalog.isEnabled('page:study', settings.feature_flags), true);
   assert.ok(!window.CodeWikiSpotlight.catalog(settings.feature_flags).some(row => row.key === 'page:planner'));
   assert.ok(window.CodeWikiSpotlight.catalog(settings.feature_flags, {ignoreLocks:true}).some(row => row.key === 'page:planner'));
@@ -1131,11 +1169,20 @@ async function testStudentMenuLocks() {
   const available = window.CodeWikiSpotlight.catalog(settings.feature_flags);
   assert.ok(!available.some(row => row.key.startsWith('abap-sql-guide/new/')));
   assert.ok(available.some(row => row.key === 'abap-sql-guide/classic/select'));
+  await change(planner, true);
+  await change(alv, false);
+  assert.equal(catalog.isEnabled('page:planner', settings.feature_flags), true);
+  assert.equal(catalog.isEnabled('page:alv', settings.feature_flags), false);
+  assert.ok(!window.CodeWikiSpotlight.catalog(settings.feature_flags).some(row => row.key === 'page:alv'));
+  await change(planner, false);
+  await change(planner, true);
+  assert.equal(catalog.isEnabled('page:alv', settings.feature_flags), false, 'reopening the planner preserves the ALV lock');
   assert.equal(signals, calls.length);
   tab = 'security';
   ctrl.ensureLoaded(tab);
   await flush();
   assert.match(table.innerHTML, /코드플래너 잠금/);
+  assert.match(table.innerHTML, /ALV 만들기 잠금/);
   assert.match(table.innerHTML, /ABAP Workbench 공개/);
   assert.match(table.innerHTML, /추가 &lt;img src=x&gt; 잠금/);
 }

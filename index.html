@@ -16,13 +16,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=4f291327a87c" />
+  <link rel="stylesheet" href="css/style.css?v=e6f05395f162" />
   <link rel="stylesheet" href="css/theme.css?v=6c91c3329cc4" />
   <link rel="stylesheet" href="css/profile.css?v=6aca51bce008" />
   <link rel="stylesheet" href="css/admin-members.css?v=c4269e979000" />
   <link rel="stylesheet" href="css/birthdays.css?v=af6aabee8ae3" />
   <link rel="stylesheet" href="css/schedule.css?v=358697443bed" />
-  <link rel="stylesheet" href="css/study.css?v=499dad71fcdf" />
+  <link rel="stylesheet" href="css/study.css?v=b044868a17f5" />
   <link rel="stylesheet" href="css/mentoring.css?v=a7e5daa0fa34" />
   <link rel="stylesheet" href="css/object-game.css?v=00bc89dd4d0b" />
   <link rel="stylesheet" href="css/knowledge-map.css?v=e6292baaea58" />
@@ -88,10 +88,10 @@
               </svg>
               <span>홈</span>
             </a>
-            <button type="button" id="examAlvToggle" class="sb-menu-item" aria-expanded="false" aria-controls="alvPanel" aria-label="ALV 만들기" title="ALV 만들기 열기" hidden>
+            <a href="#alv" id="examAlvToggle" class="sb-menu-item" aria-expanded="false" aria-controls="alvPanel" aria-label="ALV 만들기" title="ALV 만들기 열기" hidden>
               <svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14.5h18M9 9v11"/></svg>
               <span>ALV 만들기</span>
-            </button>
+            </a>
             <details class="sidebar-menu-group" id="sbThinkingFlowItem" open hidden>
               <summary class="sidebar-split-summary" aria-label="Report Program 하위 메뉴 접기·펼치기">
                 <a href="#map" class="sb-menu-item" id="openKnowledgeMapBtn" hidden>
@@ -181,13 +181,13 @@
               <svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M7 15h3M14 15h3"/></svg>
               <span>교육 일정</span>
             </a>
-            <button type="button" id="openBoardBtn" class="sb-menu-item">
+            <a href="#board" id="openBoardBtn" class="sb-menu-item">
               <svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
               </svg>
               <span>건의 게시판</span>
               <span id="boardOpenCountBadge" class="pending-badge hidden">0</span>
-            </button>
+            </a>
             <details class="sidebar-menu-group" id="mealMenuGroup" open>
               <summary class="sb-menu-item">
                 <svg class="sb-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11h18a9 9 0 0 1-18 0ZM8 20h8M7 7c-2-2 2-3 0-5M12 7c-2-2 2-3 0-5M17 7c-2-2 2-3 0-5"/></svg>
@@ -281,6 +281,7 @@
       <div class="app-shell" id="appShell">
         <main class="main-content">
           <article class="toss-card article-card" id="articleContainer"></article>
+          <article class="toss-card article-card" id="boardPage" aria-label="건의 게시판"></article>
         </main>
 
         <aside class="sidebar-right hidden" id="sidebarRight">
@@ -384,7 +385,7 @@
           <small id="alvSave">이 브라우저에 자동 저장</small>
         </div>
       </section>
-      <footer class="site-footer">최근 업데이트 <time id="siteUpdatedAt" datetime="2026-12-18T01:05:49.019Z" data-version="23a29043be285510">2026.12.18 10:05 (KST)</time></footer>
+      <footer class="site-footer">최근 업데이트 <time id="siteUpdatedAt" datetime="2026-12-18T07:44:15.599Z" data-version="07c89b958d354025">2026.12.18 16:44 (KST)</time></footer>
     </div>
   </div>
 
@@ -414,14 +415,14 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 
   <script src="js/data.js?v=f548b28815dd"></script>
-  <script src="js/class-notes.js?v=b18fb036d2fa"></script>
+  <script src="js/class-notes.js?v=b2504eb64226"></script>
   <script src="js/exam-reviews.js?v=223476b9f07b"></script>
   <script src="js/error-guide.js?v=7d5775a6c92c"></script>
   <script src="js/lesson-days.js?v=990018962418"></script>
   <script src="js/textbook.js?v=9bfa8c973a78"></script>
   <script src="js/example-notes.js?v=537f32793fa5"></script>
   <script src="js/learning-tools.js?v=6b5bd9ea28c9"></script>
-  <script src="js/program-review.js?v=21307aa5bfc5"></script>
+  <script src="js/program-review.js?v=037727f05982"></script>
   <script src="js/profile.js?v=97be9f8756df"></script>
   <script src="js/birthdays.js?v=bc60365d8c9b"></script>
   <script src="js/visualizers.js?v=78c33131fb27"></script>
@@ -431,51 +432,51 @@
   <script src="js/selection-tree-data.js?v=8f64843c0b9d"></script>
   <script src="js/selection-tree.js?v=f86196dc9959"></script>
   <script src="js/sql-practice-bank.js?v=6784ba12af23"></script>
-  <script src="js/sql-practice.js?v=01ab56776dd8"></script>
+  <script src="js/sql-practice.js?v=fae85d2a65e5"></script>
   <script src="js/schedule-data.js?v=03cf62a15b32"></script>
   <script src="js/schedule-courses.js?v=bcbf6b5f6cdf"></script>
   <script src="js/schedule.js?v=6c64e55d1f22"></script>
-  <script src="js/app.js?v=62b0c8490783"></script>
+  <script src="js/app.js?v=d24943915202"></script>
   <script src="js/admin.js?v=a6ed251682dd"></script>
-  <script src="js/spotlight.js?v=14c879e2ed0b"></script>
-  <script src="js/admin-insights.js?v=3a5513af17d8"></script>
+  <script src="js/spotlight.js?v=f64cec31dadb"></script>
+  <script src="js/admin-insights.js?v=2349206ec382"></script>
   <script src="js/admin-planner-searches.js?v=a7ee891f7c8a"></script>
-  <script src="js/admin-members.js?v=11368e00e3eb"></script>
+  <script src="js/admin-members.js?v=61d6a1ae0e2a"></script>
   <script src="js/presence.js?v=a3f4bfe2ef58"></script>
-  <script src="js/telemetry.js?v=67fcf28da544"></script>
+  <script src="js/telemetry.js?v=af102b4bcb81"></script>
   <script type="application/json" id="studyEditorSource" data-src="js/study-editor.js?v=2b5918f98bca"></script>
-  <script src="js/study-store.js?v=095394bae9d4"></script>
+  <script src="js/study-store.js?v=d16498710c8b"></script>
   <script src="js/study-folders.js?v=540517f5a4bb"></script>
-  <script src="js/study.js?v=21a649cad7b2"></script>
+  <script src="js/study.js?v=09ff45c05a2e"></script>
   <script src="js/mentoring-store.js?v=4f81cdca35ea"></script>
   <script src="js/mentoring-model.js?v=19579c87f27e"></script>
   <script src="js/mentoring-team-store.js?v=79995cca3540"></script>
   <script src="js/mentoring-cloud.js?v=1c5a4af1c0f1"></script>
   <script src="js/mentoring-pdf.js?v=41486f557157"></script>
-  <script src="js/mentoring.js?v=9b8872ee2ae5"></script>
-  <script src="js/foundation.js?v=29ce85a28e1e"></script>
-  <script src="js/fi-study.js?v=ad314f03f394"></script>
+  <script src="js/mentoring.js?v=236bee995b08"></script>
+  <script src="js/foundation.js?v=c7743d6fbf32"></script>
+  <script src="js/fi-study.js?v=1c644e66aff2"></script>
   <script src="js/secure-auth.js?v=989ab8c4228a"></script>
   <script src="js/notice.js?v=a121ab135bb1"></script>
   <script src="js/exam-workflows.js?v=5aec5440c458"></script>
-  <script src="js/planner-topics.js?v=644289fe86ec"></script>
-  <script src="js/planner-alv.js?v=9c4f4ec4e07b"></script>
+  <script src="js/planner-topics.js?v=224eba2a48bd"></script>
+  <script src="js/planner-alv.js?v=06e131fb707e"></script>
   <script src="js/planner-wiki-sync.js?v=7cb9e09de296"></script>
   <script src="js/planner-actions.js?v=7cfc1f76dc60"></script>
   <script src="js/planner-wiki-index.js?v=3671606dbe2c"></script>
-  <script src="js/exam-guidance.js?v=0fc13717f1f7"></script>
+  <script src="js/exam-guidance.js?v=3e753c8a4a85"></script>
   <script src="js/planner-resume.js?v=2bf1d44fcf0c"></script>
   <script src="js/planner-sync.js?v=efd0362e63f2"></script>
-  <script src="js/exam-checklist.js?v=6e1ce8517c13"></script>
+  <script src="js/exam-checklist.js?v=22be846a3eda"></script>
   <script src="js/planner-search-log.js?v=7fd0f8e8fc34"></script>
   <script src="js/report-map-data.js?v=94904393c51a"></script>
   <script src="js/screen-map-data.js?v=313aa157c864"></script>
   <script src="js/planner-concepts.js?v=128dec09046d"></script>
-  <script src="js/planner.js?v=bb98645a1c76"></script>
-  <script src="js/auth.js?v=e94ec6d9edf8"></script>
-  <script src="js/board.js?v=198630e89432"></script>
+  <script src="js/planner.js?v=e0b0e14b3725"></script>
+  <script src="js/auth.js?v=c25c4c40c96a"></script>
+  <script src="js/board.js?v=a493694fdf79"></script>
   <script type="application/json" id="objectGameBankSource" data-src="js/object-game-bank.js?v=625e689ac94d"></script>
-  <script src="js/object-game.js?v=8cd5ec7300d6"></script>
-  <script src="js/knowledge-map.js?v=2292e4091308"></script>
+  <script src="js/object-game.js?v=e355d55ebdee"></script>
+  <script src="js/knowledge-map.js?v=3d8fea85d7a5"></script>
 </body>
 </html>

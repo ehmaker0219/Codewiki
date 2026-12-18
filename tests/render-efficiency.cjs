@@ -28,18 +28,24 @@ const selected = ['new-review', 'sql-classic'].map(id => ({ id, active:true, cur
   classList:{remove(name){assert.equal(name,'active');selected.find(node=>node.id===id).active=false;}},
   removeAttribute(name){assert.equal(name,'aria-current');this.current=null;}
 }));
-const hiddenClasses = new Set();
+const window = {location:{hash:"#doc/welcome-abap"}};
 const featureNav = {document:{querySelectorAll(selector){
   assert.ok(selector.split(',').every(part=>part.trim().startsWith('.docked-sidebar ')), 'feature controls/content must not be reset');
   return selected;
-}}, appShell:{classList:{contains:name=>hiddenClasses.has(name)}}};
-vm.runInNewContext(app.slice(app.indexOf('  function clearDocumentSelection()'),app.indexOf('  let pendingNavigation')),featureNav);
+}}, window};
+vm.runInNewContext(app.slice(app.indexOf('  const pageRoutes'),app.indexOf('  let pendingNavigation')),featureNav);
 featureNav.clearDocumentSelection();
 assert.ok(selected.every(node=>!node.active&&node.current===null));
 assert.equal(featureNav.isDocumentViewHidden(),false);
-for (const name of ['study-hidden','mentoring-hidden','foundation-hidden','fi-study-hidden','planner-hidden','members-hidden','board-mode-shell','map-hidden','object-game-hidden']) {
-  hiddenClasses.add(name);
-  assert.equal(featureNav.isDocumentViewHidden(),true,`${name}: returning to a document must render it again`);
-  hiddenClasses.delete(name);
+const eventsSeen = [];
+for (const name of ['study', 'mentoring', 'foundation', 'fi', 'planner', 'admin', 'board', 'map', 'screen-map', 'data-game', 'alv']) {
+  featureNav.registerPage(name, () => eventsSeen.push(name));
+  window.location.hash = name === 'admin' ? '#admin/students' : '#' + name;
+  featureNav.activateRoute()();
+  assert.equal(featureNav.isDocumentViewHidden(), true);
+  window.location.hash = '#doc/welcome-abap';
+  assert.equal(featureNav.activateRoute(), null);
+  assert.equal(featureNav.isDocumentViewHidden(), false);
+  assert.deepEqual(eventsSeen.splice(0), [name, name], 'only the active screen should receive entry and exit');
 }
 console.log('PASS: retired completion removal, delegated links, shared feature navigation and document visibility');

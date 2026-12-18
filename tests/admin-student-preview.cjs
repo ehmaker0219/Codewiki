@@ -168,12 +168,17 @@ function makeNode(id) {
   fireHash();
   assert.equal(get('foundationPage').hidden, false);
   assert.match(get('foundationPage').innerHTML, /코드 예시 · ZBC405_PROCESS/);
+  assert.match(get('foundationPage').innerHTML, /data-copy-target="process-init"/);
+  assert.match(get('foundationPage').innerHTML, /data-copy-target="process-layout"/);
+  assert.match(get('foundationPage').innerHTML, /go_alv_grid->refresh_table_display\( \)\./);
+  assert.doesNotMatch(get('foundationPage').innerHTML, /\b(?:ENDMODULE|ENDFORM)\./i);
 
   // 5. Switching from 이은호 on #foundation to regular student closes #foundation and resets hash
   previewStudent = { id: REGULAR_ID, full_name: '박민수', class_name: '6반', status: 'approved' };
   syncAll();
   assert.equal(get('openFoundationBtn').hidden, true);
   assert.equal(get('foundationPage').hidden, true);
+  assert.equal(get('foundationPage').innerHTML, '', 'revoking access clears all pasteable snippets');
   assert.equal(get('openFiStudyBtn').hidden, true, 'switching students clears previous FI access');
   assert.equal(location.hash, '#doc/welcome-abap');
 

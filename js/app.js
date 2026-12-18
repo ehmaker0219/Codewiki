@@ -183,11 +183,12 @@
       const codeClass = codeLabel ? " code-wiki-link" : "";
       if (targetDoc?.track === "ui5" || id === sourceDocId || (checkAccess && targetDoc && !canLinkDoc(targetDoc))) return stash(labelHtml);
       if (!targetDoc) {
+        if (window.CodeWikiAuth?.isAdminPreviewMode?.()) return stash(labelHtml);
         return stash(
           `<a href="#missing/${esc(rawId)}" class="wiki-link missing-wiki-link${codeClass}" data-missing-doc="${esc(plainLabel)}" title="아직 미작성된 문서입니다. 클릭하여 추가 건의하기">${labelHtml}</a>`
         );
       }
-      return stash(`<a href="#doc/${esc(id)}" class="wiki-link${codeClass}" data-doc="${esc(id)}"${tabHint ? ` data-doc-tab="${esc(tabHint)}"` : ""}>${labelHtml}</a>`);
+      return stash(`<a href="#doc/${esc(id)}${tabHint ? "/" + esc(tabHint) : ""}" class="wiki-link${codeClass}" data-doc="${esc(id)}"${tabHint ? ` data-doc-tab="${esc(tabHint)}"` : ""}>${labelHtml}</a>`);
     });
 
     // 2) 암기 모드 빈칸 토큰 {{키워드}} 보호
@@ -361,7 +362,7 @@
         ${m.exerciseRange ? `<span class="unit-meta-pill is-exercise">${esc(m.exerciseRange)}</span>` : ''}
         ${m.dates ? `<span class="unit-meta-pill is-dates">수업일 ${esc(m.dates)}</span>` : (pending ? '<span class="unit-meta-pill is-pending">수업 예정 · 준비 중</span>' : '')}
       </div>
-      <a href="#doc/abap-textbook" class="unit-meta-link wiki-link" data-doc="abap-textbook" data-doc-tab="${textbookTab}">${textbookLinkLabel}</a>
+      <a href="#doc/abap-textbook/${esc(textbookTab)}" class="unit-meta-link wiki-link" data-doc="abap-textbook" data-doc-tab="${textbookTab}">${textbookLinkLabel}</a>
     </div>`;
   }
 
@@ -371,7 +372,7 @@
     const courses = [...new Set(doc.textbookParts.map(part => part.course || 'BC400'))];
     const textbookLinks = courses.map(course => {
       const tab = course === 'BC430' ? 'bc430' : course === 'BC410' ? 'bc410' : course === 'BC405' ? 'bc405' : 'bc400';
-      return `<a href="#doc/abap-textbook" class="wiki-link" data-doc="abap-textbook" data-doc-tab="${tab}">${esc(course)} 교재 목차 보기</a>`;
+      return `<a href="#doc/abap-textbook/${esc(tab)}" class="wiki-link" data-doc="abap-textbook" data-doc-tab="${tab}">${esc(course)} 교재 목차 보기</a>`;
     }).join(' · ');
     return `<details class="textbook-references">
       <summary>${esc(textbookUnitLabel(doc))}<span class="textbook-reference-hint">Lesson · 페이지 보기</span></summary>
@@ -790,14 +791,7 @@
       docId = "welcome-abap";
       history.replaceState(null, "", "#doc/welcome-abap");
     }
-    window.CodeWikiAdminMembers?.leave?.();
-    window.CodeWikiStudy?.leave?.();
-    window.CodeWikiMentoring?.leave?.();
-    window.CodeWikiObjectGame?.leave?.();
-    window.CodeWikiKnowledgeMap?.leave?.();
-    window.CodeWikiFoundation?.leave?.();
-    window.CodeWikiFiStudy?.leave?.();
-    window.CodeWikiPlanner?.leave?.();
+    activateRoute();
     if (window.WIKI_DOCS[docId]?.track === "ui5") {
       docId = "welcome-abap";
       history.replaceState(null, "", "#doc/welcome-abap");
@@ -845,7 +839,7 @@
       : null;
     const syntaxModeMap = hasSyntaxModes ? new Map(doc.syntaxModes.map(m => [m.id, m])) : null;
     const hasMetaTop = !doc.hideIntro && Boolean(doc.categoryId || doc.stepNum || (doc.tcodes && doc.tcodes.length > 0));
-    const showFooter = !doc.isHome;
+    const showFooter = !doc.isHome && !window.CodeWikiAuth?.isAdminPreviewMode?.();
 
     // Preserve the shared TOC node before replacing the current document.
     if (tocCardWrap) sidebarRight?.prepend(tocCardWrap);
@@ -1078,7 +1072,7 @@
         });
       };
 
-      const applyDocView = (nextTabId, nextModeId, focusEl = null) => {
+      const applyDocView = (nextTabId, nextModeId, focusEl = null, push = false) => {
         let activeModeMeta = null;
         if (hasSyntaxModes) {
           const modeAvailable = mode => enabledTab(null, mode.id) && (mode.widgetId || !hasSectionTabs || availableTab(mode.id));
@@ -1103,13 +1097,7 @@
           if (syntaxDesc && activeModeMeta) {
             syntaxDesc.textContent = activeModeMeta.desc || "";
           }
-          if (doc.id === "abap-sql-guide") {
-            syncSqlSidebarActive(currentMode);
-            const expectedHash = `#doc/${doc.id}/${currentMode}`;
-            if (window.location.hash.startsWith(`#doc/${doc.id}`) && window.location.hash !== expectedHash) {
-              history.replaceState(null, "", expectedHash);
-            }
-          }
+          if (doc.id === "abap-sql-guide") syncSqlSidebarActive(currentMode);
         }
 
         const isWidgetMode = Boolean(activeModeMeta?.widgetId);
@@ -1130,6 +1118,7 @@
         articleContainer.classList.toggle("sql-practice-mode", isPracticeWide);
         appShell?.classList.toggle("sql-practice-wide", isPracticeWide);
         if (isWidgetMode) {
+          syncDocAddress(doc, null, currentMode, push);
           syncTocVisibility();
           if (typeof setPageTitle === "function") setPageTitle(resolveDocumentPageTitle(doc, currentTab, currentMode));
           window.CodeWikiTelemetry?.trackDocView?.(doc.id, doc.title, { modeId: currentMode });
@@ -1145,13 +1134,8 @@
           if (!enabledTab(currentTab, currentMode)) currentTab = doc.sectionTabs.find(t => enabledTab(t.id, currentMode))?.id;
           if (!currentTab || !availableTab(currentMode)) return navigateTo("welcome-abap");
           activeDocTabs.set(doc.id, currentTab);
-          if (doc.sidebarTabs) {
-            syncSidebarTabs();
-            const expectedHash = `#doc/${doc.id}/${currentTab}`;
-            if (window.location.hash.startsWith(`#doc/${doc.id}`) && window.location.hash !== expectedHash) {
-              history.replaceState(null, "", expectedHash);
-            }
-          }
+          if (doc.sidebarTabs) syncSidebarTabs();
+          syncDocAddress(doc, currentTab, currentMode, push);
           tabButtons.forEach(btn => {
             const id = btn.dataset.docTab;
             btn.hidden = !enabledTab(id, currentMode);
@@ -1201,23 +1185,23 @@
         if (e.key === "End") return visible.at(-1);
       };
       modeButtons.forEach(btn => {
-        btn.addEventListener("click", () => applyDocView(currentTab, btn.dataset.docMode));
+        btn.addEventListener("click", () => applyDocView(currentTab, btn.dataset.docMode, null, true));
         btn.addEventListener("keydown", e => {
           const next = arrowTarget(e, modeButtons, btn);
           if (next) {
             e.preventDefault();
-            applyDocView(currentTab, next.dataset.docMode, "mode");
+            applyDocView(currentTab, next.dataset.docMode, "mode", true);
           }
         });
       });
 
       tabButtons.forEach(btn => {
-        btn.addEventListener("click", () => applyDocView(btn.dataset.docTab, currentMode));
+        btn.addEventListener("click", () => applyDocView(btn.dataset.docTab, currentMode, null, true));
         btn.addEventListener("keydown", e => {
           const next = arrowTarget(e, tabButtons, btn);
           if (next) {
             e.preventDefault();
-            applyDocView(next.dataset.docTab, currentMode, "tab");
+            applyDocView(next.dataset.docTab, currentMode, "tab", true);
           }
         });
       });
@@ -1345,23 +1329,75 @@
     renderNavigation();
   }
 
-  // When the hash changes, render once from the hashchange handler (after every
-  // other view has routed away) instead of rendering here and again there.
+  // Normalize older document aliases as well as /tab and /mode/tab links.
   function parseDocHash(rawTarget) {
-    const parts = String(rawTarget || "").split("/");
-    const rawId = parts[0] || "";
-    const modeHint = parts[1] || null;
-    const docId = window.WIKI_DOC_REDIRECTS?.[rawId] || rawId;
-    const doc = window.WIKI_DOCS[docId];
-    const sidebarTab = doc?.sidebarTabs
-      ? (doc.sectionTabs.find(tab => tab.id === modeHint)?.id || doc.defaultTab)
-      : null;
-    const redirectTab = window.WIKI_DOC_REDIRECT_TABS?.[rawId] || sidebarTab;
-    return { rawId, docId, redirectTab, modeHint };
+    const [rawId, part, sub] = String(rawTarget || "").split("/");
+    const docId = Object.hasOwn(window.WIKI_DOC_REDIRECTS || {}, rawId) ? window.WIKI_DOC_REDIRECTS[rawId] : rawId;
+    const doc = Object.hasOwn(window.WIKI_DOCS, docId) ? window.WIKI_DOCS[docId] : null;
+    const mode = doc?.syntaxModes?.find(m => m.id === part);
+    const tab = mode ? sub : part;
+    const tabHint = !mode?.widgetId && (doc?.sectionTabs?.find(t => t.id === tab)?.id ||
+      (tab === "all" && doc?.sectionTabs?.length && !doc.hideAllTab ? "all" : null));
+    const aliasTab = Object.hasOwn(window.WIKI_DOC_REDIRECT_TABS || {}, rawId) && window.WIKI_DOC_REDIRECT_TABS[rawId];
+    const redirectTab = aliasTab || tabHint || (doc?.sidebarTabs ? doc.defaultTab : null);
+    return { rawId, docId, redirectTab, modeHint: mode?.id || null };
   }
-  const STUDENT_ONLY_HASHES = new Set(["#map", "#screen-map", "#study", "#mentoring", "#data-game", "#foundation", "#fi", "#planner"]);
+
+  // The address contains only published ids. Private input and link search terms
+  // stay out of history. A SQL widget has a mode but no active section tab.
+  function documentPath(doc, tab, mode) {
+    const syntax = doc.syntaxModes?.find(m => m.id === mode) ||
+      doc.syntaxModes?.find(m => m.id === doc.defaultSyntaxMode) || doc.syntaxModes?.[0];
+    const activeTab = !syntax?.widgetId && (doc.sectionTabs?.find(t => t.id === tab)?.id ||
+      (doc.sectionTabs?.length && tab === "all" && !doc.hideAllTab && "all"));
+    return [doc.id, syntax?.id, activeTab].filter(Boolean).join("/");
+  }
+
+  function syncDocAddress(doc, tab, mode, push = false) {
+    const current = window.location.hash;
+    if (current.split(/[/?]/)[1] !== doc.id || !current.startsWith("#doc/")) return;
+    const hash = "#doc/" + documentPath(doc, tab, mode);
+    if (current === hash) return;
+    if (push) history.pushState(null, "", hash);
+    else history.replaceState(null, "", hash);
+  }
+
+  // Each feature supplies one synchronizer. On a transition only the outgoing
+  // and incoming screens run. Session restore and replaceState use the same list.
+  const pageRoutes = new Map();
+  let currentPage = null;
+  function pageFor(hash) {
+    return pageRoutes.get(hash.startsWith("#admin/") ? "#admin" : hash) || null;
+  }
+  function registerPage(names, sync) {
+    for (const name of [names].flat()) pageRoutes.set("#" + name, sync);
+    if (pageFor(window.location.hash) === sync) currentPage = sync;
+  }
+  function activateRoute() {
+    const next = pageFor(window.location.hash);
+    if (currentPage !== next) {
+      const previous = currentPage;
+      currentPage = next;
+      previous?.();
+    }
+    return next;
+  }
+  function studentPage(hash) {
+    return hash !== "#board" && !hash.startsWith("#admin/") && pageRoutes.has(hash);
+  }
+  function returnDestination(hash) {
+    if (hash.startsWith("#doc/")) {
+      const {docId, redirectTab, modeHint} = parseDocHash(hash.slice(5).split("?")[0]);
+      const doc = window.WIKI_DOCS[docId];
+      if (isDocAccessible(doc)) return "#doc/" + documentPath(doc, redirectTab, modeHint);
+    } else if (hash !== "#alv" && pageRoutes.has(hash) && hash !== "#admin" &&
+               window.CodeWikiTelemetry?.isMenuEnabled?.("page:" + hash.slice(1)) !== false) {
+      return hash;
+    }
+    return "#doc/welcome-abap";
+  }
   function isDocAccessible(doc) {
-    if (!doc || doc.track === "ui5") return false;
+    if (!doc?.id || doc.track === "ui5") return false;
     const role = window.CodeWikiAuth?.getCurrentUser?.()?.role;
     const previewing = Boolean(window.CodeWikiAuth?.isAdminPreviewMode?.());
     if ((doc.studentOnly || doc.isHome) && role === "admin" && !previewing) return false;
@@ -1381,9 +1417,7 @@
   }
 
   function isDocumentViewHidden() {
-    const shell = typeof appShell !== 'undefined' ? appShell : null;
-    return ['object-game-hidden', 'mentoring-hidden', 'foundation-hidden', 'fi-study-hidden', 'planner-hidden', 'study-hidden', 'members-hidden', 'board-mode-shell', 'map-hidden']
-      .some(name => shell?.classList.contains(name));
+    return Boolean(currentPage);
   }
 
   let pendingNavigation = null;
@@ -1402,7 +1436,7 @@
     const doc = window.WIKI_DOCS[docId];
     if (!isDocAccessible(doc)) return path;
     const params = new URLSearchParams(hints);
-    const requestedTab = doc.sidebarTabs ? modeHint : params.get("tab");
+    const requestedTab = params.get("tab") || (path.includes("/") ? redirectTab : null);
     const tabId = doc.sectionTabs?.find(tab => tab.id === requestedTab)?.id || window.WIKI_DOC_REDIRECT_TABS?.[rawId];
     const modeId = doc.syntaxModes?.find(mode => mode.id === modeHint)?.id;
     const term = params.get("term")?.slice(0, 300);
@@ -1411,8 +1445,7 @@
     });
     const tab = point?.tabId || tabId || redirectTab;
     if (tab) activeDocTabs.set(docId, tab);
-    const view = doc.sidebarTabs ? tab : (point?.modeId || modeId || doc.defaultSyntaxMode);
-    const target = view ? `${docId}/${view}` : docId;
+    const target = documentPath(doc, tab, point?.modeId || modeId);
     const canonical = "#doc/" + target;
     history.replaceState(null, "", canonical);
 
@@ -1490,26 +1523,22 @@
   }
 
   function showDocument(docId, modeId = null, tabId = null) {
-    const wasHidden = isDocumentViewHidden();
-    if (window.CodeWikiBoard) window.CodeWikiBoard.closeIfActive();
     const targetDoc = window.WIKI_DOCS[docId];
     const validMode = modeId && targetDoc?.syntaxModes?.some(m => m.id === modeId) ? modeId : null;
-    const sidebarTab = targetDoc?.sidebarTabs
-      ? (targetDoc.sectionTabs.find(tab => tab.id === modeId)?.id || activeDocTabs.get(docId) || targetDoc.defaultTab)
-      : null;
-    const viewId = validMode || sidebarTab;
-    const hash = viewId ? `#doc/${docId}/${viewId}` : `#doc/${docId}`;
+    const sidebarTab = targetDoc?.sidebarTabs ? (tabId || activeDocTabs.get(docId) || targetDoc.defaultTab) : null;
+    const path = documentPath(targetDoc, sidebarTab || tabId, validMode || activeDocModes.get(docId));
+    const hash = "#doc/" + path;
     // Sidebar destinations get their own history entry; back/forward restores the view.
     if (sidebarTab && window.location.hash !== hash) {
-      pendingNavigation = `${docId}/${sidebarTab}`;
+      pendingNavigation = path;
       window.location.hash = hash;
       return;
     }
     const articleEl = typeof articleContainer !== "undefined" ? articleContainer : null;
-    if (typeof currentDocId !== "undefined" && docId === currentDocId && !wasHidden && !isDocumentViewHidden()) {
+    if (typeof currentDocId !== "undefined" && docId === currentDocId && !isDocumentViewHidden()) {
       const changeView = (validMode || sidebarTab || tabId) && typeof articleEl?._applyDocView === "function";
       if (changeView || pendingSectionTarget?.docId === docId) {
-        if (window.location.hash !== hash) history.replaceState(null, "", hash);
+        if (window.location.hash !== hash) history.pushState(null, "", hash);
         // A section jump already activates its tab and syntax mode before scrolling.
         if (!consumePendingSection(docId)) {
           if (changeView) articleEl._applyDocView(sidebarTab || tabId, validMode);
@@ -1520,11 +1549,11 @@
       }
     }
     if (window.location.hash !== hash) {
-      pendingNavigation = viewId ? `${docId}/${viewId}` : docId;
+      pendingNavigation = path;
       window.location.hash = hash;
       return;
     }
-    renderDocument(viewId ? `${docId}/${viewId}` : docId);
+    renderDocument(path);
     if (!consumePendingSection(docId)) window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -1534,6 +1563,8 @@
     if (!window.WIKI_DOCS[docId]) return;
     if (!isDocAccessible(window.WIKI_DOCS[docId])) {
       pendingSectionTarget = null;
+      // A stored return link can become inaccessible while another page is open.
+      if (isDocAccessible(window.WIKI_DOCS["welcome-abap"])) return showDocument("welcome-abap");
       window.CodeWikiAdminMembers?.openHome?.();
       return;
     }
@@ -1551,7 +1582,7 @@
     if (track === "ui5") return;
     currentTrack = "abap";
     const h = window.location.hash;
-    if (STUDENT_ONLY_HASHES.has(h)) return;
+    if (pageFor(h)) return;
     if (h.startsWith("#doc/")) {
       const parsed = parseDocHash(h.replace("#doc/", ""));
       if (isDocAccessible(window.WIKI_DOCS[parsed.docId])) {
@@ -1559,7 +1590,7 @@
         if (parsed.modeHint && window.WIKI_DOCS[parsed.docId]?.syntaxModes?.some(m => m.id === parsed.modeHint)) {
           activeDocModes.set(parsed.docId, parsed.modeHint);
         }
-        showDocument(parsed.docId, parsed.modeHint);
+        showDocument(parsed.docId, parsed.modeHint, parsed.redirectTab);
         return;
       }
     }
@@ -1567,7 +1598,7 @@
   }
 
   const menuTriggers = {
-    openPlannerBtn: 'planner', openKnowledgeMapBtn: 'map', openScreenMapBtn: 'screen-map',
+    examAlvToggle: 'alv', openPlannerBtn: 'planner', openKnowledgeMapBtn: 'map', openScreenMapBtn: 'screen-map',
     openBoardBtn: 'board', suggestDocEditBtn: 'board', openObjectGameBtn: 'data-game', openStudyBtn: 'study',
     openMentoringBtn: 'mentoring', openFoundationBtn: 'foundation', openFiStudyBtn: 'fi'
   };
@@ -1580,6 +1611,7 @@
     const plannerLocked = !enabled('page:planner');
     document.documentElement.toggleAttribute('data-planner-locked', plannerLocked);
     if (plannerLocked) window.CodeWikiExamChecklist?.closeForMenuLock?.();
+    else if (!enabled('page:alv')) window.CodeWikiExamChecklist?.closeAlvForLock?.();
     document.querySelectorAll('.docked-sidebar [data-doc], .sidebar-right [data-doc]').forEach(link => {
       const { doc, docTab, docMode } = link.dataset;
       link.toggleAttribute('data-menu-locked', !enabled(doc, docTab, docMode));
@@ -1601,6 +1633,7 @@
   }
 
   window.CodeWikiApp = {
+    registerPage, activateRoute, returnDestination, documentPath,
     syncMenuLocks,
     openDoc: navigateTo,
     openDocLink,
@@ -1624,9 +1657,10 @@
       if (sidebarPrefs.setUser(user?.id)) renderCategoryNavigation();
       const isAdmin = user?.role === "admin" && !window.CodeWikiAuth?.isAdminPreviewMode?.();
       const h = window.location.hash;
+      activateRoute();
       const roleChanged = renderedAdminRole !== null && renderedAdminRole !== isAdmin;
       renderedAdminRole = isAdmin;
-      if (isAdmin && !h.startsWith("#admin/") && (STUDENT_ONLY_HASHES.has(h) || (window.WIKI_DOCS[currentDocId] && !isDocAccessible(window.WIKI_DOCS[currentDocId])))) {
+      if (isAdmin && h !== "#board" && !h.startsWith("#admin/") && (studentPage(h) || (window.WIKI_DOCS[currentDocId] && !isDocAccessible(window.WIKI_DOCS[currentDocId])))) {
         window.CodeWikiAdminMembers?.openHome?.();
         return;
       }
@@ -1763,10 +1797,9 @@
     // Navigation labels still open the document. Content links point at the explanation.
     const term = link.classList?.contains('wiki-link') ? (link.getAttribute('data-doc-term') || link.textContent) : null;
     const parsed = typeof parseDocHash === 'function' ? parseDocHash(docId) : { docId };
-    const targetDoc = window.WIKI_DOCS?.[parsed.docId];
     const explicitTab = tabId || window.WIKI_DOC_REDIRECT_TABS?.[parsed.rawId] ||
-      (targetDoc?.sidebarTabs && parsed.modeHint ? targetDoc.sectionTabs.find(tab => tab.id === parsed.modeHint)?.id : null);
-    const explicitMode = modeId || (targetDoc?.syntaxModes?.some(mode => mode.id === parsed.modeHint) ? parsed.modeHint : null);
+      (docId?.includes('/') ? parsed.redirectTab : null);
+    const explicitMode = modeId || parsed.modeHint || null;
     const point = term && window.CodeWikiLearning?.resolveLinkTarget?.(
       typeof searchIndex !== 'undefined' ? searchIndex : [], parsed.docId, term,
       { tabId: explicitTab, modeId: explicitMode, sectionId: link.getAttribute('data-doc-section') }
@@ -1964,20 +1997,19 @@
       });
     });
 
-    window.addEventListener("hashchange", () => {
+    window.addEventListener("hashchange", event => {
       closeGuideLightbox(false);
+      if (event?.newURL && new URL(event.newURL).hash !== window.location.hash) return;
       const h = window.location.hash;
       const requested = pendingNavigation;
       pendingNavigation = null;
       const isAdmin = window.CodeWikiAuth?.getCurrentUser?.()?.role === "admin" && !window.CodeWikiAuth?.isAdminPreviewMode?.();
-      if (isAdmin && STUDENT_ONLY_HASHES.has(h)) {
-        if (window.CodeWikiBoard) window.CodeWikiBoard.closeIfActive();
+      if (isAdmin && studentPage(h)) {
         window.CodeWikiAdminMembers?.openHome?.();
         return;
       }
       if (!isAdmin && window.CodeWikiAuth?.getCurrentUser?.()?.role === "student" && h.startsWith("#admin/")) {
         window.CodeWikiTelemetry?.trackSecurityProbe?.("admin_route_probe", h);
-        if (window.CodeWikiBoard) window.CodeWikiBoard.closeIfActive();
         history.replaceState(null, "", "#doc/welcome-abap");
         renderDocument("welcome-abap");
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1989,6 +2021,7 @@
       if (appHidden && !requested && !pendingSectionTarget && !isAdmin &&
           isDocAccessible(window.WIKI_DOCS[currentDocId]) &&
           window.CodeWikiPlanner?.resumeDocument?.(h)) {
+        currentPage = null;
         // Reusing an article skips renderDocument's normal view update.
         if (articleContainer._refreshMenu) {
           articleContainer._refreshMenu = false;
@@ -1997,45 +2030,54 @@
         window.CodeWikiTelemetry?.trackDocView?.(currentDocId, window.WIKI_DOCS[currentDocId].title, window.CodeWikiApp.getCurrentDocView());
         return;
       }
+      const page = activateRoute();
+      if (page) {
+        pendingSectionTarget = incomingPoint = null;
+        page(event);
+        return;
+      }
       if (h.startsWith("#doc/")) {
         const target = incomingDocTarget(h);
         const parsed = parseDocHash(target);
         const resolved = parsed.docId;
         const targetDoc = window.WIKI_DOCS[resolved];
         const validMode = parsed.modeHint && targetDoc?.syntaxModes?.some(m => m.id === parsed.modeHint) ? parsed.modeHint : null;
-        const sidebarTab = targetDoc?.sidebarTabs ? parsed.redirectTab : null;
+        const tab = parsed.redirectTab;
         if (isAdmin && (!targetDoc || !isDocAccessible(targetDoc))) {
-          if (window.CodeWikiBoard) window.CodeWikiBoard.closeIfActive();
           window.CodeWikiAdminMembers?.openHome?.();
           return;
         }
-        if (!isAdmin && targetDoc && !isDocAccessible(targetDoc)) {
-          if (window.CodeWikiBoard) window.CodeWikiBoard.closeIfActive();
+        if (!isAdmin && !isDocAccessible(targetDoc)) {
           history.replaceState(null, "", "#doc/welcome-abap");
           renderDocument("welcome-abap");
           window.scrollTo({ top: 0, behavior: "smooth" });
           return;
         }
-        if (targetDoc && (validMode || sidebarTab) && resolved === currentDocId && !appHidden && typeof articleContainer._applyDocView === "function") {
+        // Keep a mounted article (notably SQL practice) alive across features.
+        if (resolved === currentDocId && parsed.rawId === resolved) {
+          if (appHidden) {
+            renderNavigation();
+            articleContainer._refreshMenu = false;
+            document.getElementById('quizModeBtn')?.classList.toggle('hidden', !articleContainer.querySelector('.quiz-token'));
+          }
           if (!consumePendingSection(resolved)) {
-            articleContainer._applyDocView(sidebarTab, validMode);
+            if (articleContainer._applyDocView) articleContainer._applyDocView(tab, validMode);
+            else if (appHidden) {
+              setPageTitle(resolveDocumentPageTitle(targetDoc));
+              window.CodeWikiTelemetry?.trackDocView?.(resolved, targetDoc.title);
+            }
             window.scrollTo({ top: 0, behavior: "smooth" });
           }
           return;
         }
-        if (targetDoc && (resolved !== currentDocId || appHidden || h.includes("?") || requested === resolved || requested === target || Boolean(parsed.redirectTab) || Boolean(validMode))) {
-          if (window.CodeWikiBoard) window.CodeWikiBoard.closeIfActive();
-          renderDocument(target);
-          if (!consumePendingSection(resolved)) window.scrollTo({ top: 0, behavior: "smooth" });
-        }
+        renderDocument(target);
+        if (!consumePendingSection(resolved)) window.scrollTo({ top: 0, behavior: "smooth" });
       } else if (!h) {
         if (isAdmin) {
-          if (window.CodeWikiBoard) window.CodeWikiBoard.closeIfActive();
           window.CodeWikiAdminMembers?.openHome?.();
           return;
         }
-        if (window.CodeWikiBoard) window.CodeWikiBoard.closeIfActive();
-        renderDocument(currentDocId);
+        renderDocument(getHomeDocId(currentTrack));
       }
     });
 
@@ -2091,7 +2133,7 @@
     if (hash.startsWith("#doc/")) {
       const target = incomingDocTarget(hash);
       const parsed = parseDocHash(target);
-      if (window.WIKI_DOCS[parsed.docId]) currentDocId = target;
+      if (Object.hasOwn(window.WIKI_DOCS, parsed.docId)) currentDocId = target;
     }
 
     renderDocument(currentDocId);

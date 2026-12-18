@@ -14,6 +14,7 @@
     ['page:foundation', '파운데이션', 'foundation-hidden'],
     ['page:fi', 'FI 공부', 'fi-study-hidden'],
     ['page:planner', '코드플래너', 'planner-hidden', true],
+    ['page:alv', 'ALV 만들기', 'alv-hidden', true],
     ['page:map', 'Report Program', 'map-hidden', true],
     ['page:screen-map', 'Screen Program', 'map-hidden', true],
     ['page:data-game', 'DATA 미니게임', 'object-game-hidden', true]
@@ -136,10 +137,10 @@
       return { id: 'page:board', label: '건의 게시판' };
     }
     if (h.startsWith('#doc/')) {
-      const [id, viewId] = h.slice(5).split('/');
+      const [id, viewId, subTab] = h.slice(5).split('/');
       if (currentDoc.id === id && currentDoc.presence) return currentDoc.presence;
       const doc = window.WIKI_DOCS?.[id];
-      return resolveDocContext(id, doc?.title, { modeId: viewId, tabId: doc?.sidebarTabs ? viewId : undefined });
+      return resolveDocContext(id, doc?.title, { modeId: viewId, tabId: doc?.syntaxModes?.length ? subTab : viewId });
     }
     if (currentDoc.id) return { id: currentDoc.id, label: currentDoc.label || currentDoc.id };
     return { id: 'welcome-abap', label: '홈' };
@@ -348,14 +349,6 @@
     const blocked = window.CodeWikiProgramReview?.isEnabled(page?.[0] || docId, flags) === false ||
       (board && window.CodeWikiProgramReview?.isEnabled('page:board', flags) === false);
     if (blocked) {
-      window.CodeWikiBoard?.closeIfActive?.();
-      window.CodeWikiStudy?.leave?.();
-      window.CodeWikiMentoring?.leave?.();
-      window.CodeWikiFoundation?.leave?.();
-      window.CodeWikiFiStudy?.leave?.();
-      window.CodeWikiPlanner?.leave?.();
-      window.CodeWikiObjectGame?.leave?.();
-      window.CodeWikiKnowledgeMap?.leave?.();
       try { history.replaceState(null, '', '#doc/welcome-abap'); } catch {}
       window.CodeWikiApp?.openDoc?.('welcome-abap');
     }

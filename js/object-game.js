@@ -100,10 +100,6 @@
     const open=visible(),entering=open&&host.hidden;
     host.hidden=!open;shell.classList.toggle('object-game-hidden',open);trigger.classList.toggle('active',open);
     if(!open){epoch++;return;}
-    window.CodeWikiBoard?.closeIfActive();
-    window.CodeWikiFoundation?.leave?.();
-    window.CodeWikiFiStudy?.leave?.();
-    window.CodeWikiPlanner?.leave?.();
     window.CodeWikiApp?.clearDocumentSelection?.();
     window.CodeWikiApp?.setPageTitle?.('DATA 미니게임');
     document.getElementById('quizModeBtn')?.classList.add('hidden');
@@ -116,6 +112,7 @@
   }};
   trigger.addEventListener('click',()=>{if(!userId)return;if(window.location.hash==='#data-game')return route();window.location.hash='#data-game';});
   next.addEventListener('click',()=>game?draw():prepare());
-  window.addEventListener('hashchange',route);
+  if (window.CodeWikiApp?.registerPage) window.CodeWikiApp.registerPage('data-game', route);
+  else window.addEventListener('hashchange', route);
   setUser(window.CodeWikiAuth?.getCurrentUser()||null);
 })();

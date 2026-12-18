@@ -5,44 +5,55 @@ const vm = require('node:vm');
 function node() {
   const classes = new Set();
   return {
-    events: {}, value: '', textContent: '', disabled: false,
+    events: {}, value: '', textContent: '', disabled: false, focus() {},
     classList: {add: c => classes.add(c), remove: c => classes.delete(c), contains: c => classes.has(c)},
     addEventListener(type, callback) { this.events[type] = callback; }
   };
 }
 
-function setup() {
-  const modal = node(), nodes = new Map(), pending = [];
-  const get = id => id === 'boardWriteModal' ? modal : nodes.get(id);
+function setup(role = 'student') {
+  const modal = node(), board = node(), nodes = new Map(), pending = [], actions = new Map();
+  const post = {id: 7, title: 'test', status: 'open', admin_note: 'existing', author_id: 'student-a'};
+  const get = id => id === 'boardWriteModal' ? modal : id === 'boardPage' ? board : nodes.get(id);
+  board.querySelectorAll = selector => {
+    if (!selector.startsWith('.') || !board.innerHTML.includes(selector.slice(1))) return [];
+    const button = node();
+    button.getAttribute = () => String(post.id);
+    actions.set(selector, button);
+    return [button];
+  };
   Object.defineProperty(modal, 'innerHTML', {set(html) {
     nodes.clear();
     for (const [, id] of html.matchAll(/\bid="([^"]+)"/g)) nodes.set(id, node());
   }});
-  let locked = false, user;
+  let locked = false, previewing = false, user;
   const window = {
     CodeWikiTelemetry: {isMenuEnabled: key => key !== 'page:board' || !locked},
     CodeWikiAuth: {
       getSessionToken: () => user?.id, getCurrentUser: () => user,
-      getSupabaseClient: () => ({rpc: (name, args) => name === 'cw_create_post'
-        ? new Promise(resolve => pending.push({resolve, args})) : Promise.resolve({data: []})})
+      isAdminPreviewMode: () => previewing,
+      getSupabaseClient: () => ({rpc: (name, args) => name === 'cw_list_posts'
+        ? Promise.resolve({data: [post]}) : new Promise(resolve => pending.push({resolve, args, name}))})
     }
   };
   vm.runInNewContext(fs.readFileSync('js/board.js', 'utf8'), {
     window, document: {getElementById: get, querySelector: () => null}
   });
   const api = window.CodeWikiBoard;
-  const login = id => api.setUser(user = id ? {id, role: 'student', status: 'approved'} : null);
+  const login = id => api.setUser(user = id ? {id, role, status: 'approved'} : null);
   const lock = (value, sync = true) => { locked = value; if (sync) api.syncMenuLock(); };
-  login('student-a');
+  const preview = (value, sync = true) => { previewing = value; if (sync) api.setUser(user); };
+  login(role === 'admin' ? 'admin' : 'student-a');
   api.openWriteModal('');
   get('postTitle').value = '제목';
   get('postContent').value = '초안';
   const submit = get('boardWriteForm').events.submit;
-  return {api, login, lock, pending, get, hidden: () => modal.classList.contains('hidden'),
+  return {api, login, lock, preview, pending, get, board, actions, window, hidden: () => modal.classList.contains('hidden'),
     submit: () => submit({preventDefault() {}})};
 }
 
-(async () => {
+module.exports = {setup};
+if (require.main === module) (async () => {
   const a = setup();
   a.lock(true, false); // The submit handler must also check the latest flag.
   await a.submit();
@@ -96,5 +107,35 @@ function setup() {
   assert.equal(c.pending.length, 1);
   assert.equal(c.get('postError').textContent, '');
   assert.equal(c.get('postContent').value, '');
-  console.log('PASS: board menu lock, draft restoration, pending writes and account isolation');
+  const admin = setup('admin');
+  admin.get('closeWriteModalBtn').events.click();
+  admin.preview(true);
+  for (const args of [[''], ['unit-01'], ['', '미작성 문서']]) {
+    admin.api.openWriteModal(...args);
+    assert.equal(admin.hidden(), true, 'student preview blocks board, document and missing-document entry points');
+  }
+  admin.preview(false);
+  assert.equal(admin.hidden(), true, 'exiting preview does not reopen a dismissed form');
+
+  const editing = setup('admin');
+  editing.preview(true);
+  assert.equal(editing.hidden(), true);
+  editing.lock(true);
+  editing.lock(false);
+  assert.equal(editing.hidden(), true, 'a remote unlock cannot restore a form during preview');
+  editing.preview(false);
+  assert.equal(editing.hidden(), false);
+  assert.equal(editing.get('postContent').value, '초안');
+  editing.preview(true, false); // Preview flag changed immediately before submit.
+  const blocked = editing.submit();
+  assert.equal(editing.pending.length, 0, 'no RPC may be issued from a previously opened form');
+  await blocked;
+  assert.equal(editing.hidden(), true);
+  editing.preview(false);
+  const resumed = editing.submit();
+  assert.equal(editing.pending.length, 1);
+  assert.equal(editing.pending[0].args.p_content, '초안');
+  editing.pending[0].resolve({data:true});
+  await resumed;
+  console.log('PASS: board menu and preview locks, draft restoration, pending writes and account isolation');
 })().catch(error => { console.error(error); process.exitCode = 1; });

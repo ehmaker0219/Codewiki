@@ -196,14 +196,14 @@
     session=user?.role==='admin'&&token?{id:user.id,token}:null;query='';classFilter='';statusFilter='';
     sortKey='full_name';sortDirection=1;
     approvalCtrl?.setUser?.(user);
-    // A newly verified administrator can resume a console tab. Other URLs may
-    // belong to the previous student, including documents shared by both roles.
-    if(session&&!isAdminRoute())openHome();else route();
+    // The board has its own route and reloads its posts for the verified user.
+    // Student document URLs still lead a newly signed-in admin to the console.
+    if(session&&!isAdminRoute()&&window.location.hash!=='#board')openHome();else route();
   }
   function openRoute(hash){
     if(!session)return false;
     const target=Object.values(ADMIN_TAB_HASHES).includes(hash)?hash:'#admin/students';
-    history.replaceState(null,'',target);route();window.CodeWikiPresence?.refresh();return true;
+    history.replaceState(null,'',target);window.CodeWikiApp?.activateRoute?.();route();window.CodeWikiPresence?.refresh();return true;
   }
   function openHome(){return openRoute('#admin/students');}
   function renderPresence(){
@@ -509,14 +509,6 @@
     host.hidden=false;shell.classList.add('members-hidden');
     const entering=!active;
     if(entering){
-      window.CodeWikiBoard?.closeIfActive();
-      window.CodeWikiStudy?.leave();
-      window.CodeWikiMentoring?.leave();
-      window.CodeWikiFoundation?.leave?.();
-      window.CodeWikiFiStudy?.leave?.();
-      window.CodeWikiPlanner?.leave?.();
-      window.CodeWikiObjectGame?.leave();
-      window.CodeWikiKnowledgeMap?.leave?.();
       document.getElementById('quizModeBtn')?.classList.add('hidden');
       window.CodeWikiApp?.clearDocumentSelection?.();
       active=true;
@@ -701,7 +693,8 @@
     void getInsightsCtrl()?.handleChange(e);
   });
   host.addEventListener('submit',e=>{void getInsightsCtrl()?.handleSubmit(e);});
-  window.addEventListener('hashchange',route);
+  if (window.CodeWikiApp?.registerPage) window.CodeWikiApp.registerPage('admin', route);
+  else window.addEventListener('hashchange', route);
   window.addEventListener('focus',refreshLoginHistory);
   document.addEventListener?.('visibilitychange',()=>{if(document.hidden)stopLoginRefresh();else refreshLoginHistory();});
   function invalidate(options={}){

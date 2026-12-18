@@ -46,7 +46,7 @@ begin
     raise exception 'admin preview write was allowed'; exception when insufficient_privilege then null; end;
   begin perform public.cw_admin_tab_visits(null,previous_id);
     raise exception 'anonymous read was allowed'; exception when insufficient_privilege then null; end;
-  foreach invalid in array array['https://site/doc','#search?word=private','page:unknown','page:admin','page:planner/private','doc/private/body/title',repeat('a',121),null] loop
+  foreach invalid in array array['https://site/doc','#search?word=private','page:unknown','page:admin','page:planner/private','page:alv/private','doc/private/body/title',repeat('a',121),null] loop
     begin perform public.cw_record_tab_visit(s,invalid);
       raise exception 'invalid route accepted'; exception when invalid_parameter_value then null; end;
   end loop;
@@ -74,12 +74,16 @@ begin
   perform public.cw_record_tab_visit(s,'page:screen-map');
   perform public.cw_record_tab_visit(s,'page:fi');
   perform public.cw_record_tab_visit(s,'page:planner');
+  perform public.cw_record_tab_visit(s,'page:alv');
+  perform public.cw_record_tab_visit(s,'page:alv');
   perform public.cw_record_tab_visit(s,'abap-thinking-flow/flow');
   r := public.cw_admin_tab_visits(a,latest_id);
-  assert jsonb_array_length(r)=8 and r->3->>'tab_key'='page:planner'
+  assert jsonb_array_length(r)=9 and r->3->>'tab_key'='page:planner'
     and r->4->>'tab_key'='page:screen-map' and r->5->>'tab_key'='page:fi'
-    and r->6->>'tab_key'='page:planner' and r->7->>'tab_key'='abap-thinking-flow/flow';
+    and r->6->>'tab_key'='page:planner' and r->7->>'tab_key'='page:alv'
+    and r->8->>'tab_key'='abap-thinking-flow/flow';
   assert ((r->3)-'tab_key'-'visited_at')='{}'::jsonb;
+  assert ((r->7)-'tab_key'-'visited_at')='{}'::jsonb;
   update cw_auth_private.tab_visits set visited_at=now()-interval '31 days' where login_id=other_login;
   assert public.cw_admin_tab_visits(a,other_login)='[]'::jsonb;
   for i in 1..105 loop perform public.cw_record_tab_visit(s,'doc-'||i::text); end loop;

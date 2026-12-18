@@ -21,7 +21,7 @@ async function boardTest() {
     posts[0] = {id:1, status:'open', category:'질문·기타', target_doc_id:payload,
       target_doc_title:payload, title:'Normal title', content:'Normal content', author_name:'Student', created_at:'2026-11-17'};
     await context.window.CodeWikiBoard.openBoardView();
-    const html = get('articleContainer').innerHTML;
+    const html = get('boardPage').innerHTML;
     const escaped = payload.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     assert.ok(html.includes(`data-jump-doc="${escaped}"`));
     assert.ok(html.includes(`📄 ${escaped}`));
@@ -29,7 +29,7 @@ async function boardTest() {
     assert.ok(html.includes('Normal title') && html.includes('Normal content'));
     posts[0].target_doc_title = null;
     await context.window.CodeWikiBoard.openBoardView();
-    assert.ok(get('articleContainer').innerHTML.includes(`📄 ${escaped}`));
+    assert.ok(get('boardPage').innerHTML.includes(`📄 ${escaped}`));
   }
 }
 

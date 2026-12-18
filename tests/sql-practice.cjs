@@ -156,7 +156,7 @@ slot.events.input({ target: slot.editor });
 slot.events.click({ target: { closest: sel => (sel === '[data-sqlp-grade]' ? {} : null) } });
 assert.ok(slot.innerHTML.includes('정답이에요!'), 'correct submission renders success feedback');
 assert.ok(slot.innerHTML.includes('푼 문제 <strong>1</strong> / 30'));
-assert.deepEqual(JSON.parse(storage.get('codewiki_sql_practice_v1:stu-a')), ['sql-01']);
+assert.equal(storage.get('codewiki_sql_practice_v2:stu-a:sql-01'), '1');
 
 // Switching to another student isolates solved progress; returning restores stu-a progress.
 engine.setUser({ id: 'stu-b', role: 'student', status: 'approved' });
@@ -188,6 +188,63 @@ const previewSlot = makeSlot();
 engine.mount(previewSlot);
 previewSlot.editor.value = byId('sql-01').answers.new;
 previewSlot.events.click({target: {closest: selector => selector === '[data-sqlp-grade]' ? {} : null}});
-assert.equal(storage.has('codewiki_sql_practice_v1:admin'), false, 'admin preview does not create student progress');
+assert.equal([...storage.keys()].some(key => key.includes(':admin')), false, 'admin preview does not create student progress');
 
-console.log('PASS: 30 ABAP SQL problems, Classic/Strict Mode grading, XSS escaping, account isolation and disposable single-mount handlers');
+// 6. Two independent pages read the same old progress before either records
+// a correct answer. Deliver storage events late, just as a suspended tab can.
+function openTab(id) {
+  const listeners = [];
+  const window = {CodeWikiSqlPracticeBank: bank, addEventListener(type, fn) {
+    if (type === 'storage') listeners.push(fn);
+  }};
+  vm.runInNewContext(fs.readFileSync('js/sql-practice.js', 'utf8'), {window, localStorage});
+  const api = window.CodeWikiSqlPractice;
+  const login = uid => api.setUser({id: uid, role: 'student', status: 'approved'});
+  login(id);
+  const slot = makeSlot();
+  const count = {}, options = bank.problems.map(p => ({textContent: p.num})), badges = [];
+  const query = slot.querySelector;
+  slot.querySelector = selector => {
+    if (selector === '.sqlp-progress-pill strong') return count;
+    if (selector === '#sqlpJumpSelect') return {options};
+    if (selector === '.sqlp-qhead-meta') return {insertAdjacentHTML: (_, html) => badges.push(html)};
+    return query(selector);
+  };
+  api.mount(slot);
+  const finish = index => {
+    slot.events.change({target: {id: 'sqlpJumpSelect', value: String(index)}});
+    slot.editor.value = bank.problems[index].answers.new;
+    slot.events.click({target: {closest: sel => sel === '[data-sqlp-grade]' ? {} : null}});
+  };
+  const receive = key => listeners.forEach(fn => fn({key, newValue: storage.get(key)}));
+  return {slot, count, options, badges, finish, login, receive};
+}
+
+const legacy = 'codewiki_sql_practice_v1:multi';
+storage.set(legacy, '["sql-03","sql-03","retired"]');
+const tabA = openTab('multi'), tabB = openTab('multi');
+assert.match(tabA.slot.innerHTML, /푼 문제 <strong>1<\/strong>/);
+tabA.finish(0);
+tabB.finish(1);
+assert.equal(storage.get(legacy), '["sql-03","sql-03","retired"]', 'original progress remains intact');
+assert.match(openTab('multi').slot.innerHTML, /푼 문제 <strong>3<\/strong>/, 'both writes and legacy progress survive a reload before events arrive');
+const keyA = 'codewiki_sql_practice_v2:multi:sql-01';
+const keyB = 'codewiki_sql_practice_v2:multi:sql-02';
+tabB.slot.events.change({target: {id: 'sqlpJumpSelect', value: '0'}});
+tabB.slot.editor.value = 'SELECT unfinished';
+tabB.slot.innerHTML = 'do not recreate this editor';
+tabB.receive(keyA);
+tabB.receive(keyA);
+assert.equal(tabB.count.textContent, '3');
+assert.equal(tabB.badges.length, 1, 'one live badge for the current question');
+assert.equal(tabB.options[0].textContent, bank.problems[0].num + ' ✓');
+assert.equal(tabB.slot.innerHTML, 'do not recreate this editor');
+assert.equal(tabB.slot.editor.value, 'SELECT unfinished');
+tabA.login('different');
+tabA.receive(keyB);
+assert.equal(tabA.count.textContent, undefined, 'late events cannot cross accounts');
+assert.match(tabA.slot.innerHTML, /푼 문제 <strong>0<\/strong>/);
+storage.set(legacy, 'broken');
+assert.match(openTab('multi').slot.innerHTML, /푼 문제 <strong>2<\/strong>/, 'corrupt legacy data does not hide current solves');
+
+console.log('PASS: 30 ABAP SQL problems, Classic/Strict Mode grading, XSS escaping, independent tab progress, account isolation and disposable single-mount handlers');

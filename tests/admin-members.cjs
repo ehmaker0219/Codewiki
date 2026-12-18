@@ -20,7 +20,7 @@ const labels={window:{addEventListener(){},WIKI_DOCS:{'abap-sql-guide':{title:'A
 for(const file of ['js/telemetry.js','js/admin-insights.js'])vm.runInNewContext(fs.readFileSync(file,'utf8'),labels);
 window.CodeWikiTelemetry={tabVisitLabel:labels.window.CodeWikiTelemetry.tabVisitLabel};
 window.CodeWikiAdminInsights={docTitle:labels.window.CodeWikiAdminInsights.docTitle};
-const featureTabs=[['page:planner','코드플래너'],['page:fi','FI 공부'],['page:screen-map','Screen Program']];
+const featureTabs=[['page:planner','코드플래너'],['page:alv','ALV 만들기'],['page:fi','FI 공부'],['page:screen-map','Screen Program']];
 const api=window.CodeWikiAdminMembers,host=node('adminMembersPage');
 const click=(kind,id,extra={})=>host.events.click({target:{closest:selector=>selector===kind?{dataset:{resetStudent:id,editUsername:id,membersSort:id,membersTab:id,viewLogins:id,...extra}}:null}});
 const input=(id,value)=>host.events[id==='membersSearch'?'input':'change']({target:{id,value}});
@@ -260,6 +260,14 @@ const fixtures=[{id:'s1',username:'student-one',full_name:'<img onerror=alert(1)
  const lastRead=requests.shift();visitButton('3');const lastDetail=requests.shift();
  api.setUser(null);lastRead.resolve({data:[latest]});lastDetail.resolve({data:[sqlVisit]});await flush();
  assert.equal(host.innerHTML,'');assert.equal(timers.size,0,'logout stops polling and ignores late refresh');
+ // The shared board is a standalone destination even while restoring an admin session.
+ api.setUser(null);
+ window.location.hash='#board';
+ api.setUser({id:'board-admin',role:'admin'});
+ assert.equal(window.location.hash,'#board');
+ assert.equal(host.hidden,true);
+ assert.equal(requests.length,0,'board restore must not fetch the student directory');
+ api.setUser(null);
  // Profile refreshes on an established admin session must preserve intentional navigation.
  const admin={id:'admin-refresh',role:'admin'};
  window.location.hash='#admin/students';api.setUser(admin);

@@ -93,7 +93,7 @@
     const doc = window.WIKI_DOCS?.[link.docId];
     const tab = doc?.sectionTabs?.find(item => item.id === link.tab);
     if (!tab) return '';
-    const href = doc.sidebarTabs ? '#doc/' + link.docId + '/' + link.tab : '#doc/' + link.docId;
+    const href = '#doc/' + (window.CodeWikiApp?.documentPath?.(doc, link.tab) || link.docId + '/' + link.tab);
     const textLabel = doc.sidebarTabs ? tab.label : docPrefix(doc) + ' · ' + tab.label;
     return '<a class="wiki-link kmap-focus-open" href="' + esc(href) +
       '" data-doc="' + esc(link.docId) + '" data-doc-tab="' + esc(link.tab) + '" data-doc-term="' + esc(link.term) +
@@ -297,14 +297,6 @@
       drag = null;
     }
     const map = activeMap();
-    window.CodeWikiBoard?.closeIfActive?.();
-    window.CodeWikiAdminMembers?.leave?.();
-    window.CodeWikiStudy?.leave?.();
-    window.CodeWikiMentoring?.leave?.();
-    window.CodeWikiFoundation?.leave?.();
-    window.CodeWikiFiStudy?.leave?.();
-    window.CodeWikiPlanner?.leave?.();
-    window.CodeWikiObjectGame?.leave?.();
     window.CodeWikiApp?.clearDocumentSelection?.();
     window.CodeWikiApp?.setPageTitle?.(map.key === 'screen' ? 'Screen Program' : 'Report Program');
     document.getElementById('quizModeBtn')?.classList.add('hidden');
@@ -398,7 +390,8 @@
       if (window.location.hash === map.hash) { event.preventDefault(); focusView(); }
     });
   });
-  window.addEventListener('hashchange', route);
+  if (window.CodeWikiApp?.registerPage) window.CodeWikiApp.registerPage(['map','screen-map'], route);
+  else window.addEventListener('hashchange', route);
   window.CodeWikiKnowledgeMap = {
     getStages: (mapKey = activeKey) => (MAPS[mapKey] || MAPS.report).stages,
     setUser,

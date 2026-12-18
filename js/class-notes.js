@@ -4138,7 +4138,7 @@ ENDLOOP.`),
     ['SAP List Viewer (ALV) Creation', 'ALV Grid Control', 'Container Screen', 'Control Area', 'Container Control',
       'CL_GUI_CUSTOM_CONTAINER', 'CL_GUI_ALV_GRID', 'INIT_CONTROL_PROCESSING', 'MY_CONTROL_AREA',
       'CONTAINER_NAME', 'I_PARENT', 'go_container', 'go_alv_grid',
-      'CREATE OBJECT', 'Instance Constructor', 'ABAP Objects Patterns', 'SET_TABLE_FOR_FIRST_DISPLAY', 'I_STRUCTURE_NAME', 'IT_OUTTAB'],
+      'CREATE OBJECT', 'Instance Constructor', 'ABAP Objects Patterns', 'SET_TABLE_FOR_FIRST_DISPLAY', 'REFRESH_TABLE_DISPLAY', 'ALV Grid 갱신', 'I_STRUCTURE_NAME', 'IT_OUTTAB'],
     [
       { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 87', pending: true, label: 'ALV 기능 이해', desc: 'Lesson: Using ALV Functionality (p. 87) — 준비 중' },
       { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 94', label: 'Container Screen 준비', desc: 'Screen 0100에 Custom Control을 배치하고 PBO에서 초기화할 MODULE 준비하기' },
@@ -4220,7 +4220,8 @@ ENDMODULE.`),
           { type: 'callout', style: 'point', title: '12/16 · 여기까지가 틀 만들기',
             body: '`SBOOK`을 지정해도 DB에서 예약을 읽어 오지는 않습니다. 이번 단계에서는 빈 Grid와 Column을 확인하세요. 다음 주제인 데이터 삽입은 [[abap-thinking-flow|Report Program의 데이터 삽입]]에서 따로 살펴볼 수 있습니다.' },
           text('`IF go_container IS INITIAL.` 안에서 `go_container`와 `go_alv_grid`를 생성하면 PBO가 반복돼도 두 Object를 한 번만 만듭니다. 각 `CREATE OBJECT` 직후 [[unit-03|sy-subrc]]를 확인하세요.',
-            '코드플래너와 파운데이션의 `init_alv`가 여기서 작성한 `init_control_processing`과 같은 역할을 합니다. PBO에는 둘 중 하나만 연결하세요.')
+            '코드플래너와 파운데이션의 `init_alv`가 여기서 작성한 `init_control_processing`과 같은 역할을 합니다. PBO에는 둘 중 하나만 연결하세요.',
+            '파운데이션의 O01 Include에서는 첫 PBO에 `SET_TABLE_FOR_FIRST_DISPLAY`로 Grid를 표시합니다. 이후 PBO에서 `REFRESH_TABLE_DISPLAY`는 같은 [[unit-05|Internal Table]]의 변경 내용을 Grid에 반영합니다. DB에서 다시 읽으려면 갱신 전에 [[unit-06|SELECT]]를 실행하세요.')
         ]
       },
       pendingSec('ex', 'Exercise 7', 'p. 107', 'Exercise 7: Prepare the Container Screen for the ALV Grid Control (준비 중)'),
@@ -4232,7 +4233,8 @@ ENDMODULE.`),
     'ALV Grid의 정렬과 표시 규칙을 정한 뒤, 예약마다 신호등과 색상을 다르게 표시하고 필요 없는 Toolbar 버튼을 숨깁니다.',
     ['ALV Design', 'ALV Layout Variant', 'Field Catalog', 'IS_VARIANT', 'I_SAVE', 'DISVARIANT', 'IS_LAYOUT', 'LVC_S_LAYO',
       'EXCP_FNAME', 'IT_SORT', 'LVC_T_SORT', 'INFO_FNAME', 'CTAB_FNAME', 'LVC_T_SCOL', 'ALV 신호등', 'ALV 행 색상',
-      'ALV Cell Color', 'IT_TOOLBAR_EXCLUDING', 'MC_FC_SUM', 'ALV Toolbar 숨기기'],
+      'ALV Cell Color', 'IT_TOOLBAR_EXCLUDING', 'MC_FC_SUM', 'ALV Toolbar 숨기기',
+      'SET_SORT', 'SET_EXCLUDE_FUNTIONS', 'MC_FC_EXCL_ALL', 'EXCP_LED', 'Booking Lists'],
     [
       { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 144', label: 'Layout Variant', desc: '저장된 모양을 불러오고 본인 전용·공용 저장 범위를 정합니다.' },
       { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 153', label: 'ALV Layout 변경', desc: '출력용 필드를 준비하고 Layout과 Sort 기준을 정합니다.' },
@@ -4312,6 +4314,7 @@ ENDFORM.`)
       },
       { tab: 'l2', badge: 'Lesson 2', page: 'p. 153', title: 'IT_SORT · 항공사별로 최근 비행일부터 정렬하기',
         blocks: [
+          text('파운데이션의 `SET_SORT`는 `CUSTOMID` 오름차순으로 예약을 모으고, 같은 고객 안에서는 `ORDER_DATE` 내림차순으로 정렬합니다. 아래 예제는 같은 원리를 항공사와 비행일에 적용합니다.'),
           text('예를 들어 AA 항공편 두 건과 LH 항공편 한 건이 있다면 AA를 먼저 모으고, 그 안에서 `FLDATE`가 더 늦은 예약부터 보여 줍니다. `SPOS`는 기준을 적용하는 순서이고 `FIELDNAME`은 정렬할 Column입니다.'),
           code('F01 Include · SET_SORTING에서 두 정렬 기준 설정', `FORM set_sorting.
   DATA ls_sort TYPE lvc_s_sort.
@@ -4333,6 +4336,7 @@ ENDFORM.`),
       },
       { tab: 'l3', badge: 'Lesson 3', page: 'p. 158', title: 'INFO_FNAME과 CTAB_FNAME · 행 전체와 Cell 색상 구분하기',
         blocks: [
+          text('파운데이션의 [[sap-gui-programs|ZBC405_PROCESS]]에서는 `GET_DATA`가 수하물 무게에 따라 `LIGHT`를 채웁니다. `SET_LAYOUT`에서 `EXCP_LED`를 켜고 행 색상은 `COLOR`, Cell 색상은 `ITAB_COL`에 연결합니다.'),
           { type: 'practice', title: 'ALV Grid에 신호등과 색상 적용하기',
             planner: {phase: 'display', stage: 8, groupPrefix: 'ALV · 출력', keywords: ['ALV Grid 색상', 'ALV Design', '신호등', '행 색상', 'Cell Color', 'CTAB_FNAME', 'INFO_FNAME', 'EXCP_FNAME']},
             steps: [
@@ -4391,6 +4395,7 @@ ENDFORM.`),
       },
       { tab: 'l3', badge: 'Lesson 3', page: 'p. 158', title: 'IT_TOOLBAR_EXCLUDING · 합계 버튼을 숨기고 Grid에 연결하기',
         blocks: [
+          text('파운데이션의 `SET_EXCLUDE_FUNTIONS`는 `MC_FC_EXCL_ALL`을 `GT_UIFUNC`에 추가합니다. 특정 버튼만 숨기려면 이 줄을 주석 처리한 뒤 필요한 기능만 추가하세요.'),
           text('[[sap-tcode-reference|SE24]]에서 `CL_GUI_ALV_GRID`의 `MC_FC_*` 상수를 찾아 숨길 기능마다 `gt_exclude`에 추가하세요. 여기서는 `MC_FC_SUM`으로 합계 버튼만 숨깁니다.',
             '[[bc405-03|CREATE OBJECT]]로 `go_alv_grid`를 만든 다음 기존 `SET_TABLE_FOR_FIRST_DISPLAY` 호출 부분을 아래 코드로 교체하세요. `IF go_container IS INITIAL.` 안에서 한 번 실행합니다.'),
           code('O01 Include · 최초 표시할 때 ALV Design 설정 전달', `gs_variant-report  = sy-cprog.

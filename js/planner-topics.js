@@ -159,7 +159,7 @@ START-OF-SELECTION.
     guard: 'IF go_container IS INITIAL.',
     create: "CREATE OBJECT go_container EXPORTING container_name = 'MY_CONTROL_AREA'.\nCREATE OBJECT go_alv_grid EXPORTING i_parent = go_container.",
     first: "go_alv_grid->set_table_for_first_display( EXPORTING i_structure_name = '<DDIC Structure>'\n  CHANGING it_outtab = <출력 Table> ).",
-    refresh: 'ELSE.\n  go_alv_grid->refresh_table_display( ).'
+    refresh: 'ELSEIF go_alv_grid IS BOUND.\n  go_alv_grid->refresh_table_display( ).'
   };
   window.CodeWikiPlannerTopics = [
     option(false), option(true),
@@ -747,7 +747,7 @@ ENDMODULE.`,
     gridFirst: titled('ALV Grid 최초 표시', step(gridPbo + ' · Grid 생성 직후',
       '출력 Table을 넘기고 DDIC Structure가 없으면 Field Catalog를 지정하세요.', gridSyntax.first)),
     gridRefresh: titled('ALV Grid 갱신', step(gridPbo + ' · ENDIF 앞',
-      'ELSE에서 같은 출력 Table의 변경 내용을 기존 Grid에 반영하세요.', gridSyntax.refresh)),
+      'Grid가 생성되어 있으면 같은 출력 Table의 변경 내용을 반영하세요.', gridSyntax.refresh)),
     gridTest: titled('ALV Grid 결과 확인', step('SAP GUI · 실행한 Screen',
       '데이터를 바꿔 다시 조회한 뒤 Grid의 열과 행이 새 결과와 맞는지 확인하세요.'))
   };

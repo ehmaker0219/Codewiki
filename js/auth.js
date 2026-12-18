@@ -279,13 +279,6 @@
       : "#admin/students";
     adminPreviewMode = false;
     adminPreviewStudent = null;
-    window.CodeWikiKnowledgeMap?.leave?.();
-    window.CodeWikiObjectGame?.leave?.();
-    window.CodeWikiFoundation?.leave?.();
-    window.CodeWikiFiStudy?.leave?.();
-    window.CodeWikiPlanner?.leave?.();
-    window.CodeWikiMentoring?.leave?.();
-    window.CodeWikiStudy?.leave?.();
     history.replaceState(null, "", targetHash);
     syncUserFeatures(activeUserCache);
     if (!window.CodeWikiAdminMembers?.openRoute?.(targetHash)) {

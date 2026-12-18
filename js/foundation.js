@@ -273,7 +273,7 @@ DATA: ok_code    TYPE sy-ucomm,
       {
         id: "screen-flow-logic",
         title: "Screen 0100 기본 Flow Logic",
-        note: "필요 없는 모듈은 * 주석으로 두고, MODULE 이름을 더블클릭해 O01(PBO) · I01(PAI)에 생성하세요.",
+        note: "필요 없는 MODULE은 * 주석으로 두고, MODULE 이름을 더블클릭해 O01(PBO) · I01(PAI)에 생성하세요.",
         doc: "screen-program-structure",
         term: "Flow Logic",
         code: `PROCESS BEFORE OUTPUT.
@@ -292,68 +292,59 @@ PROCESS AFTER INPUT.
   {
     id: "screen-pbo-group",
     title: "O01 Include · PBO (Output)",
-    note: "화면이 뜨기 직전에 실행됩니다. MZSCREEN_F##O01에 넣으세요.",
+    note: "MZSCREEN_F##O01에서 해당 MODULE과 ENDMODULE 사이에 붙여넣으세요.",
     features: [
       {
         id: "screen-status",
-        title: "STATUS_0100 (GUI Status · GUI Title)",
+        title: "MODULE STATUS_0100 (GUI Status · GUI Title)",
         note: "STATUS_0100과 TITLE_0100을 더블클릭해 SE41에서 생성하고, Title은 All Titles에서 Activate 하세요.",
         doc: "bc410-02",
         term: "SET PF-STATUS",
-        code: `MODULE status_0100 OUTPUT.
-  SET PF-STATUS 'STATUS_0100'.
-  SET TITLEBAR  'TITLE_0100'.
-ENDMODULE.`
+        code: `  SET PF-STATUS 'STATUS_0100'.
+  SET TITLEBAR  'TITLE_0100'.`
       },
       {
         id: "screen-clear-ok",
-        title: "CLEAR_OK_CODE (PBO 초기화)",
+        title: "MODULE CLEAR_OK_CODE (PBO 초기화)",
         optional: true,
         note: "이전 PAI에서 남은 OK_CODE를 화면 표시 직전에 한 번 더 안전하게 비울 때 사용하세요.",
         doc: "screen-program-structure",
         term: "OK_CODE",
-        code: `MODULE clear_ok_code OUTPUT.
-  CLEAR ok_code.
-ENDMODULE.`
+        code: `  CLEAR ok_code.`
       },
       {
         id: "screen-cursor",
-        title: "SET CURSOR FIELD (초기 커서 위치)",
+        title: "MODULE SET_CURSOR_0100 (SET CURSOR FIELD)",
         optional: true,
         note: "화면이 열릴 때 커서를 둘 Screen Element 이름을 대문자 문자열로 지정하세요.",
         doc: "bc410-01",
         term: "SET CURSOR FIELD",
-        code: `MODULE set_cursor_0100 OUTPUT.
-  SET CURSOR FIELD 'SDYN_CONN-CARRID'.
-ENDMODULE.`
+        code: `  SET CURSOR FIELD 'SDYN_CONN-CARRID'.`
       },
       {
         id: "screen-modify",
-        title: "MODIFY_SCREEN (LOOP AT SCREEN 동적 제어)",
+        title: "MODULE MODIFY_SCREEN (LOOP AT SCREEN 동적 제어)",
         optional: true,
         note: "SE51 Element Attributes의 Group1(3글자: ADM/SEL/TRA 등) 기준으로 입력·출력·활성 상태를 제어합니다.",
         doc: "bc410-01",
         term: "LOOP AT SCREEN",
-        code: `MODULE modify_screen OUTPUT.
-  LOOP AT SCREEN.
+        code: `  LOOP AT SCREEN.
     IF screen-group1 = 'ADM'.
       screen-input = '0'.
       MODIFY SCREEN.
     ENDIF.
-  ENDLOOP.
-ENDMODULE.`
+  ENDLOOP.`
       },
       {
         id: "screen-tabstrip",
-        title: "Tabstrip · Subscreen (CONTROLS · fill_dynnr)",
+        title: "MODULE FILL_DYNNR (Tabstrip · Subscreen)",
         optional: true,
         note: "PAI Scrolling 기준. Flow Logic PBO(CALL SUBSCREEN sub_area INCLUDING sy-cprog dynnr.)와 PAI(CALL SUBSCREEN sub_area.)를 복식부기로 작성하세요.",
         doc: "bc410-06",
         term: "Tabstrip Control",
         declarations: `CONTROLS: my_tab_strip TYPE TABSTRIP.
 DATA: dynnr TYPE sy-dynnr.`,
-        code: `MODULE fill_dynnr OUTPUT.
-  CASE my_tab_strip-activetab.
+        code: `  CASE my_tab_strip-activetab.
     WHEN 'FC1'.
       dynnr = '0110'.
     WHEN 'FC2'.
@@ -361,24 +352,22 @@ DATA: dynnr TYPE sy-dynnr.`,
     WHEN OTHERS.
       dynnr = '0110'.
       my_tab_strip-activetab = 'FC1'.
-  ENDCASE.
-ENDMODULE.`
+  ENDCASE.`
       }
     ]
   },
   {
     id: "screen-pai-group",
     title: "I01 Include · PAI (Input)",
-    note: "사용자 입력·버튼 클릭 직후 실행됩니다. MZSCREEN_F##I01에 넣으세요.",
+    note: "MODULE 본문은 MZSCREEN_F##I01에서 해당 MODULE과 ENDMODULE 사이에 붙여넣으세요.",
     features: [
       {
         id: "screen-user-command",
-        title: "USER_COMMAND_0100 (OK_CODE 분기 + CLEAR)",
+        title: "MODULE USER_COMMAND_0100 (OK_CODE 분기 + CLEAR)",
         note: "Function Code 대소문자를 SE41/SE51과 일치시키고, 처리 전후로 반드시 CLEAR ok_code. 하세요.",
         doc: "bc410-02",
         term: "GUI Status",
-        code: `MODULE user_command_0100 INPUT.
-  save_ok = ok_code.
+        code: `  save_ok = ok_code.
   CLEAR ok_code.
 
   CASE save_ok.
@@ -386,32 +375,28 @@ ENDMODULE.`
       LEAVE TO SCREEN 0.
     WHEN 'EXIT' OR 'CANC'.
       LEAVE PROGRAM.
-  ENDCASE.
-ENDMODULE.`
+  ENDCASE.`
       },
       {
         id: "screen-exit-command",
-        title: "EXIT_COMMAND_0100 (AT EXIT-COMMAND)",
+        title: "MODULE EXIT_COMMAND_0100 (AT EXIT-COMMAND)",
         optional: true,
         note: "SE41에서 Function Type을 'E' (Exit)로 지정한 버튼이 필수 입력 검증을 건너뛰고 즉시 빠져나갈 때 사용하세요.",
         doc: "bc410-02",
         term: "Function Type",
-        code: `MODULE exit_command_0100 INPUT.
-  CASE ok_code.
+        code: `  CASE ok_code.
     WHEN 'EXIT' OR 'CANC'.
       CLEAR ok_code.
       LEAVE PROGRAM.
-  ENDCASE.
-ENDMODULE.`
+  ENDCASE.`
       },
       {
         id: "screen-get-data",
-        title: "GET_DATA (단건 SELECT + 미조회 초기화)",
+        title: "MODULE GET_DATA (단건 SELECT + 미조회 초기화)",
         note: "조회할 Table과 키 필드를 바꾸세요. 조회 실패 시 이전 값이 화면에 남지 않도록 CLEAR 합니다.",
         doc: "bc410-01",
         term: "Identical Name",
-        code: `MODULE get_data INPUT.
-  SELECT SINGLE *
+        code: `  SELECT SINGLE *
     INTO wa_sflight
     FROM sflight
     WHERE carrid = sdyn_conn-carrid
@@ -421,8 +406,7 @@ ENDMODULE.`
   IF sy-subrc <> 0.
     CLEAR wa_sflight.
     MESSAGE '조회된 데이터가 없습니다.' TYPE 'S' DISPLAY LIKE 'E'.
-  ENDIF.
-ENDMODULE.`
+  ENDIF.`
       },
       {
         id: "screen-call-dialog",
@@ -453,7 +437,7 @@ ENDCHAIN.`
         id: "screen-popup-confirm",
         title: "POPUP_TO_CONFIRM (이탈 전 확인 팝업)",
         optional: true,
-        note: "AT EXIT-COMMAND 모듈의 CANCEL 분기에서 사용하세요. Yes 클릭 시 gv_answer = '1'이 반환됩니다.",
+        note: "AT EXIT-COMMAND MODULE의 CANCEL 분기에서 사용하세요. Yes 클릭 시 gv_answer = '1'이 반환됩니다.",
         doc: "bc410-04",
         term: "POPUP_TO_CONFIRM",
         declarations: `DATA gv_answer TYPE c LENGTH 1.`,
@@ -484,8 +468,14 @@ ENDIF.`
     const features = [];
     for (const [key, label, placement] of examples) {
       const block = blocks.find(b => b.type === 'code' && b.label === label);
-      if (block) features.push({ id: key, title: label, note: placement, doc, tab, term: label,
-        code: block.code.replace(/^REPORT\s+\S+\.\s*/i, ''), optional: true });
+      if (!block) continue;
+      const code = block.code.replace(/^REPORT\s+\S+\.\s*/i, '');
+      // Only unwrap a complete definition. Flow Logic contains MODULE calls
+      // that belong in the pasted code. Preserve indentation and column-one *.
+      const module = code.match(/^MODULE (\w+) (INPUT|OUTPUT)\.\r?\n([\s\S]+?)\r?\nENDMODULE\.$/i);
+      const heading = module ? `${module[2].toUpperCase() === 'INPUT' ? 'I01' : 'O01'} Include · MODULE ${module[1].toUpperCase()}` : label;
+      features.push({ id: key, title: heading, note: placement, doc, tab, term: label,
+        code: module ? module[3] : code, optional: true });
     }
     if (features.length) groups.push({ id, title, note, features });
   }
@@ -497,25 +487,30 @@ ENDIF.`
   addLessonExamples(SCREEN_GROUPS, 'screen-pov', 'PROCESS ON VALUE-REQUEST · F4 Help', 'bc410-04', 'l2',
     'Screen 0100에서 값을 받을 입력칸과 목록에서 가져올 필드를 구분하세요.', [
       ['pov-flow', 'POV · 공항 목록 선언과 Screen 0100 Flow Logic', 'TOP Include와 Flow Logic에 나눠 작성하세요. 이미 있는 TABLES 선언은 생략하세요.'],
-      ['pov-module', 'F4IF_INT_TABLE_VALUE_REQUEST · 출발 공항 ID 반환', 'I01 Include에 작성하세요. MODULE을 더블클릭해 만들었다면 본문만 옮기세요.']
+      ['pov-module', 'F4IF_INT_TABLE_VALUE_REQUEST · 출발 공항 ID 반환', 'F4_AIRPFROM의 MODULE과 ENDMODULE 사이에 붙여넣으세요. F4IF_INT_TABLE_VALUE_REQUEST로 출발 공항 ID를 반환합니다.']
     ]);
 
-  const PROCESS_FILES = [
+  const PROCESS_SNIPPETS = [
     {
       id: 'process-main', title: 'Main Program · ZBC405_PROCESS · Include 5개',
-      note: 'REPORT 문 아래에 붙여넣고 Include 이름을 내 Program에 맞게 바꾸세요. 저장한 뒤 E01 이름을 먼저 더블클릭해 생성하세요.',
+      note: 'REPORT 문 아래에 붙여넣고 Include 이름을 내 Program에 맞게 바꾸세요. 저장한 뒤 마지막 줄의 E01 이름을 먼저 더블클릭해 생성하세요.',
       doc: 'unit-01', tab: 'l1', term: 'Include Program',
-      code: `INCLUDE zbc405_process_top.
-INCLUDE zbc405_process_e01.
-INCLUDE zbc405_process_o01.
-INCLUDE zbc405_process_i01.
-INCLUDE zbc405_process_f01.`
+      code: `INCLUDE : zbc405_process_top,
+          zbc405_process_o01,
+          zbc405_process_i01,
+          zbc405_process_f01,
+          zbc405_process_e01.`
     },
     {
-      id: 'process-e01', title: 'E01 Include · ZBC405_PROCESS_E01 · Event Block',
-      note: 'E01에 붙여넣고 저장하세요. F3으로 Main Program에 돌아가 TOP, O01, I01, F01 이름을 각각 더블클릭해 생성하세요. 빈 ALV를 먼저 확인하려면 F01에 FORM get_data를 만들 때까지 PERFORM get_data. 줄을 주석 처리하세요.',
+      id: 'process-e01', title: 'E01 Include · ZBC405_PROCESS_E01 · Selection Screen과 Event Block',
+      note: '세 검색조건은 각각 한 값만 입력합니다. E01을 저장하고 F3으로 돌아가 TOP, O01, I01, F01 이름을 각각 더블클릭해 생성하세요. 빈 ALV를 먼저 확인하려면 F01에 FORM get_data를 만들 때까지 PERFORM get_data. 줄을 주석 처리하세요.',
       doc: 'abap-thinking-flow', tab: 'flow', term: 'START-OF-SELECTION',
-      code: `INITIALIZATION.
+      code: `SELECT-OPTIONS :
+  so_car FOR gs_data-carrid NO-EXTENSION NO INTERVALS DEFAULT 'AA',
+  so_con FOR gs_data-connid NO-EXTENSION NO INTERVALS DEFAULT '0017',
+  so_fdt FOR gs_data-fldate NO-EXTENSION NO INTERVALS DEFAULT '20260528'.
+
+INITIALIZATION.
 
 AT SELECTION-SCREEN OUTPUT.
 
@@ -527,12 +522,22 @@ START-OF-SELECTION.
     },
     {
       id: 'process-top', title: 'TOP Include · ZBC405_PROCESS_TOP',
-      note: 'TS_DATA는 SBOOK에 신호등(LIGHT), 행 색상(COLOR), Cell 색상(ITAB_COL)을 추가한 행 타입입니다. TOP을 Activate한 뒤 Screen 0100의 Element List에 OK_CODE를 입력하세요. PA_VARI는 저장한 Layout을 불러올 때만 입력하세요.',
+      note: 'TOP을 Activate한 뒤 Screen 0100의 Element List에 OK_CODE를 입력하세요. Selection Screen에서 Layout 이름을 받을 때만 TOP과 INIT_ALV의 PA_VARI 두 줄을 함께 주석 해제하세요.',
       doc: 'screen-program-structure', tab: 'structure', term: 'TOP Include',
       code: `DATA ok_code LIKE sy-ucomm.
 
-DATA: go_container TYPE REF TO cl_gui_custom_container,
-      go_alv_grid  TYPE REF TO cl_gui_alv_grid.
+*화면 생성용
+DATA:
+  go_container TYPE REF TO cl_gui_custom_container, "container 변수
+  go_alv_grid  TYPE REF TO cl_gui_alv_grid. "alv grid 변수
+
+*디자인용
+DATA:
+  gs_variant TYPE disvariant, "layout 저장 가능용
+  gs_layout  TYPE lvc_s_layo, "레이아웃 조절용
+  gt_sort    TYPE lvc_t_sort, "정렬용
+  gs_itcol   TYPE lvc_s_scol, "칼럼 디자인용
+  gt_uifunc  TYPE ui_functions. "바 펑션 조절용
 
 TYPES: BEGIN OF ts_data.
          INCLUDE TYPE sbook.
@@ -544,36 +549,26 @@ TYPES:   light    TYPE char1,
 DATA: gt_data TYPE TABLE OF ts_data,
       gs_data LIKE LINE OF gt_data.
 
-DATA: gt_sort TYPE lvc_t_sort.
-
-DATA: gs_itcol TYPE lvc_s_scol.
-
-DATA: gt_uifunc TYPE ui_functions.
-
-DATA: gs_layout  TYPE lvc_s_layo,
-      gs_variant TYPE disvariant.
-
-PARAMETERS pa_vari TYPE disvariant-variant.`
+* PARAMETERS pa_vari TYPE disvariant-variant.`
     },
     {
-      id: 'process-o01', title: 'O01 Include · ZBC405_PROCESS_O01',
-      note: 'Custom Control 이름은 MY_CONTROL_AREA로 지정하고 S100과 T100은 더블클릭해 만드세요. INIT_ALV의 * 줄도 함께 복사됩니다. 필요한 옵션만 값을 준비한 뒤 맨 앞의 *를 지우세요.',
+      id: 'process-status', title: 'O01 Include · MODULE STATUS_0100 OUTPUT',
+      note: '자동 생성된 SET 문 두 줄을 아래 코드로 바꾸고 S100과 T100을 각각 더블클릭해 만드세요.',
+      doc: 'bc410-02', tab: 'l2', term: 'SET PF-STATUS',
+      code: `  SET PF-STATUS 'S100'.
+  SET TITLEBAR 'T100'.`
+    },
+    {
+      id: 'process-clear', title: 'O01 Include · MODULE CLEAR_OK_CODE OUTPUT',
+      note: '화면을 다시 표시하기 전에 이전 Function Code를 비웁니다.',
+      doc: 'screen-program-structure', tab: 'structure', term: 'OK_CODE',
+      code: `  CLEAR ok_code.`
+    },
+    {
+      id: 'process-init', title: 'O01 Include · MODULE INIT_ALV OUTPUT',
+      note: 'Custom Control 이름은 MY_CONTROL_AREA로 지정하세요. 첫 PBO에서 Grid를 만들고, 다음 PBO부터 REFRESH_TABLE_DISPLAY로 GT_DATA의 변경 내용을 표시합니다. *로 시작하는 줄은 필요한 옵션만 주석을 해제하세요.',
       doc: 'bc405-03', tab: 'l3', term: 'SET_TABLE_FOR_FIRST_DISPLAY',
-      code: `MODULE status_0100 OUTPUT.
-  SET PF-STATUS 'S100'.
-  SET TITLEBAR 'T100'.
-ENDMODULE.
-
-MODULE clear_ok_code OUTPUT.
-  CLEAR ok_code.
-ENDMODULE.
-
-MODULE init_alv OUTPUT.
-*   SET 문은 STATUS_0100에서 처리합니다.
-*   SET PF-STATUS 'S100'.
-*   SET TITLEBAR 'T100'.
-
-  IF go_container IS INITIAL.
+      code: `  IF go_container IS INITIAL.
     CREATE OBJECT go_container
       EXPORTING
 *       parent                      =
@@ -622,14 +617,15 @@ MODULE init_alv OUTPUT.
     ENDIF.
 
     gs_variant-report  = sy-cprog.
-    gs_variant-variant = pa_vari.
+*   gs_variant-variant = pa_vari.
     PERFORM set_layout.
 
-*   정렬은 F01에 SET_SORTING을 만든 뒤 아래 PERFORM과 IT_SORT를 함께 사용하세요.
-*   PERFORM set_sorting.
-*   합계 버튼을 숨길 때는 아래 두 줄과 IT_TOOLBAR_EXCLUDING의 주석을 해제하세요.
+*   정렬할 때는 아래 두 줄과 IT_SORT를 함께 사용하세요.
+*   CLEAR gt_sort.
+*   PERFORM set_sort.
+*   Toolbar 기능을 숨길 때는 아래 두 줄과 IT_TOOLBAR_EXCLUDING을 함께 사용하세요.
 *   CLEAR gt_uifunc.
-*   APPEND cl_gui_alv_grid=>mc_fc_sum TO gt_uifunc.
+*   PERFORM set_exclude_funtions.
 
     CALL METHOD go_alv_grid->set_table_for_first_display
       EXPORTING
@@ -663,41 +659,97 @@ MODULE init_alv OUTPUT.
 *             WITH sy-msgv1 sy-msgv2 sy-msgv3 sy-msgv4.
       MESSAGE 'ALV Grid 표시 실패' TYPE 'S' DISPLAY LIKE 'E'.
     ENDIF.
-  ENDIF.
-ENDMODULE.`
+  ELSEIF go_alv_grid IS BOUND.
+    go_alv_grid->refresh_table_display( ).
+  ENDIF.`
     },
     {
-      id: 'process-i01', title: 'I01 Include · ZBC405_PROCESS_I01',
+      id: 'process-buttons', title: 'I01 Include · MODULE USER_COMMAND_0100 INPUT',
       note: 'S100의 Function Keys에 BACK, CANCEL, EXIT를 등록하세요. BACK과 CANCEL은 이전 화면으로 돌아가고 EXIT는 Program을 종료합니다.',
       doc: 'bc410-02', tab: 'l2', term: 'Function Code',
-      code: `MODULE user_command_0100 INPUT.
-  CASE ok_code.
+      code: `  CASE ok_code.
     WHEN 'BACK' OR 'CANCEL'.
       LEAVE TO SCREEN 0.
     WHEN 'EXIT'.
       LEAVE PROGRAM.
-  ENDCASE.
-ENDMODULE.`
+  ENDCASE.`
     },
     {
-      id: 'process-f01', title: 'F01 Include · ZBC405_PROCESS_F01',
-      note: 'Screen 호출 전 GET_DATA에서 SBOOK을 조회합니다. 첫 PBO에서 INIT_ALV가 SET_LAYOUT을 호출해 줄무늬와 Column 너비 자동 조정을 적용합니다.',
+      id: 'process-select', title: 'F01 Include · FORM GET_DATA',
+      note: 'E01의 검색조건으로 SBOOK을 조회합니다. LUGGWEIGHT에 따라 신호등을 정하고 INVOICE가 X인 행과 CLASS가 F인 Cell에 색상을 지정합니다.',
       doc: 'unit-06', term: 'INTO CORRESPONDING FIELDS OF TABLE',
-      code: `FORM get_data.
-  SELECT *
+      code: `  SELECT *
     FROM sbook
-    INTO CORRESPONDING FIELDS OF TABLE gt_data.
-ENDFORM.
+    INTO CORRESPONDING FIELDS OF TABLE gt_data
+    WHERE carrid IN so_car
+      AND connid IN so_con
+      AND fldate IN so_fdt.
 
-FORM set_layout.
-  CLEAR gs_layout.
-  gs_layout-zebra      = 'X'.
-  gs_layout-cwidth_opt = 'X'.
-* GT_DATA에 값을 채운 필드만 주석을 해제하세요.
-* gs_layout-excp_fname = 'LIGHT'.
-* gs_layout-info_fname = 'COLOR'.
-* gs_layout-ctab_fname = 'ITAB_COL'.
-ENDFORM.`
+  LOOP AT gt_data INTO gs_data.
+    IF gs_data-luggweight >= 30.
+      gs_data-light = '1'.
+    ELSEIF gs_data-luggweight >= 10.
+      gs_data-light = '2'.
+    ELSE.
+      gs_data-light = '3'.
+    ENDIF.
+
+    IF gs_data-invoice = 'X'.
+      gs_data-color = 'C' && 701.
+    ENDIF.
+
+    IF gs_data-class = 'F'.
+      gs_itcol-fname = 'CLASS'.
+      gs_itcol-color-col = col_total.
+      gs_itcol-color-int = 1.
+      gs_itcol-color-inv = 0.
+      APPEND gs_itcol TO gs_data-itab_col.
+    ENDIF.
+
+    MODIFY gt_data FROM gs_data.
+  ENDLOOP.`
+    },
+    {
+      id: 'process-layout', title: 'F01 Include · FORM SET_LAYOUT',
+      note: 'INIT_ALV에서 SET_LAYOUT을 더블클릭해 F01에 생성하세요. 신호등과 행·Cell 색상은 GT_DATA의 LIGHT, COLOR, ITAB_COL에 값을 넣으면 표시됩니다.',
+      doc: 'bc405-04', tab: 'l2', term: 'IS_LAYOUT',
+      code: `  gs_layout-grid_title = 'Booking Lists'. "제목
+  gs_layout-zebra = 'X'. "격자 색깔
+  gs_layout-cwidth_opt = 'X'. "컬럼 너비 자동 조절
+*  gs_layout-no_toolbar = 'X'. "툴바 없애기
+*  gs_layout-no_headers = 'X'. "헤더 없애기
+*  gs_layout-totals_bef = 'X'. "토탈을 맨앞에 표시하기
+*  gs_layout-no_hgridln = 'X'. "수평선 없애기
+*  gs_layout-no_vgridln = 'X'. "수직선 없애기
+  gs_layout-excp_fname = 'LIGHT'. "아이콘 표시를 위해 만든 필드 명시
+  gs_layout-excp_led = 'X'. "아이콘 바꾸기
+  gs_layout-info_Fname = 'COLOR'.
+  gs_layout-ctab_fname  = 'ITAB_COL'.`
+    },
+    {
+      id: 'process-sort', title: 'F01 Include · FORM SET_SORT', optional: true,
+      note: 'INIT_ALV에서 CLEAR gt_sort, PERFORM set_sort, IT_SORT의 주석을 해제하고 SET_SORT를 더블클릭하세요. CUSTOMID 오름차순으로 정렬하고 같은 고객의 예약은 ORDER_DATE가 최신인 순서로 표시합니다.',
+      doc: 'bc405-04', tab: 'l2', term: 'IT_SORT',
+      code: `  DATA ls_sort TYPE lvc_s_sort.
+
+  ls_sort-fieldname = 'CUSTOMID'.
+  ls_sort-up = 'X'.
+  APPEND ls_sort TO gt_sort.
+
+  CLEAR ls_sort.
+  ls_sort-fieldname = 'ORDER_DATE'.
+  ls_sort-down = 'X'.
+  APPEND ls_sort TO gt_sort.`
+    },
+    {
+      id: 'process-exclude', title: 'F01 Include · FORM SET_EXCLUDE_FUNTIONS', optional: true,
+      note: 'INIT_ALV에서 CLEAR gt_uifunc, PERFORM set_exclude_funtions, IT_TOOLBAR_EXCLUDING의 주석을 해제하고 SET_EXCLUDE_FUNTIONS를 더블클릭하세요. 일부 기능만 숨기려면 MC_FC_EXCL_ALL을 주석 처리하고 원하는 줄만 켜세요.',
+      doc: 'bc405-04', tab: 'l3', term: 'IT_TOOLBAR_EXCLUDING',
+      code: `*  APPEND cl_gui_alv_grid=>mc_fc_filter TO gt_uifunc. " mc_fc_filter 기능 삭제
+*  APPEND cl_gui_alv_grid=>mc_fc_detail TO gt_uifunc.
+*  APPEND cl_gui_alv_grid=>mc_fc_sum TO gt_uifunc.
+*  APPEND cl_gui_alv_grid=>mc_fc_find TO gt_uifunc.
+  APPEND cl_gui_alv_grid=>mc_fc_excl_all TO gt_uifunc.`
     },
     {
       id: 'process-flow', title: 'Screen 0100 · Flow Logic',
@@ -713,19 +765,19 @@ PROCESS AFTER INPUT.
     }
   ];
 
-  // Several planner steps point to the same file in the example.
-  const PLANNER_FILES = new Map([
+  // Each Planner link opens the part to paste into the generated block.
+  const PLANNER_SNIPPETS = new Map([
     ['planner-alv-events', 'process-e01'],
     ['planner-alv-includes', 'process-main'],
     ['planner-alv-perform', 'process-e01'],
     ['planner-alv-data', 'process-top'],
-    ['planner-alv-control', 'process-o01'],
-    ['planner-alv-status', 'process-o01'],
-    ['planner-alv-clear', 'process-o01'],
-    ['planner-alv-init', 'process-o01'],
-    ['planner-alv-buttons', 'process-i01'],
-    ['planner-alv-layout', 'process-f01'],
-    ['planner-alv-select', 'process-f01'],
+    ['planner-alv-control', 'process-init'],
+    ['planner-alv-status', 'process-status'],
+    ['planner-alv-clear', 'process-clear'],
+    ['planner-alv-init', 'process-init'],
+    ['planner-alv-buttons', 'process-buttons'],
+    ['planner-alv-layout', 'process-layout'],
+    ['planner-alv-select', 'process-select'],
     ['planner-alv-flow', 'process-flow']
   ]);
   const modes = {
@@ -734,8 +786,8 @@ PROCESS AFTER INPUT.
       intro: 'SBOOK 예약 목록을 Screen 0100의 ALV Grid에 표시합니다. 기본 Layout을 적용하고 본인 전용 Layout Variant를 저장하거나 불러올 수 있습니다.',
       groups: [{
         id: 'process', title: '코드 예시 · ZBC405_PROCESS',
-        note: '각 코드를 해당 위치에 복사하세요. 이미 생성한 MODULE과 FORM은 중복되지 않게 교체하세요.',
-        features: PROCESS_FILES
+        note: 'MODULE과 FORM은 본문만 복사됩니다. 이미 생성된 시작 줄과 종료 줄 사이에 붙여넣으세요.',
+        features: PROCESS_SNIPPETS
       }]
     },
     screen: {
@@ -816,7 +868,7 @@ PROCESS AFTER INPUT.
   }
 
   function openSnippet(id) {
-    const target = COPY_TARGETS.get(PLANNER_FILES.get(id));
+    const target = COPY_TARGETS.get(PLANNER_SNIPPETS.get(id));
     if (!target || !host || !trigger || !session ||
         window.CodeWikiTelemetry?.isMenuEnabled?.('page:foundation') === false) return false;
     const current = resolveAccess(window.CodeWikiAuth?.getCurrentUser?.());
@@ -936,14 +988,6 @@ PROCESS AFTER INPUT.
     trigger.classList.toggle('active', open);
     if (!open) return;
 
-    window.CodeWikiBoard?.closeIfActive?.();
-    window.CodeWikiAdminMembers?.leave?.();
-    window.CodeWikiStudy?.leave?.();
-    window.CodeWikiMentoring?.leave?.();
-    window.CodeWikiObjectGame?.leave?.();
-    window.CodeWikiFiStudy?.leave?.();
-    window.CodeWikiPlanner?.leave?.();
-    window.CodeWikiKnowledgeMap?.leave?.();
     window.CodeWikiApp?.clearDocumentSelection?.();
     window.CodeWikiApp?.setPageTitle?.('파운데이션');
     document.getElementById('quizModeBtn')?.classList.add('hidden');
@@ -1049,7 +1093,8 @@ PROCESS AFTER INPUT.
     window.location.hash = '#foundation';
   });
 
-  window.addEventListener('hashchange', route);
+  if (window.CodeWikiApp?.registerPage) window.CodeWikiApp.registerPage('foundation', route);
+  else window.addEventListener('hashchange', route);
 
   window.CodeWikiFoundation = {
     OWNER_ID,
