@@ -117,7 +117,7 @@
   letter-spacing: -.02em;
   white-space: nowrap;
 }
-.app-layout:not(.planner-active) :is(#cpUserChip, #examAlvToggle),
+.app-layout:not(.planner-active) #cpUserChip,
 .app-layout.planner-active :is(.edge-collapse-btn, .ws-topbar-left, #quizModeBtn) { display: none; }
 .app-layout.planner-active .docked-sidebar {
   visibility: hidden;
@@ -201,7 +201,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-:is(.cp-standalone-topbar, .planner-active .workspace-topbar) :is(#examAlvToggle, #examToggle) {
+:is(.cp-standalone-topbar, .planner-active .workspace-topbar) #examToggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -217,14 +217,14 @@
   white-space: nowrap;
   cursor: pointer;
 }
-:is(.cp-standalone-topbar, .planner-active .workspace-topbar) :is(#examAlvToggle, #examToggle):hover { background: #ffffff22; }
-:is(.cp-standalone-topbar, .planner-active .workspace-topbar) :is(#examAlvToggle, #examToggle)[aria-expanded="true"] {
+:is(.cp-standalone-topbar, .planner-active .workspace-topbar) #examToggle:hover { background: #ffffff22; }
+:is(.cp-standalone-topbar, .planner-active .workspace-topbar) #examToggle[aria-expanded="true"] {
   color: #0f2242;
   background: #b6cff9;
 }
-:is(#examAlvToggle, #examToggle)[hidden] { display: none !important; }
+#examToggle[hidden] { display: none !important; }
 @media print {
-  :is(#examAlvToggle, #examToggle) { display: none !important; }
+  #examToggle { display: none !important; }
 }
 :is(.cp-standalone-topbar, .planner-active .workspace-topbar) .icon-btn {
   flex: none;
@@ -299,14 +299,11 @@
   cursor: pointer;
 }
 @media (max-width: 800px) {
-  :is(.cp-standalone-topbar, .planner-active .workspace-topbar) :is(#examAlvToggle, #examToggle) {
+  :is(.cp-standalone-topbar, .planner-active .workspace-topbar) #examToggle {
     width: 34px;
     padding: 0;
   }
-  :is(#examAlvToggle, #examToggle) span { display: none; }
-}
-@media (min-width: 801px) and (max-width: 1119px) {
-  .exam-docked :is(#cpUserChip, #examAlvToggle span, #examToggle span) { display: none; }
+  #examToggle span { display: none; }
 }
 @media (max-width: 640px) {
   :is(.cp-standalone-topbar, .planner-active .workspace-topbar) { padding: 0 12px; }

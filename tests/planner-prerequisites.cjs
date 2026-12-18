@@ -101,6 +101,26 @@ const setGuide = (key, checked) => {
   assert.ok(api.setTaskGroup(row.members, checked, 'alv'));
 };
 
+// A first visit to the wiki needs no planner visit or Program selection.
+{
+  const learner = { id: 'wiki-first' };
+  window.CODEWIKI_PLANNER_STANDALONE = false;
+  api.setUser(learner);
+  const alv = elements.get('examAlvToggle');
+  assert.ok(!alv.hidden && elements.get('examToggle').hidden);
+  alv.onclick();
+  assert.match(elements.get('examPlan').innerHTML, /Program 생성/);
+  setGuide('reportPackage', true);
+  api.setUser(null);
+  api.setUser(learner);
+  alv.onclick();
+  assert.equal(elements.get('examProgress').value, 1);
+  assert.equal(api.plan().program, undefined);
+  assert.equal(api.plan().items.length, 0);
+  api.setUser(null);
+  window.CODEWIKI_PLANNER_STANDALONE = true;
+}
+
 // ALV still follows the full Report tutorial, but never populates the basket.
 {
   const learner = { id: 'report-with-screen' };
@@ -428,9 +448,9 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   assert.doesNotMatch(slot.innerHTML, /data-sample=/);
   assert.match(slot.innerHTML, /data-action="browse">직접 찾기/);
   assert.equal(api.plan().items.length, 0);
-  assert.equal(elements.get('examAlvToggle').hidden, false);
+  assert.equal(elements.get('examAlvToggle').hidden, true);
   const initialList = storage.get('cw.exam.v1:walkthrough');
-  elements.get('examAlvToggle').onclick();
+  assert.ok(api.startAlv());
   assert.equal(elements.get('examPanel').hidden, false);
   assert.equal(elements.get('examHeading').textContent, 'ALV 만들기');
   assert.ok(elements.get('examDelete').hidden);

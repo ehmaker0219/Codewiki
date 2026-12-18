@@ -396,6 +396,9 @@ async function visit(node) {
 
   // The ALV guide remains checkable, but its steps are not basket entries.
   const alvButton = elements.get('examAlvToggle');
+  assert.equal(alvButton.hidden, true);
+  window.CODEWIKI_PLANNER_STANDALONE = false;
+  lists.switchWorkspace(false);
   assert.equal(alvButton.hidden, false);
   const beforeGuide = savedLists();
   alvButton.onclick();
@@ -410,6 +413,8 @@ async function visit(node) {
   assert.deepEqual(addedGoals(), []);
   assert.deepEqual(savedLists().lists[1].items, [], 'checking ALV never inserts checklist items');
   assert.equal(elements.get('examCount').textContent, '1 / ' + alv.length + ' 완료');
+  lists.switchWorkspace(true);
+  window.CODEWIKI_PLANNER_STANDALONE = true;
   elements.get('examToggle').onclick();
   assert.equal(elements.get('examHeading').textContent, '체크리스트');
   assert.equal(elements.get('examCount').textContent, '0 / 0 완료');

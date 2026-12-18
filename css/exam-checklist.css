@@ -1,9 +1,11 @@
 /* Keep the checklist within reach in the planner popup or alongside a wiki article. */
 :root { --exam-width: clamp(350px, 28vw, 440px); }
-#appLayout.app-layout:not(.planner-active) #examToggle { display: none; }
+#appLayout.app-layout:not(.planner-active) #examToggle,
+.planner-active #examAlvToggle,
+[data-planner-locked] #examAlvToggle { display: none; }
 :root.exam-popup body > #examPanel { width: 100%; border-left: 0; box-shadow: none; }
-#examToggle[hidden], #examPanel[hidden], #examPanel [hidden] { display: none; }
-#examToggle, #examPanel button:where(:not(#examPlan *)) {
+#examAlvToggle[hidden], #examToggle[hidden], #examPanel[hidden], #examPanel [hidden] { display: none; }
+#examPanel button:where(:not(#examPlan *)) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -18,8 +20,7 @@
   white-space: nowrap;
   cursor: pointer;
 }
-#examToggle { border: 1px solid var(--border-subtle); height: 36px; border-radius: 5px; }
-#examToggle[aria-expanded="true"], #examToggle:hover, #examPanel .exam-soft,
+#examPanel .exam-soft,
 #examPanel button:where(:not(#examPlan *)):hover {
   color: var(--toss-blue);
   background: var(--toss-blue-soft);
@@ -227,15 +228,13 @@
 }
 @media (min-width: 801px) and (max-width: 1119px) {
   .planner-active.exam-docked .workspace-area { margin-right: var(--exam-width); }
-  .planner-active.exam-docked #cpUserChip { display: none; }
-  .planner-active.exam-docked #examToggle span { display: none; }
+  .exam-docked :is(#cpUserChip, #examToggle span) { display: none; }
 }
 @media (max-width: 800px) {
   #appLayout.exam-docked + #examPanel { top: 58px; }
   .ws-topbar-left { min-width: 0; }
-  #examToggle span { display: none; }
 }
 @media print {
-  #examToggle, #examPanel { display: none; }
+  #examAlvToggle, #examPanel { display: none; }
   .exam-docked .workspace-area { margin-right: 0; }
 }

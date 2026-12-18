@@ -655,15 +655,17 @@ function checkPopup() {
     windows.push(child);
     return child;
   };
+  assert.ok(!n.examAlvToggle.hidden && n.examToggle.hidden, 'only ALV is offered on wiki login');
+  window.CodeWikiTelemetry = {isMenuEnabled: key => key !== 'page:planner'};
+  n.examAlvToggle.onclick();
+  api.startAlv();
   api.switchWorkspace(true);
+  assert.ok(n.examAlvToggle.hidden && !n.examToggle.hidden, 'only checklist is offered in the planner');
   api.chooseProgram('report');
   assert.ok(api.addGoal('parameter'));
   const goalIndex = api.plan().items.find(item => item.topic === 'parameter').index;
-  window.CodeWikiTelemetry = {isMenuEnabled: key => key !== 'page:planner'};
   n.examToggle.onclick();
   api.startChecklist();
-  n.examAlvToggle.onclick();
-  api.startAlv();
   assert.equal(api.showGoal(goalIndex), false);
   assert.equal(api.editGoal(goalIndex), false);
   assert.ok(!windows.length && n.examPanel.hidden, 'the planner lock applies to both popup entry points');
@@ -688,12 +690,16 @@ function checkPopup() {
   assert.equal(focusedGoal, goalIndex, 'the existing popup switches to the requested goal');
   assert.equal(windows.length, 1);
   assert.equal(n.examPlan.hidden, false);
+  api.switchWorkspace(false);
+  assert.ok(!n.examAlvToggle.hidden && n.examToggle.hidden);
   n.examAlvToggle.onclick();
   assert.match(n.examHeading.textContent, /ALV 만들기/);
-  assert.equal(child.document.title, 'ALV 만들기 · 코드플래너');
+  assert.equal(child.document.title, 'ALV 만들기 · 코드위키');
   assert.ok(n.examDelete.hidden, 'the ALV guide must not offer to delete checklist work');
   assert.equal(windows.length, 1, 'the open popup can switch to ALV without a duplicate');
   assert.deepEqual(Array.from(api.plan().items, item => item.topic), ['parameter']);
+  api.switchWorkspace(true);
+  assert.ok(n.examAlvToggle.hidden && !n.examToggle.hidden && !child.closed);
   n.examToggle.onclick();
   assert.equal(n.examHeading.textContent, '체크리스트');
   assert.equal(child.document.title, '체크리스트 · 코드플래너');
@@ -729,6 +735,9 @@ function checkPopup() {
   api.setUser(null);
   assert.ok(windows[4].closed && n.examPanel.hidden && n.examPanel.ownerDocument === document);
   api.setUser(user);
+  n.examAlvToggle.onclick();
+  assert.equal(windows[5].document.title, 'ALV 만들기 · 코드위키');
+  n.examClose.onclick();
   api.switchWorkspace(true);
   window.open = () => null;
   api.startChecklist();
@@ -736,13 +745,29 @@ function checkPopup() {
   assert.match(n.examAlert.textContent, /팝업/);
   n.examClose.onclick();
   assert.ok(n.examAlert.hidden);
+  api.switchWorkspace(false);
+  n.examAlvToggle.onclick();
+  assert.ok(!n.examPanel.hidden && n.examDelete.hidden);
+  api.switchWorkspace(true);
+  assert.ok(n.examPanel.hidden, 'inline ALV stays out of the planner');
+  api.restorePanel({alv:true,mode:'panel'});
+  assert.ok(n.examPanel.hidden, 'a legacy ALV panel never opens in the planner');
+  api.switchWorkspace(false);
+  n.examAlvToggle.onclick();
+  window.CodeWikiTelemetry = {isMenuEnabled: () => false};
+  api.closeForMenuLock();
+  assert.ok(n.examPanel.hidden, 'a remote lock also closes the inline wiki guide');
   api.setUser(null);
+  assert.ok(n.examAlvToggle.hidden && n.examToggle.hidden);
   storage.clear();
 }
 
 (async () => {
-  for (const page of [html, fs.readFileSync('planner.html', 'utf8')]) {
-    assert.match(page, /id="examAlvToggle"[^>]*aria-controls="examPanel"[^>]*>[\s\S]*?ALV 만들기/);
+  const standalone = fs.readFileSync('planner.html', 'utf8');
+  assert.equal(html.match(/id="examAlvToggle"/g)?.length, 1);
+  assert.match(html, /<span>홈<\/span>\s*<\/a>\s*<button[^>]+id="examAlvToggle"[^>]+class="sb-menu-item"[^>]+aria-controls="examPanel"[^>]*>[\s\S]*?<span>ALV 만들기<\/span>\s*<\/button>\s*<details[^>]+id="sbThinkingFlowItem"/);
+  assert.doesNotMatch(standalone, /id="examAlvToggle"/);
+  for (const page of [html, standalone]) {
     assert.match(page, /id="examPanel"/);
     assert.match(page, /id="examPlan"/);
     assert.doesNotMatch(page, /id="exam(?:Edit|Program|Open|File\w*|Reader|Pdf|Replace|Resume|RemoveFile|Back)"/);

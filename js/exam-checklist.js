@@ -266,16 +266,17 @@
     }
   }
 
+  const popupTitle = () => el('Heading').textContent + (alvOpen ? ' · 코드위키' : ' · 코드플래너');
   function progress(goalIndex) {
     const planner = window.CodeWikiPlanner;
     // A Program list has one set of steps and one progress denominator in both apps.
     const guided = !!((alvOpen || programOf(current())) && planner?.renderPanel);
     const showSteps = guided && !editingItems;
     const heading = alvOpen ? 'ALV 만들기' : editingItems ? '담은 할 일' : '체크리스트';
-    if (popup) popup.document.title = heading + ' · 코드플래너';
     el('Delete').hidden = alvOpen;
     steps.setAttribute('aria-label', alvOpen ? 'ALV 만들기' : '단계별 체크리스트');
     el('Heading').textContent = heading;
+    if (popup) popup.document.title = popupTitle();
     panel.setAttribute('aria-label', heading);
     el('Close').title = heading + ' 닫기';
     el('Close').setAttribute('aria-label', el('Close').title);
@@ -505,6 +506,12 @@
   let plannerWorkspace = null, otherPanel = null, switchingWorkspace = false;
   const inPlanner = () => window.CODEWIKI_PLANNER_STANDALONE ||
     (plannerWorkspace ?? (window.location?.hash === '#planner' || window.CodeWikiPlanner?.isActive?.()));
+  const menuLocked = () => window.CodeWikiTelemetry?.isMenuEnabled?.('page:planner') === false;
+  function syncTriggers() {
+    const planner = !!inPlanner();
+    toggle.hidden = !key || !planner;
+    if (alvToggle) alvToggle.hidden = !key || planner;
+  }
   const isPlanned = (item, program = programOf(current())) => !!item && (isGoal(item) || isDirect(item) || !!program || inPlanner());
   const resolve = (item, program = programOf(current())) => guide.resolve(item, program);
   const topicOf = (item, program = programOf(current())) => isGoal(item) ? guide.topicFor(item.topic, program) :
@@ -770,7 +777,7 @@
     if (resume && !maintenance && !restoring && !switchingWorkspace) window.CodeWikiPlanner?.remember?.();
   }
   function savedScroll() {
-    const last = programOf(current()) && resume?.get('screen');
+    const last = resume?.get('screen');
     return last && sameList(last) && !!last.panel?.alv === alvOpen && Number.isFinite(last.panel?.scroll) ? last.panel.scroll : 0;
   }
   function panelState() {
@@ -781,26 +788,30 @@
     return { mode: popup ? null : mode, pending: pending.checked, scroll, alv: alvOpen };
   }
   function restorePanel(view) {
-    if (!key || maintenance || !view || !inPlanner() || popup) return;
+    if (!key || maintenance || menuLocked() || !view || !inPlanner() || popup) return;
     alvOpen = view.alv === true;
     pending.checked = !!view.pending;
     editingItems = false;
     renderItems();
     // Older versions could save an open checklist beside a document.
-    if (view.mode === 'panel' || view.mode === 'reader') open(true);
+    if (!alvOpen && (view.mode === 'panel' || view.mode === 'reader')) open(true);
     if (Number.isFinite(view.scroll)) items.parentElement.scrollTop = view.scroll;
   }
   // Keep the checklist and scroll position when moving between the wiki and planner.
   function switchWorkspace(planner) {
     if (!key || !!plannerWorkspace === planner) return;
-    if (popup) {
-      plannerWorkspace = planner;
+    plannerWorkspace = planner;
+    syncTriggers();
+    if (popup) return;
+    // If the browser denied the popup, the inline ALV guide belongs to the wiki.
+    if (alvOpen) {
+      setDocked(false);
+      otherPanel = null;
       return;
     }
     const target = otherPanel;
     const source = panelState();
     otherPanel = { docked: source.mode === 'panel', ...listContext() };
-    plannerWorkspace = planner;
     switchingWorkspace = true;
     try {
       endItemEdit();
@@ -820,7 +831,7 @@
     };
   }
   function restoreChecklistPosition() {
-    const last = programOf(current()) && resume?.get('screen');
+    const last = resume?.get('screen');
     const view = sameList(last) ? last : null;
     alvOpen = view?.panel?.alv === true;
     window.CodeWikiPlanner?.restoreStep?.(view);
@@ -907,7 +918,7 @@
       doc.open();
       doc.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body></body></html>');
       doc.close();
-      doc.title = el('Heading').textContent + ' · 코드플래너';
+      doc.title = popupTitle();
       doc.documentElement.className = 'exam-popup';
       const syncTheme = () => {
         doc.documentElement.dataset.theme = document.documentElement.dataset.theme || 'light';
@@ -952,13 +963,14 @@
   window.addEventListener('pagehide', () => { if (popup) open(false); });
 
   function setDocked(visible) {
-    visible = visible && !maintenance;
+    visible = visible && !maintenance && !menuLocked();
     if (!visible) endItemEdit();
     panel.hidden = !visible;
     el('Selection').hidden = true;
     document.getElementById('appLayout').classList.toggle('exam-docked', visible && !popup);
     toggle.setAttribute('aria-expanded', String(visible && !alvOpen));
     alvToggle?.setAttribute('aria-expanded', String(visible && alvOpen));
+    alvToggle?.classList.toggle('active', visible && alvOpen);
   }
   function setMaintenance(locked) {
     if (maintenance === locked) return;
@@ -970,14 +982,18 @@
     }
   }
   function open(visible) {
-    const restore = visible && panel.hidden && programOf(current());
+    const restore = visible && panel.hidden && (alvOpen || programOf(current()));
     setDocked(visible);
     if (restore) items.parentElement.scrollTop = savedScroll();
     if (visible && steps.hidden) text.focus();
     else if (visible) lists.focus();
     else {
       releasePopup();
-      if (!toggle.hidden && inPlanner() && !maintenance) (alvOpen && alvToggle || toggle).focus();
+      const trigger = alvOpen ? alvToggle : toggle;
+      if (trigger && !trigger.hidden && !maintenance && !menuLocked()) {
+        const collapsed = alvOpen && document.getElementById('appLayout').classList.contains?.('sidebar-collapsed');
+        (collapsed ? document.getElementById('sidebarToggleBtn') : trigger)?.focus();
+      }
     }
     remember();
   }
@@ -988,7 +1004,7 @@
     window.CodeWikiPlanner?.restoreStep?.(null);
   }
   function startChecklist(goalIndex, alv = false) {
-    if (!key || maintenance || restoring || window.CodeWikiTelemetry?.isMenuEnabled?.('page:planner') === false) return false;
+    if (!key || maintenance || restoring || menuLocked()) return false;
     const targeted = goalIndex !== undefined;
     if (targeted && !goalAt(goalIndex)) return false;
     if (focusPopup() && alvOpen === alv && !editingItems && !targeted) return true;
@@ -1008,7 +1024,7 @@
     return true;
   }
   function editGoal(index) {
-    if (!key || maintenance || restoring || window.CodeWikiTelemetry?.isMenuEnabled?.('page:planner') === false ||
+    if (!key || maintenance || restoring || menuLocked() ||
         (index !== undefined && !goalAt(index))) return false;
     focusPopup();
     switchPanel(false);
@@ -1025,7 +1041,7 @@
     else startAlv();
   };
   toggle.onclick = () => {
-    if (!key || restoring || maintenance || window.CodeWikiTelemetry?.isMenuEnabled?.('page:planner') === false) return;
+    if (!key || restoring || maintenance || menuLocked()) return;
     if (alvOpen) return startChecklist();
     if (focusPopup()) return;
     if (panel.hidden && inPlanner() && programOf(current())) startChecklist();
@@ -1201,16 +1217,21 @@
       if (!resume || maintenance || restoring || !key || switchingWorkspace) return;
       const panel = panelState();
       if (!inPlanner()) {
-        if (!programOf(current())) return;
+        if (!alvOpen && !programOf(current())) return;
         // A wiki edit changes the shared step, not the planner's search.
         const previous = resume.get('screen');
         const saved = sameList(previous) ? previous : {};
-        if (!popup) panel.mode = saved.panel?.mode ?? null;
+        if (alvOpen) panel.mode = null;
+        else if (!popup) panel.mode = saved.panel?.mode ?? null;
         view = { ...saved, openPart: view.openPart, openTask: view.openTask };
       }
       resume.put('screen', { ...view, panel, ...listContext() });
     },
     restorePanel, switchWorkspace, setMaintenance,
+    closeForMenuLock() {
+      otherPanel = null;
+      if (!panel.hidden) open(false);
+    },
     plan, chooseProgram, addGoal, addGoals, addText, taskID, setTaskGroup, setGoalTask,
     removeGoal(index) {
       if (!goalAt(index)) return false;
@@ -1268,8 +1289,7 @@
         restoreChecklistPosition();
         render();
         if (cloud) void restoreAccount(cloud);
-        toggle.hidden = false;
-        if (alvToggle) alvToggle.hidden = false;
+        syncTriggers();
       }
       notifyPlan();
     }

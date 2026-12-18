@@ -1577,7 +1577,9 @@
     for (const [id, page] of Object.entries(menuTriggers)) {
       document.getElementById(id)?.toggleAttribute('data-menu-locked', !enabled('page:' + page));
     }
-    document.documentElement.toggleAttribute('data-planner-locked', !enabled('page:planner'));
+    const plannerLocked = !enabled('page:planner');
+    document.documentElement.toggleAttribute('data-planner-locked', plannerLocked);
+    if (plannerLocked) window.CodeWikiExamChecklist?.closeForMenuLock?.();
     document.querySelectorAll('.docked-sidebar [data-doc], .sidebar-right [data-doc]').forEach(link => {
       const { doc, docTab, docMode } = link.dataset;
       link.toggleAttribute('data-menu-locked', !enabled(doc, docTab, docMode));
@@ -1924,7 +1926,7 @@
     });
     sidebar?.addEventListener("click", e => {
       if (!narrow?.matches) return;
-      if (e.target.closest?.("a[href], button[id^='open'], [data-doc]")) setSidebarCollapsed(true);
+      if (e.target.closest?.("a[href], button.sb-menu-item, [data-doc]")) setSidebarCollapsed(true);
     });
 
     return {
