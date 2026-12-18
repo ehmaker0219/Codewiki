@@ -134,8 +134,9 @@ async function visit(node) {
 (async()=>{
   assert.doesNotMatch(slot.innerHTML, /참고 ?자료|type="file"|data-action="papers|뒤로가기/);
   assert.equal(slot.ondrop, undefined);
-  assert.match(slot.innerHTML, /cp-landing[\s\S]*Executable Program[\s\S]*dp-search-input/);
-  assert.doesNotMatch(slot.innerHTML, /cp-program-picker|data-scope=|data-remove=|data-action="start"/);
+  assert.match(slot.innerHTML, /cp-landing[\s\S]*Report Program[\s\S]*dp-search-input/);
+  assert.doesNotMatch(slot.innerHTML, /cp-program-picker|data-scope=|data-remove=/);
+  assert.match(slot.innerHTML, /직접 찾기[\s\S]*data-action="start">체크리스트 시작/);
   assert.deepEqual(addedGoals(), []);
   assert.equal(elements.get('examCount').textContent, '0 / 0 완료');
   assert.match(panel.innerHTML, /cp-empty-list[\s\S]*아직 담은 할 일이 없어요[\s\S]*\+ 담기/);
@@ -166,7 +167,7 @@ async function visit(node) {
   assert.match(slot.innerHTML, /data-action="change-program"/);
   assert.doesNotMatch(slot.innerHTML, /cp-brand|cpSearchNotice|<h1|data-filled|data-remove/);
   assert.doesNotMatch(slot.innerHTML, /Screen Program 만들기|cp-basket/);
-  assert.doesNotMatch(slot.innerHTML, /data-action="start"/);
+  assert.match(slot.innerHTML, /data-action="start"/);
   assert.equal((slot.innerHTML.match(/<input\b/g) || []).length, 1);
   assert.deepEqual(addedGoals(), []);
   assert.equal(lists.removeGoal(0), false);
@@ -220,7 +221,7 @@ async function visit(node) {
   assert.match(panel.innerHTML, /cp-empty-list/);
   assert.equal(panel.onchange, null, 'the last task cannot be checked again after removal');
   assert.doesNotMatch(slot.innerHTML, /data-filled|cp-basket|Screen Program 만들기/, 'after the last extra task the field returns to the center');
-  assert.doesNotMatch(slot.innerHTML, /data-action="start"/);
+  assert.match(slot.innerHTML, /data-action="start"/);
   await click({ action: 'browse' });
   assert.doesNotMatch(slot.innerHTML, /data-go="report"|data-add-topic="report-start"/);
   await visit(tree.children.find(n => n.id === 'dynpro'));
@@ -229,13 +230,14 @@ async function visit(node) {
   assert.deepEqual(addedGoals(), ['screen-start']);
   assert.match(slot.innerHTML, /담은 할 일 1개[\s\S]*data-remove="0"/);
   await click({ remove: '0' });
+  await click({ action: 'close-catalog' });
   assert.doesNotMatch(slot.innerHTML, /data-action="(?:programs|open-paper)"|참고 ?자료/);
   elements.get('examClose').onclick();
   await changeProgram();
   await click({ scope: 'report' });
   assert.deepEqual(addedGoals(), []);
   assert.doesNotMatch(slot.innerHTML, /Report Program 만들기|cp-basket/);
-  assert.doesNotMatch(slot.innerHTML, /data-action="start"/);
+  assert.match(slot.innerHTML, /data-action="start"/);
   assert.equal(lists.plan().active, 0, 'changing an untouched default leaves one list');
   await click({ action: 'browse' });
   assert.doesNotMatch(slot.innerHTML, /data-go="dynpro"|data-add-topic="screen-start"/);
@@ -259,7 +261,17 @@ async function visit(node) {
   await click({ addTopic: 'report-start' });
   assert.deepEqual(addedGoals(), ['report-start']);
   assert.match(slot.innerHTML, /담은 할 일 1개[\s\S]*data-remove="0"/);
-  await click({ remove: '0' });
+  assert.match(slot.innerHTML, /cp-catalog-view[\s\S]*data-add-topic="report-start" disabled/);
+  await click({ addTopic: 'screen-report' });
+  assert.deepEqual(addedGoals(), ['report-start', 'screen-report']);
+  await go('input');
+  await go('value');
+  await click({ addTopic: 'parameter' });
+  assert.match(slot.innerHTML, /data-go="value" aria-current="step"[\s\S]*data-add-topic="parameter-like"/);
+  await click({ addTopic: 'parameter-like' });
+  assert.deepEqual(addedGoals(), ['report-start', 'screen-report', 'parameter', 'parameter-like']);
+  for (const remove of ['3','2','1','0']) await click({ remove });
+  await click({ action: 'close-catalog' });
   await changeProgram();
   await click({ scope: 'screen' });
   assert.equal(lists.plan().active, 0, 'correcting a fresh Program choice reuses the empty list');
@@ -310,10 +322,12 @@ async function visit(node) {
   await panelClick({ jump: String(ok.before) });
   oneOpen();
   assert.match(panel.innerHTML, /data-action="step-done" data-task="pool"/);
-  // The integrated wiki can complete the exact merged step shown in the planner.
+  // A round trip to the wiki preserves the merged step in the planner.
   window.CODEWIKI_PLANNER_STANDALONE = false;
   lists.switchWorkspace(true);
   lists.switchWorkspace(false);
+  assert.ok(elements.get('examPanel').hidden);
+  lists.switchWorkspace(true);
   assert.ok(!elements.get('examPanel').hidden && !panel.hidden);
   await panelClick({ action: 'step-done', task: first.key, owner: String(first.goal.index) });
   assert.ok(lists.plan().items.every(item => item.tasks.find(t => t.key === 'pool').done));
@@ -402,20 +416,19 @@ async function visit(node) {
   assert.equal(alvButton.hidden, false);
   const beforeGuide = savedLists();
   alvButton.onclick();
-  assert.match(elements.get('examHeading').textContent, /ALV 만들기/);
-  assert.ok(!panel.hidden && !elements.get('examPanel').hidden);
+  assert.ok(!elements.get('alvPanel').hidden);
   const alv = rows('alv');
   assert.deepEqual(savedLists(), beforeGuide, 'opening the guide alone must not alter the list');
   assert.ok(alv.some(row => row.key === 'gridLayout') && alv.some(row => row.key === 'gridVariant'));
   assert.equal(alv[0].key, 'reportPackage');
-  tick(alv[0], true);
+  elements.get('alvPlan').onchange({target:{matches:()=>true, dataset:{owner:String(alv[0].goal.index),key:alv[0].key},checked:true}});
   assert.ok(rows('alv')[0].done);
   assert.deepEqual(addedGoals(), []);
   assert.deepEqual(savedLists().lists[1].items, [], 'checking ALV never inserts checklist items');
-  assert.equal(elements.get('examCount').textContent, '1 / ' + alv.length + ' 완료');
+  assert.equal(elements.get('alvCount').textContent, '1 / ' + alv.length + ' 완료');
   lists.switchWorkspace(true);
   window.CODEWIKI_PLANNER_STANDALONE = true;
-  elements.get('examToggle').onclick();
+  await click({ action: 'start' });
   assert.equal(elements.get('examHeading').textContent, '체크리스트');
   assert.equal(elements.get('examCount').textContent, '0 / 0 완료');
   assert.match(panel.innerHTML, /cp-empty-list/);
@@ -424,7 +437,7 @@ async function visit(node) {
   await click({ addTopic: 'report-start' });
   assert.deepEqual(addedGoals(), ['report-start']);
   assert.ok(rows().every(row => !row.done), 'adding the same topic explicitly starts independently');
-  elements.get('examToggle').onclick();
+  await click({ action: 'start' });
   assert.equal(elements.get('examHeading').textContent, '체크리스트');
   assert.equal(elements.get('examCount').textContent, '0 / ' + rows().length + ' 완료');
   assert.doesNotMatch(panel.innerHTML, /INIT_ALV|data-part="initAlv"/);
@@ -571,7 +584,7 @@ async function visit(node) {
   assert.equal(h.nodes.openPlannerBtn.classList.contains('active'), true);
   assert.equal(h.nodes.openPlannerBtn.getAttribute('aria-current'), 'page');
   assert.equal(h.nodes.brandHomeLink.classList.contains('is-inactive'), true, '코드위키 brand dims while 코드플래너 is active');
-  assert.match(h.nodes.plannerPage.innerHTML, /cp-landing[\s\S]*Executable Program[\s\S]*dp-search-input/);
+  assert.match(h.nodes.plannerPage.innerHTML, /cp-landing[\s\S]*Report Program[\s\S]*dp-search-input/);
   assert.doesNotMatch(h.nodes.plannerPage.innerHTML, /참고 ?자료|type="file"|cp-paper-picker/);
   assert.deepEqual(h.peerLeaves, ['board', 'admin', 'study', 'mentoring', 'foundation', 'fi', 'object-game', 'map']);
   assert.equal(h.getCleared(), 0, 'the hidden sidebar retains its article selection');
@@ -702,7 +715,7 @@ async function visit(node) {
 
   // 7. Standalone planner.html entry point, auth gating, and external Part 1 wiki link rewriting.
   const plannerHtml = fs.readFileSync('planner.html', 'utf8');
-  assert.match(plannerHtml, /id="examToggle"[^>]*aria-label="체크리스트"[\s\S]*?<span>체크리스트<\/span>/);
+  assert.doesNotMatch(plannerHtml, /id="examToggle"/);
   assert.match(plannerHtml, /id="examPanel" aria-label="체크리스트"[\s\S]*?<h2 id="examHeading">체크리스트<\/h2>/);
   assert.doesNotMatch(plannerHtml, /목록 관리/);
   assert.match(html, /href="#planner"[^>]*id="openPlannerBtn"/, 'switch tabs without leaving the wiki document');

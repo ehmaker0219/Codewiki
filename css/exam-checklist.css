@@ -1,11 +1,9 @@
-/* Keep the checklist within reach in the planner popup or alongside a wiki article. */
-:root { --exam-width: clamp(350px, 28vw, 440px); }
-#appLayout.app-layout:not(.planner-active) #examToggle,
 .planner-active #examAlvToggle,
 [data-planner-locked] #examAlvToggle { display: none; }
-:root.exam-popup body > #examPanel { width: 100%; border-left: 0; box-shadow: none; }
-#examAlvToggle[hidden], #examToggle[hidden], #examPanel[hidden], #examPanel [hidden] { display: none; }
-#examPanel button:where(:not(#examPlan *)) {
+:root.exam-popup body > :is(#examPanel, #alvPanel) { position: fixed; inset: 0; }
+:root.exam-popup :is(#examPopup, #alvPopup) { display: none; }
+#examAlvToggle[hidden], :is(#examPanel, #alvPanel)[hidden], :is(#examPanel, #alvPanel) [hidden] { display: none; }
+:is(#examPanel, #alvPanel) button:where(:not(:is(#examPlan, #alvPlan) *)) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -20,28 +18,22 @@
   white-space: nowrap;
   cursor: pointer;
 }
-#examPanel .exam-soft,
-#examPanel button:where(:not(#examPlan *)):hover {
+:is(#examPanel, #alvPanel) .exam-soft,
+:is(#examPanel, #alvPanel) button:where(:not(:is(#examPlan, #alvPlan) *)):hover {
   color: var(--toss-blue);
   background: var(--toss-blue-soft);
 }
-#examPanel {
-  position: fixed;
-  inset: 0 0 0 auto;
-  width: min(var(--exam-width), 100%);
-  z-index: 180;
+:is(#examPanel, #alvPanel) {
   display: flex;
   flex-direction: column;
   min-height: 0;
   background: var(--bg-card);
-  border-left: 1px solid var(--border-subtle);
   color: var(--text-body);
   font: 400 14px/1.55 var(--font-sans);
-  box-shadow: -6px 0 22px rgb(16 32 60 / 5%);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-#examPanel > * { flex-shrink: 0; }
+:is(#examPanel, #alvPanel) > * { flex-shrink: 0; }
 .exam-bar, .exam-row, .exam-bottom { display: flex; align-items: center; gap: 6px; }
 .exam-bar {
   height: 56px;
@@ -50,17 +42,17 @@
   background: var(--bg-card);
 }
 .exam-bar h2 { flex: 1; font-size: 16px; font-weight: 700; color: var(--text-strong); }
-#examPanel > .exam-bar h2 { white-space: nowrap; }
-#examPanel { container-type: inline-size; }
+:is(#examPanel, #alvPanel) > .exam-bar h2 { white-space: nowrap; }
+:is(#examPanel, #alvPanel) { container-type: inline-size; }
 @container (max-width: 365px) {
-  #examPanel > .exam-bar { gap: 2px; padding-inline: 12px 6px; }
-  #examPanel > .exam-bar button { padding-inline: 5px; font-size: 12px; }
-  #examPanel .exam-bottom { padding-inline: 12px 6px; }
-  #examPanel .exam-bottom button { padding-inline: 5px; }
+  :is(#examPanel, #alvPanel) > .exam-bar { gap: 2px; padding-inline: 12px 6px; }
+  :is(#examPanel, #alvPanel) > .exam-bar button { padding-inline: 5px; font-size: 12px; }
+  :is(#examPanel, #alvPanel) .exam-bottom { padding-inline: 12px 6px; }
+  :is(#examPanel, #alvPanel) .exam-bottom button { padding-inline: 5px; }
 }
-#examPanel #examClose, #examPanel .exam-remove { width: 32px; font-size: 21px; font-weight: 400; }
+:is(#examPanel, #alvPanel) :is(#examClose, #alvClose), :is(#examPanel, #alvPanel) .exam-remove { width: 32px; font-size: 21px; font-weight: 400; }
 .exam-summary { padding: 18px 18px 0; }
-#examPanel :is(select, textarea, input:not([type="checkbox"])) {
+:is(#examPanel, #alvPanel) :is(select, textarea, input:not([type="checkbox"])) {
   min-width: 0;
   width: 100%;
   padding: 8px 10px;
@@ -70,13 +62,13 @@
   color: var(--text-strong);
   font: inherit;
 }
-#examPanel select { font-weight: 650; text-overflow: ellipsis; }
-#examPanel :is(select, textarea, input):focus-visible { outline: 2px solid var(--toss-blue); outline-offset: 1px; }
+:is(#examPanel, #alvPanel) select { font-weight: 650; text-overflow: ellipsis; }
+:is(#examPanel, #alvPanel) :is(select, textarea, input):focus-visible { outline: 2px solid var(--toss-blue); outline-offset: 1px; }
 .exam-row { justify-content: space-between; }
-#examCount { margin: 13px 0 7px; color: var(--toss-blue); font-variant-numeric: tabular-nums; }
-#examPanel label { display: flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer; margin-top: 6px; }
-#examPanel input[type="checkbox"] { cursor: pointer; accent-color: var(--toss-blue); }
-#examProgress {
+:is(#examCount, #alvCount) { margin: 13px 0 7px; color: var(--toss-blue); font-variant-numeric: tabular-nums; }
+:is(#examPanel, #alvPanel) label { display: flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer; margin-top: 6px; }
+:is(#examPanel, #alvPanel) input[type="checkbox"] { cursor: pointer; accent-color: var(--toss-blue); }
+:is(#examProgress, #alvProgress) {
   display: block;
   width: 100%;
   height: 6px;
@@ -86,14 +78,14 @@
   background: var(--bg-chip);
   accent-color: var(--toss-blue);
 }
-#examProgress::-webkit-progress-bar { background: var(--bg-chip); }
-#examProgress::-webkit-progress-value { background: var(--toss-blue); border-radius: inherit; }
+:is(#examProgress, #alvProgress)::-webkit-progress-bar { background: var(--bg-chip); }
+:is(#examProgress, #alvProgress)::-webkit-progress-value { background: var(--toss-blue); border-radius: inherit; }
 #examAdd { margin: 17px 18px 8px; }
 #examPanel #examText { resize: vertical; display: block; margin-bottom: 7px; background: var(--bg-subtle); min-height: 46px; max-height: 24vh; }
 #examPanel #examSubmit { color: #fff; background: var(--toss-blue); padding: 0 15px; }
 #examPanel #examSubmit:disabled { opacity: .5; cursor: default; }
 #examPanel small, #examEmpty, #examPanel #examDelete { color: var(--text-caption); font-size: 12px; }
-#examAlert { margin: 5px 18px; color: var(--toss-red); font-size: 13px; }
+:is(#examAlert, #alvAlert) { margin: 5px 18px; color: var(--toss-red); font-size: 13px; }
 .exam-sync-notice {
   position: fixed;
   z-index: 1200;
@@ -125,7 +117,7 @@
   font-size: 18px;
   cursor: pointer;
 }
-#examPanel .exam-scroll { flex: 1 0 92px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 0 18px; }
+:is(#examPanel, #alvPanel) .exam-scroll { flex: 1 0 92px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 0 18px; }
 #examEmpty:not(:empty) { text-align: center; padding: 24px 8px; background: var(--bg-subtle); border-radius: 9px; margin-top: 8px; }
 #examItems > li {
   display: grid;
@@ -136,7 +128,7 @@
   border-bottom: 1px solid var(--border-hairline);
 }
 #examItems input[type="checkbox"] { width: 18px; height: 18px; margin-top: 7px; }
-#examPanel .exam-task {
+:is(#examPanel, #alvPanel) .exam-task {
   justify-content: flex-start;
   text-align: left;
   padding: 5px 3px;
@@ -146,7 +138,7 @@
   font-weight: 500;
 }
 #examItems :checked + .exam-task { text-decoration: line-through; color: var(--text-muted); }
-#examPanel .exam-remove { color: var(--text-muted); }
+:is(#examPanel, #alvPanel) .exam-remove { color: var(--text-muted); }
 .exam-order {
   display: flex;
   margin: 4px 18px 7px;
@@ -154,8 +146,8 @@
   border-radius: 9px;
   background: var(--bg-chip);
 }
-#examPanel .exam-order button { flex: 1; min-height: 29px; font-size: 12px; }
-#examPanel .exam-order [aria-pressed="true"] {
+:is(#examPanel, #alvPanel) .exam-order button { flex: 1; min-height: 29px; font-size: 12px; }
+:is(#examPanel, #alvPanel) .exam-order [aria-pressed="true"] {
   background: var(--bg-card); color: var(--toss-blue);
   box-shadow: 0 1px 4px rgb(20 42 80 / 10%);
 }
@@ -201,40 +193,47 @@
 .exam-step > summary small { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .exam-step:not(:has(input:not(:checked))) > summary small { color: var(--toss-green); }
 .exam-check { display: flex; align-items: start; gap: 4px; }
-#examPanel .exam-check label {
+:is(#examPanel, #alvPanel) .exam-check label {
   flex: 1; gap: 9px; margin: 0; padding: 8px 0; align-items: flex-start; font-size: 13px;
   border-top: 1px solid var(--border-hairline); line-height: 1.55; word-break: keep-all;
 }
 #examItems .exam-check input { flex-shrink: 0; width: 16px; height: 16px; margin: 2px 0 0; }
 .exam-check :checked + span { text-decoration: line-through; color: var(--text-muted); }
 .exam-extra { display: flex; gap: 6px; margin: 10px 0; }
-#examPanel .exam-extra button { background: var(--toss-blue-soft); color: var(--toss-blue); }
-#examPanel .exam-check button { color: var(--text-caption); font-size: 17px; }
+:is(#examPanel, #alvPanel) .exam-extra button { background: var(--toss-blue-soft); color: var(--toss-blue); }
+:is(#examPanel, #alvPanel) .exam-check button { color: var(--text-caption); font-size: 17px; }
 .exam-step pre { border: 1px solid var(--border-subtle); }
 .exam-body pre {
   margin: 8px 0; background: var(--bg-card); padding: 10px; border-radius: 6px;
   overflow: auto; max-height: 36vh; font-size: 12px; line-height: 1.6;
 }
 .exam-settings { border-top: 1px solid var(--border-subtle); padding-top: 4px; }
-#examPanel .exam-settings label { display: grid; grid-template-columns: 32px minmax(0, 1fr); }
-#examPanel .exam-settings select { font-size: 12px; padding: 6px; }
+:is(#examPanel, #alvPanel) .exam-settings label { display: grid; grid-template-columns: 32px minmax(0, 1fr); }
+:is(#examPanel, #alvPanel) .exam-settings select { font-size: 12px; padding: 6px; }
 .exam-bottom { padding: 9px 13px 9px 18px; border-top: 1px solid var(--border-subtle); justify-content: space-between; }
 #examPanel .exam-remove:hover, #examPanel #examDelete:hover { color: var(--toss-red); background: var(--toss-red-soft); }
 #examSelection { width: 100%; margin-bottom: 8px; }
-@media (min-width: 1120px) {
-  .exam-docked .workspace-area { margin-right: var(--exam-width); }
-  .exam-docked .app-shell { grid-template-columns: minmax(0, 1fr); }
-  .exam-docked .sidebar-right { position: static; }
+:is(#appLayout.task-page-active .workspace-area, #appLayout.task-page-active.cp-standalone-layout) > :is(section, main, #appShell):not(#examPanel, #alvPanel) { display: none; }
+#appLayout.task-page-active #liveSpotlightBanner { display: none; }
+#appLayout :is(#examPanel, #alvPanel) {
+  width: min(920px, 100% - 32px);
+  margin: 20px auto;
+  height: calc(100dvh - 104px);
+  min-height: 420px;
+  background: transparent;
 }
-@media (min-width: 801px) and (max-width: 1119px) {
-  .planner-active.exam-docked .workspace-area { margin-right: var(--exam-width); }
-  .exam-docked :is(#cpUserChip, #examToggle span) { display: none; }
+#appLayout :is(#examPanel, #alvPanel) .exam-bar {
+  background: transparent; border: 0; padding: 0 0 14px;
 }
+#appLayout .exam-bar h2 { font-size: clamp(20px, 3vw, 26px); }
+#appLayout :is(#examPopup, #alvPopup) { background: var(--toss-blue); color: white; padding: 0 14px; min-height: 36px; }
+#appLayout :is(#examPanel, #alvPanel) .exam-summary { border-radius: 16px; padding: 16px; background: var(--bg-card); }
+#appLayout :is(#examPanel, #alvPanel) .exam-scroll { padding: 0 2px 12px; margin-top: 12px; background: transparent; }
+#appLayout .exam-bottom { background: transparent; padding-inline: 2px; }
 @media (max-width: 800px) {
-  #appLayout.exam-docked + #examPanel { top: 58px; }
   .ws-topbar-left { min-width: 0; }
+  #appLayout :is(#examPanel, #alvPanel) { margin: 10px auto; height: calc(100dvh - 80px); }
 }
 @media print {
-  #examAlvToggle, #examPanel { display: none; }
-  .exam-docked .workspace-area { margin-right: 0; }
+  #examAlvToggle, #examPopup, #alvPopup { display: none; }
 }

@@ -312,6 +312,9 @@ code, pre {
   padding-top:10px;
   border-top:1px solid var(--border-subtle);
 }
+.admin-workspace #brandHomeLink { background: transparent; color: #fff; }
+.admin-workspace .brand-app-bar .cp-brand-selection,
+.admin-workspace .brand-app-bar .cp-standalone-sep,
 .admin-workspace #brandTrackToggle,
 .admin-workspace #primaryNavSection,
 .admin-workspace #openKnowledgeMapBtn,

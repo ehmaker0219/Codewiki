@@ -20,7 +20,7 @@
     return ask('wiki-sync', '위키 자동 연동', note, '어느 과정의 자동 연동 레시피를 볼까요?', branches);
   })();
   const tree = ask('root', '처음', '', '어떤 프로그램을 만들까요?', [
-    ask('report', 'Executable Program (Report)', 'F8로 실행하고 필요하면 CALL SCREEN으로 Screen을 열어요.', '어떤 작업부터 할까요?', [
+    ask('report', 'Report Program', 'F8로 실행하고 필요하면 CALL SCREEN으로 Screen을 열어요.', '어떤 작업부터 할까요?', [
       goal('report-start', 'Program 만들기', '실습 Package에서 생성하고 첫 실행까지'),
       goal('screen-report', 'Report에서 Screen 생성', 'CALL SCREEN · PBO · PAI'),
       ask('input', '입력값 받기', '값 하나, 범위, 선택지, 기본값', '어떤 방식으로 입력받을까요?', [
@@ -103,7 +103,7 @@
     ]),
     ...(wikiRootBranch ? [wikiRootBranch] : [])
   ]);
-  const scopeLabels = { report: 'Executable Program', screen: 'Module Pool Program' };
+  const scopeLabels = { report: 'Report Program', screen: 'Module Pool Program' };
   // The catalog and its breadcrumbs use the same topic set as live search.
   // Include the shared Dictionary tasks on the Screen side as well.
   function catalogFor(program) {
@@ -538,7 +538,8 @@
   let pageMounted = false;
   let standaloneHost = null;
   let current = 'root', query = '', catalogOpen = false;
-  let activeList, openPart = null, openTask = null, updating = false;
+  let activeList, updating = false;
+  const checklistStep = { openPart: null, openTask: null };
   let programPickerMode = null, pendingWiki = null, pickerRequested = false;
   let resumePending = true, restoringScreen = false;
   const programHint = () => mapScope || (['#report', '#screen'].includes(window.location?.hash) ? window.location.hash.slice(1) : 'all');
@@ -593,18 +594,18 @@
   function remember() {
     if (restoringScreen) return;
     if (!standaloneHost && !isPageOpen()) {
-      if (allowedUser) lists.saveScreen?.({openPart, openTask});
+      if (allowedUser) lists.saveScreen?.({...checklistStep});
       return;
     }
     if (resumePending) return;
     lists.saveScreen?.({
       programPickerMode, query, catalogOpen, current,
-      pendingTopic: pendingWiki?.id, openPart, openTask
+      pendingTopic: pendingWiki?.id, ...checklistStep
     });
   }
   function restoreStep(view) {
-    openPart = typeof view?.openPart === 'string' ? view.openPart : null;
-    openTask = typeof view?.openTask === 'string' ? view.openTask : null;
+    checklistStep.openPart = typeof view?.openPart === 'string' ? view.openPart : null;
+    checklistStep.openTask = typeof view?.openTask === 'string' ? view.openTask : null;
   }
   function readScreen(plan) {
     if (switchingScope(plan.program)) {
@@ -1002,10 +1003,10 @@
   }
 
   // The checklist and hints share a single, independently scrollable side panel.
-  function renderPanel(slot, plan, pending, goalIndex) {
+  function renderPanel(slot, plan, pending, goalIndex, cursor = checklistStep) {
     const tasks = orderedTasks(plan.items, plan.program);
     if (!tasks.length) {
-      openPart = openTask = null;
+      cursor.openPart = cursor.openTask = null;
       slot.onchange = slot.onclick = null;
       slot.innerHTML = `<div class="cp-empty-list" role="status">
         <strong>아직 담은 할 일이 없어요.</strong>
@@ -1020,8 +1021,8 @@
       const matching = tasks.filter(row => row.members.some(member => member.index === goalIndex));
       const specific = matching.filter(row => !row.sources.some(source => source.setup));
       const target = specific.find(row => !row.done) || matching.find(row => !row.done) || specific[0] || matching[0];
-      openPart = target?.part ?? null;
-      openTask = target?.id ?? null;
+      cursor.openPart = target?.part ?? null;
+      cursor.openTask = target?.id ?? null;
     }
     const parts = new Map();
     for (const row of tasks) {
@@ -1029,17 +1030,17 @@
       parts.get(row.part).push(row);
     }
     // null follows the next task, '' explicitly collapses the current view.
-    const restored = openTask && tasks.find(t => t.id === openTask && !(pending && t.done));
-    if (openTask && !restored) openTask = openPart = null;
+    const restored = cursor.openTask && tasks.find(t => t.id === cursor.openTask && !(pending && t.done));
+    if (cursor.openTask && !restored) cursor.openTask = cursor.openPart = null;
     // Older saved panels used the stage number or a wiki topic as their key.
-    if (restored) openPart = restored.part;
-    else if (openPart && !parts.has(openPart)) {
-      openPart = tasks.find(t => String(t.stage) === openPart || t.goal.topic === openPart)?.part ?? null;
+    if (restored) cursor.openPart = restored.part;
+    else if (cursor.openPart && !parts.has(cursor.openPart)) {
+      cursor.openPart = tasks.find(t => String(t.stage) === cursor.openPart || t.goal.topic === cursor.openPart)?.part ?? null;
     }
-    if (pending && parts.get(openPart)?.every(t => t.done)) openTask = openPart = null;
-    const part = openPart ?? next?.part;
+    if (pending && parts.get(cursor.openPart)?.every(t => t.done)) cursor.openTask = cursor.openPart = null;
+    const part = cursor.openPart ?? next?.part;
     const rows = parts.get(part) || [];
-    const selected = openTask === '' ? null : rows.find(t => t.id === openTask) || rows.find(t => !t.done) || rows[0];
+    const selected = cursor.openTask === '' ? null : rows.find(t => t.id === cursor.openTask) || rows.find(t => !t.done) || rows[0];
     const conflicts = tasks[0]?.report.warnings || [];
     slot.innerHTML = `
       ${conflicts.map(line => `<p class="cp-advice" role="status">${esc(line)}</p>`).join('')}
@@ -1062,7 +1063,7 @@
     const complete = (owner, key, checked) => {
       const row = tasks.find(t => t.goal.index === Number(owner) && t.key === key);
       if (!row || row.done === checked || (checked && row.before !== undefined)) return;
-      openPart = openTask = null;
+      cursor.openPart = cursor.openTask = null;
       // Saving refreshes the panel and the main input's basket together.
       if (lists.setTaskGroup(row.members, checked, plan.view)) {
         followTask(slot);
@@ -1079,20 +1080,20 @@
       if (button.dataset.snippet) return window.CodeWikiFoundation?.openSnippet?.(button.dataset.snippet);
       if (action === 'step-done') return complete(owner, task, true);
       if (action === 'resume') {
-        openPart = openTask = null;
-        renderPanel(slot, plan, pending);
+        cursor.openPart = cursor.openTask = null;
+        renderPanel(slot, plan, pending, undefined, cursor);
         followTask(slot);
       } else if (part !== undefined) {
-        openPart = button.getAttribute('aria-expanded') === 'true' ? '' : part;
-        openTask = null;
-        renderPanel(slot, plan, pending);
+        cursor.openPart = button.getAttribute('aria-expanded') === 'true' ? '' : part;
+        cursor.openTask = null;
+        renderPanel(slot, plan, pending, undefined, cursor);
         focusOn(slot, `[data-part="${part}"]`);
       } else if (step !== undefined || jump !== undefined) {
         const target = tasks[Number(jump ?? step)];
         if (!target) return;
-        openPart = target.part;
-        openTask = step !== undefined && button.getAttribute('aria-expanded') === 'true' ? '' : target.id;
-        renderPanel(slot, plan, pending);
+        cursor.openPart = target.part;
+        cursor.openTask = step !== undefined && button.getAttribute('aria-expanded') === 'true' ? '' : target.id;
+        renderPanel(slot, plan, pending, undefined, cursor);
         focusOn(slot, `[data-step="${target.index}"]`);
       }
       remember();
@@ -1130,14 +1131,17 @@
     </section>`;
   }
 
+  function startButton(plan) {
+    const started = plan.items.some(item => counter(item.tasks));
+    return scopeLabels[plan.program] ? `<button type="button" class="cp-primary" data-action="start">${started ? '체크리스트로 돌아가기' : '체크리스트 시작'} ${icon('arrow')}</button>` : '';
+  }
+
   function basket(plan) {
     if (!plan?.items?.length) return warning(plan);
     const items = plan.items;
-    const started = plan.items.some(item => counter(item.tasks));
-    const start = scopeLabels[plan.program] ? `<button type="button" class="cp-primary" data-action="start">${started ? '체크리스트로 돌아가기' : '체크리스트 시작'} ${icon('arrow')}</button>` : '';
     return `<section class="cp-basket" aria-label="담은 할 일">
       <div class="cp-basket-head"><h2 aria-live="polite">담은 할 일 ${items.length}개</h2>
-        ${start}
+        ${catalogOpen ? startButton(plan) : ''}
       </div>
       <div class="cp-tags">${items.map(item => `<span class="cp-tag">
         <button type="button" class="cp-tag-open" data-show="${item.index}" aria-label="${esc(item.text)} ${plan.program ? '체크리스트에서 보기' : '수정'}" title="${plan.program ? '체크리스트에서 보기' : '내용 수정 및 세부 작업 추가'}">${esc(item.text)}</button>
@@ -1285,6 +1289,7 @@
       slot.innerHTML = `<section class="dp-wrap cp-wrap cp-landing" aria-label="코드플래너"${items.length ? ' data-filled' : ''}>
         <div class="cp-hero">
           ${renderSearchBar(plan)}
+          ${startButton(plan)}
           ${basket(plan)}
         </div>
       </section>`;
@@ -1347,7 +1352,7 @@
       catalogOpen = false;
       if (program !== scope) {
         activeList = undefined;
-        openTask = openPart = null;
+        restoreStep(null);
       }
       if (standaloneHost && window.history?.replaceState) window.history.replaceState(null, '', '#' + program);
       redrawSearch();
@@ -1396,7 +1401,7 @@
           catalogOpen = false;
           draw(slot);
         }
-        if (openPart === '' || openTask === '') restoreStep(null);
+        if (checklistStep.openPart === '' || checklistStep.openTask === '') restoreStep(null);
         lists.startChecklist();
       } else if (action === 'change-program') {
         return changeProgram();
@@ -1445,13 +1450,14 @@
         const repeat = !catalogOpen && !!addTopic && matches.includes(byId.get(addTopic));
         const position = resultPosition(slot);
         const added = updatePlan(() => lists.addGoals(topics, repeat));
-        if (!catalogOpen) recordSearch(added);
-        const fromCatalog = catalogOpen;
-        catalogOpen = false;
-        if (fromCatalog) {
-          changeQuery('');
-          redrawSearch();
+        if (catalogOpen) {
+          // Stay on this branch. The newly added option is now disabled.
+          draw(slot);
+          const next = slot.querySelector(`[data-add-topic="${addTopic}"] ~ .dp-option:enabled`)
+            || slot.querySelector('.dp-choices .dp-option:enabled, .cp-basket [data-action="start"]');
+          next?.focus?.({ preventScroll: true });
         } else {
+          recordSearch(added);
           // Keep even a one-result query ready for consecutive additions.
           draw(slot);
           restoreResults(slot, position);

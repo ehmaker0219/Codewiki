@@ -38,7 +38,7 @@ const context = vm.createContext({
   document: {
     addEventListener() {}, createElement: () => new Element(), querySelector: () => null,
     getElementById(id) {
-      if (!id.startsWith('exam') && id !== 'appLayout') return null;
+      if (!id.startsWith('exam') && !id.startsWith('alv') && id !== 'appLayout') return null;
       if (!elements.has(id)) elements.set(id, new Element());
       return elements.get(id);
     }
@@ -107,14 +107,14 @@ const setGuide = (key, checked) => {
   window.CODEWIKI_PLANNER_STANDALONE = false;
   api.setUser(learner);
   const alv = elements.get('examAlvToggle');
-  assert.ok(!alv.hidden && elements.get('examToggle').hidden);
+  assert.ok(!alv.hidden);
   alv.onclick();
-  assert.match(elements.get('examPlan').innerHTML, /Program 생성/);
+  assert.match(elements.get('alvPlan').innerHTML, /Program 생성/);
   setGuide('reportPackage', true);
   api.setUser(null);
   api.setUser(learner);
   alv.onclick();
-  assert.equal(elements.get('examProgress').value, 1);
+  assert.equal(elements.get('alvProgress').value, 1);
   assert.equal(api.plan().program, undefined);
   assert.equal(api.plan().items.length, 0);
   api.setUser(null);
@@ -422,11 +422,13 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   slot.getBoundingClientRect = () => ({ top: 70 });
   window.CodeWikiPlanner.mountStandalone(slot, user);
   const checklist = context.document.getElementById('examPlan');
+  const guideSlot = context.document.getElementById('alvPlan');
+  const activePanel = () => elements.get('alvPanel').hidden ? checklist : guideSlot;
   const clickIn = host => dataset => host.onclick({ target: { closest: () => ({dataset, getAttribute: () => 'false'}) } });
   const click = clickIn(slot);
-  const clickPlan = clickIn(checklist);
-  const step = () => checklist.innerHTML.match(/data-action="step-done" data-task="([^"]+)" data-owner="(\d+)"/);
-  const visible = () => checklist.innerHTML.replace(/<[^>]*>/g, ' ');
+  const clickPlan = data => clickIn(activePanel())(data);
+  const step = () => activePanel().innerHTML.match(/data-action="step-done" data-task="([^"]+)" data-owner="(\d+)"/);
+  const visible = () => activePanel().innerHTML.replace(/<[^>]*>/g, ' ');
   const selectStep = async row => {
     if (checklist.innerHTML.includes(`data-part="${row.part}" aria-expanded="false"`)) {
       await clickPlan({part: row.part});
@@ -451,16 +453,15 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   assert.equal(elements.get('examAlvToggle').hidden, true);
   const initialList = storage.get('cw.exam.v1:walkthrough');
   assert.ok(api.startAlv());
-  assert.equal(elements.get('examPanel').hidden, false);
-  assert.equal(elements.get('examHeading').textContent, 'ALV 만들기');
-  assert.ok(elements.get('examDelete').hidden);
+  assert.equal(elements.get('alvPanel').hidden, false);
+  assert.equal(elements.get('examPanel').hidden, true);
   assert.match(visible(), /Program 생성/);
   assert.equal(storage.get('cw.exam.v1:walkthrough'), initialList, 'opening a guide does not write any tasks');
   await next('reportPackage');
   assert.equal(api.plan().program, 'screen');
   assert.equal(api.plan().items.length, 0);
   assert.ok(state('report-start', 'reportPackage', 'alv'));
-  elements.get('examToggle').onclick();
+  api.startChecklist();
   assert.equal(elements.get('examHeading').textContent, '체크리스트');
   assert.equal(elements.get('examDelete').hidden, false);
   assert.match(visible(), /아직 담은 할 일이 없어요/);
@@ -487,7 +488,7 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   for (const key of ['pool', 'o01', 'i01', 'command']) await next(key);
   assert.ok(api.startAlv());
   assert.equal(step()[1], 'reportType');
-  assert.equal(elements.get('examProgress').value, 1);
+  assert.equal(elements.get('alvProgress').value, 1);
   assert.equal(api.plan().items.length, 1);
   assert.ok(api.startChecklist());
   assert.equal(step()[1], 'saveOk');
@@ -772,7 +773,7 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   assert.equal(state('screen-start', 'pool'), true);
 
   await login('resume-a');
-  assert.match(slot.innerHTML, /Executable Program[\s\S]*dp-search-input/);
+  assert.match(slot.innerHTML, /Report Program[\s\S]*dp-search-input/);
   assert.doesNotMatch(slot.innerHTML, /cp-program-picker/);
   assert.ok(api.addGoal('report-start'));
   await click({sample: 'Structure'});
@@ -819,12 +820,13 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   assert.ok(api.addText('내 작업'));
   assert.ok(api.startAlv());
   await next('reportPackage');
-  assert.equal(api.readScreen().panel.alv, true);
+  assert.ok(api.readScreen().alvPosition);
   await login('alv-other');
   assert.equal(state('report-start', 'reportPackage', 'alv'), false);
   assert.equal(elements.get('examHeading').textContent, '체크리스트');
   await login('alv-resume');
-  assert.equal(elements.get('examHeading').textContent, 'ALV 만들기');
+  assert.ok(elements.get('alvPanel').hidden);
+  assert.ok(api.startAlv());
   assert.equal(step()[1], 'reportType');
   assert.deepEqual(Array.from(api.plan().items, item => item.text), ['내 작업']);
   await click({show: '0'});
@@ -841,15 +843,15 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   window.CodeWikiFoundation = { isOwnerUser: () => true, openSnippet: id => opened.push(id) };
   const walkthrough = tasksFor('alv');
   for (const row of walkthrough.filter(row => !row.done)) {
-    assert.doesNotMatch(checklist.innerHTML, /save_ok|save ok|Layout용 변수 확인|Screen 0100 입력 필드 확인/i);
+    assert.doesNotMatch(guideSlot.innerHTML, /save_ok|save ok|Layout용 변수 확인|Screen 0100 입력 필드 확인/i);
     if (row.key === 'gridStructure') {
-      assert.match(checklist.innerHTML, /data-doc="abap-thinking-flow" data-doc-term="Global Structure를 선택했다면 SE11에서 만들기"/);
+      assert.match(guideSlot.innerHTML, /data-doc="abap-thinking-flow" data-doc-term="Global Structure를 선택했다면 SE11에서 만들기"/);
     }
     if (['gridRowType','gridTable','gridOptions'].includes(row.key)) {
-      assert.match(checklist.innerHTML, /data-snippet="planner-alv-data"/);
+      assert.match(guideSlot.innerHTML, /data-snippet="planner-alv-data"/);
     }
     if (['dynproTop', 'reportName', 'performData'].includes(row.key)) {
-      const button = checklist.innerHTML.match(/data-snippet="([^"]+)">파운데이션 · ([^<]+)/);
+      const button = guideSlot.innerHTML.match(/data-snippet="([^"]+)">파운데이션 · ([^<]+)/);
       assert.ok(button, row.key);
       assert.match(button[2], row.key === 'dynproTop' ? /Include 5개/ : /E01/);
       await clickPlan({snippet: button[1]});
@@ -858,7 +860,7 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   }
   assert.deepEqual(opened, ['planner-alv-includes','planner-alv-events','planner-alv-perform']);
   assert.match(visible(), /ALV 만들기를 모두 마쳤어요/);
-  assert.equal(progress.value, walkthrough.length);
+  assert.equal(elements.get('alvProgress').value, walkthrough.length);
   assert.equal(api.plan().items.length, 1);
   delete window.CodeWikiFoundation;
   console.log('PASS: ALV Include and E01 handoff, direct OK_CODE handling, complete walkthrough');
@@ -908,7 +910,7 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
     }
     const view = api.readScreen();
     assert.ok(program ? view.query === '삭제 전 검색어' : view.pendingTopic);
-    elements.get('examToggle').onclick();
+    api.startChecklist();
     elements.get('examDelete').onclick();
     assert.equal(api.plan().active, 0);
     assert.doesNotMatch(slot.innerHTML, /삭제 전 검색어|data-action="cancel-wiki"/);

@@ -1,14 +1,16 @@
 (() => {
   'use strict';
-  const panel = document.getElementById('examPanel'), toggle = document.getElementById('examToggle');
+  const panel = document.getElementById('examPanel');
   const alvToggle = document.getElementById('examAlvToggle');
   const el = name => (panel.ownerDocument || document).getElementById('exam' + name);
   const lists = el('Lists'), text = el('Text'), items = el('Items'), pending = el('Pending');
   const nameForm = el('NameForm'), name = el('Name');
   const steps = el('Plan');
-  let popup = null, themeObserver = null;
-  const ask = prompt => popup ? popup.confirm(prompt) : confirm(prompt);
-  let editingItems = false, alvOpen = false, maintenance = false;
+  const alvPanel = document.getElementById('alvPanel');
+  const alvEl = name => (alvPanel?.ownerDocument || document).getElementById('alv' + name);
+  let guideView = null;
+  const ask = prompt => checklist.current ? checklist.current.confirm(prompt) : confirm(prompt);
+  let editingItems = false, maintenance = false;
   const guide = window.CodeWikiExamGuidance;
   const topics = guide.byId;
   const programs = ['report', 'screen'];
@@ -62,6 +64,7 @@
   function updateSaveLabel() {
     el('Save').textContent = storageWarning ? '저장되지 않음' :
       syncLabels[syncStatus] || '이 브라우저에 자동 저장';
+    if (guideView) alvEl('Save').textContent = el('Save').textContent;
   }
   const current = () => state?.lists[state.active];
   const listContext = (source = state) => ({
@@ -74,6 +77,11 @@
   function message(value = '') {
     el('Alert').textContent = value || storageWarning;
     el('Alert').hidden = !el('Alert').textContent;
+    if (guideView) {
+      const alert = alvEl('Alert');
+      alert.textContent = storageWarning;
+      alert.hidden = !storageWarning;
+    }
   }
 
   function storageStatus(warning = '') {
@@ -266,31 +274,33 @@
     }
   }
 
-  const popupTitle = () => el('Heading').textContent + (alvOpen ? ' · 코드위키' : ' · 코드플래너');
+  const popupTitle = () => el('Heading').textContent + ' · 코드플래너';
   function progress(goalIndex) {
     const planner = window.CodeWikiPlanner;
     // A Program list has one set of steps and one progress denominator in both apps.
-    const guided = !!((alvOpen || programOf(current())) && planner?.renderPanel);
+    const guided = !!(programOf(current()) && planner?.renderPanel);
     const showSteps = guided && !editingItems;
-    const heading = alvOpen ? 'ALV 만들기' : editingItems ? '담은 할 일' : '체크리스트';
-    el('Delete').hidden = alvOpen;
-    steps.setAttribute('aria-label', alvOpen ? 'ALV 만들기' : '단계별 체크리스트');
+    const heading = editingItems ? '담은 할 일' : '체크리스트';
+    el('Delete').hidden = false;
     el('Heading').textContent = heading;
-    if (popup) popup.document.title = popupTitle();
+    if (checklist.current) checklist.current.document.title = popupTitle();
     panel.setAttribute('aria-label', heading);
     el('Close').title = heading + ' 닫기';
     el('Close').setAttribute('aria-label', el('Close').title);
     panel.classList.toggle('exam-guided', showSteps);
     steps.hidden = !showSteps;
     let all = current().items;
-    if (showSteps) all = planner.renderPanel(steps, plan(alvOpen ? 'alv' : undefined), pending.checked, goalIndex);
+    if (showSteps) all = planner.renderPanel(steps, plan(), pending.checked, goalIndex);
     else if (guided && planner.orderedTasks) all = planner.orderedTasks(plan().items, current().program);
+    showProgress(el, all, pending.checked);
+  }
+  function showProgress(get, all, remaining) {
     const done = all.filter(item => item.done).length;
-    el('Count').textContent = done + ' / ' + all.length + ' 완료';
-    el('Progress').max = all.length || 1;
-    el('Progress').value = done;
-    el('Empty').textContent = !all.length ? '할 일을 직접 쓰거나 읽고 있는 문구를 드래그해 추가하세요.' :
-      pending.checked && done === all.length ? '모두 완료했어요.' : '';
+    get('Count').textContent = done + ' / ' + all.length + ' 완료';
+    get('Progress').max = all.length || 1;
+    get('Progress').value = done;
+    get('Empty').textContent = !all.length ? '할 일을 직접 쓰거나 읽고 있는 문구를 드래그해 추가하세요.' :
+      remaining && done === all.length ? '모두 완료했어요.' : '';
   }
   function endItemEdit() {
     if (!editingItems) return;
@@ -357,12 +367,16 @@
   el('Original').onclick = () => setOrder(false);
   el('Grouped').onclick = () => setOrder(true);
 
+  function fillLists(selector) {
+    selector.replaceChildren(...state.lists.map((list, i) => new Option(
+      list.title + (programOf(list) ? (list.program === 'report' ? ' · Report' : ' · Module Pool') : ''), i)));
+    selector.selectedIndex = state.active;
+  }
   function render() {
     nameForm.hidden = true;
     lists.parentElement.hidden = false;
-    lists.replaceChildren(...state.lists.map((list, i) => new Option(
-      list.title + (programOf(list) ? (list.program === 'report' ? ' · Report' : ' · Module Pool') : ''), i)));
-    lists.selectedIndex = state.active;
+    fillLists(lists);
+    renderGuide(true);
     text.value = current().draft;
     el('Submit').disabled = !text.value.trim();
     items.replaceChildren();
@@ -370,44 +384,49 @@
     items.parentElement.scrollTop = 0;
   }
 
-  function select(index) {
+  function select(index, focus = true) {
     state.active = index;
     window.CodeWikiPlanner?.restoreStep?.(null);
     editingItems = false;
     pending.checked = false;
     save();
     render();
-    if (steps.hidden) text.focus();
-    else lists.focus();
+    if (focus) (steps.hidden ? text : lists).focus();
     remember();
   }
 
-  function editName(create) {
-    lists.parentElement.hidden = true;
-    nameForm.hidden = false;
-    nameForm.dataset.action = create ? 'new' : 'rename';
-    name.value = create ? '과제 ' + (state.lists.length + 1) : current().title;
-    name.select();
-  }
-
-  el('New').onclick = () => editName(true);
-  el('Rename').onclick = () => editName(false);
-  el('CancelName').onclick = () => { render(); lists.focus(); };
-  lists.onchange = () => select(lists.selectedIndex);
-  nameForm.onsubmit = e => {
-    e.preventDefault();
-    const title = name.value.trim();
-    if (!title) return name.focus();
-    if (nameForm.dataset.action === 'new') {
-      state.lists.push(blank(title));
-      select(state.lists.length - 1);
-    } else {
-      current().title = title;
-      save();
-      render();
-      lists.focus();
+  function bindListControls(get, secondary = false) {
+    const lists = get('Lists'), nameForm = get('NameForm'), name = get('Name');
+    function editName(create) {
+      lists.parentElement.hidden = true;
+      nameForm.hidden = false;
+      nameForm.dataset.action = create ? 'new' : 'rename';
+      name.value = create ? '과제 ' + (state.lists.length + 1) : current().title;
+      name.select();
     }
-  };
+
+    get('New').onclick = () => editName(true);
+    get('Rename').onclick = () => editName(false);
+    get('CancelName').onclick = () => { nameForm.hidden = true; lists.parentElement.hidden = false; lists.focus(); };
+    lists.onchange = () => select(lists.selectedIndex, !secondary);
+    nameForm.onsubmit = e => {
+      e.preventDefault();
+      const title = name.value.trim();
+      if (!title) return name.focus();
+      nameForm.hidden = true;
+      lists.parentElement.hidden = false;
+      if (nameForm.dataset.action === 'new') {
+        state.lists.push(blank(title));
+        select(state.lists.length - 1, !secondary);
+      } else {
+        current().title = title;
+        save();
+        render();
+        lists.focus();
+      }
+    };
+  }
+  bindListControls(el);
   el('Delete').onclick = () => {
     if (!ask('‘' + current().title + '’ 목록과 모든 항목을 삭제할까요?')) return;
     // A shifted list or the new blank list can reuse the same index and Program.
@@ -509,8 +528,8 @@
   const menuLocked = () => window.CodeWikiTelemetry?.isMenuEnabled?.('page:planner') === false;
   function syncTriggers() {
     const planner = !!inPlanner();
-    toggle.hidden = !key || !planner;
     if (alvToggle) alvToggle.hidden = !key || planner;
+    syncPopupButtons();
   }
   const isPlanned = (item, program = programOf(current())) => !!item && (isGoal(item) || isDirect(item) || !!program || inPlanner());
   const resolve = (item, program = programOf(current())) => guide.resolve(item, program);
@@ -596,7 +615,8 @@
     if (alv) {
       current().alv = alv;
       save(false);
-      progress();
+      if (guideView) renderGuide();
+      else progress();
     } else finishChecks(new Set(updates.keys()));
     return true;
   }
@@ -699,12 +719,11 @@
       (items.querySelector('[data-index="' + next?.dataset.index + '"] input') || pending).focus();
     }
   };
-  const coversArticle = () => window.matchMedia?.('(max-width: 1119px)').matches;
-  panel.onclick = e => {
+  function handlePanelLink(e) {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     const link = e.target.closest('a[data-doc]');
     if (!link && !e.target.closest('button[data-snippet]')) return;
-    if (popup) {
+    if (e.currentTarget === alvPanel ? alvWindow.current : checklist.current) {
       if (link && !link.target) {
         e.preventDefault();
         window.CodeWikiApp?.openDocLink?.(link);
@@ -712,8 +731,10 @@
       if (!link?.target) window.focus();
       return;
     }
-    if (!plannerWorkspace && coversArticle()) setDocked(false);
+    if (e.currentTarget === alvPanel) closeGuide();
+    else open(false);
   };
+  panel.onclick = handlePanelLink;
   items.onclick = e => {
     const button = e.target.closest('button');
     if (!button) return;
@@ -778,23 +799,23 @@
   }
   function savedScroll() {
     const last = resume?.get('screen');
-    return last && sameList(last) && !!last.panel?.alv === alvOpen && Number.isFinite(last.panel?.scroll) ? last.panel.scroll : 0;
+    return last && sameList(last) && !last.panel?.alv && Number.isFinite(last.panel?.scroll) ? last.panel.scroll : 0;
   }
   function panelState() {
     // The basket editor is local to the input screen. Sync only checklist positions.
     const mode = !panel.hidden && !editingItems ? 'panel' : null;
     const scroll = mode ? items.parentElement.scrollTop : savedScroll();
     // Restore the position without launching a window on page load.
-    return { mode: popup ? null : mode, pending: pending.checked, scroll, alv: alvOpen };
+    return { mode: checklist.current ? null : mode, pending: pending.checked, scroll };
   }
   function restorePanel(view) {
-    if (!key || maintenance || menuLocked() || !view || !inPlanner() || popup) return;
-    alvOpen = view.alv === true;
+    if (!key || maintenance || menuLocked() || !view || !inPlanner() || checklist.current) return;
+    if (view.alv) return;
     pending.checked = !!view.pending;
     editingItems = false;
     renderItems();
     // Older versions could save an open checklist beside a document.
-    if (!alvOpen && (view.mode === 'panel' || view.mode === 'reader')) open(true);
+    if (view.mode === 'panel' || view.mode === 'reader') open(true);
     if (Number.isFinite(view.scroll)) items.parentElement.scrollTop = view.scroll;
   }
   // Keep the checklist and scroll position when moving between the wiki and planner.
@@ -802,16 +823,11 @@
     if (!key || !!plannerWorkspace === planner) return;
     plannerWorkspace = planner;
     syncTriggers();
-    if (popup) return;
-    // If the browser denied the popup, the inline ALV guide belongs to the wiki.
-    if (alvOpen) {
-      setDocked(false);
-      otherPanel = null;
-      return;
-    }
+    if (planner && !alvWindow.current) closeGuide();
+    if (checklist.current) return;
     const target = otherPanel;
     const source = panelState();
-    otherPanel = { docked: source.mode === 'panel', ...listContext() };
+    otherPanel = { scroll: source.scroll, docked: source.mode === 'panel', ...listContext() };
     switchingWorkspace = true;
     try {
       endItemEdit();
@@ -819,8 +835,8 @@
       const guided = !!programOf(current());
       const keepOpen = guided && source.mode === 'panel';
       const dock = keepOpen || view?.docked;
-      setDocked(Boolean(dock && (planner || !coversArticle())));
-      items.parentElement.scrollTop = source.scroll;
+      setPageVisible(Boolean(dock && planner));
+      items.parentElement.scrollTop = planner && view?.docked ? view.scroll : source.scroll;
     } finally {
       switchingWorkspace = false;
     }
@@ -833,7 +849,11 @@
   function restoreChecklistPosition() {
     const last = resume?.get('screen');
     const view = sameList(last) ? last : null;
-    alvOpen = view?.panel?.alv === true;
+    if (view?.panel?.alv) {
+      window.CodeWikiPlanner?.restoreStep?.(null);
+      pending.checked = editingItems = false;
+      return;
+    }
     window.CodeWikiPlanner?.restoreStep?.(view);
     pending.checked = !!view?.panel?.pending;
     editingItems = false;
@@ -875,102 +895,138 @@
   // One checklist, one account session. Move the live controls to a blank
   // same-origin window rather than starting a second copy of the sync client.
   const popupWarning = '팝업을 열 수 없어 이 화면에 표시했어요.';
-  let popupAnchor;
-  function releasePopup() {
-    if (el('Alert').textContent === popupWarning) message();
-    if (!popup) return;
-    const child = popup;
-    popup = null;
-    themeObserver?.disconnect();
-    themeObserver = null;
-    popupAnchor.replaceWith(panel);
-    popupAnchor = null;
-    if (!child.closed) child.close();
-  }
-  function focusPopup() {
-    if (!popup) return false;
-    if (popup.closed) {
-      open(false);
-      return false;
+  function createPopup(root, get, title, onClose) {
+    let popupAnchor, popupObserver, popup = null;
+    function warn(value = '') {
+      const alert = get('Alert');
+      alert.textContent = value || storageWarning;
+      alert.hidden = !alert.textContent;
     }
-    popup.focus();
-    return true;
-  }
-  function launchPopup() {
-    if (typeof window.open !== 'function' || popup || document.documentElement.hasAttribute('data-planner-locked')) return;
-    const width = Math.min(460, window.screen.availWidth);
-    const height = Math.min(860, window.screen.availHeight - 72);
-    const left = Math.max(0, window.screenX + window.outerWidth - width - 16);
-    const top = Math.max(0, window.screenY + 12);
-    let child;
-    try {
-      child = window.open('', '_blank', `popup=yes,resizable=yes,width=${width},height=${height},left=${left},top=${top}`);
-    } catch { /* Use the in-page checklist when the browser denies popup access. */ }
-    if (!child || child.closed) {
-      message(popupWarning);
-      return;
+    function releasePopup() {
+      if (get('Alert').textContent === popupWarning) warn();
+      if (!popup) return;
+      const child = popup;
+      popup = null;
+      popupObserver?.disconnect();
+      popupObserver = null;
+      popupAnchor.replaceWith(root);
+      popupAnchor = null;
+      if (!child.closed) child.close();
     }
-    popup = child;
-    popupAnchor = document.createComment('checklist');
-    panel.before(popupAnchor);
-    try {
-      const doc = child.document;
-      doc.open();
-      doc.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body></body></html>');
-      doc.close();
-      doc.title = popupTitle();
-      doc.documentElement.className = 'exam-popup';
-      const syncTheme = () => {
-        doc.documentElement.dataset.theme = document.documentElement.dataset.theme || 'light';
-        if (document.documentElement.hasAttribute('data-planner-locked')) open(false);
-      };
-      syncTheme();
-      themeObserver = new window.MutationObserver(syncTheme);
-      themeObserver.observe(document.documentElement, { attributes:true, attributeFilter:['data-theme', 'data-planner-locked'] });
-      for (const link of document.querySelectorAll('link[rel="stylesheet"]')) {
-        // Reuse the checklist styles even when the new window is offline.
-        if (/\/css\/(?:style|theme|exam-checklist|planner)\.css$/.test(new URL(link.href).pathname)) {
-          try {
-            const style = doc.createElement('style');
-            style.textContent = Array.from(link.sheet.cssRules, rule => rule.cssText).join('\n');
-            doc.head.append(style);
-            continue;
-          } catch { /* A file:// sheet can be opaque. Load it by URL below. */ }
-        } else if (link.getAttribute('href').startsWith('css/')) continue;
-        const copy = doc.importNode(link, false);
-        copy.href = link.href;
-        doc.head.append(copy);
+    function focusPopup() {
+      if (!popup) return false;
+      if (popup.closed) {
+        onClose();
+        return false;
       }
-      child.opener = null;
-      doc.body.append(panel);
-      otherPanel = null;
-      child.addEventListener('pagehide', () => { if (popup === child) open(false); }, { once:true });
-      child.addEventListener('focus', () => {
-        refreshLists();
-        if (!restoring && !maintenance) cloud?.schedule(true);
-        if (document.hidden) void window.CodeWikiTelemetry?.syncNow?.(true);
-      });
-      // The original tab may be behind SAP or another browser tab.
-      child.setInterval(() => {
-        if (document.hidden && !doc.hidden) void window.CodeWikiTelemetry?.syncNow?.(true);
-      }, 60000);
-      child.focus();
-    } catch {
-      releasePopup();
-      message(popupWarning);
+      popup.focus();
+      // If focus did not restore a minimized window, move the same controls
+      // (including any draft) into a fresh popup before closing the old one.
+      if (popup.document.hidden) launchPopup();
+      return true;
     }
+    function launchPopup() {
+      if (root.hidden || maintenance || menuLocked() || typeof window.open !== 'function' || document.documentElement.hasAttribute('data-planner-locked')) return;
+      const width = Math.min(460, window.screen.availWidth);
+      const height = Math.min(860, window.screen.availHeight - 72);
+      const left = Math.max(0, window.screenX + window.outerWidth - width - 16 - (root === alvPanel ? width + 8 : 0));
+      const top = Math.max(0, window.screenY + 12);
+      let child;
+      try {
+        child = window.open('', '_blank', `popup=yes,resizable=yes,width=${width},height=${height},left=${left},top=${top}`);
+      } catch { /* Use the in-page checklist when the browser denies popup access. */ }
+      if (!child || child.closed) {
+        if (!popup) warn(popupWarning);
+        return;
+      }
+      let observer;
+      try {
+        const doc = child.document;
+        doc.open();
+        doc.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body></body></html>');
+        doc.close();
+        doc.title = title();
+        doc.documentElement.className = 'exam-popup';
+        const syncTheme = () => {
+          doc.documentElement.dataset.theme = document.documentElement.dataset.theme || 'light';
+          if (popup === child && document.documentElement.hasAttribute('data-planner-locked')) onClose();
+        };
+        syncTheme();
+        observer = new window.MutationObserver(syncTheme);
+        observer.observe(document.documentElement, { attributes:true, attributeFilter:['data-theme', 'data-planner-locked'] });
+        for (const link of document.querySelectorAll('link[rel="stylesheet"]')) {
+          // Reuse the checklist styles even when the new window is offline.
+          if (/\/css\/(?:style|theme|exam-checklist|planner)\.css$/.test(new URL(link.href).pathname)) {
+            try {
+              const style = doc.createElement('style');
+              style.textContent = Array.from(link.sheet.cssRules, rule => rule.cssText).join('\n');
+              doc.head.append(style);
+              continue;
+            } catch { /* A file:// sheet can be opaque. Load it by URL below. */ }
+          } else if (link.getAttribute('href').startsWith('css/')) continue;
+          const copy = doc.importNode(link, false);
+          copy.href = link.href;
+          doc.head.append(copy);
+        }
+        child.opener = null;
+        child.addEventListener('pagehide', () => { if (popup === child) onClose(); }, { once:true });
+        child.addEventListener('focus', () => {
+          refreshLists();
+          if (!restoring && !maintenance) cloud?.schedule(true);
+          if (document.hidden) void window.CodeWikiTelemetry?.syncNow?.(true);
+        });
+        // The original tab may be behind SAP or another browser tab.
+        child.setInterval(() => {
+          if (document.hidden && !doc.hidden) void window.CodeWikiTelemetry?.syncNow?.(true);
+        }, 60000);
+        const previous = popup;
+        const position = get('Plan').parentElement.scrollTop;
+        if (!previous) {
+          popupAnchor = document.createComment('checklist');
+          root.before(popupAnchor);
+        }
+        doc.body.append(root);
+        popupObserver?.disconnect();
+        popupObserver = observer;
+        popup = child;
+        if (root === panel) otherPanel = null;
+        syncPopupButtons();
+        get('Plan').parentElement.scrollTop = position;
+        if (previous) previous.close();
+        child.focus();
+      } catch {
+        observer?.disconnect();
+        if (popup === child) { releasePopup(); syncPopupButtons(); }
+        else {
+          child.close();
+          if (!popup) popupAnchor?.remove();
+        }
+        if (!popup) warn(popupWarning);
+      }
+    }
+    return { get current() { return popup; }, release: releasePopup, focus: focusPopup, launch: launchPopup };
   }
-  window.addEventListener('pagehide', () => { if (popup) open(false); });
+  const checklist = createPopup(panel, el, popupTitle, () => open(false));
+  const alvWindow = createPopup(alvPanel, alvEl, () => 'ALV 만들기 · 코드위키', closeGuide);
+  el('Popup').onclick = checklist.launch;
+  window.addEventListener('pagehide', () => {
+    if (checklist.current) open(false);
+    if (alvWindow.current) closeGuide();
+  });
+  window.addEventListener('hashchange', () => {
+    if (guideView && !alvWindow.current) closeGuide();
+  });
+  document.addEventListener?.('click', event => {
+    if (guideView && !alvWindow.current && event.target.closest?.('.docked-sidebar a, #brandHomeLink')) closeGuide();
+  });
 
-  function setDocked(visible) {
+
+  function setPageVisible(visible) {
     visible = visible && !maintenance && !menuLocked();
     if (!visible) endItemEdit();
     panel.hidden = !visible;
     el('Selection').hidden = true;
-    document.getElementById('appLayout').classList.toggle('exam-docked', visible && !popup);
-    toggle.setAttribute('aria-expanded', String(visible && !alvOpen));
-    alvToggle?.setAttribute('aria-expanded', String(visible && alvOpen));
-    alvToggle?.classList.toggle('active', visible && alvOpen);
+    syncPopupButtons();
   }
   function setMaintenance(locked) {
     if (maintenance === locked) return;
@@ -978,41 +1034,31 @@
     panel.inert = locked;
     if (locked) {
       showSyncNotice('');
+      closeGuide();
       open(false);
     }
   }
   function open(visible) {
-    const restore = visible && panel.hidden && (alvOpen || programOf(current()));
-    setDocked(visible);
+    if (visible && guideView && !alvWindow.current) closeGuide();
+    const restore = visible && panel.hidden && programOf(current());
+    setPageVisible(visible);
     if (restore) items.parentElement.scrollTop = savedScroll();
     if (visible && steps.hidden) text.focus();
     else if (visible) lists.focus();
     else {
-      releasePopup();
-      const trigger = alvOpen ? alvToggle : toggle;
-      if (trigger && !trigger.hidden && !maintenance && !menuLocked()) {
-        const collapsed = alvOpen && document.getElementById('appLayout').classList.contains?.('sidebar-collapsed');
-        (collapsed ? document.getElementById('sidebarToggleBtn') : trigger)?.focus();
-      }
+      checklist.release();
+      if (inPlanner() && !maintenance && !menuLocked()) document.querySelector?.('[data-action="start"]')?.focus?.({ preventScroll: true });
     }
     remember();
   }
-  function switchPanel(alv) {
-    if (alvOpen === alv) return;
-    alvOpen = alv;
-    pending.checked = false;
-    window.CodeWikiPlanner?.restoreStep?.(null);
-  }
-  function startChecklist(goalIndex, alv = false) {
+  function startChecklist(goalIndex) {
     if (!key || maintenance || restoring || menuLocked()) return false;
     const targeted = goalIndex !== undefined;
     if (targeted && !goalAt(goalIndex)) return false;
-    if (focusPopup() && alvOpen === alv && !editingItems && !targeted) return true;
-    switchPanel(alv);
+    if (checklist.focus() && !editingItems && !targeted) return true;
     editingItems = false;
     if (targeted && current().items[goalIndex].done) pending.checked = false;
     progress(goalIndex);
-    launchPopup();
     open(true);
     if (!targeted) items.parentElement.scrollTop = savedScroll();
     if (!steps.hidden) {
@@ -1026,8 +1072,7 @@
   function editGoal(index) {
     if (!key || maintenance || restoring || menuLocked() ||
         (index !== undefined && !goalAt(index))) return false;
-    focusPopup();
-    switchPanel(false);
+    checklist.focus();
     editingItems = index !== undefined && !!programOf(current());
     if (index !== undefined && current().items[index].done) pending.checked = false;
     progress();
@@ -1035,21 +1080,84 @@
     if (index !== undefined) renderItems(index, null, true);
     return true;
   }
-  const startAlv = () => startChecklist(undefined, true);
-  if (alvToggle) alvToggle.onclick = () => {
-    if (alvOpen && !popup && !panel.hidden) open(false);
-    else startAlv();
-  };
-  toggle.onclick = () => {
-    if (!key || restoring || maintenance || menuLocked()) return;
-    if (alvOpen) return startChecklist();
-    if (focusPopup()) return;
-    if (panel.hidden && inPlanner() && programOf(current())) startChecklist();
-    else {
-      if (panel.hidden && inPlanner()) launchPopup();
-      open(panel.hidden);
+  function syncPopupButtons() {
+    const active = (!!guideView && !alvWindow.current) || (!panel.hidden && !checklist.current);
+    document.getElementById('appLayout').classList.toggle('task-page-active', active);
+    if (!alvToggle) return;
+    alvToggle.setAttribute('aria-expanded', String(!!guideView));
+    alvToggle.title = alvWindow.current ? 'ALV 만들기 창 다시 보기' : guideView ? 'ALV 만들기 닫기' : 'ALV 만들기 열기';
+    alvToggle.classList.toggle('active', !!guideView);
+  }
+  function closeGuide() {
+    if (!guideView) return;
+    alvWindow.release();
+    guideView = null;
+    alvPanel.hidden = true;
+    alvEl('Plan').replaceChildren();
+    alvEl('Plan').onclick = alvEl('Plan').onchange = null;
+    alvEl('Lists').replaceChildren();
+    alvEl('Name').value = '';
+    syncPopupButtons();
+  }
+  function renderGuide(refresh = false) {
+    if (!guideView) return;
+    const slot = alvEl('Plan'), filter = alvEl('Pending');
+    if (refresh) {
+      fillLists(alvEl('Lists'));
+      if (!sameList(guideView.context)) {
+        guideView.context = listContext();
+        guideView.cursor = {openPart:null, openTask:null};
+        filter.checked = false;
+        alvEl('NameForm').hidden = true;
+        alvEl('Lists').parentElement.hidden = false;
+        slot.parentElement.scrollTop = 0;
+      }
     }
-  };
+    const tasks = window.CodeWikiPlanner.renderPanel(slot, plan('alv'), filter.checked, undefined, guideView.cursor);
+    showProgress(alvEl, tasks, filter.checked);
+  }
+  function startAlv() {
+    if (!key || !alvPanel || maintenance || restoring || menuLocked()) return false;
+    if (alvWindow.focus() || guideView) return true;
+    if (!panel.hidden && !checklist.current) open(false);
+    const last = resume?.get('screen');
+    const position = sameList(last) && (last.alvPosition || (last.panel?.alv && { ...last, ...last.panel }));
+    const cursor = { openPart: position?.openPart ?? null, openTask: position?.openTask ?? null };
+    guideView = { cursor, context: listContext() };
+    alvPanel.hidden = false;
+    alvEl('NameForm').hidden = true;
+    alvEl('Lists').parentElement.hidden = false;
+    alvEl('Pending').checked = !!position?.pending;
+    renderGuide(true);
+    alvEl('Plan').parentElement.scrollTop = position?.scroll || 0;
+    updateSaveLabel();
+    alvEl('Alert').textContent = storageWarning;
+    alvEl('Alert').hidden = !storageWarning;
+    syncPopupButtons();
+    alvEl('Close').focus();
+    return true;
+  }
+  if (alvToggle && alvPanel) {
+    bindListControls(alvEl, true);
+    alvEl('Popup').onclick = alvWindow.launch;
+    alvToggle.onclick = () => guideView && !alvWindow.current ? closeGuide() : startAlv();
+    alvEl('Close').onclick = () => {
+      closeGuide();
+      const collapsed = document.getElementById('appLayout').classList.contains?.('sidebar-collapsed');
+      (collapsed ? document.getElementById('sidebarToggleBtn') : alvToggle)?.focus();
+    };
+    alvEl('Pending').onchange = () => { renderGuide(); remember(); };
+    alvEl('Plan').parentElement.onscroll = () => {
+      if (guideView && !(alvPanel.ownerDocument || document).hidden) remember();
+    };
+    alvPanel.onclick = handlePanelLink;
+    alvPanel.onkeydown = event => {
+      if (event.key !== 'Escape' || event.isComposing) return;
+      event.preventDefault();
+      if (!alvEl('NameForm').hidden) alvEl('CancelName').click();
+      else alvEl('Close').click();
+    };
+  }
   el('Close').onclick = () => open(false);
   panel.onkeydown = e => {
     if (e.key !== 'Escape' || e.isComposing) return;
@@ -1076,7 +1184,8 @@
       return;
     }
     const editing = (panel.ownerDocument || document).activeElement;
-    if (!nameForm.hidden || text.value !== current().draft || (editing === text && text.value.trim()) ||
+    if (!nameForm.hidden || (guideView && !alvEl('NameForm').hidden) ||
+        text.value !== current().draft || (editing === text && text.value.trim()) ||
         (panel.contains(editing) && editing?.matches?.('input[type="text"]'))) {
       storageStatus(editingWarning);
       notifyPlan();
@@ -1217,18 +1326,23 @@
       if (!resume || maintenance || restoring || !key || switchingWorkspace) return;
       const panel = panelState();
       if (!inPlanner()) {
-        if (!alvOpen && !programOf(current())) return;
+        if (!guideView && !programOf(current())) return;
         // A wiki edit changes the shared step, not the planner's search.
         const previous = resume.get('screen');
         const saved = sameList(previous) ? previous : {};
-        if (alvOpen) panel.mode = null;
-        else if (!popup) panel.mode = saved.panel?.mode ?? null;
+        if (!checklist.current) panel.mode = saved.panel?.mode ?? null;
         view = { ...saved, openPart: view.openPart, openTask: view.openTask };
       }
-      resume.put('screen', { ...view, panel, ...listContext() });
+      const last = resume.get('screen');
+      const alvPosition = guideView && sameList(guideView.context) ? {
+        ...guideView.cursor, pending: alvEl('Pending').checked,
+        scroll: alvEl('Plan').parentElement.scrollTop
+      } : sameList(last) ? last.alvPosition : undefined;
+      resume.put('screen', { ...view, panel, alvPosition, ...listContext() });
     },
     restorePanel, switchWorkspace, setMaintenance,
     closeForMenuLock() {
+      closeGuide();
       otherPanel = null;
       if (!panel.hidden) open(false);
     },
@@ -1245,6 +1359,7 @@
     setUser(user, client = window.CodeWikiAuth?.getSupabaseClient?.(), getToken = window.CodeWikiAuth?.getSessionToken) {
       const next = user?.id ? 'cw.exam.v1:' + user.id : '';
       if (key === next && (!cloud || cloud.current())) return;
+      closeGuide();
       cloud?.stop();
       cloud = null;
       syncStatus = '';
@@ -1252,7 +1367,6 @@
       resume = null;
       plannerWorkspace = otherPanel = null;
       resumeWarning = '';
-      toggle.hidden = true;
       if (alvToggle) alvToggle.hidden = true;
       open(false);
       restoring = false;
@@ -1260,7 +1374,7 @@
       steps.onclick = steps.onchange = null;
       steps.hidden = true;
       panel.classList.toggle('exam-guided', false);
-      editingItems = alvOpen = false;
+      editingItems = false;
       key = next;
       pending.checked = false;
       name.value = text.value = '';
@@ -1283,6 +1397,7 @@
           validate: lists => readLists(JSON.stringify(lists)),
           changed: importAccount,
           canImport: () => !maintenance && !unsaved && (restoring || (nameForm.hidden &&
+            (!guideView || alvEl('NameForm').hidden) &&
             !(panel.ownerDocument || document).activeElement?.matches?.('#examPanel input[type="text"], #examText') &&
             !document.activeElement?.matches?.('.dp-search-input:focus')))
         });

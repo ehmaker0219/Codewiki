@@ -26,9 +26,6 @@
   flex-direction: column;
   transition: padding-right .2s ease;
 }
-@media (min-width: 801px) {
-  .cp-standalone-layout.exam-docked { padding-right: var(--exam-width); }
-}
 :is(.cp-standalone-topbar, .planner-active .workspace-topbar) {
   position: sticky;
   top: 0;
@@ -201,31 +198,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-:is(.cp-standalone-topbar, .planner-active .workspace-topbar) #examToggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  gap: 6px;
-  height: 34px;
-  padding: 0 11px;
-  border-radius: 8px;
-  border: 1px solid #ffffff26;
-  background: #ffffff12;
-  color: #eef4ff;
-  font: 650 12.5px/1.45 var(--font-sans);
-  white-space: nowrap;
-  cursor: pointer;
-}
-:is(.cp-standalone-topbar, .planner-active .workspace-topbar) #examToggle:hover { background: #ffffff22; }
-:is(.cp-standalone-topbar, .planner-active .workspace-topbar) #examToggle[aria-expanded="true"] {
-  color: #0f2242;
-  background: #b6cff9;
-}
-#examToggle[hidden] { display: none !important; }
-@media print {
-  #examToggle { display: none !important; }
-}
 :is(.cp-standalone-topbar, .planner-active .workspace-topbar) .icon-btn {
   flex: none;
   width: 34px;
@@ -297,13 +269,6 @@
   color: var(--text-strong);
   font: 650 13px/1 var(--font-sans);
   cursor: pointer;
-}
-@media (max-width: 800px) {
-  :is(.cp-standalone-topbar, .planner-active .workspace-topbar) #examToggle {
-    width: 34px;
-    padding: 0;
-  }
-  #examToggle span { display: none; }
 }
 @media (max-width: 640px) {
   :is(.cp-standalone-topbar, .planner-active .workspace-topbar) { padding: 0 12px; }
@@ -657,9 +622,9 @@
 
 /* Show the outline, with one expanded task at the saved position. */
 #examPanel.exam-guided :is(#examItems, #examEmpty, .exam-order, #examAdd) { display: none; }
-#examPanel.exam-guided .exam-summary { padding: 12px 16px; }
-#examPanel.exam-guided .exam-scroll { padding: 0 12px 14px; background: var(--bg-subtle); container-type: inline-size; }
-#examPanel #examPlan { padding-top: 1px; }
+:is(#examPanel, #alvPanel).exam-guided .exam-summary { padding: 12px 16px; }
+:is(#examPanel, #alvPanel).exam-guided .exam-scroll { padding: 0 12px 14px; background: var(--bg-subtle); container-type: inline-size; }
+:is(#examPanel, #alvPanel) :is(#examPlan, #alvPlan) { padding-top: 1px; }
 .cp-empty-list {
   margin: 14px 0;
   padding: 20px 18px;
@@ -670,14 +635,14 @@
   font-size: 14px;
 }
 .cp-empty-list p { margin: 6px 0 0; color: var(--text-sub); font-size: 13px; line-height: 1.7; word-break: keep-all; }
-#examPlan .cp-step-toggle { min-width: 0; min-height: 42px; font-size: 13px; }
-#examPlan .cp-step.is-open .cp-step-toggle { font-size: 14px; }
-#examPlan .cp-step-detail { font-size: 13px; }
-#examPlan .cp-step-footer { margin-top: 10px; }
-#examPlan .cp-primary, #examPlan .cp-resume { min-height: 34px; font-size: 13px; padding: 7px 10px; }
-#examPlan .cp-resume, #examPlan .cp-finished { margin: 10px 0 0; }
-#examPlan .cp-common { color: var(--part-ink); font-size: 11px; }
-#examPlan .cp-part button[aria-expanded], #examPlan .cp-finished { scroll-margin: 10px; }
+:is(#examPlan, #alvPlan) .cp-step-toggle { min-width: 0; min-height: 42px; font-size: 13px; }
+:is(#examPlan, #alvPlan) .cp-step.is-open .cp-step-toggle { font-size: 14px; }
+:is(#examPlan, #alvPlan) .cp-step-detail { font-size: 13px; }
+:is(#examPlan, #alvPlan) .cp-step-footer { margin-top: 10px; }
+:is(#examPlan, #alvPlan) .cp-primary, :is(#examPlan, #alvPlan) .cp-resume { min-height: 34px; font-size: 13px; padding: 7px 10px; }
+:is(#examPlan, #alvPlan) .cp-resume, :is(#examPlan, #alvPlan) .cp-finished { margin: 10px 0 0; }
+:is(#examPlan, #alvPlan) .cp-common { color: var(--part-ink); font-size: 11px; }
+:is(#examPlan, #alvPlan) .cp-part button[aria-expanded], :is(#examPlan, #alvPlan) .cp-finished { scroll-margin: 10px; }
 .cp-advice { background: var(--bg-card); border-left: 3px solid #d88b25; padding: 10px 12px; margin: 12px 0 0; color: var(--text-strong); font-size: 13px; border-radius: 4px 9px 9px 4px; }
 .cp-common { display: inline-block; border-radius: 5px; padding: 1px 6px; margin-left: 4px; background: var(--part-soft); color: var(--part-ink); font-size: 11px; font-weight: 650; white-space: nowrap; }
 .cp-guide-where { color: var(--part-ink); font-size: 13px; font-weight: 650; margin-top: 3px; }

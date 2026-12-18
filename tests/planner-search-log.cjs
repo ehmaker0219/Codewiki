@@ -74,6 +74,9 @@ const pause = () => new Promise(resolve => setImmediate(resolve));
   assert.equal(last().p_query, '결과없는검색어xyz');
   await click({addTopic: 'screen-fields'});
   assert.equal(calls.length, 1, 'independent browsing does not count as a result');
+  assert.match(slot.innerHTML, /data-action="close-catalog"/);
+  await click({action: 'close-catalog'});
+  assert.match(slot.innerHTML, /dp-search-input/);
 
   const query = '스크린 만들고 탭 2개 PAI로 전환하고 취소 시 확인 팝업';
   type(query);
