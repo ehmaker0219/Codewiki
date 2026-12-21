@@ -224,5 +224,21 @@
   add('tableVariable','gt_sort',"DATA gt_sort TYPE lvc_t_sort.\nDATA ls_sort TYPE lvc_s_sort.\nls_sort-fieldname = 'CARRID'.\nls_sort-up = 'X'.\nAPPEND ls_sort TO gt_sort.",
     '정렬 기준 한 건을 어느 쪽에 추가했나요?',
     'gt_sort는 여러 기준을 담는 Internal Table입니다. ls_sort는 기준 한 건을 작성하는 Work Area입니다.');
+  add('structure','LVC_S_FCAT',"DATA ls_fcat TYPE lvc_s_fcat.\nls_fcat-fieldname = 'NAME'.",
+    'TYPE 뒤의 이름이 칼럼 한 개와 전체 목록 중 무엇을 정의하나요?',
+    'LVC_S_FCAT은 칼럼 한 개의 설정을 정의하는 DDIC Structure입니다. ls_fcat은 이 Type으로 선언한 Work Area입니다.');
+  add('tableType','LVC_T_FCAT','DATA gt_fcat TYPE lvc_t_fcat.\nDATA ls_fcat LIKE LINE OF gt_fcat.',
+    'LIKE LINE OF가 참조하는 gt_fcat의 Type을 확인하세요.',
+    'LVC_T_FCAT은 LVC_S_FCAT을 Line Type으로 쓰는 Table Type입니다. 실제 설정 목록을 담는 변수는 gt_fcat입니다.');
+  const fieldCatalogExample = "DATA gt_fcat TYPE lvc_t_fcat.\nDATA ls_fcat TYPE lvc_s_fcat.\nls_fcat-fieldname = 'NAME'.\nls_fcat-hotspot = 'X'.\nAPPEND ls_fcat TO gt_fcat.";
+  add('structureVariable','ls_fcat',fieldCatalogExample,
+    'APPEND할 때 어느 쪽에 칼럼 한 개의 설정이 있나요?',
+    'ls_fcat은 NAME 칼럼 설정을 담은 Work Area입니다. 다음 칼럼으로 넘어갈 때 CLEAR ls_fcat으로 HOTSPOT 등 이전 설정을 지웁니다.');
+  add('tableVariable','gt_fcat',fieldCatalogExample,
+    'APPEND ... TO 뒤에 설정이 쌓이는 곳을 확인하세요.',
+    'gt_fcat은 칼럼별 설정을 모은 Internal Table입니다. 첫 화면을 표시할 때 IT_FIELDCATALOG에 gt_fcat을, IT_OUTTAB에 출력 데이터를 넘깁니다.');
+  add('functionModule','LVC_FIELDCATALOG_MERGE',"DATA gt_fcat TYPE lvc_t_fcat.\nCALL FUNCTION 'LVC_FIELDCATALOG_MERGE'\n  EXPORTING i_structure_name = 'BC400_S_FLIGHT'\n  CHANGING  ct_fieldcat = gt_fcat.",
+    '호출 구문 첫 줄을 확인하세요.',
+    'LVC_FIELDCATALOG_MERGE는 DDIC 정보를 바탕으로 Field Catalog를 만드는 Function Module입니다. BC400_S_FLIGHT의 칼럼 설정이 gt_fcat에 담깁니다.');
   window.CodeWikiObjectBank = {categories,questions};
 })();

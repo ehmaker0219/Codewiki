@@ -317,7 +317,7 @@ ENDLOOP.`
           'WHERE는 DB에서 가져올 대상을 고르는 조건이에요. 전체 데이터를 먼저 가져와 나중에 거르는 순서가 아니에요.',
           'so_id가 비어 있으면 고객 ID 제한이 없어요. 필수 입력이 필요하다면 선언에 OBLIGATORY를 붙이세요.',
           'INTO CORRESPONDING FIELDS는 이름이 같은 칼럼끼리 연결해요. 출력 칼럼 ID·NAME과 SELECT 필드 이름을 맞추세요.',
-          '이 예제의 ts_output은 SCUSTOM에서 두 칼럼만 골라 만든 Local Type이에요. ALV Grid에 표시할 때는 두 칼럼에 맞는 Field Catalog를 준비해요.',
+          'ts_output에는 SCUSTOM의 ID와 NAME만 있어요. ALV Grid에 표시하려면 두 칼럼의 설정을 Field Catalog에 한 줄씩 담고, 첫 PBO에서 IT_FIELDCATALOG에 gt_fcat을 넘겨요.',
           '행마다 다른 신호등이나 색이 필요하면 출력 행에 표시용 필드를 더해요. 조회를 마친 뒤 표시값을 채우고 첫 PBO에서 IS_LAYOUT에 필드 이름을 연결해요.'
         ],
         related: ['unit-05', 'unit-06', 'unit-07', 'abap-sql-guide', 'bc405-03', 'bc405-04'],

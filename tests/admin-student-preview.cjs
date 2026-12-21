@@ -167,11 +167,13 @@ function makeNode(id) {
   location.hash = '#foundation';
   fireHash();
   assert.equal(get('foundationPage').hidden, false);
-  assert.match(get('foundationPage').innerHTML, /코드 예시 · ZBC405_PROCESS/);
+  assert.match(get('foundationPage').innerHTML, /Screen 0100 · ALV Grid 기본 구성/);
   assert.match(get('foundationPage').innerHTML, /data-copy-target="process-init"/);
   assert.match(get('foundationPage').innerHTML, /data-copy-target="process-layout"/);
   assert.match(get('foundationPage').innerHTML, /go_alv_grid->refresh_table_display\( \)\./);
-  assert.doesNotMatch(get('foundationPage').innerHTML, /\b(?:ENDMODULE|ENDFORM)\./i);
+  assert.doesNotMatch(get('foundationPage').innerHTML, /\b(?:ENDMODULE|ENDFORM)\.|process-booking(?:-data)?"/i);
+  assert.match(get('foundationPage').innerHTML, /data-copy-target="process-fieldcatalog"/);
+  assert.match(get('foundationPage').innerHTML, /data-copy-target="process-booking-fields"/);
 
   // 5. Switching from 이은호 on #foundation to regular student closes #foundation and resets hash
   previewStudent = { id: REGULAR_ID, full_name: '박민수', class_name: '6반', status: 'approved' };

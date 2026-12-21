@@ -10,6 +10,8 @@ function openGame(){
 const total=bank.questions.length;
 for(const [name,answer] of [['F4IF_INT_TABLE_VALUE_REQUEST','functionModule'],['SSCRFIELDS-UCOMM','component'],
   ['gs_layout','structureVariable'],['gt_sort','tableVariable'],
+  ['LVC_S_FCAT','structure'],['LVC_T_FCAT','tableType'],['ls_fcat','structureVariable'],
+  ['gt_fcat','tableVariable'],['LVC_FIELDCATALOG_MERGE','functionModule'],
   ['CL_GUI_CUSTOM_CONTAINER','class'],['go_alv_grid','referenceVariable'],['gt_books','tableVariable']]){
   assert.equal(bank.questions.find(q=>q.name===name)?.answer,answer,name);
 }

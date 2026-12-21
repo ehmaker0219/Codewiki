@@ -677,6 +677,22 @@
     ['Layout에 표시용 필드명 연결하기', 'F01 · FORM set_layout', '기본 설정 아래 신호등은 LIGHT, 행 색은 COLOR, Cell 색은 CTAB으로 연결하세요.', "…-EXCP_FNAME = 'LIGHT'"],
     ['ALV Grid 최초 표시 확인하기', 'O01 · PBO · SET_TABLE_FOR_FIRST_DISPLAY', 'IS_LAYOUT과 IT_OUTTAB 연결 후 F8로 신호등과 행·Cell 색상을 확인하세요.']
   ], [[2], [7], [8], [15]]);
+  examGuide('wiki-bc405-04-lqjbti', 'Field Catalog 직접 만들기', [
+    ['출력 필드와 Field Catalog 선언하기', 'TOP Include · 출력용 Type 선언부', '출력 행에 필요한 필드를 추가하고 Field Catalog는 LVC_T_FCAT으로 선언하세요.'],
+    ['열마다 속성 한 행씩 추가하기', 'F01 · FORM set_fieldcatalog', '열마다 CLEAR 후 FIELDNAME을 넣고 원본과 이름이 다르면 REF_FIELD도 지정하세요.', 'APPEND … TO …'],
+    ['IT_FIELDCATALOG 연결하기', 'O01 · PBO · SET_TABLE_FOR_FIRST_DISPLAY', '기본 열은 I_STRUCTURE_NAME으로, 추가 설정은 IT_FIELDCATALOG로 넘기세요.', 'CHANGING IT_FIELDCATALOG = …']
+  ], [[2], [13], [13]]);
+  examGuide('wiki-bc405-04-isys5a', 'Global Structure로 Field Catalog 만들기', [
+    ['출력 행과 Global Structure 비교하기', 'TOP Include · 출력용 Type 선언부', 'Global Structure의 필드와 출력 행에만 있는 추가 필드를 구분하세요.'],
+    ['LVC_FIELDCATALOG_MERGE 호출하기', 'F01 · FORM set_fieldcatalog', 'I_STRUCTURE_NAME에 원본 이름을 넣고 CT_FIELDCAT으로 목록을 받으세요.'],
+    ['기존 열의 속성 수정하기', 'F01 · MERGE 성공 직후', 'FIELDNAME으로 행을 찾은 경우에만 속성을 바꿔 같은 위치에 MODIFY하세요.', 'READ TABLE … WITH KEY …'],
+    ['수정한 Field Catalog 전달하기', 'O01 · PBO · SET_TABLE_FOR_FIRST_DISPLAY', '최초 표시할 때 I_STRUCTURE_NAME을 빼고 IT_FIELDCATALOG로 목록을 넘기세요.']
+  ], [[2], [13], [13], [13]]);
+  examGuide('wiki-bc405-04-ze8dfn', 'HOTSPOT_CLICK으로 열 클릭 처리하기', [
+    ['클릭할 열에 HOTSPOT 설정하기', 'F01 · FORM set_fieldcatalog', '클릭할 열의 FIELDNAME을 확인하고 HOTSPOT을 켜세요.', "…-HOTSPOT = 'X'"],
+    ['HOTSPOT_CLICK 처리 Method 작성', 'TOP · Local Class 선언 / F01 · FORM 바깥', '이벤트를 받을 Method를 선언하고 클릭한 열과 행에 따라 동작을 구현하세요.', 'FOR EVENT hotspot_click OF …'],
+    ['Grid에 이벤트 연결하기', 'O01 · PBO · Grid 생성 직후', 'Grid를 처음 만들 때 SET HANDLER로 등록하고 지정한 열을 클릭해 확인하세요.', 'SET HANDLER … FOR …']
+  ], [[13], [2], [13]]);
 
   // Screen Program
   const pbo = 'Flow Logic · PBO';

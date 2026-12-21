@@ -223,6 +223,9 @@ for (const term of ['ALV Design', 'Layout Variant', 'Sort']) {
 for (const term of ['EXCP_FNAME', 'IT_SORT', 'CTAB_FNAME', 'IT_TOOLBAR_EXCLUDING']) {
   assert.ok(dec17.topics.some(title=>title.includes(term)), term);
 }
+const dec21=lessonsByMonth.get('2026-12').find(day=>day.date==='2026-12-21');
+assert.match(dec21.scheduleSummary,/BC405.*Field Catalog.*LVC_FIELDCATALOG_MERGE.*HOTSPOT_CLICK/);
+assert.deepEqual(Array.from(dec21.topics), ['Field Catalog 직접 만들기', 'Global Structure로 Field Catalog 만들기', 'NAME 클릭 처리하기']);
 for(const [ym,monthDays] of lessonsByMonth){
   lessonListeners['#scheduleMonth:change']({target:{value:ym}});
   lessonListeners['view-calendar:click']();

@@ -6,6 +6,7 @@
   // place when labels change or a course is reordered.
   const released = [
     // Begin generated Spotlight order
+    "lesson-2026-12-21",
     "page:alv",
     "lesson-2026-12-17",
     "screen-elements/pushbutton", "screen-elements/input", "screen-elements/range", "screen-elements/checkbox", "screen-elements/radio", "screen-elements/listbox", "screen-elements/layout", "screen-elements/attributes", "screen-elements/help", "screen-elements/validation", "screen-elements/subscreen", "screen-elements/tabstrip", "screen-elements/toolbar", "screen-elements/control",

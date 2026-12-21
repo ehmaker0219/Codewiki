@@ -132,7 +132,7 @@
         link: link('flow', '완성된 출력용 Internal Table', 'ALV 출력'),
         branches: [
           {id: 'grid', label: 'Screen 0100의 PBO에서 Container에 ALV Grid를 연결해야 해요',
-            keywords: ['Screen 0100', 'Custom Control', 'MY_CONTROL_AREA', 'PBO', 'CL_GUI_CUSTOM_CONTAINER', 'CL_GUI_ALV_GRID', 'CONTAINER_NAME', 'I_PARENT', 'go_container', 'go_alv_grid', 'SET_TABLE_FOR_FIRST_DISPLAY', 'IT_OUTTAB', 'ALV Design', 'IS_LAYOUT', 'Layout Variant', '신호등', '행 색상', 'CTAB_FNAME', 'IT_SORT'],
+            keywords: ['Screen 0100', 'Custom Control', 'MY_CONTROL_AREA', 'PBO', 'CL_GUI_CUSTOM_CONTAINER', 'CL_GUI_ALV_GRID', 'CONTAINER_NAME', 'I_PARENT', 'go_container', 'go_alv_grid', 'SET_TABLE_FOR_FIRST_DISPLAY', 'IT_OUTTAB', 'ALV Design', 'IS_LAYOUT', 'Layout Variant', '신호등', '행 색상', 'CTAB_FNAME', 'IT_SORT', 'Field Catalog', 'IT_FIELDCATALOG', 'LVC_FIELDCATALOG_MERGE', 'HOTSPOT_CLICK'],
             link: link('flow', 'Screen 0100 · ALV Grid Control', 'Screen 0100에 ALV Grid 표시')},
           {id: 'display', label: '완성된 GT_OUTPUT을 FACTORY에 연결하고 DISPLAY로 출력해야 해요',
             keywords: ['CL_SALV_TABLE', 'FACTORY', 'DISPLAY', 'END-OF-SELECTION', 'ALV 출력'],

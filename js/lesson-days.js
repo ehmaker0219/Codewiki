@@ -224,6 +224,13 @@
       from('bc405-04', 'IT_SORT · 항공사별로 최근 비행일부터 정렬하기'),
       from('bc405-04', 'INFO_FNAME과 CTAB_FNAME · 행 전체와 Cell 색상 구분하기'),
       from('bc405-04', 'IT_TOOLBAR_EXCLUDING · 합계 버튼을 숨기고 Grid에 연결하기')
+    ]},
+    {date: '2026-12-21', source: '261221 월요일.md',
+     scheduleSummary: 'BC405 Unit 4 · Field Catalog 직접 구성 · LVC_FIELDCATALOG_MERGE · HOTSPOT_CLICK 보충 실습',
+     sections: [
+      from('bc405-04', 'Field Catalog 직접 만들기'),
+      from('bc405-04', 'Global Structure로 Field Catalog 만들기'),
+      from('bc405-04', 'NAME 클릭 처리하기')
     ]}
   ];
   // Dates are rebuilt from explicit source associations, including split topics.

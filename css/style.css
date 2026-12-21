@@ -3473,6 +3473,70 @@ body.maintenance-locked {
   box-shadow: 0 1px 3px rgba(15, 23, 42, .08);
 }
 
+.foundation-alv-tabs {
+  margin-top: 12px;
+  padding: 6px 14px;
+  border-radius: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+}
+
+.foundation-alv-row {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: baseline;
+  padding: 5px 0;
+}
+
+.foundation-alv-row + .foundation-alv-row {
+  border-top: 1px solid var(--border-hairline);
+}
+
+.foundation-alv-row > span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-caption);
+}
+
+.foundation-alv-row > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.foundation-alv-tab {
+  border-radius: 7px;
+  padding: 7px 10px;
+  color: var(--text-body);
+  font-size: 12.5px;
+  line-height: 1.4;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.foundation-alv-tab:hover {
+  background: var(--toss-blue-soft);
+  color: var(--toss-blue);
+}
+
+.foundation-alv-tab[aria-current="page"] {
+  background: var(--toss-blue);
+  color: var(--bg-card);
+}
+
+.foundation-alv-tab:focus-visible {
+  outline: 2px solid var(--toss-blue);
+  outline-offset: 1px;
+}
+
+.foundation-alv-tabs ~ .foundation-copy-status {
+  display: inline-block;
+  margin: 0 0 0 10px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
 .foundation-copy-status {
   display: block;
   min-height: 20px;
@@ -3625,6 +3689,7 @@ body.maintenance-locked {
   white-space: pre;
 }
 
+.foundation-header mark,
 .foundation-snippet-code mark {
   background: #ffeab0;
   color: #623900;
@@ -3635,6 +3700,60 @@ body.maintenance-locked {
 .foundation-snippet-code .sap-code-line,
 .foundation-snippet-code .sap-code-number {
   display: inline-block;
+}
+
+.foundation-component-note {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-body);
+}
+
+.foundation-snippet-code .sap-code-comment {
+  color: #506379;
+  font-style: normal;
+}
+
+.foundation-example {
+  display: inline-block;
+  margin-inline: 5px 9px;
+  padding-inline: 5px;
+  border-radius: 4px;
+  background: #e2f6ee;
+  color: #086448;
+  font-weight: 600;
+  user-select: none;
+}
+
+.foundation-components .sap-code-comment b {
+  color: #174377;
+}
+
+.foundation-components .foundation-line-copy {
+  position: relative;
+  border: 0;
+  border-right: 1px dotted #94a5af;
+  padding-block: 0;
+  font: inherit;
+  color: #184a78;
+  background: #e6effa;
+  cursor: pointer;
+}
+
+.foundation-line-copy:focus-visible {
+  outline: 2px solid #184a78;
+  outline-offset: -2px;
+}
+
+.sap-code-line:hover .foundation-line-copy:not(.is-copied)::after,
+.foundation-line-copy:focus-visible:not(.is-copied)::after {
+  content: '복사';
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  background: #174377;
+  color: #fff;
+  font-size: 12px;
 }
 
 .foundation-snippet-link {
@@ -3666,6 +3785,17 @@ body.maintenance-locked {
 @media (max-width: 720px) {
   .foundation-page {
     padding: 20px 14px 36px;
+  }
+
+  .foundation-alv-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 8px 0;
+  }
+
+  .foundation-alv-tab {
+    padding: 8px;
+    background: var(--bg-subtle);
   }
 
   .foundation-snippet {

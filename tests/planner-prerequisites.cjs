@@ -165,7 +165,8 @@ const setGuide = (key, checked) => {
   assert.match(hint('gridRefs').syntax, /^\*화면 생성용\nDATA:[\s\S]*go_alv_grid\s+TYPE REF TO cl_gui_alv_grid\./);
   assert.match(hint('gridStructure').where, /TOP.*TS_DATA.*전/);
   assert.match(hint('gridStructure').instruction, /Global Structure.*더블클릭/);
-  assert.doesNotMatch(JSON.stringify(hints), /\b(?:SBOOK|SFLIGHT|SCARR|SPFLI|CARRID|CONNID|FLDATE|LUGGWEIGHT|INVOICE|CUSTOMID|ORDER_DATE)\b/i);
+  const base = hints.filter((_, i) => !['catalog','hotspot'].includes(defaults[i].part));
+  assert.doesNotMatch(JSON.stringify(base), /\b(?:SBOOK|SFLIGHT|SCARR|SPFLI|CARRID|CONNID|FLDATE|LUGGWEIGHT|INVOICE|CUSTOMID|ORDER_DATE)\b/i);
   assert.equal(hint('gridStructure').reference.tab, 'build-table');
   for (const key of ['gridRowType','gridTable','gridOptions']) {
     assert.match(hint(key).where, /^TOP Include/);
@@ -183,8 +184,20 @@ const setGuide = (key, checked) => {
   assert.match(hint('gridOptions').syntax, /^\*디자인용\nDATA:\n  gs_variant TYPE disvariant,/);
   assert.match(hint('gridVariantDecl').syntax, /^\* PARAMETERS pa_vari TYPE disvariant-variant\./m);
   assert.match(hint('gridCreate').syntax, /CREATE OBJECT go_alv_grid\s+EXPORTING i_parent = go_container/);
-  assert.match(hint('gridVariant').syntax, /gs_variant-report\s*= sy-cprog\.\n\* gs_variant-variant = pa_vari\./);
-  assert.equal(hint('gridLayout').syntax, 'PERFORM set_layout.');
+  assert.match(hint('gridVariant').syntax, /gs_variant-report\s*= sy-cprog\.\n\* +gs_variant-variant = pa_vari\./);
+  assert.deepEqual(hint('gridLayout').syntax.split('\n'), ['layout','sort','exclude_funtions','fieldcatalog'].map(name => '*    PERFORM set_' + name + '.'));
+  assert.match(hint('gridOptions').syntax, /DATA gt_fcat TYPE lvc_t_fcat\./);
+  assert.match(hint('gridFirst').syntax, /^\* +it_fieldcatalog += gt_fcat/m);
+  assert.match(hint('gridCatalogFields').syntax, /telno +TYPE scustom-telephone/);
+  assert.match(hint('gridCatalogValues').syntax, /gs_data-canc_icon = '@0W@'/);
+  assert.match(hint('gridCatalogDirect').syntax, /DATA ls_fcat TYPE lvc_s_fcat[\s\S]*'NAME'[\s\S]*'TELNO'[\s\S]*'CANC_ICON'/);
+  assert.ok(!hint('gridCatalogValues').snippet);
+  assert.equal(hint('gridCatalogDirect').snippet, 'planner-alv-fieldcatalog');
+  assert.match(hint('gridCatalogMerge').syntax, /LVC_FIELDCATALOG_MERGE[\s\S]*BC400_S_FLIGHT[\s\S]*MODIFY gt_fcat/);
+  assert.match(hint('gridCatalogBind').instruction, /IT_FIELDCATALOG.*SBOOK.*I_STRUCTURE_NAME.*주석/);
+  assert.match(hint('gridHotspotDeclare').syntax, /FOR EVENT hotspot_click/);
+  assert.match(hint('gridHotspotRead').syntax, /es_row_no-row_id > 0[\s\S]*READ TABLE gt_data/);
+  assert.match(hint('gridHotspotBind').syntax, /SET HANDLER lcl_grid_events=>on_hotspot FOR go_alv_grid\./);
   assert.equal(hint('gridLayoutForm').snippet, 'planner-alv-layout');
   assert.match(hint('gridLayoutForm').where, /^F01/);
   assert.match(hint('gridLayoutForm').syntax, /gs_layout-zebra\s*= 'X'\..*\n\s+gs_layout-cwidth_opt = 'X'\./);
@@ -226,7 +239,9 @@ const setGuide = (key, checked) => {
     'titleName','titlebar','after','backNormal','callClear','makeClear','pboClear','callInit','makeInit',
     'gridGuard','gridCreate','gridVariant','gridLayout','gridLayoutForm','gridDisplayFields','gridFirst','gridRefresh',
     'reportCheck','reportRun','gridVariantCheck','performData','makeForm','cleanForm','formSql',
-    'gridLoop','gridLight','gridRowColor','gridCellColor','gridModify','gridCheckData','gridSort','gridExclude','gridCheckOptions'];
+    'gridLoop','gridLight','gridRowColor','gridCellColor','gridModify','gridCheckData','gridSort','gridExclude','gridCheckOptions',
+    'gridCatalogPlan','gridCatalogFields','gridCatalogValues','gridCatalogDirect','gridCatalogMerge','gridCatalogBind','gridCatalogCheck',
+    'gridHotspotDeclare','gridHotspotRead','gridHotspotBind'];
   const positions = sequence.map(key => defaults.findIndex(t => t.key === key));
   assert.ok(positions.every((pos,i) => pos >= 0 && (!i || pos > positions[i-1])), positions.join(','));
   assert.match(hint('create0100').instruction, /더블클릭/);
@@ -386,7 +401,9 @@ for (const [name, items] of [
 // Finishing an earlier walkthrough doesn't mark new TOP or ALV design steps as done.
 for (const added of [
   ['gridOptions','gridStructure','gridRowType'],
-  ['gridDisplayFields','gridLoop','gridLight','gridRowColor','gridCellColor','gridModify','gridCheckData','gridSort','gridExclude','gridCheckOptions']
+  ['gridDisplayFields','gridLoop','gridLight','gridRowColor','gridCellColor','gridModify','gridCheckData','gridSort','gridExclude','gridCheckOptions'],
+  ['gridCatalogPlan','gridCatalogFields','gridCatalogValues','gridCatalogDirect','gridCatalogMerge','gridCatalogBind','gridCatalogCheck',
+    'gridHotspotDeclare','gridHotspotRead','gridHotspotBind']
 ]) {
   const id = 'alv-before-' + added[0];
   const previous = [...window.CodeWikiReportAlv.steps.keys()].filter(key => !added.includes(key));
@@ -870,6 +887,11 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
     snippetHash: id => '#foundation/alv/' + id.replace('planner-alv-', 'process-')
   };
   const walkthrough = tasksFor('alv');
+  const formLinks = {
+    gridSort: 'sort', gridExclude: 'exclude', gridCatalogFields: 'booking-fields',
+    gridCatalogDirect: 'fieldcatalog', gridCatalogMerge: 'merge',
+    gridHotspotDeclare: 'hotspot', gridHotspotRead: 'hotspot'
+  };
   for (const row of walkthrough.filter(row => !row.done)) {
     assert.doesNotMatch(guideSlot.innerHTML, /save_ok|save ok|Layout용 변수 확인|Screen 0100 입력 필드 확인/i);
     if (row.key === 'gridStructure') {
@@ -878,8 +900,9 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
     if (['gridRowType','gridTable','gridOptions'].includes(row.key)) {
       assert.match(guideSlot.innerHTML, /data-snippet="planner-alv-data"/);
     }
-    if (['gridSort', 'gridExclude'].includes(row.key)) {
-      const snippet = row.key === 'gridSort' ? 'planner-alv-sort' : 'planner-alv-exclude';
+    if (row.key === 'gridCatalogValues') assert.doesNotMatch(guideSlot.innerHTML, /data-snippet=/);
+    if (Object.hasOwn(formLinks, row.key)) {
+      const snippet = 'planner-alv-' + formLinks[row.key];
       const href = 'https://example.org/class/index.html' + window.CodeWikiFoundation.snippetHash(snippet);
       assert.ok(guideSlot.innerHTML.includes('<a href="' + href + '" class="cp-foundation" data-snippet="' + snippet + '"'));
       for (const fields of [{ctrlKey:true}, {metaKey:true}, {shiftKey:true}, {button:1}]) {
@@ -895,7 +918,8 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
     }
     await next(row.key);
   }
-  assert.deepEqual(opened, ['planner-alv-includes','planner-alv-events','planner-alv-perform','planner-alv-sort','planner-alv-exclude']);
+  assert.deepEqual(opened, ['planner-alv-includes','planner-alv-events','planner-alv-perform',
+    ...Object.values(formLinks).map(id => 'planner-alv-' + id)]);
   assert.match(visible(), /ALV 만들기를 모두 마쳤어요/);
   assert.equal(elements.get('alvProgress').value, walkthrough.length);
   assert.equal(api.plan().items.length, 1);

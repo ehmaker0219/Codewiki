@@ -10,4 +10,7 @@ assert.match(html,/sap-code-comment">\* full comment/);
 assert.ok(!html.includes('<tag>'));
 assert.equal((html.match(/sap-code-number/g)||[]).length,2);
 assert.ok(!context.renderEditorCode('DATA',false).includes('sap-code-keyword'));
+const events=context.renderEditorCode('METHODS on_click FOR EVENT hotspot_click OF cl_gui_alv_grid.\nSET HANDLER go_handler->on_click FOR go_alv_grid.');
+assert.match(events,/sap-code-keyword">EVENT<\/span> hotspot_click/);
+assert.match(events,/sap-code-keyword">HANDLER<\/span> go_handler/);
 console.log('PASS: keywords, strings, comments, HTML escaping, line numbers and plain-text mode');

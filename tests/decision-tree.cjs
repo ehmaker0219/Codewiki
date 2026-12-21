@@ -62,6 +62,9 @@ for (const scenario of insertionData.scenarios) {
   assert.doesNotMatch(scenario.code, /@|\bDATA\s*\(|\b(?:VALUE|NEW|COND|REDUCE)\s*#/i, 'Classic ABAP only');
 }
 assert.match(insertionData.scenarios.find(s => s.id === 'join').code, /INNER JOIN/);
+const directSelect = insertionData.scenarios.find(s => s.id === 'select');
+assert.ok(directSelect.reasoning.some(line => line.includes('IT_OUTTAB') && line.includes('gt_output')));
+assert.ok(directSelect.checks.some(line => line.includes('IT_FIELDCATALOG') && line.includes('gt_fcat')));
 const insertionFlow = insertionSection.blocks.find(b => b.type === 'flow');
 assert.deepEqual(Array.from(insertionFlow.steps, step => step.title), ['원본 조회','검색조건','데이터 계산','결과 조건 확인 후 출력'], 'code planning starts with SELECT sources and then attaches search conditions');
 assert.match(insertionFlow.steps[1].desc, /SELECT.*WHERE/);

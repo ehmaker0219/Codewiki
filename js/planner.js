@@ -906,7 +906,10 @@
       const destination = {
         'planner-alv-includes': 'Include 5개', 'planner-alv-events': 'E01', 'planner-alv-perform': 'E01',
         'planner-alv-select': 'GET_DATA', 'planner-alv-layout': 'SET_LAYOUT',
-        'planner-alv-sort': 'SET_SORT', 'planner-alv-exclude': 'SET_EXCLUDE_FUNTIONS'
+        'planner-alv-sort': 'SET_SORT', 'planner-alv-exclude': 'SET_EXCLUDE_FUNTIONS',
+        'planner-alv-booking-fields': 'TS_DATA', 'planner-alv-fieldcatalog': 'SET_FIELDCATALOG',
+        'planner-alv-merge': 'SET_FIELDCATALOG · MERGE',
+        'planner-alv-hotspot': 'HOTSPOT_CLICK'
       }[row.step.snippet];
       const label = destination ? '파운데이션 · ' + destination : '파운데이션';
       // The guide can move into an about:blank popup. Keep a link to the wiki

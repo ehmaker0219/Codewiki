@@ -131,6 +131,34 @@
       expected: '같은 Grid에 예약 목록이 표시되고 합계 버튼은 보이지 않습니다. 저장 범위는 본인 전용과 공용입니다.',
       requirements: 'SAP GUI, Screen 0100, go_alv_grid와 Unit 4의 선언·FORM이 필요합니다. 공용 저장은 권한에 따릅니다.'
     },
+    'F01 Include · NAME과 TELNO의 Field Catalog': {
+      kind: 'F01 Include · SET_FIELDCATALOG',
+      placement: 'F01에 한 번만 작성합니다. 같은 이름의 FORM이 있다면 그 안에서 열 설정을 수정하세요.',
+      input: 'NAME과 TELNO를 채운 예약을 준비하고 SET_FIELDCATALOG 실행 직후 GT_FCAT을 확인하세요.',
+      expected: 'NAME과 TELNO 설정이 한 행씩 생기고 NAME에만 HOTSPOT이 켜집니다.',
+      requirements: 'TOP에 DATA gt_fcat TYPE lvc_t_fcat.을 선언합니다. TELNO는 SCUSTOM-TELEPHONE을 참조합니다.'
+    },
+    'O01 Include · IT_FIELDCATALOG와 IT_OUTTAB 연결': {
+      kind: 'O01 Include · 첫 PBO',
+      placement: 'INIT_ALV에서 Grid를 만든 뒤 기존 최초 표시 호출에 해당 항목을 추가합니다.',
+      input: '고객이 있는 예약을 조회합니다. 저장된 Layout을 적용하지 않은 상태로 확인하세요.',
+      expected: '예약별 고객 이름과 전화번호가 표시됩니다. 열만 보이고 값이 비면 GT_DATA를 확인하세요.',
+      requirements: 'SBOOK에 NAME과 TELNO를 추가한 GT_DATA, GT_FCAT, SET_FIELDCATALOG와 생성된 GO_ALV_GRID가 필요합니다.'
+    },
+    'F01 Include · LVC_FIELDCATALOG_MERGE로 CARRID 제목 바꾸기': {
+      kind: 'F01 Include · 항공편 예제',
+      placement: '항공편 Program에서 이 FORM을 선택하고 첫 PBO에 호출합니다.',
+      input: 'BC400_S_FLIGHT 기준으로 GT_DATA를 채우고 생성된 GT_FCAT의 CARRID 행을 확인합니다.',
+      expected: '기존 CARRID 열 제목이 Airline으로 바뀌고 항공편 건수는 그대로입니다.',
+      requirements: '활성화된 BC400_S_FLIGHT와 GT_FCAT이 필요합니다. 최초 표시의 IT_FIELDCATALOG에 GT_FCAT을 전달하세요.'
+    },
+    'TOP과 F01 · HOTSPOT_CLICK으로 고객 이름 확인': {
+      kind: 'Local Class · 보충 실습',
+      placement: 'DEFINITION은 TOP의 GT_DATA 선언 아래, IMPLEMENTATION은 F01의 FORM 바깥에 작성합니다. O01에서 Grid 생성 직후 SET HANDLER를 실행합니다.',
+      input: 'Booking Lists의 NAME 열에서 서로 다른 두 고객을 차례로 클릭합니다.',
+      expected: '클릭한 고객의 이름이 Status Bar에 표시됩니다. TELNO를 클릭하면 이 처리가 실행되지 않습니다.',
+      requirements: 'GT_DATA에 NAME 값이 있어야 합니다. NAME의 HOTSPOT과 Grid의 Event Handler 등록을 모두 확인하세요.'
+    },
     'PUSHBUTTON · HID로 PA_CON 숨기기': {
       input: 'F8로 실행하고 항공편 번호를 입력한 후 숨기기 버튼을 누릅니다. 이어서 Enter를 누릅니다.',
       expected: 'SSCRFIELDS-UCOMM에 HID가 전달되고 PA_CON 입력칸이 사라집니다. Enter를 눌러도 입력칸은 계속 숨겨져 있습니다.',

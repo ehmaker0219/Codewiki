@@ -567,7 +567,27 @@ assert.equal(dec17.title, '2026-12-17 (목)');
 assert.equal(dec17.sourceFile, '261217 목요일.md');
 assert.deepEqual(Array.from(dec17.sourceTopics), [alvDesign.id]);
 assert.ok(alvDesign.lessonDates.includes('2026-12-17'));
-assert.deepEqual(Array.from(alvDesign.sectionTabs.filter(t => !t.pending), t => t.id), ['l1', 'l2', 'l3']);
+assert.deepEqual(Array.from(alvDesign.sectionTabs.filter(t => !t.pending), t => t.id), ['l1', 'l2', 'l3', 'l4']);
+const dec21 = docs['lesson-2026-12-21'];
+assert.equal(dec21.title, '2026-12-21 (월)');
+assert.equal(dec21.sourceFile, '261221 월요일.md');
+assert.deepEqual(Array.from(dec21.sourceTopics), [alvDesign.id]);
+assert.ok(alvDesign.lessonDates.includes('2026-12-21'));
+assert.ok(dec21.sections.every(s => s.tab === 'l4' && !s.pendingNote));
+assert.ok(dec17.sections.every(s => s.tab !== 'l4'));
+assert.doesNotMatch(JSON.stringify(dec21), /codewiki-rich-v1|codewiki-table-v1|studyImage/);
+for (const [term, section] of [['REF_FIELD',0], ['LVC_FIELDCATALOG_MERGE',1], ['HOTSPOT_CLICK',2]]) {
+  assert.ok(alvDesign.aliases.includes(term));
+  const hits = tools.search(index, term);
+  for (const doc of [alvDesign, dec21]) {
+    const hit = hits.find(result => result.doc.id === doc.id);
+    assert.ok(hit?.sectionId && hit.sectionTitle === dec21.sections[section].title, term + ' in ' + doc.id);
+  }
+}
+const catalogCodes = dec21.sections.map(s => s.blocks.filter(b => b.type === 'code').map(b => b.code).join('\n'));
+assert.match(catalogCodes[0], /'NAME'[\s\S]*hotspot\s*= 'X'[\s\S]*CLEAR ls_fcat\.[\s\S]*'TELNO'[\s\S]*ref_field = 'TELEPHONE'[\s\S]*it_fieldcatalog\s*= gt_fcat/);
+assert.match(catalogCodes[1], /'BC400_S_FLIGHT'[\s\S]*ct_fieldcat\s*= gt_fcat[\s\S]*sy-subrc <> 0[\s\S]*READ TABLE gt_fcat[\s\S]*'CARRID'[\s\S]*MODIFY gt_fcat/);
+assert.match(catalogCodes[2], /FOR EVENT hotspot_click[\s\S]*e_column_id-fieldname = 'NAME'[\s\S]*INDEX es_row_no-row_id/);
 assert.ok(alvDesign.aliases.includes('CTAB_FNAME'));
 for (const section of dec17.sections) {
   assert.ok(alvDesign.sectionTabs.some(t => t.id === section.tab && !t.pending));

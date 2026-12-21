@@ -97,9 +97,9 @@ SELECTION-SCREEN BEGIN OF TABBED BLOCK tabs FOR 5 LINES.
   SELECTION-SCREEN TAB (10) tab2 USER-COMMAND comm2 DEFAULT SCREEN 102.
   SELECTION-SCREEN TAB (10) tab3 USER-COMMAND comm3 DEFAULT SCREEN 103.
 SELECTION-SCREEN END OF BLOCK tabs.`,
-        code: `tab1 = '조건 1'.
-tab2 = '조건 2'.
-tab3 = '날짜'.
+        code: `tab1 = '<TAB_1>'.
+tab2 = '<TAB_2>'.
+tab3 = '<TAB_3>'.
 tabs-prog      = sy-repid.
 tabs-activetab = 'TAB2'.
 tabs-dynnr     = '0102'.`
@@ -329,7 +329,7 @@ PROCESS AFTER INPUT.
         doc: "bc410-01",
         term: "LOOP AT SCREEN",
         code: `  LOOP AT SCREEN.
-    IF screen-group1 = 'ADM'.
+    IF screen-group1 = '<GROUP_ID>'.
       screen-input = '0'.
       MODIFY SCREEN.
     ENDIF.
@@ -443,10 +443,10 @@ ENDCHAIN.`
         declarations: `DATA gv_answer TYPE c LENGTH 1.`,
         code: `CALL FUNCTION 'POPUP_TO_CONFIRM'
   EXPORTING
-    text_question         = 'Unsaved data will be lost. Cancel?'
-    text_button_1         = 'Yes'(001)
-    text_button_2         = 'No'(002)
-    display_cancel_button = 'X'
+    text_question         = '<QUESTION>'
+*   text_button_1         = '<BUTTON_1>'
+*   text_button_2         = '<BUTTON_2>'
+*   display_cancel_button = 'X' "X 취소 버튼 표시, SPACE 숨김
   IMPORTING
     answer                = gv_answer
   EXCEPTIONS
@@ -499,30 +499,308 @@ ENDIF.`
     ]);
 
   const alv = window.CodeWikiAlvTemplate;
+  const base = alv.foundation;
+  // Used settings come first. Remaining components follow DDIC order.
+  // The extra " keeps descriptions inert even if the user removes *.
+  function componentList(variable, define) {
+    const lines = [];
+    const path = name => variable + '-' + name;
+    function add(code, text, type) {
+      lines.push(code.padEnd(42) + ' "' + text + (type ? ' · ' + type : ''));
+    }
+    function option(name, value, text, type = 'CHAR1') {
+      add('*  ' + path(name) + ' = ' + value + '.', text, type);
+    }
+    function flag(name, text) {
+      option(name, "'X'", text);
+    }
+    function choices(name, values, type) {
+      for (const [value, meaning] of values) {
+        option(name, value === 'SPACE' ? 'space' : "'" + value + "'", meaning, type);
+      }
+    }
+    function info(name, type, text) {
+      add('*  "' + path(name), text, type);
+    }
+    function heading(text) {
+      if (lines.length && !lines.at(-1).startsWith('*  "')) lines.push('');
+      lines.push('*  "' + text);
+    }
+    define({ option, flag, choices, info, heading });
+    return lines.join('\n');
+  }
+
+  const layoutComponents = componentList('gs_layout', ({ option, flag, choices, info, heading }) => {
+    heading("LVC_S_LAYO · 'X'는 해당 기능 켜기, SPACE는 끄기. 같은 항목은 한 줄만 선택");
+    flag('edit', 'Grid 전체 입력 허용');
+    info('edit_mode', 'CHAR1', '편집 모드 · 사용 중인 Control 확인');
+    flag('no_keyfix', 'Key 열 고정 해제');
+    info('frontend', 'CHAR1', '출력 환경 선택 · 지원 범위 확인');
+    info('object_key', 'CHAR70', 'BDS 객체 키');
+    info('doc_id', 'CHAR42', 'BDS 문서 ID');
+    info('template', 'CHAR255', 'BDS 템플릿 파일명');
+    option('language', 'sy-langu', '로그온 언어 사용', 'LANG1');
+    info('graphics', 'CHAR32', '그래픽 식별자');
+
+    heading('표시와 합계');
+    flag('smalltitle', '목록 제목을 열 제목 크기로 표시');
+    flag('no_hgridln', '가로 구분선 숨기기');
+    flag('no_vgridln', '세로 구분선 숨기기');
+    flag('no_headers', '열 제목 숨기기');
+    flag('no_merging', '정렬 후 같은 값도 행마다 표시');
+    flag('totals_bef', '합계와 소계를 상세 행 앞에 표시');
+    flag('no_totarr', '합산 범위 화살표 숨기기');
+    flag('no_totexp', '합계 펼침 아이콘 숨기기');
+    flag('no_rowmove', '행 이동 제한');
+    flag('no_rowins', '행 삽입 제한');
+    info('no_colexpd', 'CHAR1', 'Control의 열 확장 제어');
+    flag('no_f4', 'F4 도움말 비활성화');
+    option('countfname', "'<COUNT_FIELD>'", '건수를 담는 출력 필드명', 'CHAR30');
+    info('col_opt', 'CHAR1', '열 최적화 관련 값 · 전체 너비는 CWIDTH_OPT');
+    info('val_data', 'CHAR1', '데이터 검증 관련 내부 설정');
+
+    heading('BLOB 저장 정보');
+    info('blob_scope', 'CHAR1', '저장 범위');
+    info('blob_flavour', 'CHAR6', '저장 구분 키');
+    info('blob_name', 'CHAR24', '저장 이름');
+    info('blob_key', 'CHAR10', '저장 키');
+    choices('blob_type', [['1', '시스템 공통 Report로 표시'], ['2', 'ALV Layout 전용 Report로 표시']]);
+
+    heading('Grid 표시와 선택');
+    option('stylefname', "'<STYLE_FIELD>'", 'Cell별 Style 필드명 (LVC_T_STYL)', 'CHAR30');
+    flag('no_rowmark', '왼쪽 행 선택 버튼 숨기기 (A, D)');
+    flag('no_toolbar', '툴바 전체 숨기기');
+    choices('sel_mode', [
+      ['SPACE', '기본값 · B와 동일'],
+      ['A', '왼쪽 버튼으로 여러 행 선택, 여러 열 선택'],
+      ['B', '한 행 선택, 여러 열 선택'],
+      ['C', '여러 행과 여러 열 선택'],
+      ['D', 'Cell 단위 선택, 여러 행과 여러 열 선택']
+    ]);
+    info('box_fname', 'CHAR30', '선택 표시 필드 · Grid 행 선택은 SEL_MODE');
+    flag('sgl_clk_hd', '열 제목을 한 번 클릭해 정렬');
+    flag('no_totline', '총계 행만 숨기고 소계 유지');
+    flag('numc_total', 'NUMC 열 합산 허용');
+    info('no_utsplit', 'CHAR1', '단위별 합계 행 분리 설정 · 단위 환산은 별도');
+
+    heading('신호등 · GT_DATA의 LIGHT 값은 1 빨강, 2 노랑, 3 초록');
+    option('excp_rolln', "'<DATA_ELEMENT>'", '신호등 F1 도움말용 Data Element', 'CHAR30');
+    flag('excp_conds', '합계 행에 그룹의 가장 작은 신호값 표시');
+    choices('excp_group', [
+      ['1', '신호등'], ['2', 'LED'], ['3', '상태'], ['4', '추세'],
+      ['5', 'Message'], ['6', '경보, 경고, 힌트'], ['7', '실패, 미완료, 확인 완료']
+    ]);
+
+    heading('상세 보기와 동작');
+    flag('detailinit', '상세 창에 초기값도 표시');
+    option('detailtitl', "'<DETAIL_TITLE>'", '상세 창 제목', 'CHAR60');
+    flag('keyhot', '모든 Key 열에 HOTSPOT 적용');
+    info('no_author', 'CHAR1', '표준 권한 검사 관련 설정 · 기본값 유지');
+    info('xifunckey', 'CHAR30', 'SAP Query 추가 기능 이름');
+    info('xidirect', 'CHAR1', 'SAP Query 직접 실행 여부');
+    info('s_dragdrop', 'LVC_S_DD01', 'Drag & Drop 하위 Structure');
+    for (const [name, area] of [['cntr', 'Container'], ['grid', 'Grid'], ['col', '열'], ['row', '행']]) {
+      option('s_dragdrop-' + name + '_ddid', '<' + name.toUpperCase() + '_HANDLE>', area + ' 핸들', 'INT4');
+    }
+    option('s_dragdrop-fieldname', "'<DRAG_FIELD>'", 'Drag & Drop 정보 필드명', 'CHAR30');
+
+    heading('Web 표시');
+    info('weblook', 'CHAR10', 'Web 모양');
+    info('webstyle', 'RAW4', 'Web Style');
+    info('webrows', 'INT4', 'Web 표시 행 수');
+    info('webxwidth', 'INT4', 'Web 표시 너비');
+    info('webxheight', 'INT4', 'Web 표시 높이');
+  });
+
+  const columnComponents = componentList('ls_fcat', ({ option, flag, choices, info, heading }) => {
+    heading("LVC_S_FCAT · 'X'는 해당 기능 켜기, SPACE는 끄기. 같은 항목은 한 줄만 선택");
+    info('row_pos', 'INT4', '출력 행 위치 · ALV 내부용');
+    info('tabname', 'CHAR30', '출력 Table 이름');
+    option('currency', "'<CURRENCY>'", '열 전체에 적용할 통화 키', 'CHAR5');
+    option('cfieldname', "'<CURRENCY_FIELD>'", '통화가 행마다 다를 때 통화 키 필드명', 'CHAR30');
+    option('quantity', "'<UNIT>'", '열 전체에 적용할 수량 단위', 'CHAR3');
+    option('qfieldname', "'<UNIT_FIELD>'", '단위가 행마다 다를 때 단위 필드명', 'CHAR30');
+    info('ifieldname', 'CHAR30', '출력 Table의 참조 필드명');
+    option('round', '<POWER>', 'TYPE P 표시 자릿수 이동 · 양수는 왼쪽', 'INT4');
+    option('exponent', "'<EXPONENT>'", 'TYPE F 표시 지수', 'CHAR3');
+
+    heading('열 표시와 정렬');
+    flag('key', 'Key 열로 강조하고 고정');
+    flag('key_sel', 'Key 열도 열 선택에서 숨기기 허용');
+    flag('symbol', 'Symbol 코드로 표시');
+    flag('checkbox', 'X는 선택, 공백은 미선택으로 표시');
+    choices('just', [['SPACE', '자료형에 따른 기본 정렬'], ['L', '왼쪽 정렬'], ['C', '가운데 정렬'], ['R', '오른쪽 정렬']]);
+    flag('lzero', 'NUMC 앞자리 0 유지');
+    flag('no_sign', '부호 숨기기 · 음수 구분 주의');
+    flag('no_zero', '숫자 0을 빈칸으로 표시');
+    flag('no_convext', '출력 시 Conversion Exit 적용 해제');
+    option('edit_mask', "'<EDIT_MASK>'", '출력 형식 지정', 'CHAR60');
+    choices('emphasize', [['SPACE', '강조 해제'], ['X', '표준 강조색'], ['<COLOR_CODE>', 'Cxyz 형식으로 열 색상 지정']], 'CHAR4');
+    heading('Cxyz · x 색상, y 강조, z 반전 · y와 z는 0 끄기, 1 켜기');
+    heading('x · 0 배경, 1 제목, 2 일반, 3 합계, 4 Key, 5 긍정, 6 부정, 7 그룹');
+    flag('fix_column', '가로로 이동해도 이 열까지 고정');
+    flag('do_sum', '숫자 열 합계 표시');
+    flag('no_sum', '합산 금지 · DO_SUM과 동시 사용 금지');
+    flag('tech', '화면과 열 선택 목록에서 모두 숨기기');
+    option('outputlen', '<WIDTH>', '표시할 문자 수 · 자동 너비 설정 확인', 'NUMC6');
+    option('convexit', "'<EXIT>'", 'Conversion Exit 이름', 'CHAR5');
+    option('seltext', "'<SELECTION_TEXT>'", '열 선택 목록에 표시할 이름', 'CHAR40');
+    option('tooltip', "'<TOOLTIP>'", '열 제목 위에 마우스를 올리면 표시', 'CHAR40');
+
+    heading('DDIC 속성 · REF_TABLE과 REF_FIELD로 참조하면 자동으로 가져오는 값 확인');
+    option('rollname', "'<DATA_ELEMENT>'", 'F1 도움말용 Data Element', 'CHAR30');
+    option('datatype', "'<DDIC_TYPE>'", 'DDIC 자료형 · 아래에서 선택', 'CHAR4');
+    heading('CHAR 문자, NUMC 숫자 문자열, DATS 날짜, TIMS 시간, ACCP 회계 기간');
+    heading('CURR 금액, CUKY 통화 키, QUAN 수량, UNIT 단위, CLNT Client, LANG 언어');
+    heading('DEC 고정소수, FLTP 부동소수, INT1/2/4/8 정수(바이트 수), RAW 바이트');
+    heading('LCHR 긴 문자, LRAW 긴 바이트, STRG 문자열, SSTR 짧은 문자열, RSTR 바이트열');
+    heading('D16D/D34D 십진 부동소수 · D는 DEC 저장, R은 RAW 저장, S는 Scale 포함');
+    option('inttype', "'<ABAP_TYPE>'", 'ABAP 타입 한 글자 · 대소문자 구분');
+    heading('C 문자, N 숫자 문자열, D 날짜, T 시간, X 바이트, I 정수, b/s 1·2바이트 정수');
+    heading('P 고정소수, F 부동소수, a/e 십진 부동소수 16·34자리, g 문자열, y 바이트열');
+    heading('u/v 일반·Deep Structure, h Table, r 객체 참조, l 데이터 참조 · 표시 가능 여부 확인');
+    option('intlen', '<BYTE_LENGTH>', '내부 길이 · 바이트 기준', 'NUMC6');
+    flag('lowercase', '소문자 입력 허용');
+    option('reptext', "'<HEADING>'", 'DDIC Heading', 'CHAR55');
+    info('hier_level', 'INT4', '계층 단계 · ALV 내부용');
+    info('reprep', 'CHAR1', 'Report 간 연계용 선택 기준');
+    info('domname', 'CHAR30', 'DDIC Domain 이름');
+    option('sp_group', "'<GROUP>'", 'IT_SPECIAL_GROUPS의 열 그룹 키', 'CHAR4');
+    info('dfieldname', 'CHAR30', 'DB 열 그룹 필드명');
+    info('col_id', 'INT4', 'ALV가 부여한 ID · 읽기 전용');
+    flag('f4availabl', 'F4 표시 · Value Help 연결 필요');
+    flag('auto_value', '값 자동 복사');
+    info('checktable', 'CHAR30', 'DDIC Check Table');
+    info('valexi', 'CHAR1', 'Domain 고정값 존재 여부');
+
+    heading('링크, 버튼과 Dropdown');
+    info('web_field', 'CHAR30', 'Web 표시 관련 참조 필드');
+    option('href_hndl', '<LINK_HANDLE>', 'IT_HYPERLINK의 핸들', 'INT4');
+    option('style', 'cl_gui_alv_grid=>mc_style_button', '버튼 표시 · BUTTON_CLICK 연결', 'RAW4');
+    option('style', 'cl_gui_alv_grid=>mc_style_enabled', '입력 허용', 'RAW4');
+    option('style', 'cl_gui_alv_grid=>mc_style_disabled', '입력 차단', 'RAW4');
+    for (const n of [2, 3, 4]) info('style' + n, 'RAW4', '추가 Style 비트 · Control별 확인');
+    option('drdn_hndl', '<DROPDOWN_HANDLE>', '열 전체에 사용할 Dropdown 핸들', 'INT4');
+    option('drdn_field', "'<HANDLE_FIELD>'", '행별 Dropdown 핸들 필드명', 'CHAR30');
+    flag('no_merging', '정렬 후 같은 값도 반복 표시');
+    info('h_ftype', 'CHAR3', 'Tree 집계 방식 · SUM 합계, AVG 평균, MAX 최대, MIN 최소');
+    choices('col_opt', [['SPACE', '자동 너비 해제'], ['X', '첫 조작 전까지 너비 최적화'], ['A', '계속 너비 최적화']]);
+    info('no_init_ch', 'CHAR1', '초기 처리 관련 내부 설정');
+    flag('drdn_alias', 'Dropdown에서 표시값과 실제값 구분');
+    choices('decfloat_style', [
+      ['00', '기본 표시'], ['01', '부호를 오른쪽에 표시'], ['02', '소수 자릿수 유지'],
+      ['03', '과학적 표기'], ['04', '앞자리 0이 있는 과학적 표기'],
+      ['05', '소수 자릿수를 유지하는 과학적 표기'], ['06', '공학적 표기 · 지수는 3의 배수']
+    ], 'NUMC2');
+    for (let n = 0; n < 10; n++) info('parameter' + n, n < 5 ? 'CHAR30' : 'INT4', '추가 Parameter · ALV 내부용');
+
+    heading('참조와 열 제목');
+    info('txt_field', 'CHAR30', '텍스트 참조 필드명');
+    option('roundfield', "'<ROUND_FIELD>'", '행별 ROUND 값을 담은 필드명', 'CHAR30');
+    option('decimals_o', '<PLACES>', '표시할 소수 자릿수', 'CHAR6');
+    option('decmlfield', "'<DECIMAL_FIELD>'", '행별 소수 자릿수 필드명', 'CHAR30');
+    info('dd_outlen', 'NUMC6', 'DDIC 기본 출력 길이');
+    info('decimals', 'NUMC6', '원본 소수 자릿수');
+    option('scrtext_l', "'<LONG_TEXT>'", '긴 제목', 'CHAR40');
+    option('scrtext_m', "'<MEDIUM_TEXT>'", '중간 제목', 'CHAR20');
+    option('scrtext_s', "'<SHORT_TEXT>'", '짧은 제목', 'CHAR10');
+    for (const [name, target] of [['colddictxt', '열 제목'], ['selddictxt', '열 선택'], ['tipddictxt', 'Tooltip']]) {
+      choices(name, [['SPACE', '자동 선택'], ['S', '짧은 제목'], ['M', '중간 제목'], ['L', '긴 제목'], ['R', 'Heading']]
+        .map(([key, text]) => [key, target + ' · ' + text]));
+    }
+    flag('edit', '이 열만 입력 허용 · 변경값 반영은 별도 처리');
+
+    heading('Tree, Drag & Drop과 ALV 내부 관리 정보');
+    info('tech_col', 'INT4', '열 위치 · ALV 내부용');
+    info('tech_form', 'INT4', '출력 형식 · ALV 내부용');
+    info('tech_comp', 'CHAR1', '비교 표시 · ALV 내부용');
+    info('hier_cpos', 'INT2', '계층 열 위치');
+    info('h_col_key', 'CHAR12', 'Tree 열 이름');
+    info('h_select', 'CHAR1', 'Tree 열 선택 가능 여부');
+    info('dd_roll', 'CHAR30', 'DDIC Data Element');
+    option('dragdropid', '<DRAG_HANDLE>', '열 Drag & Drop 핸들', 'INT4');
+    info('mac', 'CHAR1', 'Control 내부 표시');
+    for (const [suffix, target] of [['field', '출력'], ['cfiel', '통화'], ['qfiel', '단위'], ['ifiel', '참조'], ['round', 'ROUND'], ['decml', '소수 자릿수']]) {
+      info('indx_' + suffix, 'INT4', target + ' 필드 인덱스 · ALV 내부용');
+    }
+    info('get_style', 'CHAR1', 'Style 조회 · ALV 내부용');
+    info('mark', 'CHAR1', '선택 표시 · ALV 내부용');
+  });
+
+  const toolbarOptions = `* "조회와 정렬
+*  APPEND cl_gui_alv_grid=>mc_fc_refresh TO gt_uifunc.       "새로고침
+*  APPEND cl_gui_alv_grid=>mc_fc_find_more TO gt_uifunc.     "다음 찾기
+*  APPEND cl_gui_alv_grid=>mc_fc_sort_asc TO gt_uifunc.      "오름차순 정렬
+*  APPEND cl_gui_alv_grid=>mc_fc_sort_dsc TO gt_uifunc.      "내림차순 정렬
+*  APPEND cl_gui_alv_grid=>mc_fc_delete_filter TO gt_uifunc. "필터 해제
+*  APPEND cl_gui_alv_grid=>mc_mb_filter TO gt_uifunc.        "필터 메뉴 전체
+
+* "집계
+*  APPEND cl_gui_alv_grid=>mc_fc_subtot TO gt_uifunc.  "소계
+*  APPEND cl_gui_alv_grid=>mc_fc_average TO gt_uifunc. "평균
+*  APPEND cl_gui_alv_grid=>mc_fc_maximum TO gt_uifunc. "최댓값
+*  APPEND cl_gui_alv_grid=>mc_fc_minimum TO gt_uifunc. "최솟값
+*  APPEND cl_gui_alv_grid=>mc_fc_count TO gt_uifunc.   "건수
+*  APPEND cl_gui_alv_grid=>mc_mb_sum TO gt_uifunc.     "합계 메뉴 전체
+*  APPEND cl_gui_alv_grid=>mc_mb_subtot TO gt_uifunc.  "소계 메뉴 전체
+
+* "인쇄와 내보내기
+*  APPEND cl_gui_alv_grid=>mc_fc_print TO gt_uifunc.      "인쇄
+*  APPEND cl_gui_alv_grid=>mc_fc_print_prev TO gt_uifunc. "인쇄 미리보기
+*  APPEND cl_gui_alv_grid=>mc_fc_call_xxl TO gt_uifunc.   "Spreadsheet
+*  APPEND cl_gui_alv_grid=>mc_fc_pc_file TO gt_uifunc.    "로컬 파일 저장
+*  APPEND cl_gui_alv_grid=>mc_mb_export TO gt_uifunc.     "내보내기 메뉴 전체
+
+* "Layout Variant
+*  APPEND cl_gui_alv_grid=>mc_fc_current_variant TO gt_uifunc.  "변경
+*  APPEND cl_gui_alv_grid=>mc_fc_load_variant TO gt_uifunc.     "불러오기
+*  APPEND cl_gui_alv_grid=>mc_fc_save_variant TO gt_uifunc.     "저장
+*  APPEND cl_gui_alv_grid=>mc_fc_maintain_variant TO gt_uifunc. "관리
+*  APPEND cl_gui_alv_grid=>mc_mb_variant TO gt_uifunc.          "메뉴 전체
+
+* "행 편집
+*  APPEND cl_gui_alv_grid=>mc_fc_loc_append_row TO gt_uifunc.    "끝에 행 추가
+*  APPEND cl_gui_alv_grid=>mc_fc_loc_insert_row TO gt_uifunc.    "행 삽입
+*  APPEND cl_gui_alv_grid=>mc_fc_loc_delete_row TO gt_uifunc.    "행 삭제
+*  APPEND cl_gui_alv_grid=>mc_fc_loc_copy_row TO gt_uifunc.      "행 복제
+*  APPEND cl_gui_alv_grid=>mc_fc_loc_cut TO gt_uifunc.           "잘라내기
+*  APPEND cl_gui_alv_grid=>mc_fc_loc_copy TO gt_uifunc.          "복사
+*  APPEND cl_gui_alv_grid=>mc_fc_loc_paste TO gt_uifunc.         "붙여넣기
+*  APPEND cl_gui_alv_grid=>mc_fc_loc_paste_new_row TO gt_uifunc. "새 행에 붙여넣기
+*  APPEND cl_gui_alv_grid=>mc_fc_loc_undo TO gt_uifunc.          "실행 취소`;
+
   const PROCESS_SNIPPETS = [
     {
-      id: 'process-main', title: 'Main Program · ZBC405_PROCESS · Include 5개',
+      id: 'process-main', tabGroup: '기본 구성', tabLabel: 'Main · Include 5개',
+      title: 'Main Program · Include 5개',
       note: 'REPORT 문 아래에 붙여넣고 Include 이름을 내 Program에 맞게 바꾸세요. 저장한 뒤 마지막 줄의 E01 이름을 먼저 더블클릭해 생성하세요.',
       doc: 'unit-01', tab: 'l1', term: 'Include Program',
-      code: alv.includes
+      code: alv.includes.replaceAll('zbc405_process', '<PROGRAM_NAME>')
     },
     {
-      id: 'process-e01', title: 'E01 Include · ZBC405_PROCESS_E01 · Selection Screen과 Event Block',
-      note: '세 필드를 GET_DATA의 WHERE 조건과 맞추세요. Default 값이 필요하면 각 줄의 쉼표나 마침표 앞에 DEFAULT를 넣으세요. 빈 ALV부터 확인하려면 PERFORM get_data. 줄을 주석 처리하세요. 저장 후 F3으로 돌아가 나머지 Include를 각각 더블클릭하세요.',
+      id: 'process-e01', tabGroup: '기본 구성', tabLabel: 'E01 · Event',
+      title: 'E01 Include · Selection Screen과 Event Block',
+      note: '세 필드를 GET_DATA의 WHERE 조건과 맞추세요. 빈 ALV부터 확인하려면 PERFORM get_data. 줄을 주석 처리하세요. 저장 후 F3으로 돌아가 나머지 Include를 각각 더블클릭하세요.',
       doc: 'abap-thinking-flow', tab: 'flow', term: 'START-OF-SELECTION',
-      code: `${alv.events}
+      code: `${base.events}
   PERFORM get_data.
   CALL SCREEN 100.`
     },
     {
-      id: 'process-top', title: 'TOP Include · ZBC405_PROCESS_TOP',
-      note: 'INCLUDE TYPE에 출력용 DDIC Structure나 DB Table 이름을 넣고 Activate하세요. Layout 이름을 입력받을 때만 TOP과 INIT_ALV의 PA_VARI 주석을 함께 해제하세요.',
+      id: 'process-top', tabGroup: '기본 구성', tabLabel: 'TOP · 선언',
+      title: 'TOP Include · 선언',
+      note: 'INCLUDE TYPE에는 출력용 DDIC Structure나 DB Table 이름을 넣으세요. 추가 기능은 여기서 변수를 선언한 뒤 INIT_ALV에서 같은 기능의 주석을 해제하세요.',
       doc: 'screen-program-structure', tab: 'structure', term: 'TOP Include',
       code: `DATA ok_code LIKE sy-ucomm.
 
 ${alv.refs}
 
-${alv.options}
+DATA gs_layout TYPE lvc_s_layo.     "SET_LAYOUT
+DATA gt_sort TYPE lvc_t_sort.       "SET_SORT
+* DATA gt_uifunc TYPE ui_functions. "SET_EXCLUDE_FUNTIONS
+DATA gt_fcat TYPE lvc_t_fcat.       "SET_FIELDCATALOG 또는 MERGE
+* DATA gs_itcol TYPE lvc_s_scol.    "Cell 색상
+* DATA gs_variant TYPE disvariant.  "Layout Variant
 
 ${alv.rowType}
 
@@ -531,32 +809,41 @@ ${alv.table}
 * PARAMETERS pa_vari TYPE disvariant-variant.`
     },
     {
-      id: 'process-status', title: 'O01 Include · MODULE STATUS_0100 OUTPUT',
+      id: 'process-status', tabGroup: 'O01 · I01', tabLabel: 'STATUS_0100',
+      title: 'O01 Include · MODULE STATUS_0100 OUTPUT',
       note: '자동 생성된 SET 문 두 줄을 아래 코드로 바꾸고 S100과 T100을 각각 더블클릭해 만드세요.',
       doc: 'bc410-02', tab: 'l2', term: 'SET PF-STATUS',
       code: `  SET PF-STATUS 'S100'.
   SET TITLEBAR 'T100'.`
     },
     {
-      id: 'process-clear', title: 'O01 Include · MODULE CLEAR_OK_CODE OUTPUT',
+      id: 'process-clear', tabGroup: 'O01 · I01', tabLabel: 'CLEAR_OK_CODE',
+      title: 'O01 Include · MODULE CLEAR_OK_CODE OUTPUT',
       note: '화면을 다시 표시하기 전에 이전 Function Code를 비웁니다.',
       doc: 'screen-program-structure', tab: 'structure', term: 'OK_CODE',
       code: `  CLEAR ok_code.`
     },
     {
-      id: 'process-init', title: 'O01 Include · MODULE INIT_ALV OUTPUT',
-      note: 'Custom Control은 MY_CONTROL_AREA로 만드세요. I_STRUCTURE_NAME에 TOP의 INCLUDE TYPE 이름을 대문자로 넣으세요. 다음 PBO에서는 REFRESH_TABLE_DISPLAY로 Grid를 갱신합니다.',
+      id: 'process-init', tabGroup: 'O01 · I01', tabLabel: 'INIT_ALV',
+      title: 'O01 Include · MODULE INIT_ALV OUTPUT',
+      note: 'CONTAINER_NAME에는 Screen 0100의 Custom Control 이름을, I_STRUCTURE_NAME에는 TOP의 INCLUDE TYPE 이름을 대문자로 넣으세요. 기본 표시만 할 때는 PERFORM 4줄을 주석으로 둡니다.',
+      steps: [
+        'SET_LAYOUT을 만든 뒤 PERFORM set_layout을 켜세요. IS_LAYOUT은 TOP의 GS_LAYOUT과 연결돼 있어요.',
+        'Layout 저장은 TOP의 GS_VARIANT, GS_VARIANT-REPORT, IS_VARIANT, I_SAVE를 함께 켜세요. 이름을 입력받을 때만 PA_VARI도 선언하세요.',
+        '정렬은 PERFORM set_sort와 IT_SORT를, Toolbar는 PERFORM set_exclude_funtions와 IT_TOOLBAR_EXCLUDING을 함께 켜세요.',
+        'Column을 바꿀 때는 PERFORM set_fieldcatalog와 IT_FIELDCATALOG를 함께 켜세요. 직접 입력과 MERGE 중 한 방식을 고르세요.'
+      ],
       doc: 'bc405-03', tab: 'l3', term: 'SET_TABLE_FOR_FIRST_DISPLAY',
       code: `  IF go_container IS INITIAL.
     CREATE OBJECT go_container
       EXPORTING
-*       parent                      =
-        container_name              = 'MY_CONTROL_AREA'
-*       style                       =
+*       parent                      = <PARENT>
+        container_name              = '<CONTROL_NAME>'
+*       style                       = <STYLE>
 *       lifetime                    = cl_gui_control=>lifetime_default
-*       repid                       =
-*       dynnr                       =
-*       no_autodef_progid_dynnr     =
+*       repid                       = <REPID>
+*       dynnr                       = <DYNNR>
+*       no_autodef_progid_dynnr     = <NO_AUTODEF_PROGID_DYNNR>
       EXCEPTIONS
         cntl_error                  = 1
         cntl_system_error           = 2
@@ -574,13 +861,13 @@ ${alv.table}
     CREATE OBJECT go_alv_grid
       EXPORTING
 *       i_shellstyle      = 0
-*       i_lifetime        =
+*       i_lifetime        = <I_LIFETIME>
         i_parent          = go_container
 *       i_appl_events     = space
-*       i_parentdbg       =
-*       i_applogparent    =
-*       i_graphicsparent  =
-*       i_name            =
+*       i_parentdbg       = <I_PARENTDBG>
+*       i_applogparent    = <I_APPLOGPARENT>
+*       i_graphicsparent  = <I_GRAPHICSPARENT>
+*       i_name            = <I_NAME>
 *       i_fcat_complete   = space
       EXCEPTIONS
         error_cntl_create = 1
@@ -595,37 +882,35 @@ ${alv.table}
       RETURN.
     ENDIF.
 
-    gs_variant-report  = sy-cprog.
-*   gs_variant-variant = pa_vari.
-    PERFORM set_layout.
+*    ${alv.hotspotRegistration}
+*    gs_variant-report = sy-cprog.
+*    gs_variant-variant = pa_vari.
 
-*   정렬할 때는 아래 두 줄과 IT_SORT를 함께 사용하세요.
-*   CLEAR gt_sort.
-*   PERFORM set_sort.
-*   Toolbar 기능을 숨길 때는 아래 두 줄과 IT_TOOLBAR_EXCLUDING을 함께 사용하세요.
-*   CLEAR gt_uifunc.
-*   PERFORM set_exclude_funtions.
+${alv.prepares}
 
     CALL METHOD go_alv_grid->set_table_for_first_display
       EXPORTING
-*       i_buffer_active               =
-*       i_bypassing_buffer            =
-*       i_consistency_check           =
+*       i_buffer_active               = <I_BUFFER_ACTIVE>
+*       i_bypassing_buffer            = <I_BYPASSING_BUFFER>
+*       i_consistency_check           = <I_CONSISTENCY_CHECK>
         i_structure_name              = '<DDIC_TYPE>'
-        is_variant                    = gs_variant
-        i_save                        = 'U'  " U 본인 전용, X 공용, A 둘 다
-*       i_default                     = 'X'
+*       is_variant                    = gs_variant
+*       i_save                        = 'U'  "본인 전용
+*       i_save                        = 'X'  "공용
+*       i_save                        = 'A'  "본인 전용과 공용
+*       i_save                        = space "저장 안 함
+*       i_default                     = 'X'  "기본 Layout 허용 (SPACE로 막기)
         is_layout                     = gs_layout
-*       is_print                      =
-*       it_special_groups             =
+*       is_print                      = <IS_PRINT>
+*       it_special_groups             = <IT_SPECIAL_GROUPS>
 *       it_toolbar_excluding          = gt_uifunc
-*       it_hyperlink                  =
-*       it_alv_graphics               =
-*       it_except_qinfo               =
-*       ir_salv_adapter               =
+*       it_hyperlink                  = <IT_HYPERLINK>
+*       it_alv_graphics               = <IT_ALV_GRAPHICS>
+*       it_except_qinfo               = <IT_EXCEPT_QINFO>
+*       ir_salv_adapter               = <IR_SALV_ADAPTER>
       CHANGING
         it_outtab                     = gt_data
-*       it_fieldcatalog               = gt_fieldcat
+*       it_fieldcatalog               = gt_fcat
 *       it_sort                       = gt_sort
 *       it_filter                     = gt_filter
       EXCEPTIONS
@@ -643,7 +928,8 @@ ${alv.table}
   ENDIF.`
     },
     {
-      id: 'process-buttons', title: 'I01 Include · MODULE USER_COMMAND_0100 INPUT',
+      id: 'process-buttons', tabGroup: 'O01 · I01', tabLabel: 'USER_COMMAND_0100',
+      title: 'I01 Include · MODULE USER_COMMAND_0100 INPUT',
       note: 'S100의 Function Keys에 BACK, CANCEL, EXIT를 등록하세요. BACK과 CANCEL은 이전 화면으로 돌아가고 EXIT는 Program을 종료합니다.',
       doc: 'bc410-02', tab: 'l2', term: 'Function Code',
       code: `  CASE ok_code.
@@ -654,41 +940,47 @@ ${alv.table}
   ENDCASE.`
     },
     {
-      id: 'process-select', title: 'F01 Include · FORM GET_DATA',
-      note: 'FROM에는 조회할 DB Table이나 View를 넣으세요. LIGHT, COLOR, ITAB_COL은 과제에 맞게 필드와 조건을 바꾸고, 쓰지 않는 IF 구문은 빼세요.',
+      id: 'process-select', tabGroup: 'F01', tabLabel: 'GET_DATA',
+      title: 'F01 Include · FORM GET_DATA',
+      note: 'FROM에 조회할 DB Table이나 View를 넣으세요. 표시를 바꿀 때만 TOP의 해당 필드와 LOOP, 필요한 IF, MODIFY, ENDLOOP의 주석을 해제하세요. Cell 색상에는 GS_ITCOL도 필요해요.',
       doc: 'unit-06', term: 'INTO CORRESPONDING FIELDS OF TABLE',
       code: `${alv.select}
 
-  LOOP AT gt_data INTO gs_data.
-${alv.light}
-
-${alv.rowColor}
-
-${alv.cellColor}
-
-    MODIFY gt_data FROM gs_data.
-  ENDLOOP.`
+* "LIGHT · 1 빨강, 2 노랑, 3 초록
+* "행 색상 Cxyz · x는 색상 번호, y는 강조, z는 반전
+* "Cell 색상 COL은 색상 번호, INT는 강조, INV는 반전 · 0 끄기, 1 켜기
+${base.displayLoop}`
     },
     {
-      id: 'process-layout', title: 'F01 Include · FORM SET_LAYOUT',
-      note: 'INIT_ALV에서 SET_LAYOUT을 더블클릭해 F01에 생성하세요. 제목을 바꾸고 신호등과 행·Cell 색상은 GT_DATA에 추가한 필드와 연결하세요.',
+      id: 'process-layout', tabGroup: 'F01', tabLabel: 'SET_LAYOUT',
+      title: 'F01 Include · FORM SET_LAYOUT · LVC_S_LAYO',
+      note: 'INIT_ALV에서 PERFORM set_layout을 켜세요. LIGHT, COLOR, ITAB_COL은 TOP에 선언된 필드예요. 추가 필드와 Data Element는 내 Program에서 쓸 수 있는 이름으로 바꾸세요. 개별 버튼은 SET_EXCLUDE_FUNTIONS에서 숨길 수 있어요.',
       doc: 'bc405-04', tab: 'l2', term: 'IS_LAYOUT',
-      code: alv.layout + '\n' + alv.displayFields
+      structure: 'LVC_S_LAYO',
+      code: `  gs_layout-grid_title = '<GRID_TITLE>'. "목록 제목 · 최대 70자
+  gs_layout-zebra = 'X'.                 "행 배경색 번갈아 표시
+  gs_layout-cwidth_opt = 'X'.            "모든 열 너비 자동 조절
+${alv.displayFields}
+
+${layoutComponents}`
     },
     {
-      id: 'process-sort', title: 'F01 Include · FORM SET_SORT', optional: true,
-      note: 'INIT_ALV에서 CLEAR gt_sort, PERFORM set_sort, IT_SORT의 주석을 해제하고 SET_SORT를 더블클릭하세요. 첫 필드는 오름차순, 같은 값 안에서 두 번째 필드는 내림차순입니다.',
+      id: 'process-sort', tabGroup: 'F01', tabLabel: 'SET_SORT',
+      title: 'F01 Include · FORM SET_SORT', optional: true,
+      note: 'INIT_ALV에서 PERFORM set_sort와 IT_SORT의 주석을 해제하세요. 소계가 필요하면 묶을 열에 LS_SORT-SUBTOT, 합산할 숫자 열에 LS_FCAT-DO_SUM을 켜고 IT_FIELDCATALOG도 전달하세요.',
       doc: 'bc405-04', tab: 'l2', term: 'IT_SORT',
       code: alv.sort
     },
     {
-      id: 'process-exclude', title: 'F01 Include · FORM SET_EXCLUDE_FUNTIONS', optional: true,
-      note: 'INIT_ALV에서 CLEAR gt_uifunc, PERFORM set_exclude_funtions, IT_TOOLBAR_EXCLUDING의 주석을 해제하고 SET_EXCLUDE_FUNTIONS를 더블클릭하세요. 일부 기능만 숨기려면 MC_FC_EXCL_ALL을 주석 처리하고 원하는 줄만 켜세요.',
+      id: 'process-exclude', tabGroup: 'F01', tabLabel: 'SET_EXCLUDE_FUNTIONS',
+      title: 'F01 Include · FORM SET_EXCLUDE_FUNTIONS', optional: true,
+      note: 'INIT_ALV에서 PERFORM set_exclude_funtions와 IT_TOOLBAR_EXCLUDING의 주석을 해제하세요. 숨길 버튼은 MC_FC, 메뉴 전체는 MC_MB가 붙은 줄을 고르세요.',
       doc: 'bc405-04', tab: 'l3', term: 'IT_TOOLBAR_EXCLUDING',
-      code: alv.exclude
+      code: alv.exclude + '\n\n' + toolbarOptions
     },
     {
-      id: 'process-flow', title: 'Screen 0100 · Flow Logic',
+      id: 'process-flow', tabGroup: '기본 구성', tabLabel: '0100 · Flow Logic',
+      title: 'Screen 0100 · Flow Logic',
       note: 'PBO의 MODULE 3개는 O01에, PAI의 USER_COMMAND_0100은 I01에 연결하세요. 데이터 조회는 Screen 호출 전에 한 번만 실행합니다.',
       doc: 'screen-program-structure', tab: 'structure', term: 'Flow Logic',
       code: `PROCESS BEFORE OUTPUT.
@@ -698,6 +990,84 @@ ${alv.cellColor}
 
 PROCESS AFTER INPUT.
   MODULE user_command_0100.`
+    }
+  ];
+
+  const CATALOG_SNIPPETS = [
+    {
+      id: 'process-booking-fields', tabGroup: 'Field Catalog', tabLabel: 'TOP · 필드 추가',
+      title: 'TOP Include · TS_DATA에 필드 추가',
+      note: 'INCLUDE TYPE 다음, END OF ts_data 앞에 넣으세요. 같은 이름의 필드가 있다면 건너뛰세요. Field Catalog는 표시 방식을 정하므로 값은 GET_DATA에서 채우세요.',
+      doc: 'bc405-04', tab: 'l4', term: 'FIELDNAME',
+      code: 'TYPES <FIELD_NAME> TYPE <DATA_ELEMENT>.'
+    },
+    {
+      id: 'process-fieldcatalog', tabGroup: 'F01', tabLabel: 'SET_FIELDCATALOG',
+      title: 'F01 Include · FORM SET_FIELDCATALOG · LVC_S_FCAT',
+      note: 'INIT_ALV에서 PERFORM set_fieldcatalog와 IT_FIELDCATALOG를 켜세요. 필요한 열의 CLEAR ls_fcat부터 APPEND까지 복사하고, 추가 설정은 그 열의 APPEND 바로 위에 넣으세요. FIELDNAME은 GT_DATA의 열 이름이고 REF_TABLE과 REF_FIELD는 DDIC에서 참조할 원본이에요.',
+      doc: 'bc405-04', tab: 'l4', term: 'IT_FIELDCATALOG',
+      structure: 'LVC_S_FCAT',
+      code: `  DATA ls_fcat TYPE lvc_s_fcat.
+  CLEAR gt_fcat.
+
+*  "클릭할 열 · HOTSPOT_CLICK 연결
+  CLEAR ls_fcat.
+  ls_fcat-fieldname = '<HOTSPOT_FIELD>'.  "출력 필드명 · CHAR30
+  ls_fcat-ref_table = '<REF_TABLE>'.      "원본 DDIC Table 또는 Structure
+  ls_fcat-hotspot = 'X'.                  "클릭 허용
+  ls_fcat-col_pos = <HOTSPOT_POSITION>.   "열 순서 · 1부터 시작
+  APPEND ls_fcat TO gt_fcat.
+
+*  "출력 필드명과 원본 필드명이 다른 열
+  CLEAR ls_fcat.
+  ls_fcat-fieldname = '<ALIAS_FIELD>'.
+  ls_fcat-ref_table = '<ALIAS_TABLE>'.
+  ls_fcat-ref_field = '<REF_FIELD>'.      "원본 필드명
+  ls_fcat-col_pos = <ALIAS_POSITION>.
+  APPEND ls_fcat TO gt_fcat.
+
+*  "아이콘 열 · GT_DATA에 아이콘 코드 필요
+  CLEAR ls_fcat.
+  ls_fcat-fieldname = '<ICON_FIELD>'.
+  ls_fcat-icon = 'X'.                     "아이콘으로 표시
+  ls_fcat-coltext = '<ICON_TITLE>'.       "열 제목 · 최대 40자
+  ls_fcat-col_pos = <ICON_POSITION>.
+  APPEND ls_fcat TO gt_fcat.
+
+*  "처음에는 숨기고 열 선택 목록에는 표시
+  CLEAR ls_fcat.
+  ls_fcat-fieldname = '<HIDDEN_FIELD>'.
+  ls_fcat-no_out = 'X'.
+  APPEND ls_fcat TO gt_fcat.
+
+*  "열 제목 변경
+  CLEAR ls_fcat.
+  ls_fcat-fieldname = '<TITLE_FIELD>'.
+  ls_fcat-coltext = '<COLUMN_TEXT>'.
+  APPEND ls_fcat TO gt_fcat.
+
+*  "아래에서 필요한 줄을 해당 열의 APPEND 앞으로 옮기고 *를 지우세요.
+${columnComponents}`
+    },
+    {
+      id: 'process-merge', tabGroup: 'Field Catalog', tabLabel: 'MERGE',
+      title: 'F01 Include · FORM SET_FIELDCATALOG · Global Structure로 Field Catalog 만들기',
+      note: 'DDIC에서 열 목록을 만들 때 SET_FIELDCATALOG 본문을 이 코드로 교체하세요. 제목을 바꾸려면 LS_FCAT 선언과 READ TABLE부터 ENDIF까지 함께 켜세요.',
+      steps: [
+        'Function Module의 I_STRUCTURE_NAME에는 TOP의 INCLUDE TYPE과 같은 이름을 넣으세요.',
+        'INIT_ALV의 PERFORM set_fieldcatalog와 IT_FIELDCATALOG = gt_fcat을 켜고 SET_TABLE_FOR_FIRST_DISPLAY 쪽 I_STRUCTURE_NAME은 주석 처리하세요.'
+      ],
+      doc: 'bc405-04', tab: 'l4', term: 'LVC_FIELDCATALOG_MERGE',
+      code: base.merge
+    },
+    {
+      id: 'process-hotspot', tabGroup: 'Field Catalog', tabLabel: 'HOTSPOT_CLICK',
+      title: '열 클릭 처리하기 · HOTSPOT_CLICK', optional: true,
+      note: 'SET_FIELDCATALOG에서 해당 열의 HOTSPOT을 켜세요. 선언은 TOP의 GT_DATA 아래에, 구현은 F01의 FORM 바깥에 붙여넣으세요. INIT_ALV에서 Grid 생성 직후 SET HANDLER의 주석을 한 번만 해제하세요.',
+      doc: 'bc405-04', tab: 'l4', term: 'HOTSPOT_CLICK',
+      declarationTitle: 'TOP Include · Local Class 선언',
+      declarations: alv.hotspotDefinition,
+      code: base.hotspotImplementation
     }
   ];
 
@@ -716,6 +1086,10 @@ PROCESS AFTER INPUT.
     ['planner-alv-select', 'process-select'],
     ['planner-alv-sort', 'process-sort'],
     ['planner-alv-exclude', 'process-exclude'],
+    ['planner-alv-booking-fields', 'process-booking-fields'],
+    ['planner-alv-fieldcatalog', 'process-fieldcatalog'],
+    ['planner-alv-merge', 'process-merge'],
+    ['planner-alv-hotspot', 'process-hotspot'],
     ['planner-alv-flow', 'process-flow']
   ]);
   const modes = {
@@ -723,9 +1097,13 @@ PROCESS AFTER INPUT.
       label: 'Screen 0100 · ALV',
       intro: 'Screen 0100에 ALV Grid를 표시합니다. 출력용 DDIC 타입과 조회할 DB Table은 서로 다를 수 있어요.',
       groups: [{
-        id: 'process', title: '코드 예시 · ZBC405_PROCESS',
+        id: 'process', title: 'Screen 0100 · ALV Grid 기본 구성',
         note: 'MODULE과 FORM은 본문만 복사됩니다. 이미 생성된 시작 줄과 종료 줄 사이에 붙여넣으세요.',
         features: PROCESS_SNIPPETS
+      }, {
+        id: 'catalog', title: 'Field Catalog · Column 추가와 변경',
+        note: '열을 직접 지정하거나 MERGE로 전체 목록을 만든 뒤 원하는 열을 수정하세요.',
+        features: CATALOG_SNIPPETS
       }]
     },
     screen: {
@@ -755,7 +1133,9 @@ PROCESS AFTER INPUT.
   const modeHash = id => id === 'alv' ? '#foundation' : '#foundation/' + id;
   const cardHash = id => '#foundation/alv/' + id;
   const views = new Map(Object.keys(modes).map(mode => [modeHash(mode), { mode }]));
-  for (const snippet of PROCESS_SNIPPETS) views.set(cardHash(snippet.id), { mode: 'alv', snippet });
+  for (const group of modes.alv.groups) {
+    for (const snippet of group.features) views.set(cardHash(snippet.id), { mode: 'alv', snippet });
+  }
   const isPageHash = hash => views.has(hash);
   function snippetHash(id) {
     const hash = cardHash(PLANNER_SNIPPETS.get(id));
@@ -773,11 +1153,93 @@ PROCESS AFTER INPUT.
     }[c]));
   }
 
-  function renderCodeHtml(raw) {
+  // Display-only examples. The same slot can mean a different thing in
+  // another snippet (notably DDIC_TYPE in INCLUDE TYPE and DATATYPE).
+  const flightExamples = {
+    DB_TABLE: 'SFLIGHT', SCREEN_STRUCTURE: 'SFLIGHT',
+    FIELD_1: 'CARRID', FIELD_2: 'CONNID', FIELD_3: 'FLDATE',
+    DEFAULT_VALUE: 'AA', TAB_1: '항공사', TAB_2: '항공편', TAB_3: '출발일',
+    F4_TABLE: 'SCARR', F4_KEY: 'CARRID', F4_TEXT: 'CARRNAME',
+    GROUP_ID: 'ADM', QUESTION: '저장하지 않고 나갈까요?', BUTTON_1: '예', BUTTON_2: '아니요'
+  };
+  const airportExamples = { SCREEN_STRUCTURE: 'SDYN_CONN', FIELD_1: 'AIRPFROM', F4_TABLE: 'SAIRPORT', F4_KEY: 'ID' };
+  const examplesBySnippet = {
+    'process-main': { PROGRAM_NAME: 'ZBC405_PROCESS' },
+    'process-top': { DDIC_TYPE: 'SBOOK' },
+    'process-init': {
+      CONTROL_NAME: 'MY_CONTROL_AREA', DDIC_TYPE: 'SBOOK', REPID: 'sy-repid', DYNNR: 'sy-dynnr',
+      PARENT: 'cl_gui_container=>screen0', STYLE: 'gv_style', NO_AUTODEF_PROGID_DYNNR: "'X'",
+      I_LIFETIME: 'cl_gui_control=>lifetime_dynpro', I_PARENTDBG: 'go_debug_container',
+      I_APPLOGPARENT: 'go_log_container', I_GRAPHICSPARENT: 'go_graphics_container', I_NAME: "'BOOKINGS'",
+      I_BUFFER_ACTIVE: "'X'", I_BYPASSING_BUFFER: "'X'", I_CONSISTENCY_CHECK: "'X'",
+      IS_PRINT: 'gs_print', IT_SPECIAL_GROUPS: 'gt_groups', IT_HYPERLINK: 'gt_links',
+      IT_ALV_GRAPHICS: 'gt_graphics', IT_EXCEPT_QINFO: 'gt_qinfo', IR_SALV_ADAPTER: 'go_adapter'
+    },
+    'process-select': {
+      DB_TABLE: 'SBOOK', VALUE_FIELD: 'LUGGWEIGHT', HIGH_LIMIT: '30', LOW_LIMIT: '10',
+      FLAG_FIELD: 'CANCELLED', FLAG_VALUE: 'X', ROW_COLOR: 'C610',
+      CELL_FIELD: 'CLASS', CELL_VALUE: 'F', COLOR: 'col_total', INTENSIFIED: '1', INVERSE: '0'
+    },
+    'process-layout': {
+      GRID_TITLE: 'Booking Lists', COUNT_FIELD: 'BOOK_CNT', STYLE_FIELD: 'CELL_STYLE',
+      DATA_ELEMENT: 'ZDE_LIGHT', DETAIL_TITLE: '예약 상세',
+      CNTR_HANDLE: 'gv_cntr_handle', GRID_HANDLE: 'gv_grid_handle',
+      COL_HANDLE: 'gv_col_handle', ROW_HANDLE: 'gv_row_handle', DRAG_FIELD: 'DRAG_ID'
+    },
+    'process-sort': { SORT_FIELD_1: 'CUSTOMID', SORT_FIELD_2: 'ORDER_DATE' },
+    'process-booking-fields': { FIELD_NAME: 'canc_icon', DATA_ELEMENT: 'icon_d' },
+    'process-fieldcatalog': {
+      HOTSPOT_FIELD: 'NAME', REF_TABLE: 'SCUSTOM', HOTSPOT_POSITION: '7',
+      ALIAS_FIELD: 'TELNO', ALIAS_TABLE: 'SCUSTOM', REF_FIELD: 'TELEPHONE', ALIAS_POSITION: '8',
+      ICON_FIELD: 'CANC_ICON', ICON_TITLE: 'CANCELLED', ICON_POSITION: '15',
+      HIDDEN_FIELD: 'CANCELLED', TITLE_FIELD: 'LIGHT', COLUMN_TEXT: 'Status',
+      CURRENCY: 'EUR', CURRENCY_FIELD: 'LOCCURKEY', UNIT: 'KG', UNIT_FIELD: 'WUNIT',
+      POWER: '3', EXPONENT: '2', EDIT_MASK: '==ALPHA', COLOR_CODE: 'C610', WIDTH: '20', EXIT: 'ALPHA',
+      SELECTION_TEXT: '고객명', TOOLTIP: '예약 고객 이름', DATA_ELEMENT: 'S_CARR_ID',
+      DDIC_TYPE: 'CHAR', ABAP_TYPE: 'C', BYTE_LENGTH: 'gv_byte_length', HEADING: '고객명', GROUP: 'CUST',
+      LINK_HANDLE: '1', DROPDOWN_HANDLE: '1', HANDLE_FIELD: 'DROP_ID',
+      ROUND_FIELD: 'ROUND_BY', PLACES: '2', DECIMAL_FIELD: 'DEC_PLACES',
+      LONG_TEXT: '예약 고객 이름', MEDIUM_TEXT: '고객 이름', SHORT_TEXT: '고객명', DRAG_HANDLE: 'gv_drag_handle'
+    },
+    'process-merge': { DDIC_TYPE: 'BC400_S_FLIGHT', FIELD: 'CARRID', COLUMN_TEXT: 'Airline' },
+    'process-hotspot': { FIELD: 'NAME' },
+    'pov-flow': airportExamples, 'pov-module': airportExamples,
+    'pushbutton-hide': { DB_TABLE: 'SPFLI' }, 'pushbutton-group': { DB_TABLE: 'SPFLI' }
+  };
+
+  function showInputExample(html, line, examples) {
+    const [statement, comment] = line.split('"');
+    const slots = [...statement.matchAll(/<([A-Z][A-Z0-9_]*)>/g)];
+    if (!slots.length || slots.some(([, key]) => !examples[key])) return html;
+    // Show the finished expression for combined slots, e.g. SFLIGHT-CARRID.
+    const [token, key] = slots[0];
+    const value = slots.length > 1
+      ? statement.replace(/^\*?\s*/, '').replace(/<([A-Z][A-Z0-9_]*)>/g, (_, name) => examples[name])
+      : statement.includes("'" + token + "'") ? "'" + examples[key] + "'" : examples[key];
+    const hint = `<span class="foundation-example">예 ${esc(value)}</span>`;
+    if (comment) {
+      // Insert inside the existing ABAP comment, before its explanation.
+      return html.replace('"' + esc(comment), () => '"' + hint + esc(comment));
+    }
+    return html.replace(/<\/span>$/, () => `<span class="foundation-example">"예 ${esc(value)}</span></span>`);
+  }
+
+  function renderCodeHtml(raw, feature) {
     const renderer = window.CodeWikiApp?.renderEditorCode;
-    const html = typeof renderer === 'function' ? renderer(raw, true, true) : esc(raw);
+    let html = typeof renderer === 'function' ? renderer(raw, true, true) : esc(raw);
+    const source = raw.split('\n');
+    if (feature.structure) {
+      html = html.replace(/<span class="sap-code-number" aria-hidden="true">(\d+)<\/span>/g, (gutter, n) => {
+        const assignment = source[n - 1]?.match(/^\*? +(gs_layout|ls_fcat)-([\w-]+) = /);
+        if (!assignment) return gutter;
+        const label = assignment[2].toUpperCase() + ' ' + n + '행 복사';
+        return `<button type="button" class="sap-code-number foundation-line-copy" data-copy-line="${n}" data-source="${feature.id}" aria-label="${label}" title="${label}">${n}</button>`;
+      }).replace(/(\* +(?:")?(?:gs_layout|ls_fcat)-)([\w-]+)/g, '$1<b>$2</b>');
+    }
     // Mark only escaped template names, leaving the original clipboard text intact.
-    return html.replace(/&lt;[A-Z][A-Z0-9_]*&gt;/g, '<mark>$&</mark>');
+    const examples = { ...flightExamples, ...examplesBySnippet[feature.id] };
+    return html.replace(/&lt;[A-Z][A-Z0-9_]*&gt;/g, '<mark>$&</mark>')
+      .split('\n').map((row, index) => showInputExample(row, source[index], examples)).join('\n');
   }
 
   function hasFoundationGrant(subject) {
@@ -872,7 +1334,8 @@ PROCESS AFTER INPUT.
   }
 
   function renderSource(feature) {
-    return `<div class="block-code-wrap foundation-snippet-code"><pre><code>${renderCodeHtml(feature.code)}</code></pre></div>
+    return `${feature.structure ? `<p class="foundation-component-note">줄 번호를 누르면 한 줄만 복사돼요. <code>*</code>로 시작하는 줄은 선택 사항이고 <code>* "</code>는 설명입니다. 시스템별 차이는 SE11에서 ${feature.structure}의 Components를 확인하세요.</p>` : ''}
+      <div class="block-code-wrap foundation-snippet-code${feature.structure ? ' foundation-components' : ''}"><pre><code>${renderCodeHtml(feature.code, feature)}</code></pre></div>
       ${feature.steps ? `<ol class="foundation-snippet-note foundation-steps">${feature.steps.map(step => `<li>${esc(step)}</li>`).join('')}</ol>` : ''}
       <a class="foundation-snippet-link wiki-link" href="#doc/${feature.doc}${feature.tab ? '/' + feature.tab : ''}" data-doc="${feature.doc}"${feature.tab ? ' data-doc-tab="' + feature.tab + '"' : ''} data-doc-term="${esc(feature.term)}">개념 보기 →</a>`;
   }
@@ -888,11 +1351,11 @@ PROCESS AFTER INPUT.
         ${feature.declarations ? `
           <div class="foundation-declarations">
             <div class="foundation-declarations-head">
-              <strong>필요한 변수 선언</strong>
+              <strong>${esc(feature.declarationTitle || '필요한 변수 선언')}</strong>
               <button type="button" class="toss-chip-btn" data-copy-target="${feature.id}-declarations" aria-label="${esc(feature.title)} 변수 선언 복사">선언 복사</button>
             </div>
             <p class="foundation-declarations-note">이 선언 코드는 Program 위쪽 선언부에 한 번 넣으세요.</p>
-            <div class="block-code-wrap foundation-snippet-code"><pre><code>${renderCodeHtml(feature.declarations)}</code></pre></div>
+            <div class="block-code-wrap foundation-snippet-code"><pre><code>${renderCodeHtml(feature.declarations, feature)}</code></pre></div>
           </div>
         ` : ''}
         ${renderSource(feature)}
@@ -900,20 +1363,45 @@ PROCESS AFTER INPUT.
     `;
   }
 
-  function render(activeMode) {
+  function renderAlvTabs(selected) {
+    const rows = new Map();
+    for (const group of modes.alv.groups) {
+      for (const feature of group.features) {
+        const label = feature.tabGroup || group.title;
+        if (!rows.has(label)) rows.set(label, []);
+        rows.get(label).push(feature);
+      }
+    }
+    const link = feature => {
+      const href = feature ? cardHash(feature.id) : modeHash('alv');
+      const caption = feature?.tabLabel || feature?.title || '전체';
+      return `<a class="foundation-alv-tab" href="${href}"${feature === selected ? ' aria-current="page"' : ''} title="${esc(feature?.title || 'ALV 코드 전체 보기')}">${esc(caption)}${feature?.structure ? ` · ${feature.structure}` : ''}</a>`;
+    };
+    return `<nav class="foundation-alv-tabs" aria-label="ALV 코드 선택">
+      ${Array.from(rows, ([label, features], i) => `
+        <div class="foundation-alv-row">
+          <span>${esc(label)}</span>
+          <div>${i === 0 ? link() : ''}${features.map(link).join('')}</div>
+        </div>`).join('')}
+    </nav>`;
+  }
+
+  function render({ mode: activeMode, snippet }) {
     if (!host || !session) return;
     const { groups: currentGroups, intro } = modes[activeMode];
     host.innerHTML = `
       <header class="foundation-header">
         <h1>파운데이션</h1>
-        <p>${esc(intro)} <strong>강조된 &lt;이름&gt;은 괄호까지 과제에 맞게 바꾸세요.</strong></p>
-        ${activeMode === 'alv' ? '<a class="foundation-snippet-link wiki-link" href="#doc/bc405-04/l1" data-doc="bc405-04" data-doc-tab="l1" data-doc-term="Layout Variant">ALV Design · Layout Variant와 저장 범위 보기 →</a>' : ''}
+        <p>${esc(intro)} <strong>노란색 <mark>&lt;FIELD&gt;</mark>는 꺾쇠까지 바꾸세요.</strong> 초록색 예시는 복사되지 않아요.</p>
         <div class="foundation-mode-tabs" role="tablist" aria-label="파운데이션 프로그램 유형">
           ${Object.entries(modes).map(([id, mode]) => `<a href="${modeHash(id)}" class="foundation-mode-tab${activeMode === id ? ' active' : ''}" role="tab" aria-selected="${activeMode === id}" data-foundation-mode="${id}">${esc(mode.label)}</a>`).join('')}
         </div>
+        ${activeMode === 'alv' ? `
+          ${renderAlvTabs(snippet)}
+          <a class="foundation-snippet-link wiki-link" href="#doc/bc405-04/l1" data-doc="bc405-04" data-doc-tab="l1" data-doc-term="Layout Variant">ALV Design · Layout Variant와 저장 범위 보기 →</a>` : ''}
         <span id="foundationCopyStatus" class="foundation-copy-status" role="status" aria-live="polite"></span>
       </header>
-      ${currentGroups.map((group, index) => `
+      ${snippet ? renderFeature(snippet) : currentGroups.map((group, index) => `
         <section class="foundation-group" aria-labelledby="foundation-group-${group.id}">
           <header class="foundation-group-head">
             <h2 id="foundation-group-${group.id}">${currentGroups.length > 1 ? String(index + 1).padStart(2, '0') + ' · ' : ''}${group.event ? `<code class="foundation-group-code">${esc(group.event)}</code>` : esc(group.title)}</h2>
@@ -954,10 +1442,15 @@ PROCESS AFTER INPUT.
     window.CodeWikiApp?.setPageTitle?.('파운데이션');
     document.getElementById('quizModeBtn')?.classList.add('hidden');
     if (!entering && renderedView === view) return;
-    const focusTab = host.contains?.(document.activeElement) && document.activeElement?.hasAttribute('data-foundation-mode');
-    if (renderedView?.mode !== view.mode) render(view.mode);
+    const focused = host.contains?.(document.activeElement) ? document.activeElement : null;
+    const focusTab = focused?.hasAttribute('data-foundation-mode');
+    const focusAlv = focused?.closest?.('.foundation-alv-tabs') && view.mode === 'alv';
+    if (renderedView !== view) render(view);
     renderedView = view;
-    if (view.snippet) revealSnippet(view);
+    if (focusAlv) {
+      // Keep the selector in place when switching cards inside Foundation.
+      host.querySelector('.foundation-alv-tab[aria-current="page"]')?.focus({ preventScroll: true });
+    } else if (view.snippet) revealSnippet(view);
     else {
       if (focusTab) host.querySelector(`[data-foundation-mode="${view.mode}"]`)?.focus({ preventScroll: true });
       window.scrollTo?.({ top: 0, behavior: 'instant' });
@@ -1005,22 +1498,26 @@ PROCESS AFTER INPUT.
 
   host?.addEventListener('click', e => {
     if (!visible()) return;
-    const copyBtn = e.target?.closest?.('[data-copy-target]');
+    const copyBtn = e.target?.closest?.('[data-copy-target]') || e.target?.closest?.('[data-copy-line]');
     if (!copyBtn || copyBtn.disabled) return;
-    const snippet = COPY_TARGETS.get(copyBtn.dataset.copyTarget);
+    const { copyTarget, copyLine, source } = copyBtn.dataset;
+    const snippet = COPY_TARGETS.get(copyTarget || source);
     if (!snippet) return;
+    const text = copyLine && snippet.structure ? snippet.code.split('\n')[Number(copyLine) - 1] : snippet.code;
+    if (!text) return;
     const copyingSession = session;
+    const copyingView = renderedView;
     copyBtn.disabled = true;
-    void copyText(snippet.code).then(ok => {
-      if (session !== copyingSession || !visible()) return;
+    void copyText(text).then(ok => {
+      if (session !== copyingSession || renderedView !== copyingView || !visible()) return;
       if (ok) {
-        flashButton(copyBtn, '복사됨');
-        announceStatus(`${snippet.title} 복사 완료`);
+        flashButton(copyBtn, copyLine ? '완료' : '복사됨');
+        announceStatus(`${snippet.title} ${copyLine ? copyLine + '행 ' : ''}복사 완료`);
       } else {
         announceStatus('복사하지 못했습니다. 코드를 직접 선택해 복사해 주세요.');
       }
     }).catch(() => {
-      if (session === copyingSession && visible()) {
+      if (session === copyingSession && renderedView === copyingView && visible()) {
         announceStatus('복사하지 못했습니다. 코드를 직접 선택해 복사해 주세요.');
       }
     }).finally(() => { copyBtn.disabled = false; });

@@ -197,7 +197,7 @@
       [153, 'Lesson: Changing the Layout of the ALV Grid', ['bc405-04'], '완료'],
       [158, 'Lesson: Adapting the Appearance of the ALV Grid', ['bc405-04'], '완료'],
       [165, 'Exercise 10: Control the Layout of an ALV Grid', ['bc405-04'], '준비 중'],
-      [173, 'Lesson: Adapting the ALV Grid Control using the Field Catalog', ['bc405-04'], '준비 중'],
+      [173, 'Lesson: Adapting the ALV Grid Control using the Field Catalog', ['bc405-04'], '완료'],
       [187, 'Exercise 11: Change the Properties of Columns Using the Field Catalog', ['bc405-04'], '준비 중']
     ]],
     [5, 199, 'bc405-05', 'ALV Events and Methods', 'ALV Events and Methods', [
@@ -332,7 +332,7 @@
     id: 'abap-textbook', track: 'abap', categoryId: '', stepNum: '',
     title: '교재 목차', subtitle: 'BC400 (Unit 1–7 · 13) / BC430 (Unit 1–9 · Ex 1–20) / BC410 (Unit 1–6 · Ex 1–8) / BC405 (Unit 1–10 · Ex 1–25)',
     aliases: ['교재 목차', 'BC400 교재 목차', 'BC430 교재 목차', 'BC410 교재 목차', 'BC405 교재 목차', '학습 로드맵', '전체 학습 목차'], tcodes: [],
-    specs: { 'BC400': 'Course Overview p. ix · Unit 1–7 · 13', 'BC430': 'Course Overview p. vii · Unit 1–9', 'BC410': 'Course Overview p. vii · Unit 1–6', 'BC405': 'Course Overview p. ix · Unit 1–10', '반영 범위': '2026-11-11 ~ 12-17' },
+    specs: { 'BC400': 'Course Overview p. ix · Unit 1–7 · 13', 'BC430': 'Course Overview p. vii · Unit 1–9', 'BC410': 'Course Overview p. vii · Unit 1–6', 'BC405': 'Course Overview p. ix · Unit 1–10', '반영 범위': '2026-11-11 ~ 12-21' },
     defaultTab: 'bc400',
     hideAllTab: true,
     tabsAboveToc: true,
@@ -398,7 +398,7 @@
         headers: ['단계', 'BC405 Unit', '핵심 학습 내용', '상태'],
         rows: [
           ['Report · Selection', '[[bc405-01|Unit 1]] · [[bc405-02|Unit 2]]', 'WRITE 목록 서식 · Selection Screen 입력과 배치 · TABBED BLOCK · Input Check · F1/F4 · MODIF ID · PUSHBUTTON과 SSCRFIELDS-UCOMM', '진행 중'],
-          ['ALV Grid', '[[bc405-03|Unit 3]] · [[bc405-04|Unit 4]] · [[bc405-05|Unit 5]]', 'Screen 0100 · Container · Grid 최초 표시 · [[bc405-04|Layout Variant]] · Sort · 신호등 · 행과 Cell 색상 · Toolbar 기능 숨기기', 'Unit 4 진행 중 · Lesson 1–3'],
+          ['ALV Grid', '[[bc405-03|Unit 3]] · [[bc405-04|Unit 4]] · [[bc405-05|Unit 5]]', 'Screen 0100 · Container · Grid 최초 표시 · [[bc405-04|Layout Variant]] · Sort · 신호등 · 행과 Cell 색상 · Toolbar 기능 숨기기 · [[bc405-04|Field Catalog 직접 만들기]] · [[bc405-04|LVC_FIELDCATALOG_MERGE]]', 'Unit 4 · Lesson 4개 정리'],
           ['데이터 조회', '[[bc405-06|Unit 6]] · [[bc405-07|Unit 7]]', 'Logical Databases(GET LATE) · Inner Join · Aggregate · GROUP BY · HAVING · ORDER BY (Ex 16–20)', '준비 중'],
           ['호출 · 배치 · SALV', '[[bc405-08|Unit 8]] · [[bc405-09|Unit 9]] · [[bc405-10|Unit 10]]', 'Calling Programs · Background Processing · ALV Object Model(Full Screen/Classic List ALV) (Ex 21–25)', '준비 중']
         ]

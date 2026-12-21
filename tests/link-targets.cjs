@@ -66,6 +66,18 @@ assertRow('unit-06', 'BETWEEN', 'WHERE 조건과 NULL', 'BETWEEN');
 assertRow('unit-07', 'PARAMETERS', 'Classic ABAP Report와 Selection Screen', 'PARAMETERS');
 assertRow('unit-07', 'SELECT-OPTIONS', 'Classic ABAP Report와 Selection Screen', 'SELECT-OPTIONS');
 assertRow('sap-tcode-reference', 'SE37', 'Program과 화면 개발', 'Function Builder');
+for (const [tcode, term, destination] of [
+  ['SE37', 'LVC_FIELDCATALOG_MERGE', 'Global Structure로 Field Catalog 만들기'],
+  ['SE24', 'HOTSPOT_CLICK', 'NAME 클릭 처리하기']
+]) {
+  const source = assertRow('sap-tcode-reference', tcode, 'Program과 화면 개발', term);
+  assert.ok(section('sap-tcode-reference', source).blocks[source.blockIndex].rows[source.rowIndex].join(' ').includes(`[[bc405-04|${term}]]`));
+  assert.equal(section('bc405-04', resolve('bc405-04', term)).title, destination);
+}
+const gridProblem = section('abap-error-guide', resolve('abap-error-guide', 'ALV Grid 표시 오류'));
+const gridCatalog = section('bc405-04', resolve('bc405-04', 'Field Catalog 직접 만들기'));
+assert.match(JSON.stringify(gridProblem), /\[\[bc405-04\|Field Catalog 직접 만들기\]\]/);
+assert.match(JSON.stringify(gridCatalog), /\[\[abap-error-guide\|ALV Grid 표시 오류\]\]/);
 assert.equal(section('unit-06', resolve('unit-06', 'SELECT')).title, 'SELECT 기본 구조와 호스트 변수');
 assert.equal(section('unit-05', resolve('unit-05', 'MOVE-CORRESPONDING')).title, 'Structure 간 MOVE-CORRESPONDING');
 assert.equal(section('bc430-02', resolve('bc430-02', 'Domain')).title, 'Domain — Technical Attribute와 SE11 절차');

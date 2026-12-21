@@ -169,6 +169,31 @@ for (const app of [primary, fallback]) {
     assert.equal(g.suggest(query, 'report').tasks[0]?.id, action, query);
   }
   assert.ok(g.suggest('ALV', 'report').tasks.some(t => t.id === 'salv'));
+  // One searchable procedure per Field Catalog section, with its own saved progress.
+  for (const [query, request, title, steps] of [
+    ['REF_FIELD', 'ALV 열 순서를 바꾸고 싶어요', /직접 만들기/, 3],
+    ['LVC_FIELDCATALOG_MERGE', 'ALV 열 제목 바꾸기', /Global Structure/, 4],
+    ['HOTSPOT_CLICK', 'ALV 셀 클릭', /HOTSPOT_CLICK/, 3]
+  ]) {
+    const {tasks: [topic], reading} = g.suggest(query, 'report');
+    assert.equal(topic?.source, 'wiki-auto', query);
+    assert.match(topic.displayLabel, title);
+    assert.equal(g.suggest(request, 'report').tasks[0]?.id, topic.id, request);
+    if (query === 'REF_FIELD') {
+      for (const phrasing of ['ALV 열을 숨기고 싶어', 'ALV 칼럼을 숨기고 싶어']) {
+        assert.equal(g.suggest(phrasing, 'report').tasks[0]?.id, topic.id, phrasing);
+      }
+    }
+    const [link] = topic.links;
+    assert.equal(link.docId, 'bc405-04');
+    assert.equal(link.tab, 'l4');
+    assert.ok(reading.some(r => r.link.docId === link.docId && r.link.term === link.term), query);
+    const saved = {planner: true, text: query, topic: topic.id, completed: {[topic.id]: ['s1']}};
+    const checks = g.work(saved, g.resolve(saved, 'report').topic).tasks;
+    assert.equal(checks.length, steps);
+    assert.deepEqual(Array.from(checks.filter(t => t.done), t => t.key), ['s1']);
+    assert.equal(topic.wikiPlacement[checks.at(-1).key].stage, 13, 'Grid setup runs in PBO');
+  }
   for (const query of ['go_container', 'go_alv_grid', 'INIT_CONTROL_PROCESSING', 'MY_CONTROL_AREA', 'CONTAINER_NAME', 'I_PARENT', 'I_STRUCTURE_NAME']) {
     assert.equal(g.suggest(query, 'report').tasks[0]?.id, 'screen-grid', query);
   }

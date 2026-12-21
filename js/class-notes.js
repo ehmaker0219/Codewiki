@@ -1,4 +1,4 @@
-/** 2026-11-11 ~ 12-17 수업 필기를 BC400 (Unit 1–7 · 13) · BC430 ABAP Dictionary (Unit 1–9) · BC410 Screen Program (Unit 1–6) · BC405 Programming ABAP Reports (Unit 1–10) 구조로 정리한 문서. */
+/** 2026-11-11 ~ 12-21 수업 필기를 BC400 (Unit 1–7 · 13) · BC430 ABAP Dictionary (Unit 1–9) · BC410 Screen Program (Unit 1–6) · BC405 Programming ABAP Reports (Unit 1–10) 구조로 정리한 문서. */
 (function () {
   const docs = window.WIKI_DOCS;
   const raw = {};
@@ -4221,7 +4221,7 @@ ENDMODULE.`),
             body: '`SBOOK`을 지정해도 DB에서 예약을 읽어 오지는 않습니다. 이번 단계에서는 빈 Grid와 Column을 확인하세요. 다음 주제인 데이터 삽입은 [[abap-thinking-flow|Report Program의 데이터 삽입]]에서 따로 살펴볼 수 있습니다.' },
           text('`IF go_container IS INITIAL.` 안에서 `go_container`와 `go_alv_grid`를 생성하면 PBO가 반복돼도 두 Object를 한 번만 만듭니다. 각 `CREATE OBJECT` 직후 [[unit-03|sy-subrc]]를 확인하세요.',
             '코드플래너와 파운데이션의 `init_alv`가 여기서 작성한 `init_control_processing`과 같은 역할을 합니다. PBO에는 둘 중 하나만 연결하세요.',
-            '파운데이션의 O01 Include에서는 첫 PBO에 `SET_TABLE_FOR_FIRST_DISPLAY`로 Grid를 표시합니다. 이후 PBO에서 `REFRESH_TABLE_DISPLAY`는 같은 [[unit-05|Internal Table]]의 변경 내용을 Grid에 반영합니다. DB에서 다시 읽으려면 갱신 전에 [[unit-06|SELECT]]를 실행하세요.')
+            '파운데이션의 O01 Include에서는 첫 PBO에 `SET_TABLE_FOR_FIRST_DISPLAY`로 Grid를 표시합니다. 열 순서나 이름을 바꾸려면 이때 [[bc405-04|IT_FIELDCATALOG]]를 함께 전달합니다. 이후 PBO에서 `REFRESH_TABLE_DISPLAY`는 같은 [[unit-05|Internal Table]]의 변경 내용을 Grid에 반영합니다. DB에서 다시 읽으려면 갱신 전에 [[unit-06|SELECT]]를 실행하세요.')
         ]
       },
       pendingSec('ex', 'Exercise 7', 'p. 107', 'Exercise 7: Prepare the Container Screen for the ALV Grid Control (준비 중)'),
@@ -4230,16 +4230,19 @@ ENDMODULE.`),
   );
 
   putBc405(4, 'ALV Design', 'ALV Design', 143,
-    'ALV Grid의 정렬과 표시 규칙을 정한 뒤, 예약마다 신호등과 색상을 다르게 표시하고 필요 없는 Toolbar 버튼을 숨깁니다.',
+    'ALV Grid의 Layout과 Sort를 정하고 예약별 신호등과 색상을 표시합니다. Toolbar 버튼은 필요에 따라 숨기고, Field Catalog에서 열 순서와 표시 방식을 정합니다.',
     ['ALV Design', 'ALV Layout Variant', 'Field Catalog', 'IS_VARIANT', 'I_SAVE', 'DISVARIANT', 'IS_LAYOUT', 'LVC_S_LAYO',
       'EXCP_FNAME', 'IT_SORT', 'LVC_T_SORT', 'INFO_FNAME', 'CTAB_FNAME', 'LVC_T_SCOL', 'ALV 신호등', 'ALV 행 색상',
       'ALV Cell Color', 'IT_TOOLBAR_EXCLUDING', 'MC_FC_SUM', 'ALV Toolbar 숨기기',
-      'SET_SORT', 'SET_EXCLUDE_FUNTIONS', 'SET_EXCLUDE_FUNCTIONS', 'MC_FC_EXCL_ALL', 'EXCP_LED', 'Booking Lists'],
+      'SET_SORT', 'SET_EXCLUDE_FUNTIONS', 'SET_EXCLUDE_FUNCTIONS', 'MC_FC_EXCL_ALL', 'EXCP_LED', 'Booking Lists',
+      'Fieldcatalog', '필드 카탈로그', 'LVC_T_FCAT', 'LVC_S_FCAT', 'GT_FCAT', 'LS_FCAT', 'IT_FIELDCATALOG',
+      'SET_FIELDCATALOG', 'LVC_FIELDCATALOG_MERGE', 'CT_FIELDCAT', 'REF_TABLE', 'REF_FIELD', 'COL_POS', 'COLTEXT',
+      'NO_OUT', 'HOTSPOT', 'HOTSPOT_CLICK', 'SET HANDLER', 'TELNO', 'CANC_ICON'],
     [
       { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 144', label: 'Layout Variant', desc: '저장된 모양을 불러오고 본인 전용·공용 저장 범위를 정합니다.' },
       { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 153', label: 'ALV Layout 변경', desc: '출력용 필드를 준비하고 Layout과 Sort 기준을 정합니다.' },
       { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 158', label: 'ALV Appearance 조정', desc: '예약별 신호등·행·Cell 색상을 지정하고 Toolbar 버튼을 숨깁니다.' },
-      { id: 'l4', kind: 'lesson', badge: 'L4', page: 'p. 173', pending: true, label: 'Field Catalog 제어', desc: 'Lesson: Adapting the ALV Grid Control using the Field Catalog (p. 173) — 준비 중' },
+      { id: 'l4', kind: 'lesson', badge: 'L4', page: 'p. 173', label: 'Field Catalog 제어', desc: '열 속성을 직접 지정하거나 Global Structure에서 가져옵니다. NAME을 클릭했을 때의 동작도 연결합니다.' },
       { id: 'ex', kind: 'exercise', badge: 'Ex 9–11', page: 'p. 147–187', pending: true, label: 'Exercise 9–11', desc: 'Exercise 9–11 (Layout Variants · Control Layout · Field Catalog) — 준비 중' }
     ],
     [
@@ -4428,11 +4431,128 @@ ENDIF.`),
           text('조회한 예약 수와 표시 행 수를 먼저 비교합니다. 색이 보이지 않으면 `MODIFY` 직후의 행과 `gs_layout`의 필드 이름을, 정렬이 다르면 적용된 Layout Variant를 확인하세요. [[abap-error-guide|ALV Grid 표시 오류]]에서도 확인 순서를 볼 수 있습니다.')
         ]
       },
-      pendingSec('l4', 'Lesson 4', 'p. 173', 'Adapting the ALV Grid Control using the Field Catalog (준비 중)'),
+      { tab: 'l4', badge: 'Lesson 4', page: 'p. 173', title: 'Field Catalog 직접 만들기',
+        blocks: [
+          text('**어떤 열을 어떻게 보여줄까요?** `Booking Lists`에서 예약 한 건은 `GT_DATA` 한 행입니다. 고객 이름을 어느 위치에 표시하고 클릭할 수 있게 할지는 `GT_FCAT`의 `NAME` 한 행에 적습니다. Grid 전체의 제목과 줄무늬는 [[bc405-04|IS_LAYOUT]]에서 정합니다.'),
+          table(['출력할 내용', '첫 PBO에서 준비할 것'], [
+            ['기존 [[bc430-02|Global Structure]]의 필드를 그대로 표시', '[[bc405-03|SET_TABLE_FOR_FIRST_DISPLAY]]에 `I_STRUCTURE_NAME`을 지정합니다.'],
+            ['SBOOK에 고객 정보를 더하고 일부 열만 변경', '`I_STRUCTURE_NAME`에 `SBOOK`을 지정하고 추가하거나 바꿀 열을 `IT_FIELDCATALOG`로 넘깁니다.'],
+            ['기존 열 목록을 먼저 받아 수정', '[[bc405-04|Global Structure로 Field Catalog 만들기]]를 따라 전체 목록을 만든 뒤 수정합니다.']
+          ]),
+          { type: 'practice', title: 'Field Catalog 직접 만들기',
+            planner: {phase: 'display', stage: 8, groupPrefix: 'ALV · 출력', keywords: ['Field Catalog', 'GT_FCAT', 'IT_FIELDCATALOG', 'SET_FIELDCATALOG', 'LVC_T_FCAT', 'LVC_S_FCAT', 'FIELDNAME', 'REF_TABLE', 'REF_FIELD', 'COL_POS', 'NO_OUT', 'ALV 칼럼 순서', 'ALV 열 순서', 'ALV 칼럼 숨기기', 'ALV 열 숨기기', 'ALV 열을 숨기고 싶어', 'ALV 칼럼을 숨기고 싶어', 'ALV 열 순서를 바꾸기', 'TELNO', 'CANC_ICON']},
+            steps: [
+              {step: '1', action: 'GT_FCAT과 출력 필드 선언', where: 'TOP Include', detail: '`DATA gt_fcat TYPE lvc_t_fcat.`을 선언합니다. `GT_DATA`의 행에는 `SBOOK`과 추가 필드 `NAME`, `TELNO`, `CANC_ICON`, `LIGHT`가 있어야 합니다.'},
+              {step: '2', action: '열마다 LS_FCAT을 채워 APPEND', where: 'F01 Include · SET_FIELDCATALOG', detail: '`FIELDNAME`에 출력 필드명을 적습니다. 새 열을 만들기 전에 [[unit-05|Work Area]]를 CLEAR해서 이전 열의 HOTSPOT 같은 설정이 따라오지 않게 합니다.'},
+              {step: '3', action: '첫 화면에 IT_FIELDCATALOG 연결', where: 'O01 Include · INIT_ALV', detail: 'Grid 생성 후 `PERFORM set_fieldcatalog.`을 실행합니다. 최초 표시 Method의 CHANGING에서 `IT_OUTTAB`과 `IT_FIELDCATALOG`를 함께 전달합니다.'}
+            ] },
+          code('F01 Include · NAME과 TELNO의 Field Catalog', `FORM set_fieldcatalog.
+  DATA ls_fcat TYPE lvc_s_fcat.
+  CLEAR gt_fcat.
+
+  ls_fcat-fieldname = 'NAME'.
+  ls_fcat-ref_table = 'SCUSTOM'.
+  ls_fcat-hotspot   = 'X'.
+  ls_fcat-col_pos   = 7.
+  APPEND ls_fcat TO gt_fcat.
+
+  CLEAR ls_fcat.
+  ls_fcat-fieldname = 'TELNO'.
+  ls_fcat-ref_table = 'SCUSTOM'.
+  ls_fcat-ref_field = 'TELEPHONE'. "출력 필드와 DDIC 필드의 이름이 다름
+  ls_fcat-col_pos   = 8.
+  APPEND ls_fcat TO gt_fcat.
+ENDFORM.`),
+          text('`REF_TABLE`과 `REF_FIELD`는 열의 DDIC 정보를 참조합니다. 전화번호는 조회한 고객의 `TELEPHONE`을 `GS_DATA-TELNO`에 넣고 [[unit-05|MODIFY]]로 `GT_DATA`에 반영하세요. 고객 정보가 비었다면 먼저 [[unit-05|READ TABLE]] 직후의 `sy-subrc`를 확인하세요.'),
+          table(['Booking Lists 열', 'Field Catalog 설정', '화면에서 확인할 점'], [
+            ['NAME', '`HOTSPOT = X` · `COL_POS = 7`', '이름만 클릭할 수 있나요? 클릭 동작은 [[bc405-04|NAME 클릭 처리하기]]에서 연결합니다.'],
+            ['TELNO', '`REF_TABLE = SCUSTOM` · `REF_FIELD = TELEPHONE` · `COL_POS = 8`', '기본 순서에서 이름 뒤에 전화번호가 보이나요? 저장한 Layout Variant도 확인하세요.'],
+            ['CANC_ICON', '`ICON = X` · `COLTEXT = CANCELLED` · `COL_POS = 15`', '취소된 예약에 [[bc410-03|Status Icon]] 값이 들어 있나요?'],
+            ['CANCELLED', '`NO_OUT = X`', '첫 화면에서는 숨겨지고 Layout에서 다시 선택할 수 있나요?'],
+            ['LIGHT', '`COLTEXT = Status`', '신호등을 쓰려면 [[bc405-04|EXCP_FNAME]]에 `LIGHT`를 지정하고 각 행에 값을 채웠나요?']
+          ]),
+          code('O01 Include · IT_FIELDCATALOG와 IT_OUTTAB 연결', `PERFORM set_fieldcatalog.
+CALL METHOD go_alv_grid->set_table_for_first_display
+  EXPORTING
+    i_structure_name = 'SBOOK'
+  CHANGING
+    it_outtab        = gt_data
+    it_fieldcatalog  = gt_fcat.`),
+          text('위 코드는 두 열을 추가하는 부분만 보여 줍니다. 파운데이션의 [[sap-gui-programs|ZBC405_PROCESS]] 예제에서는 다섯 열을 담은 FORM을 복사하고 `PERFORM set_fieldcatalog.`과 `IT_FIELDCATALOG`의 주석을 함께 해제하세요. 기존 최초 표시 호출과 예외 처리는 유지합니다.')
+        ]
+      },
+      { tab: 'l4', badge: 'Lesson 4', page: 'p. 173', title: 'Global Structure로 Field Catalog 만들기',
+        blocks: [
+          text('**이미 있는 열에서 제목 하나만 바꾸려면?** 이번 예제는 `BC400_S_FLIGHT`의 `CARRID`를 `Airline`으로 표시합니다. [[unit-04|Function Module]]로 열 목록을 받고 해당 행만 바꿉니다. 항공편 데이터는 따로 조회해 둡니다.'),
+          { type: 'practice', title: 'Global Structure로 Field Catalog 만들기',
+            planner: {phase: 'display', stage: 8, groupPrefix: 'ALV · 출력', keywords: ['LVC_FIELDCATALOG_MERGE', 'CT_FIELDCAT', 'DDIC에서 Field Catalog 만들기', 'Global Structure로 Field Catalog 만들기', 'ALV 열 제목 바꾸기', 'ALV 열 제목을 바꾸고 싶어', 'COLTEXT']},
+            steps: [
+              {step: '1', action: '출력 행과 Global Structure 비교', where: 'SE11 · TOP Include', detail: '[[sap-tcode-reference|SE11]]에서 `BC400_S_FLIGHT`에 `CARRID`가 있는지 봅니다. `GT_DATA`는 이 Structure를 행 타입으로 쓰고 `GT_FCAT`은 `LVC_T_FCAT`으로 선언합니다.'},
+              {step: '2', action: 'LVC_FIELDCATALOG_MERGE 실행', where: 'F01 Include', detail: '[[sap-tcode-reference|SE37]]에서 Interface를 확인합니다. `I_STRUCTURE_NAME`에 활성화된 DDIC 이름을 주고 `CT_FIELDCAT`으로 결과를 받습니다. 실패 시 최초 표시를 중단합니다.'},
+              {step: '3', action: '기존 열을 READ TABLE로 찾아 MODIFY', where: 'F01 Include · MERGE 성공 후', detail: '`FIELDNAME`으로 찾아 성공한 행의 `COLTEXT`만 [[unit-05|MODIFY]]합니다. 이미 있는 열을 또 APPEND하면 중복됩니다.'},
+              {step: '4', action: '완성한 GT_FCAT 전달', where: 'O01 Include · 첫 PBO', detail: '아래 FORM을 호출하고 `CHANGING`에 `it_outtab = gt_data`와 `it_fieldcatalog = gt_fcat`을 넣습니다. 전체 목록을 만들었으므로 Grid 호출에서 `I_STRUCTURE_NAME`은 생략합니다.'}
+            ] },
+          code('F01 Include · LVC_FIELDCATALOG_MERGE로 CARRID 제목 바꾸기', `FORM set_fieldcatalog.
+  DATA ls_fcat TYPE lvc_s_fcat.
+  CLEAR gt_fcat.
+
+  CALL FUNCTION 'LVC_FIELDCATALOG_MERGE'
+    EXPORTING
+      i_structure_name       = 'BC400_S_FLIGHT'
+    CHANGING
+      ct_fieldcat            = gt_fcat
+    EXCEPTIONS
+      inconsistent_interface = 1
+      program_error          = 2
+      OTHERS                 = 3.
+  IF sy-subrc <> 0 OR gt_fcat IS INITIAL.
+    MESSAGE 'Field Catalog 생성 실패' TYPE 'S' DISPLAY LIKE 'E'.
+    LEAVE TO SCREEN 0.
+  ENDIF.
+
+  READ TABLE gt_fcat INTO ls_fcat WITH KEY fieldname = 'CARRID'.
+  IF sy-subrc = 0.
+    ls_fcat-coltext = 'Airline'.
+    MODIFY gt_fcat FROM ls_fcat INDEX sy-tabix TRANSPORTING coltext.
+  ENDIF.
+ENDFORM.`),
+          text('앞의 Booking Lists와 이 예제는 출력 행 타입이 다릅니다. 한 Program에서는 `SET_FIELDCATALOG`을 한 가지 방식으로만 작성하세요. 빈 Grid가 뜨면 [[abap-error-guide|ALV Grid 표시 오류]]에서 확인 순서를 보세요.')
+        ]
+      },
+      { tab: 'l4', badge: 'Lesson 4', page: 'p. 173', title: 'NAME 클릭 처리하기',
+        blocks: [
+          text('**보충 실습** · Booking Lists의 `NAME`에 `HOTSPOT`을 켜면 클릭할 수 있습니다. 클릭한 고객 이름을 화면 아래에 표시하려면 `HOTSPOT_CLICK`을 처리할 Method를 Grid에 등록합니다.'),
+          { type: 'practice', title: 'NAME 클릭 처리하기',
+            planner: {phase: 'display', stage: 8, groupPrefix: 'ALV · 출력', keywords: ['HOTSPOT', 'HOTSPOT_CLICK', 'SET HANDLER', 'ALV 이름 클릭', 'ALV 셀 클릭', '클릭한 행 찾기']},
+            steps: [
+              {step: '1', action: 'NAME에 HOTSPOT 설정', where: 'F01 Include · SET_FIELDCATALOG', detail: '`NAME`을 APPEND하기 전에 `ls_fcat-hotspot = \'X\'.`를 넣습니다. TELNO에는 적용하지 않습니다.'},
+              {step: '2', action: 'HOTSPOT_CLICK 처리 Method 작성', where: 'TOP · DEFINITION / F01 · IMPLEMENTATION', detail: '[[sap-tcode-reference|SE24]]에서 Event의 Parameter를 확인합니다. `E_COLUMN_ID-FIELDNAME`으로 열을 확인하고 `ES_ROW_NO-ROW_ID`로 출력 행을 읽습니다.'},
+              {step: '3', action: 'Grid 생성 후 SET HANDLER 등록', where: 'O01 Include · 첫 PBO', detail: 'Grid를 만든 직후 `SET HANDLER lcl_grid_events=>on_hotspot FOR go_alv_grid.`를 한 번 실행합니다. 정렬한 뒤에도 클릭한 이름과 표시되는 이름이 같은지 확인합니다.'}
+            ] },
+          code('TOP과 F01 · HOTSPOT_CLICK으로 고객 이름 확인', `* TOP Include
+CLASS lcl_grid_events DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS on_hotspot FOR EVENT hotspot_click OF cl_gui_alv_grid
+      IMPORTING e_column_id es_row_no.
+ENDCLASS.
+
+* F01 Include · FORM 바깥
+CLASS lcl_grid_events IMPLEMENTATION.
+  METHOD on_hotspot.
+    DATA ls_data LIKE LINE OF gt_data.
+    CHECK e_column_id-fieldname = 'NAME' AND es_row_no-row_id > 0.
+    READ TABLE gt_data INTO ls_data INDEX es_row_no-row_id.
+    IF sy-subrc = 0.
+      MESSAGE ls_data-name TYPE 'S'.
+    ENDIF.
+  ENDMETHOD.
+ENDCLASS.`)
+        ]
+      },
       pendingSec('ex', 'Exercise 9', 'p. 147', 'Exercise 9: Provide Layout Variants in an ALV Grid (준비 중)'),
       pendingSec('ex', 'Exercise 10', 'p. 165', 'Exercise 10: Control the Layout of an ALV Grid (준비 중)'),
       pendingSec('ex', 'Exercise 11', 'p. 187', 'Exercise 11: Change the Properties of Columns Using the Field Catalog (준비 중)')
-    ], '12/17'
+    ], '12/17 · 12/21'
   );
 
   putBc405(5, 'ALV Events and Methods', 'ALV Events and Methods', 199,
@@ -4572,7 +4692,7 @@ ENDIF.`),
     'bc405-01': ['unit-07', 'bc405-02', 'sap-tcode-reference'],
     'bc405-02': ['unit-07', 'bc405-01', 'bc405-03', 'bc410-01', 'bc410-04', 'bc410-06', 'bc430-09', 'sap-tcode-reference', 'sap-gui-shortcuts'],
     'bc405-03': ['bc405-02', 'bc410-01', 'unit-04', 'unit-05', 'bc430-02', 'bc405-04', 'bc405-10', 'sap-gui-shortcuts'],
-    'bc405-04': ['bc405-03', 'bc405-05', 'bc405-10', 'unit-05', 'sap-tcode-reference'],
+    'bc405-04': ['bc405-03', 'bc405-05', 'bc405-10', 'unit-04', 'unit-05', 'bc430-02', 'sap-tcode-reference'],
     'bc405-05': ['bc405-04', 'bc405-10'],
     'bc405-06': ['bc405-07', 'unit-06'],
     'bc405-07': ['bc405-06', 'unit-06'],
@@ -4819,7 +4939,7 @@ ENDLOOP.`
                 badge: 'END-OF-SELECTION / 출력',
                 title: '완성된 출력용 Internal Table(`gt_output`)을 ALV로 표시',
                 code: 'CL_SALV_TABLE · FACTORY → DISPLAY',
-                desc: '출력 전에 조회·계산·`MODIFY`를 끝냅니다. **Screen 0100 · ALV Grid Control**을 지정한 과제는 [[bc405-03|ALV Grid Control]]에서 Custom Control과 Container를 연결하고 PBO에서 Grid를 표시합니다. 예약별 신호등과 행·Cell 색상은 [[bc405-04|INFO_FNAME과 CTAB_FNAME]], 정렬은 [[bc405-04|IT_SORT]]에서 확인하세요. SALV로 전체 화면을 출력할 때는 아래처럼 `FACTORY`에 `gt_output`을 넘기고 `go_salv`의 `DISPLAY`를 호출합니다. 실습 Program `ZABAP_F##_23`과 [[exam-2026-12-01|11/30 Exam 1-1]] · [[exam-2026-11-30-2|11/30 Exam 1-2]]에서도 전체 SALV 연결 코드를 확인할 수 있습니다.',
+                desc: '출력 전에 조회·계산·`MODIFY`를 끝냅니다. **Screen 0100 · ALV Grid Control**을 지정한 과제는 [[bc405-03|ALV Grid Control]]에서 Custom Control과 Container를 연결하고 PBO에서 Grid를 표시합니다. 예약별 신호등과 행·Cell 색상은 [[bc405-04|INFO_FNAME과 CTAB_FNAME]], 정렬은 [[bc405-04|IT_SORT]], 열 순서와 제목은 [[bc405-04|IT_FIELDCATALOG]]에서 확인하세요. SALV로 전체 화면을 출력할 때는 아래처럼 `FACTORY`에 `gt_output`을 넘기고 `go_salv`의 `DISPLAY`를 호출합니다. 실습 Program `ZABAP_F##_23`과 [[exam-2026-12-01|11/30 Exam 1-1]] · [[exam-2026-11-30-2|11/30 Exam 1-2]]에서도 전체 SALV 연결 코드를 확인할 수 있습니다.',
                 snippet: `END-OF-SELECTION.
   TRY.
       CALL METHOD cl_salv_table=>factory
@@ -5090,7 +5210,7 @@ END-OF-SELECTION.
           ['`ZBC405_F##_ALV`', 'Unit 3 Exercise 7', '[[bc405-03|Control Area와 Container Control]] 준비 · [[abap-textbook|BC405]] p. 107'],
           ['`ZBC405_F##_COPY`', 'Program ZBC405_F##_SOL', 'SOL 복사본 · 조회 결과를 `gt_flights`에 담아 [[bc405-01|WRITE]]로 출력'],
           ['`ZBC405_F##_SOL`', 'Include ZBC405_F##_SOL', '교재 Exercise에서 만든 원본 · [[bc405-02|TABBED BLOCK]]과 Pushbutton'],
-          ['`ZBC405_PROCESS`', 'Process', '파운데이션 예제 · Screen 0100에서 [[bc405-03|SET_TABLE_FOR_FIRST_DISPLAY]] 호출'],
+          ['`ZBC405_PROCESS`', 'Process', '파운데이션 예제 · Screen 0100에서 [[bc405-03|SET_TABLE_FOR_FIRST_DISPLAY]] 호출 · Booking Lists의 [[bc405-04|Field Catalog 직접 만들기]]'],
           ['`ZQUIZ_F##_11`', 'Report ZQUIZ_F##_11', 'Quiz 11']
         ])
       ),
@@ -7404,7 +7524,7 @@ DELETE gt_output WHERE book_cnt < pa_cnt.
     'bc405-01': ['ZBC405_F##_COPY'],
     'bc405-02': ['ZBC405_ABAP_F##_01', 'ZBC405_F##_SOL', 'ZBC405_F##_COPY'],
     'bc405-03': ['ZALV_F##', 'ZBC405_F##_ALV', 'ZBC405_PROCESS'],
-    'bc405-04': ['ZALV_F##']
+    'bc405-04': ['ZALV_F##', 'ZBC405_PROCESS']
   })) {
     const rel = docs[unit].sections.find(s => s.title === '관련 문서');
     rel.blocks[0].paragraphs.push('[[sap-gui-programs|ZBC405_F##]] 실습 Program · ' + programs.map(name => '[[sap-gui-programs|' + name + ']]').join(' · '));
