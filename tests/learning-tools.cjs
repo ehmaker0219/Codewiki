@@ -419,10 +419,33 @@ for(const [tab,mode] of [['TAB1','Local'],['TAB2','PAI']]){
   assert.equal(tools.resolveLinkTarget(index,'bc410-06',label)?.tabId,'l2');
   assert.ok(tools.search(index,program).some(r=>r.doc.id==='bc410-06'));
 }
-for(const prog of ['SAPMZSCREEN_F##','SAPMZBC410_SOLUTION_F##','SAPMZNAVI_SCREEN_F##','SAPMZQUIZM1_F##']){
+for(const prog of ['SAPMZSCREEN_F##','SAPMZBC410_SOLUTION_F##','SAPMZNAVI_SCREEN_F##','SAPMZQUIZM1_F##','SAPMZQUIZM3_F##']){
   const hits=tools.search(index,prog).map(r=>r.doc.id);
   assert.ok(hits.includes('sap-gui-programs'),`${prog} must appear in sap-gui-programs`);
   assert.ok(hits.includes('bc410-01'),`${prog} must link back to bc410-01`);
+}
+const quizm3 = 'SAPMZQUIZM3_F##';
+const quizm3Row = tools.resolveLinkTarget(index,'sap-gui-programs',quizm3);
+assert.equal(quizm3Row.tabId,'zbc410');
+const quizm3List = docs['sap-gui-programs'].sections[Number(quizm3Row.sectionId.slice(4))-1];
+assert.equal(tools.plain(quizm3List.blocks[quizm3Row.blockIndex].rows[quizm3Row.rowIndex][0]),quizm3);
+for (const name of [quizm3, 'Z_GET_EARLY_BOOKING_F##', 'YBOOKCUST_F##', 'ZTTBOOK_F##',
+  ...['TOP','O01','I01','F01'].map(suffix => quizm3 + '_' + suffix)]) {
+  const hit = tools.search(index,name)[0];
+  assert.equal(hit.doc.id,'sap-gui-programs',name);
+  assert.equal(hit.sectionTab,'zbc410',name);
+  const fromSap = tools.search(index,name.replace('##','07').toLowerCase())[0];
+  assert.equal(fromSap.sectionId,hit.sectionId,name);
+  assert.deepEqual(fromSap.location,hit.location,name);
+}
+const quizm3Details = docs['sap-gui-programs'].sections.find(s=>s.tab==='zbc410' && s.title.startsWith('QUIZM3'));
+const quizm3Text = tools.plain(JSON.stringify(quizm3Details.blocks));
+assert.match(quizm3Text,/pa_all → A.*pa_val → V.*pa_can → C.*ok_code = 'SCH'/);
+assert.match(quizm3Text,/100 초과 → 3.*50 이상 100 이하 → 2.*50 미만 → 1/);
+assert.match(quizm3Text,/CANCELLED = 'X'.*C610.*DAYS >= 150.*COL_NEGATIVE.*ITAB_COL/);
+assert.match(quizm3Text,/SET_SORT.*IT_SORT.*주석/);
+for (const unit of ['bc410-01','bc410-03','bc405-03','bc405-04']) {
+  assert.ok(JSON.stringify(docs[unit]).includes('[[sap-gui-programs|'+quizm3+']]'),unit);
 }
 for(const [prog, unitId] of [['ZABAP_F##_20','bc430-03'],['ZABAP_F##_21','unit-05'],['ZABAP_F##_22','bc430-09'],['ZABAP_F##_23','abap-thinking-flow']]){
   const hits=tools.search(index,prog).map(r=>r.doc.id);

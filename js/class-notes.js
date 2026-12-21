@@ -4948,7 +4948,8 @@ END-OF-SELECTION.
     hideSectionNumbers: true,
     title: 'SAP GUI 프로그램 정리표',
     subtitle: 'SE80 · Package ZBC400_F## · ZBC410_F## · ZBC405_F## 실습 Program 정리',
-    aliases: ['SAP GUI 프로그램 정리표', '프로그램 정리표', '실습 프로그램 정리표', 'ZBC400_F##', 'ZBC410_F##', 'ZBC405_F##'],
+    aliases: ['SAP GUI 프로그램 정리표', '프로그램 정리표', '실습 프로그램 정리표', 'ZBC400_F##', 'ZBC410_F##', 'ZBC405_F##',
+      'SAPMZQUIZM3_F##', 'Z_GET_EARLY_BOOKING_F##', 'ZTTBOOK_F##', 'YBOOKCUST_F##'],
     tcodes: [],
     specs: {
       'ZBC400_F##': 'BC400 · BC430 Report & Dictionary 실습',
@@ -5048,7 +5049,7 @@ END-OF-SELECTION.
           type: 'callout',
           style: 'point',
           title: '기존 Package와 분리 기준',
-          body: 'BC410 Screen Program은 `ZBC410_F##`에서 찾으세요. BC400 · BC430 실습은 `ZBC400_F##`, BC405 Selection Screen과 ALV 실습은 `ZBC405_F##`에 있습니다.'
+          body: 'BC410 Screen Program은 `ZBC410_F##`에서 찾으세요. ALV Grid를 사용하는 **QUIZM3**도 이 Package에 있습니다. BC400 · BC430 실습은 `ZBC400_F##`, BC405 교재 실습은 `ZBC405_F##`에 있습니다.'
         }
       ),
       progSec('zbc410', 'ZBC410_F## · Screen Program (Dynpro) 실습 목록',
@@ -5059,8 +5060,27 @@ END-OF-SELECTION.
           ['`SAPMZSCREEN_TAB2_F##`', '**Tabstrip · PAI Scrolling**', '모든 탭이 Subscreen Area 하나를 공유합니다. `FctType`을 공백으로 두고, 탭을 누르면 PAI에서 `activetab`을 바꾼 뒤 PBO에서 해당 Subscreen을 표시합니다. [[bc410-06|PAI Tabstrip 만드는 방법]]'],
           ['`SAPMZBC410_SOLUTION_F##`', '**교재 Exercise 용**', 'BC410 교재 Exercise 풀이 Program — `PAI` `CHECK_SFLIGHT`(`SDYN_CONN` 키로 `SFLIGHT` `SELECT SINGLE`, 미조회 시 `CLEAR wa_sflight.` + `MESSAGE i007(bc410).`) · `USER_COMMAND_0100`/`0150` · Modal Dialog Box `CALL SCREEN 150 STARTING AT`'],
           ['`SAPMZNAVI_SCREEN_F##`', '**Screen 내비게이팅 시연**', '강사님이 Screen 간 내비게이팅(Static `Next Screen`, Dynamic `SET SCREEN` / `LEAVE TO SCREEN`, `CALL SCREEN` 후 `LEAVE TO SCREEN 0.` 복귀 스택)을 보여 주기 위해 만든 시연용 Program'],
-          ['`SAPMZQUIZM1_F##`', '**수업 퀴즈**', 'Screen Program 퀴즈 실습 — `PAI` `GET_DATA`(`YT1001_F00` 사번 `pernr` 기준 `SELECT SINGLE`, 미조회 시 `CLEAR yt1001_f00.`, 성별 `gesch` `\'1\'`/`\'2\'`에 따라 `gv_male`/`gv_female` Radio Button 매핑) · `USER_COMMAND_0100`(`LEAVE TO SCREEN 0.`)']
+          ['`SAPMZQUIZM1_F##`', '**수업 퀴즈**', 'Screen Program 퀴즈 실습 — `PAI` `GET_DATA`(`YT1001_F00` 사번 `pernr` 기준 `SELECT SINGLE`, 미조회 시 `CLEAR yt1001_f00.`, 성별 `gesch` `\'1\'`/`\'2\'`에 따라 `gv_male`/`gv_female` Radio Button 매핑) · `USER_COMMAND_0100`(`LEAVE TO SCREEN 0.`)'],
+          ['`SAPMZQUIZM3_F##`', '**수업 퀴즈 · 예약 조회**', '항공편과 [[bc410-03|Radio Button Group]]에서 고른 예약 상태로 `Z_GET_EARLY_BOOKING_F##`을 호출합니다. [[bc405-03|ALV Grid Control]]에서 예약별 `DAYS`와 취소 여부를 신호등·행·Cell 색상으로 구분합니다.']
         ])
+      ),
+      progSec('zbc410', 'QUIZM3 · 예약 조회와 ALV Grid 표시',
+        text('**조회 결과와 출력용 Table을 나눠 보세요.** `SCH`로 조회한 예약은 `gt_booking`에 받습니다. 조회에 성공하면 `SET_DISPLAY_DATA`가 예약마다 표시용 필드를 채워 `gt_data`에 담고, `INIT_ALV`가 이 Table을 화면에 표시합니다.'),
+        table(['Include', '확인할 내용'], [
+          ['`SAPMZQUIZM3_F##_TOP`', '`TABLES sbook`과 `ok_code`를 선언합니다. `gt_booking`은 `ZTTBOOK_F##` 타입입니다. 출력용 `ts_data`는 `INCLUDE TYPE YBOOKCUST_F##`으로 [[bc430-02|Global Structure]]의 필드를 가져온 뒤 `LIGHT`, `COLOR`, `ITAB_COL`을 추가합니다.'],
+          ['`SAPMZQUIZM3_F##_O01` · PBO', '`STATUS_0100`에서 `S100`과 `T100`을 설정합니다. `CLEAR_OK_CODE`가 실행될 때마다 `ok_code`를 비우고 `SBOOK-CARRID`, `CONNID`, `FLDATE`에 각각 `AA`, `0017`, `20260528`을 다시 넣습니다.'],
+          ['`SAPMZQUIZM3_F##_I01` · PAI', "`GET_DATA`의 `CASE gc_mark`에서 `pa_all` → `A`, `pa_val` → `V`, `pa_can` → `C`로 `gv_status`를 정합니다. `ok_code = 'SCH'`일 때만 조회합니다. `USER_COMMAND_0100`에서 `BACK`·`CANCEL`은 `LEAVE TO SCREEN 0`, `EXIT`는 `LEAVE PROGRAM`으로 처리합니다."],
+          ['`SAPMZQUIZM3_F##_F01`', '`SET_DISPLAY_DATA`에서 `gt_data`를 비운 뒤 `gt_booking`을 한 행씩 읽습니다. 매번 `gs_data`를 비우고 [[unit-05|MOVE-CORRESPONDING]]으로 같은 이름의 필드를 옮긴 뒤 신호등과 색상을 정해 `APPEND gs_data TO gt_data`로 추가합니다.']
+        ]),
+        text('**I01 · [[unit-04|CALL FUNCTION]]**  `Z_GET_EARLY_BOOKING_F##`에 `iv_carrid`, `iv_connid`, `iv_fldate`, `iv_status`를 보내고 `et_data`를 `gt_booking`에 받습니다. `sy-subrc = 0`이면 `SET_DISPLAY_DATA`를 호출합니다. `1`은 예약 없음, `2`는 잘못된 조회 옵션, 그 외 오류는 조회 실패로 안내합니다.'),
+        table(['F01 · 예약별 조건', '출력 행에 넣는 값', 'SET_LAYOUT 연결'], [
+          ['`DAYS` 값에 따른 신호등', '100 초과 → `3` 초록 · 50 이상 100 이하 → `2` 노랑 · 50 미만 → `1` 빨강', '`EXCP_FNAME` → `LIGHT` · `EXCP_LED` 켜기'],
+          ["`CANCELLED = 'X'`", '해당 행의 `COLOR`에 `C610`을 넣습니다.', '`INFO_FNAME` → `COLOR`'],
+          ['`DAYS >= 150`', '`DAYS` Cell에 `COL_NEGATIVE`를 지정하고 `gs_itcol`을 `gs_data-itab_col`에 추가합니다.', '`CTAB_FNAME` → `ITAB_COL`']
+        ]),
+        text('**O01 · INIT_ALV**  `go_container`가 비어 있으면 `MY_CONTROL_AREA`에 Custom Container와 ALV Grid를 만들고 [[bc405-03|SET_TABLE_FOR_FIRST_DISPLAY]]에 `YBOOKCUST_F##`, `gs_layout`, `gt_data`를 넘깁니다. 이후 Grid가 연결돼 있으면 `REFRESH_TABLE_DISPLAY`로 바뀐 내용을 표시합니다.',
+          '**현재 적용 범위**  `SET_LAYOUT`에서 줄무늬와 열 너비 자동 조절, [[bc405-04|INFO_FNAME과 CTAB_FNAME]]을 설정합니다. `SET_SORT`는 `NAME` 오름차순을 준비하지만 `IT_SORT` 전달은 주석 처리돼 있습니다. `IS_VARIANT`, `I_SAVE`, `IT_TOOLBAR_EXCLUDING`도 주석 상태입니다.',
+          'Module 실행 순서와 화면 배치는 [[sap-tcode-reference|SE51]]의 Flow Logic과 Layout에서, 실제 조회 조건과 `DAYS` 계산식은 [[sap-tcode-reference|SE37]]의 Function Module 원본에서 확인하세요.')
       ),
       progSec('zbc405', 'ZBC405_F## · 실습 Program 7개',
         text('[[sap-tcode-reference|SE80]]의 Repository Browser에서 **Package**에 `ZBC405_F##`을 입력하세요. **Programs**를 펼치고 Object Name을 더블클릭하세요.'),
@@ -7352,7 +7372,7 @@ DELETE gt_output WHERE book_cnt < pa_cnt.
   methodRelated.blocks[0].paragraphs.push('[[abap-thinking-flow|Report Program 사고 흐름]]의 Decision Tree에서 Function Module·Method를 불러오고, 값을 보내고 받는 순서를 볼 수 있어요.');
   docs['sap-gui-programs'].sections.push(
     { tab: 'zbc400', ...related(['unit-02', 'unit-04', 'unit-05', 'unit-07', 'bc430-02', 'bc430-03', 'bc430-09', 'basic-session-review', 'abap-thinking-flow', 'abap-sql-guide', 'sap-tcode-reference']) },
-    { tab: 'zbc410', ...related(['bc410-01', 'bc410-02', 'bc410-03', 'bc410-04', 'bc410-05', 'bc410-06', 'screen-program-structure', 'unit-02', 'unit-07', 'abap-thinking-flow', 'sap-tcode-reference', 'sap-gui-shortcuts']) },
+    { tab: 'zbc410', ...related(['bc410-01', 'bc410-02', 'bc410-03', 'bc410-04', 'bc410-05', 'bc410-06', 'screen-program-structure', 'bc405-03', 'bc405-04', 'unit-02', 'unit-04', 'unit-05', 'unit-07', 'abap-thinking-flow', 'sap-tcode-reference', 'sap-gui-shortcuts']) },
     { tab: 'zbc405', ...related(['bc405-01', 'bc405-02', 'bc405-03', 'bc405-04', 'unit-05', 'unit-06', 'abap-sql-guide', 'sap-tcode-reference', 'sap-gui-shortcuts']) }
   );
   docs['screen-program-structure'].sections.push(
@@ -7364,6 +7384,10 @@ DELETE gt_output WHERE book_cnt < pa_cnt.
     if (rel?.blocks?.[0]?.paragraphs?.[0]) {
       rel.blocks[0].paragraphs[0] += ' · [[screen-program-structure|Screen Program 구조]]';
     }
+  }
+  for (const unit of ['bc410-01', 'bc410-03', 'bc405-03', 'bc405-04']) {
+    const rel = docs[unit].sections.find(s => s.title === '관련 문서');
+    rel.blocks[0].paragraphs.push('[[sap-gui-programs|SAPMZQUIZM3_F##]] · ZBC410_F##에서 Radio Button으로 예약 상태를 고르고 ALV Grid에 조회 결과를 표시하는 실습입니다.');
   }
   docs['basic-session-review'].sections.push(
     related(['unit-02', 'unit-03', 'unit-04', 'unit-05', 'unit-06', 'unit-07', 'bc430-02', 'abap-sql-guide', 'abap-thinking-flow', 'sap-tcode-reference'])

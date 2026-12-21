@@ -93,7 +93,10 @@
     const doc = window.WIKI_DOCS?.[link.docId];
     const tab = doc?.sectionTabs?.find(item => item.id === link.tab);
     if (!tab) return '';
-    const href = '#doc/' + (window.CodeWikiApp?.documentPath?.(doc, link.tab) || link.docId + '/' + link.tab);
+    const app = window.CodeWikiApp;
+    const path = app?.documentPath?.(doc, link.tab) || link.docId + '/' + link.tab;
+    const point = window.CodeWikiLearning?.resolveLinkTarget?.(app?.getSearchIndex?.() || [], link.docId, link.term, { tabId: link.tab });
+    const href = '#doc/' + path + (point?.sectionId ? '?section=' + encodeURIComponent(point.sectionId) : '');
     const textLabel = doc.sidebarTabs ? tab.label : docPrefix(doc) + ' · ' + tab.label;
     return '<a class="wiki-link kmap-focus-open" href="' + esc(href) +
       '" data-doc="' + esc(link.docId) + '" data-doc-tab="' + esc(link.tab) + '" data-doc-term="' + esc(link.term) +
@@ -244,7 +247,7 @@
     host.setAttribute('aria-label', map.data.title || 'Report Program');
     host.innerHTML = '<header class="kmap-header"><div><h1>' + esc(map.data.title) +
       '</h1><p>단계를 눌러 흐름을 따라가고, 세부 항목에서 관련 문서를 열어 보세요.</p></div>' +
-      '<a class="kmap-planner-link" href="#planner" data-planner-scope="' + map.key + '">' +
+      '<a class="kmap-planner-link" href="#planner/' + map.key + '" data-planner-scope="' + map.key + '">' +
       '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>' +
       '코드플래너에서 찾기</a></header>' +
       '<div id="kmapStage" class="kmap-stage" tabindex="0" aria-label="' + esc('확대하며 탐색하는 ' + (map.data.title || 'Report Program')) + '">' +
@@ -328,10 +331,10 @@
     route();
   }
 
+  const browserHandlesLink = event => event.defaultPrevented || event.button > 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
   host?.addEventListener('click', event => {
-    if (!visible()) return;
+    if (!visible() || browserHandlesLink(event)) return;
     if (event.target.closest('a[data-planner-scope]')) {
-      if (event.defaultPrevented || event.button > 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       if (typeof window.CodeWikiPlanner?.open === 'function') {
         event.preventDefault();
         window.CodeWikiPlanner.open(activeMap().key);
@@ -387,6 +390,7 @@
   Object.values(MAPS).forEach(map => {
     map.trigger?.addEventListener('click', event => {
       if (!allowed) { event.preventDefault(); return; }
+      if (browserHandlesLink(event)) return;
       if (window.location.hash === map.hash) { event.preventDefault(); focusView(); }
     });
   });

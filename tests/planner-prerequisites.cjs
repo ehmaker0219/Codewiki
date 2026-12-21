@@ -448,7 +448,7 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   const checklist = context.document.getElementById('examPlan');
   const guideSlot = context.document.getElementById('alvPlan');
   const activePanel = () => elements.get('alvPanel').hidden ? checklist : guideSlot;
-  const clickIn = host => dataset => host.onclick({ target: { closest: () => ({dataset, getAttribute: () => 'false'}) } });
+  const clickIn = host => dataset => host.onclick({ target: { closest: () => ({dataset, getAttribute: () => 'false'}) }, preventDefault() {} });
   const click = clickIn(slot);
   const clickPlan = data => clickIn(activePanel())(data);
   const step = () => activePanel().innerHTML.match(/data-action="step-done" data-task="([^"]+)" data-owner="(\d+)"/);
@@ -864,7 +864,11 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   console.log('PASS: independent ALV guide progress, account isolation and switching to a basket item');
 
   const opened = [];
-  window.CodeWikiFoundation = { isOwnerUser: () => true, openSnippet: id => opened.push(id) };
+  window.location.href = 'https://example.org/class/index.html?private=1#alv';
+  window.CodeWikiFoundation = {
+    isOwnerUser: () => true, openSnippet: id => opened.push(id),
+    snippetHash: id => '#foundation/alv/' + id.replace('planner-alv-', 'process-')
+  };
   const walkthrough = tasksFor('alv');
   for (const row of walkthrough.filter(row => !row.done)) {
     assert.doesNotMatch(guideSlot.innerHTML, /save_ok|save ok|Layout용 변수 확인|Screen 0100 입력 필드 확인/i);
@@ -876,7 +880,11 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
     }
     if (['gridSort', 'gridExclude'].includes(row.key)) {
       const snippet = row.key === 'gridSort' ? 'planner-alv-sort' : 'planner-alv-exclude';
-      assert.ok(guideSlot.innerHTML.includes('data-snippet="' + snippet + '"'));
+      const href = 'https://example.org/class/index.html' + window.CodeWikiFoundation.snippetHash(snippet);
+      assert.ok(guideSlot.innerHTML.includes('<a href="' + href + '" class="cp-foundation" data-snippet="' + snippet + '"'));
+      for (const fields of [{ctrlKey:true}, {metaKey:true}, {shiftKey:true}, {button:1}]) {
+        guideSlot.onclick({...fields, target: { closest: () => ({ dataset: {snippet} }) }, preventDefault: assert.fail });
+      }
       await clickPlan({snippet});
     }
     if (['dynproTop', 'reportName', 'performData'].includes(row.key)) {
@@ -892,6 +900,7 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   assert.equal(elements.get('alvProgress').value, walkthrough.length);
   assert.equal(api.plan().items.length, 1);
   delete window.CodeWikiFoundation;
+  delete window.location.href;
   console.log('PASS: ALV Include and E01 handoff, direct OK_CODE handling, complete walkthrough');
 
   // A saved detail from the old calculation section must reopen inside the

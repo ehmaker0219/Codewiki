@@ -683,6 +683,7 @@ code, pre {
 }
 
 .search-item {
+  text-decoration: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2763,6 +2764,7 @@ body:not(.authenticated) .app-layout {
 }
 
 .doc-syntax-btn {
+  text-decoration: none;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -2922,6 +2924,7 @@ body:not(.authenticated) .app-layout {
 }
 
 .doc-tab-btn {
+  text-decoration: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -3445,6 +3448,8 @@ body.maintenance-locked {
 }
 
 .foundation-mode-tab {
+  text-decoration: none;
+  text-align: center;
   padding: 7px 14px;
   overflow-wrap: anywhere;
   border: 0;
@@ -4478,6 +4483,8 @@ body.guide-lightbox-open {
   gap: 7px;
 }
 .fi-tab-btn {
+  text-decoration: none;
+  text-align: center;
   padding: 7px 12px;
   border: 1px solid var(--border-subtle);
   border-radius: 10px;

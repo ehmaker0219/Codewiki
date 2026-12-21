@@ -751,10 +751,19 @@ PROCESS AFTER INPUT.
   const trigger = document.getElementById('openFoundationBtn');
   const shell = document.getElementById('appShell');
 
+  // Only published modes and ALV cards are valid destinations.
+  const modeHash = id => id === 'alv' ? '#foundation' : '#foundation/' + id;
+  const cardHash = id => '#foundation/alv/' + id;
+  const views = new Map(Object.keys(modes).map(mode => [modeHash(mode), { mode }]));
+  for (const snippet of PROCESS_SNIPPETS) views.set(cardHash(snippet.id), { mode: 'alv', snippet });
+  const isPageHash = hash => views.has(hash);
+  function snippetHash(id) {
+    const hash = cardHash(PLANNER_SNIPPETS.get(id));
+    return isPageHash(hash) ? hash : null;
+  }
+
   let session = null;
-  let mounted = false;
-  let activeMode = 'alv';
-  let pendingSnippet = null;
+  let renderedView = null;
   const copyTimers = new WeakMap();
 
   function esc(value) {
@@ -800,22 +809,23 @@ PROCESS AFTER INPUT.
     return Boolean(resolveAccess(user));
   }
 
-  function visible() {
-    return Boolean(session) && window.location.hash === '#foundation' &&
+  function canOpen() {
+    return Boolean(session) &&
       window.CodeWikiTelemetry?.isMenuEnabled?.('page:foundation') !== false &&
       (!window.CodeWikiAuth?.getSessionToken || Boolean(window.CodeWikiAuth.getSessionToken()));
   }
 
+  function visible() {
+    return isPageHash(window.location.hash) && canOpen();
+  }
+
   function openSnippet(id) {
-    const target = COPY_TARGETS.get(PLANNER_SNIPPETS.get(id));
-    if (!target || !host || !trigger || !session ||
-        window.CodeWikiTelemetry?.isMenuEnabled?.('page:foundation') === false) return false;
+    const hash = snippetHash(id);
+    if (!hash || !host || !trigger || !canOpen()) return false;
     const current = resolveAccess(window.CodeWikiAuth?.getCurrentUser?.());
     if (!current || current.id !== session.id || current.preview !== session.preview) return false;
-    // Keep the destination scoped to this session and use the normal tab URL.
-    pendingSnippet = target;
-    if (window.location.hash === '#foundation') route();
-    else window.location.hash = '#foundation';
+    if (window.location.hash === hash) revealSnippet(views.get(hash));
+    else window.location.hash = hash;
     return true;
   }
 
@@ -890,9 +900,8 @@ PROCESS AFTER INPUT.
     `;
   }
 
-  function render() {
+  function render(activeMode) {
     if (!host || !session) return;
-    mounted = true;
     const { groups: currentGroups, intro } = modes[activeMode];
     host.innerHTML = `
       <header class="foundation-header">
@@ -900,7 +909,7 @@ PROCESS AFTER INPUT.
         <p>${esc(intro)} <strong>강조된 &lt;이름&gt;은 괄호까지 과제에 맞게 바꾸세요.</strong></p>
         ${activeMode === 'alv' ? '<a class="foundation-snippet-link wiki-link" href="#doc/bc405-04/l1" data-doc="bc405-04" data-doc-tab="l1" data-doc-term="Layout Variant">ALV Design · Layout Variant와 저장 범위 보기 →</a>' : ''}
         <div class="foundation-mode-tabs" role="tablist" aria-label="파운데이션 프로그램 유형">
-          ${Object.entries(modes).map(([id, mode]) => `<button type="button" class="foundation-mode-tab${activeMode === id ? ' active' : ''}" role="tab" aria-selected="${activeMode === id}" data-foundation-mode="${id}">${esc(mode.label)}</button>`).join('')}
+          ${Object.entries(modes).map(([id, mode]) => `<a href="${modeHash(id)}" class="foundation-mode-tab${activeMode === id ? ' active' : ''}" role="tab" aria-selected="${activeMode === id}" data-foundation-mode="${id}">${esc(mode.label)}</a>`).join('')}
         </div>
         <span id="foundationCopyStatus" class="foundation-copy-status" role="status" aria-live="polite"></span>
       </header>
@@ -916,10 +925,24 @@ PROCESS AFTER INPUT.
     `;
   }
 
+  function revealSnippet(view) {
+    const heading = host.querySelector('#foundation-' + view.snippet.id);
+    if (!heading) return;
+    // The Planner may still be closing in this hashchange. Don't steal focus
+    // if the user has already opened a different card before the next frame.
+    const reveal = () => {
+      if (!visible() || views.get(window.location.hash) !== view || heading.isConnected === false) return;
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+      heading.closest('article').scrollIntoView({ block: 'start', behavior: 'instant' });
+    };
+    if (window.requestAnimationFrame) window.requestAnimationFrame(reveal);
+    else reveal();
+  }
+
   function route() {
     if (!host || !trigger) return;
-    const snippet = pendingSnippet;
-    pendingSnippet = null;
+    const view = views.get(window.location.hash);
     const open = visible();
     const entering = open && host.hidden;
     host.hidden = !open;
@@ -930,24 +953,15 @@ PROCESS AFTER INPUT.
     window.CodeWikiApp?.clearDocumentSelection?.();
     window.CodeWikiApp?.setPageTitle?.('파운데이션');
     document.getElementById('quizModeBtn')?.classList.add('hidden');
-    if (snippet && activeMode !== 'alv') {
-      mounted = false;
-      activeMode = 'alv';
+    if (!entering && renderedView === view) return;
+    const focusTab = host.contains?.(document.activeElement) && document.activeElement?.hasAttribute('data-foundation-mode');
+    if (renderedView?.mode !== view.mode) render(view.mode);
+    renderedView = view;
+    if (view.snippet) revealSnippet(view);
+    else {
+      if (focusTab) host.querySelector(`[data-foundation-mode="${view.mode}"]`)?.focus({ preventScroll: true });
+      window.scrollTo?.({ top: 0, behavior: 'instant' });
     }
-    if (!mounted) render();
-    const heading = snippet && host.querySelector('#foundation-' + snippet.id);
-    if (heading) {
-      // The Planner closes its modal later in the same hashchange. Until then
-      // the destination is inert and scrolling would also change Planner history.
-      const reveal = () => {
-        if (!visible() || heading.isConnected === false) return;
-        heading.tabIndex = -1;
-        heading.focus({ preventScroll: true });
-        heading.closest('article').scrollIntoView({ block: 'start', behavior: 'instant' });
-      };
-      if (window.requestAnimationFrame) window.requestAnimationFrame(reveal);
-      else reveal();
-    } else if (entering) window.scrollTo?.({ top: 0, behavior: 'instant' });
   }
 
   function setUser(user) {
@@ -958,8 +972,7 @@ PROCESS AFTER INPUT.
       return;
     }
     session = next;
-    pendingSnippet = null;
-    mounted = false;
+    renderedView = null;
     if (trigger) {
       trigger.hidden = !session;
       trigger.classList.remove('active');
@@ -971,7 +984,7 @@ PROCESS AFTER INPUT.
       }
       shell?.classList.remove('foundation-hidden');
       // Only clear #foundation once a signed-in non-owner is confirmed, preserving deep-link reload for the owner.
-      if (user && window.location.hash === '#foundation') {
+      if (user && isPageHash(window.location.hash)) {
         try {
           history.replaceState(null, '', '#doc/' + (window.CodeWikiApp?.getCurrentDocId?.() || 'welcome-abap'));
         } catch {}
@@ -982,7 +995,7 @@ PROCESS AFTER INPUT.
   }
 
   function leave() {
-    if (window.location.hash === '#foundation') {
+    if (isPageHash(window.location.hash)) {
       try {
         history.replaceState(null, '', '#doc/' + (window.CodeWikiApp?.getCurrentDocId?.() || 'welcome-abap'));
       } catch {}
@@ -992,16 +1005,6 @@ PROCESS AFTER INPUT.
 
   host?.addEventListener('click', e => {
     if (!visible()) return;
-    const modeBtn = e.target?.closest?.('[data-foundation-mode]');
-    if (modeBtn) {
-      const nextMode = modeBtn.dataset.foundationMode;
-      if (Object.hasOwn(modes, nextMode) && nextMode !== activeMode) {
-        activeMode = nextMode;
-        render();
-        host.querySelector(`[data-foundation-mode="${nextMode}"]`)?.focus?.({ preventScroll: true });
-      }
-      return;
-    }
     const copyBtn = e.target?.closest?.('[data-copy-target]');
     if (!copyBtn || copyBtn.disabled) return;
     const snippet = COPY_TARGETS.get(copyBtn.dataset.copyTarget);
@@ -1023,25 +1026,22 @@ PROCESS AFTER INPUT.
     }).finally(() => { copyBtn.disabled = false; });
   });
 
-  trigger?.addEventListener('click', () => {
-    if (!session) return;
-    if (window.location.hash === '#foundation') {
-      route();
-      return;
-    }
-    window.location.hash = '#foundation';
+  trigger?.addEventListener('click', event => {
+    if (!canOpen()) event.preventDefault();
   });
-
-  if (window.CodeWikiApp?.registerPage) window.CodeWikiApp.registerPage('foundation', route);
-  else window.addEventListener('hashchange', route);
 
   window.CodeWikiFoundation = {
     OWNER_ID,
     setUser,
+    isPageHash,
+    snippetHash,
     openSnippet,
     leave,
     isOwnerUser: isEligible
   };
+
+  if (window.CodeWikiApp?.registerPage) window.CodeWikiApp.registerPage('foundation', route);
+  else window.addEventListener('hashchange', route);
 
   setUser(window.CodeWikiAuth?.getCurrentUser?.() || null);
 })();

@@ -139,6 +139,8 @@ const runtime = { session: { role:'student' }, DEFAULT_FLAGS: {},
   history: { replaceState(_a,_b,hash) { runtime.window.location.hash = hash; } }
 };
 vm.createContext(runtime);
+vm.runInContext(telemetry.slice(telemetry.indexOf('  const featurePages ='), telemetry.indexOf('  let session =')), runtime);
+vm.runInContext(telemetry.slice(telemetry.indexOf('  function featureForHash('), telemetry.indexOf('  function resolveCurrentContext(')), runtime);
 vm.runInContext(telemetry.slice(telemetry.indexOf('  function applyFeatureFlags()'), telemetry.indexOf('  function renderSpotlight()')), runtime);
 const apply = () => vm.runInContext('applyFeatureFlags()', runtime);
 for (const hash of ['#doc/exam-future/details','#doc/old-review','#doc/basic-session-review']) {

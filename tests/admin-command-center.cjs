@@ -5,6 +5,13 @@ const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
 const read = rel => fs.readFileSync(path.join(root, rel), 'utf8');
+const appSource = read('js/app.js');
+const pageHash = vm.runInNewContext(appSource.slice(appSource.indexOf('  function pageHash('), appSource.indexOf('  function pageFor(')) + 'pageHash', {
+  window: {
+    CodeWikiFoundation: { isPageHash: h => ['#foundation/report', '#foundation/alv/process-init'].includes(h) },
+    CodeWikiFiStudy: { isPageHash: h => h === '#fi/step2' }
+  }
+});
 const flush = () => new Promise(resolve => setImmediate(resolve));
 const featureTabs = [
   { key: 'page:planner', label: '코드플래너', visits: 10 },
@@ -137,7 +144,7 @@ async function testTelemetryAndLiveNotice() {
       'exam-2026-12-01': { id: 'exam-2026-12-01', title: '11/30 Exam 1-1', programReview: true }
     },
     addEventListener: (k, fn) => { winEvents[k] = fn; },
-    CodeWikiApp: { openDoc: (...args) => openedDocs.push(args) },
+    CodeWikiApp: { pageHash, openDoc: (...args) => openedDocs.push(args) },
     CodeWikiExamChecklist: {
       setMaintenance(locked) {
         checklistLocks.push(locked);
@@ -305,6 +312,13 @@ async function testTelemetryAndLiveNotice() {
   switchTab('#alv');
   assert.equal(window.location.hash, '#doc/welcome-abap');
   assert.deepEqual(openedDocs.slice(beforeLock + 1), [['welcome-abap']]);
+  for (const [hash, key] of [['#foundation/alv/process-init', 'page:foundation'], ['#fi/step2', 'page:fi']]) {
+    locks[flagId(key)] = false;
+    await tel.syncNow(true);
+    switchTab(hash);
+    assert.equal(window.location.hash, '#doc/welcome-abap', 'a subpage respects the remote menu lock');
+    delete locks[flagId(key)];
+  }
 
   // Anonymous search empty + quiz answer + sanitized client error telemetry.
   tel.trackSearch('없는키워드', 0);
@@ -391,6 +405,7 @@ async function testSubtabPresence() {
     const events = {};
     const window = {
       innerWidth: 1280, location: { hash }, WIKI_DOCS: docs,
+      CodeWikiApp: { pageHash },
       addEventListener: (type, fn) => { events[type] = fn; },
       CodeWikiAuth: {
         getSessionToken: () => 'test-token',
@@ -436,6 +451,9 @@ async function testSubtabPresence() {
   for (const [hash, expectedId, label] of [
     ...featureTabs.map(({ key, label }) => [key.replace('page:', '#'), key, label]),
     ['#foundation', 'page:foundation', '파운데이션'],
+    ['#foundation/report', 'page:foundation', '파운데이션'],
+    ['#fi/step2', 'page:fi', 'FI 공부'],
+    ['#doc/abap-sql-guide/new/filter?section=sec-3', 'abap-sql-guide/new/filter', '신문법'],
     ['#doc/abap-thinking-flow/decision-tree', 'abap-thinking-flow/decision-tree', '데이터 삽입'],
     ['#doc/abap-sql-guide/new', 'abap-sql-guide/new/select', '신문법'],
     ['#doc/abap-sql-guide/practice', 'abap-sql-guide/practice', '연습문제'],

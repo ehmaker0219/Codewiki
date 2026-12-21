@@ -723,9 +723,9 @@
     }
   };
   function handlePanelLink(e) {
-    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (e.button > 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     const link = e.target.closest('a[data-doc]');
-    if (!link && !e.target.closest('button[data-snippet]')) return;
+    if (!link && !e.target.closest('a[data-snippet]')) return;
     if (e.currentTarget === alvPanel ? alvWindow.current : checklist.current) {
       if (link && !link.target) {
         e.preventDefault();
@@ -1188,7 +1188,7 @@
       if (alvWindow.current) leaveAlvPage();
     };
     alvToggle.onclick = event => {
-      if (event?.ctrlKey || event?.metaKey || event?.shiftKey || event?.altKey) return;
+      if (event?.button > 0 || event?.ctrlKey || event?.metaKey || event?.shiftKey || event?.altKey) return;
       if (alvWindow.focus()) event?.preventDefault();
       else if (window.location?.hash === alvHash) routeAlv();
     };

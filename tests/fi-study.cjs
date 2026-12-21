@@ -134,9 +134,11 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   assert.equal(live.getHash(), '#doc/welcome-abap');
   live.window.CodeWikiTelemetry = { isMenuEnabled: key => key !== 'page:fi' };
   live.api.setUser(granted);
-  live.nodes.openFiStudyBtn.events.click();
+  let blocked = false;
+  live.nodes.openFiStudyBtn.events.click({ preventDefault: () => { blocked = true; } });
+  assert.ok(blocked);
   assert.equal(live.getHash(), '#doc/welcome-abap');
-  live.setHash('#fi');
+  live.setHash('#fi/step4');
   assert.equal(live.nodes.fiStudyPage.hidden, true);
   live.window.CodeWikiTelemetry = null;
   live.window.CodeWikiAuth.getSessionToken = () => '';
@@ -153,13 +155,18 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   h.api.setUser({ id: 'admin-1', role: 'admin', status: 'approved' });
   assert.equal(h.nodes.openFiStudyBtn.hidden, false, 'admin preview of 이은호 unlocks FI Study');
 
-  // Direct login as 이은호 unlocks the sidebar button, renders all 4 FI tabs, and supports SQL copy.
+  // Direct login as 이은호 exposes the sidebar link and all FI steps.
   h.setPreview(false, null);
   h.api.setUser({ id: OWNER_ID, role: 'student', status: 'approved', full_name: '이은호' });
   assert.equal(h.nodes.openFiStudyBtn.hidden, false);
   assert.equal(h.nodes.fiStudyPage.hidden, true);
 
-  h.nodes.openFiStudyBtn.events.click();
+  for (const click of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { button: 1 }]) {
+    h.nodes.openFiStudyBtn.events.click({ ...click, preventDefault: assert.fail });
+    assert.equal(h.getHash(), '#doc/welcome-abap');
+  }
+  h.nodes.openFiStudyBtn.events.click({ preventDefault: assert.fail });
+  h.setHash('#fi');
   assert.equal(h.getHash(), '#fi');
   assert.equal(h.nodes.fiStudyPage.hidden, false);
   assert.equal(h.nodes.appShell.classList.contains('fi-study-hidden'), true);
@@ -168,12 +175,26 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   assert.match(h.nodes.fiStudyPage.innerHTML, /Step 1/);
   assert.match(h.nodes.fiStudyPage.innerHTML, /Step 6/);
   assert.match(h.nodes.fiStudyPage.innerHTML, /정리 예정/);
+  const tabHref = id => h.nodes.fiStudyPage.innerHTML.match(new RegExp('<a href="([^"]+)"[^>]*data-fi-tab="' + id + '"'))[1];
+  assert.equal(tabHref('all'), '#fi');
   for (const stepId of ['step1', 'step2', 'step3', 'step4', 'step5', 'step6']) {
+    assert.equal(tabHref(stepId), '#fi/' + stepId);
+    assert.equal(h.api.isPageHash(tabHref(stepId)), true);
     assert.ok(h.nodes.fiStudyPage.innerHTML.includes(`data-fi-copy="${stepId}"`), `${stepId} renders AI study prompt copy button`);
+    const fresh = createHarness(tabHref(stepId));
+    fresh.api.setUser(granted);
+    assert.equal(fresh.getHash(), tabHref(stepId));
+    assert.equal(fresh.nodes.fiStudyPage.hidden, false);
+    assert.ok(fresh.nodes.fiStudyPage.innerHTML.includes('aria-selected="true" data-fi-tab="' + stepId + '"'));
+    assert.equal(fresh.nodes.fiStudyPage.innerHTML.match(/data-fi-step=/g).length, 1);
+    fresh.api.setUser({ ...granted, tools: { fi: false } });
+    assert.equal(fresh.getHash(), '#doc/welcome-abap');
+    assert.equal(fresh.nodes.fiStudyPage.innerHTML, '');
   }
+  for (const bad of ['#fi2', '#fi/', '#fi/step7', '#fi/step1/extra']) assert.equal(h.api.isPageHash(bad), false);
 
   // Filter to a single Step tab and verify only that step's topics and AI prompt render + copy works.
-  h.nodes.fiStudyPage.events.click({ target: { closest: sel => sel === '[data-fi-tab]' ? { dataset: { fiTab: 'step4' } } : null } });
+  h.setHash(tabHref('step4'));
   assert.match(h.nodes.fiStudyPage.innerHTML, /Document Principle/);
   assert.match(h.nodes.fiStudyPage.innerHTML, /4-4/);
   assert.match(h.nodes.fiStudyPage.innerHTML, /AI 공부 프롬프트/);
@@ -186,7 +207,7 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   assert.match(h.copied[0], /Posting Key/);
   assert.match(h.statusEl.textContent, /Step 4 AI 공부 프롬프트를 복사했습니다/);
 
-  h.nodes.fiStudyPage.events.click({ target: { closest: sel => sel === '[data-fi-tab]' ? { dataset: { fiTab: 'step6' } } : null } });
+  h.setHash(tabHref('step6'));
   assert.match(h.nodes.fiStudyPage.innerHTML, /ACDOCA/);
   assert.match(h.nodes.fiStudyPage.innerHTML, /BAPI_ACC_DOCUMENT_POST/);
   assert.match(h.nodes.fiStudyPage.innerHTML, /Classic Open SQL/);
@@ -208,7 +229,7 @@ function createHarness(initialHash = '#doc/welcome-abap') {
 
   // Static wiring checks.
   const html = fs.readFileSync('index.html', 'utf8');
-  assert.match(html, /id="openFiStudyBtn"[^>]*hidden/);
+  assert.match(html, /<a [^>]*href="#fi"[^>]*id="openFiStudyBtn"[^>]*hidden/);
   assert.match(html, /id="fiStudyPage"[^>]*hidden/);
   const css = fs.readFileSync('css/style.css', 'utf8');
   assert.match(css, /#fiStudyPage\[hidden\][\s\S]*display:\s*none\s*!important/, 'fiStudyPage[hidden] must override .fi-study-page display:flex');

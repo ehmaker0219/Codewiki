@@ -48,4 +48,26 @@ for (const name of ['study', 'mentoring', 'foundation', 'fi', 'planner', 'admin'
   assert.equal(featureNav.isDocumentViewHidden(), false);
   assert.deepEqual(eventsSeen.splice(0), [name, name], 'only the active screen should receive entry and exit');
 }
+for (const [id, name] of Object.entries({ openObjectGameBtn:'data-game', openMentoringBtn:'mentoring', openFoundationBtn:'foundation', openFiStudyBtn:'fi' })) {
+  assert.match(html, new RegExp('<a [^>]*href="#' + name + '"[^>]*id="' + id + '"'), id + ' supports the native link menu');
+}
+window.CodeWikiFoundation = {isPageHash: h => ['#foundation/screen','#foundation/report','#foundation/alv/process-init'].includes(h)};
+window.CodeWikiFiStudy = {isPageHash: h => h === '#fi/step2'};
+for (const hash of ['#foundation/report', '#foundation/screen', '#foundation/alv/process-init', '#fi/step2']) {
+  const name = hash.slice(1).split('/')[0];
+  window.location.hash = hash;
+  assert.equal(featureNav.studentPage(hash), true);
+  assert.equal(featureNav.returnDestination(hash), hash);
+  featureNav.activateRoute()();
+  window.location.hash = '#doc/welcome-abap';
+  featureNav.activateRoute();
+  assert.deepEqual(eventsSeen.splice(0), [name,name], 'enter and leave the owning page once');
+  window.CodeWikiTelemetry = {isMenuEnabled: key => key !== 'page:' + name};
+  assert.equal(featureNav.returnDestination(hash), '#doc/welcome-abap');
+  delete window.CodeWikiTelemetry;
+}
+for (const invalid of ['#foundation/unknown', '#fi/step99']) {
+  assert.equal(featureNav.studentPage(invalid), false);
+  assert.equal(featureNav.returnDestination(invalid), '#doc/welcome-abap');
+}
 console.log('PASS: retired completion removal, delegated links, shared feature navigation and document visibility');

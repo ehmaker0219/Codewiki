@@ -900,7 +900,8 @@
     if (row.stage === 16) return '';
     const reference = row.step?.reference && guide.documentLink(row.step.reference);
     const stepDoc = reference ? `<div class="dp-stage-links">${reference}</div>` : '';
-    if (row.step?.snippet && window.CodeWikiFoundation?.isOwnerUser?.(window.CodeWikiAuth?.getCurrentUser?.()) &&
+    const snippetHash = row.step?.snippet && window.CodeWikiFoundation?.snippetHash?.(row.step.snippet);
+    if (snippetHash && window.CodeWikiFoundation.isOwnerUser(window.CodeWikiAuth?.getCurrentUser?.()) &&
         window.CodeWikiTelemetry?.isMenuEnabled?.('page:foundation') !== false) {
       const destination = {
         'planner-alv-includes': 'Include 5개', 'planner-alv-events': 'E01', 'planner-alv-perform': 'E01',
@@ -908,7 +909,10 @@
         'planner-alv-sort': 'SET_SORT', 'planner-alv-exclude': 'SET_EXCLUDE_FUNTIONS'
       }[row.step.snippet];
       const label = destination ? '파운데이션 · ' + destination : '파운데이션';
-      return `<button type="button" class="cp-foundation" data-snippet="${esc(row.step.snippet)}">${label} ↗</button>` + stepDoc;
+      // The guide can move into an about:blank popup. Keep a link to the wiki
+      // itself even there, without carrying the opener's search or fragment.
+      const href = (window.location.href?.split(/[?#]/, 1)[0] || '') + snippetHash;
+      return `<a href="${esc(href)}" class="cp-foundation" data-snippet="${esc(row.step.snippet)}">${label} ↗</a>` + stepDoc;
     }
     if (stepDoc) return stepDoc;
     if (row.step?.part === 'start') {
@@ -1069,10 +1073,15 @@
       if (target.matches('input[data-key]')) complete(target.dataset.owner, target.dataset.key, target.checked);
     };
     slot.onclick = event => {
-      const button = event.target.closest('button');
+      const button = event.target.closest('button, a[data-snippet]');
       if (!button || button.disabled || !slot.contains(button)) return;
       const { action, task, owner, part, step, jump } = button.dataset;
-      if (button.dataset.snippet) return window.CodeWikiFoundation?.openSnippet?.(button.dataset.snippet);
+      if (button.dataset.snippet) {
+        if (event.defaultPrevented || event.button > 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        if (!window.CodeWikiFoundation?.openSnippet?.(button.dataset.snippet)) event.stopPropagation();
+        return;
+      }
       if (action === 'step-done') return complete(owner, task, true);
       if (action === 'resume') {
         cursor.openPart = cursor.openTask = null;

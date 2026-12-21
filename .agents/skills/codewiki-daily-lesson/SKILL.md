@@ -79,8 +79,9 @@ description: >-
     - 새로운 `SELECT` 절·`JOIN`·집계·서브쿼리·`FOR ALL ENTRIES` 등 SQL 실습 주제를 배웠다면 실습 문제·해설·관련 문서 링크를 보강한다.
 11. **`js/object-game-bank.js` (데이터 객체 미니게임)**
     - 새로운 ABAP Dictionary 객체, Data Object, Type, Structure, Internal Table, Modularization 개념이 추가됐을 때 문항/오답/해설을 보강해 학습 게임이 최신 진도를 반영하도록 한다.
-12. **`js/exam-reviews.js` · `js/program-review.js` · `js/foundation.js` (시험/프로그램 리뷰 & 스니펫)**
+12. **`js/exam-reviews.js` · `js/program-review.js` · `js/foundation.js` · `코드플래너` 자동 연동 (`js/planner-wiki-sync.js`)**
     - 필기에 시험 풀이·과제 리뷰 프로그램이 포함돼 있으면 리뷰 문서에 반영하고, 반복 사용하는 핵심 ABAP 스니펫이 새로 등장하면 `js/foundation.js` 반영 여부도 함께 점검한다.
+    - **`코드플래너` 자동 동기화**: `js/class-notes.js`에 추가한 `practice` 단계별 절차 블록(또는 신규 과정 `BC405` 등의 `flow` + 구문법 `code` 블록)은 `js/planner-wiki-sync.js`가 사이트 기동 시 자동으로 읽어 `코드플래너` 체크리스트·자연어 검색·작업 순서·Part 1 링크에 반영한다. 새 실습 절차를 정리할 때는 가능한 `practice(title, steps)` 블록과 구문법 `code` 예제를 함께 구조화해 두면 별도 플래너 수정 없이 즉시 연동된다.
 
 ### E. 전역 양방향 연결 · 검색 · 가이드 이미지 최종 대조
 13. **양방향 링크(`[[docId|라벨]]`) · 백링크 · `aliases` · 가이드 이미지(`assets/guides/`)**

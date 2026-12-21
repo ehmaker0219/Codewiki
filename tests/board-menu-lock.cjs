@@ -13,9 +13,11 @@ function node() {
 
 function setup(role = 'student') {
   const modal = node(), board = node(), nodes = new Map(), pending = [], actions = new Map();
-  const post = {id: 7, title: 'test', status: 'open', admin_note: 'existing', author_id: 'student-a'};
-  const get = id => id === 'boardWriteModal' ? modal : id === 'boardPage' ? board : nodes.get(id);
+  const post = {id: 7, title: 'test', status: 'open', admin_note: 'existing', author_id: 'student-a', target_doc_id: 'unit-01'};
+  const trigger = node();
+  const get = id => id === 'boardWriteModal' ? modal : id === 'boardPage' ? board : id === 'openBoardBtn' ? trigger : nodes.get(id);
   board.querySelectorAll = selector => {
+    if (selector === '[data-jump-doc]' && board.jumpLink) return [board.jumpLink];
     if (!selector.startsWith('.') || !board.innerHTML.includes(selector.slice(1))) return [];
     const button = node();
     button.getAttribute = () => String(post.id);
@@ -54,6 +56,32 @@ function setup(role = 'student') {
 
 module.exports = {setup};
 if (require.main === module) (async () => {
+  const nav = setup();
+  nav.get('closeWriteModalBtn').events.click();
+  const visits = [];
+  nav.window.WIKI_DOCS = {'unit-01': {id:'unit-01'}, 'abap-sql-guide': {id:'abap-sql-guide'}};
+  nav.window.CodeWikiApp = {
+    getCurrentDocView: () => ({id:'abap-sql-guide', modeId:'new', tabId:'join'}),
+    documentPath: (doc, tab, mode) => [doc.id, mode, tab].join('/'),
+    openDoc: (...args) => visits.push(args)
+  };
+  const jumpLink = nav.board.jumpLink = node();
+  jumpLink.getAttribute = () => 'unit-01';
+  await nav.api.openBoardView();
+  assert.match(nav.board.innerHTML, /href="#doc\/abap-sql-guide\/new\/join" data-doc="abap-sql-guide\/new\/join"/);
+  assert.match(nav.board.innerHTML, /href="#doc\/unit-01" class="doc-ref-pill"/);
+  for (const extra of [{ctrlKey:true}, {metaKey:true}, {shiftKey:true}, {altKey:true}, {button:1}, {defaultPrevented:true}]) {
+    jumpLink.events.click({...extra, preventDefault(){assert.fail('modified click should use the document link');}});
+    nav.get('openBoardBtn').events.click({...extra, preventDefault(){assert.fail('modified click should leave the current board open');}});
+  }
+  assert.deepEqual(visits, []);
+  let intercepted = false;
+  jumpLink.events.click({button:0, preventDefault(){intercepted = true;}});
+  assert.equal(intercepted, true);
+  assert.deepEqual(visits, [['unit-01', undefined]]);
+  nav.get('openBoardBtn').events.click({button:0, preventDefault(){}});
+  assert.deepEqual(visits[1], ['abap-sql-guide', 'join', 'new']);
+
   const a = setup();
   a.lock(true, false); // The submit handler must also check the latest flag.
   await a.submit();

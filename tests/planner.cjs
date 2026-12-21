@@ -68,7 +68,7 @@ const slot = {querySelectorAll: () => [],querySelector: () => ({focus(){}}),cont
   getBoundingClientRect:()=>({top:70})};
 window.CodeWikiPlanner.mountStandalone(slot, {id:'planner-test'});
 const clickOn = (host, dataset, expanded = false) => host.onclick({
-  target: { closest: selector => selector === 'button' ? { dataset, getAttribute: () => String(expanded) } : null }
+  target: { closest: selector => selector.split(/,\s*/).includes('button') ? { dataset, getAttribute: () => String(expanded) } : null }
 });
 const click = dataset => clickOn(slot, dataset);
 async function changeProgram() {
@@ -540,6 +540,7 @@ async function visit(node) {
       },
       history: { replaceState: (_s, _t, u) => { hash = u; } }
     });
+    pageWin.history = pageCtx.history;
     for (const name of ['data', 'class-notes', 'exam-reviews', 'lesson-days', 'decision-tree-data', 'decision-tree', 'selection-tree-data',
       'selection-tree', 'learning-tools', 'exam-workflows', 'planner-topics', 'alv-template', 'planner-alv', 'planner-wiki-sync', 'exam-guidance', 'planner']) {
       vm.runInContext(fs.readFileSync('js/' + name + '.js', 'utf8'), pageCtx);
@@ -609,6 +610,17 @@ async function visit(node) {
   assert.equal(h.nodes.appShell.classList.contains('planner-hidden'), false);
   assert.equal(h.getHash(), '#doc/welcome-abap');
 
+  for (const program of ['screen', 'report']) {
+    const fromMap = createPageHarness('#planner/' + program);
+    fromMap.api.setUser({ id: 'stu1', role: 'student', status: 'approved' });
+    assert.equal(fromMap.getHash(), '#planner');
+    assert.equal(fromMap.pageWin.CodeWikiExamChecklist.plan().program, program, 'a new tab retains the originating map');
+  }
+  const existing = createPageHarness('#planner/screen');
+  existing.pageWin.CodeWikiExamChecklist.plan().program = 'report';
+  existing.api.setUser({ id: 'stu1', role: 'student', status: 'approved' });
+  assert.equal(existing.pageWin.CodeWikiExamChecklist.plan().program, 'report', 'opening a map link never replaces saved work');
+  assert.match(existing.nodes.plannerPage.innerHTML, /cp-program-picker/);
   const reload = createPageHarness('#planner');
   assert.equal(reload.getHash(), '#planner', 'direct reload on #planner preserves hash during auth restore');
   const restoring = reload.pageWin.CodeWikiExamChecklist;

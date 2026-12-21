@@ -65,7 +65,8 @@
   let libraryCollapsed=false,folderFilter='all',folderEditing=null,renderedFolderEditId=null,folderMessage='',folderMarkup='',folderMoveMarkup='',listMarkup='';
   let draggedActivity=null,dragSource=null,dropTarget=null;
   const $=id=>host.querySelector('#'+id);
-  const visible=()=>Boolean(session||previewActor)&&location.hash==='#mentoring';
+  const visible=()=>Boolean(session||previewActor)&&location.hash==='#mentoring'&&
+    window.CodeWikiTelemetry?.isMenuEnabled?.('page:mentoring')!==false;
   const activity=()=>state.activities.find(a=>a.id===selected);
   const filesOf=entry=>Array.isArray(entry?.attachments)?entry.attachments:[];
   const folderList=()=>Array.isArray(state.folders)?state.folders:[];
@@ -785,6 +786,5 @@
   else window.addEventListener('hashchange', route);
   window.addEventListener('online',()=>{if(dirty&&local?.draft)scheduleSave();});
   window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
-  trigger.addEventListener('click',()=>{if(session||previewActor){if(location.hash==='#mentoring')route();else location.hash='#mentoring';}});
   window.CodeWikiMentoring={setUser,leave(){if(location.hash==='#mentoring')history.replaceState(null,'','#doc/'+(window.CodeWikiApp?.getCurrentDocId()||'welcome-abap'));route();}};
 })();

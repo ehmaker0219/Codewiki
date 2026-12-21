@@ -764,6 +764,20 @@ function checkPopup() {
   api.startAlv();
   n.alvPopup.onclick();
   assert.equal(n.alvPanel.ownerDocument, windows[7].document);
+  let wikiFocused = 0;
+  window.focus = () => { wikiFocused++; };
+  const snippet = {
+    currentTarget: n.alvPanel,
+    target: {closest: selector => selector === 'a[data-snippet]' ? {dataset: {snippet: 'planner-alv-init'}} : null}
+  };
+  for (const fields of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { button: 1 }]) {
+    n.examAlvToggle.onclick({...fields, preventDefault: assert.fail});
+    n.alvPanel.onclick({...snippet, ...fields});
+  }
+  assert.equal(wikiFocused, 0, 'native opens leave the current popup and wiki alone');
+  n.alvPanel.onclick(snippet);
+  assert.equal(wikiFocused, 1, 'a normal Foundation link focuses the main wiki and keeps the popup open');
+  assert.ok(!windows[7].closed);
   n.examAlvToggle.onclick({preventDefault() {}});
   assert.equal(windows[7].focusCount, 2);
   api.switchWorkspace(true);

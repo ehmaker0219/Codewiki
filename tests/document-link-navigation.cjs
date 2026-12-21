@@ -65,6 +65,93 @@ const count = visits.length;
 assert.equal(click('unit-05', 'READ TABLE', {}, true, { ctrlKey: true }), false);
 assert.equal(visits.length, count, 'modified clicks retain native browser navigation');
 
+// Use the real wiki search and TOC templates. Both the clickable surface and
+// the browser's destination should agree, even when no click handler runs.
+{
+  const actions = [], results = [], tocLinks = [];
+  const fakeLink = (href, target) => ({
+    href: href.replaceAll('&amp;', '&'), getAttribute: () => target,
+    addEventListener(type, callback) { this[type] = callback; }
+  });
+  const searchDropdown = {
+    classList: {add(){}, remove(){}},
+    set innerHTML(html) {
+      results.length = 0;
+      for (const [, id, href] of html.matchAll(/<a class="search-item" data-search-doc="([^"]+)" href="([^"]+)"/g)) {
+        results.push({ ...fakeLink(href), id });
+      }
+    },
+    querySelectorAll: () => results
+  };
+  const tocList = {
+    set innerHTML(html) {
+      for (const [, href, target] of html.matchAll(/<a href="([^"]+)" class="toc-link" data-target="([^"]+)"/g)) {
+        tocLinks.push(fakeLink(href, target));
+      }
+    },
+    querySelectorAll: () => tocLinks
+  };
+  const searchInput = { addEventListener(type, callback) { this[type] = callback; } };
+  const doc = docs['unit-05'];
+  const ctx = {
+    ...delegated, doc, hasToc:true, tocList, sections:doc.sections, esc:learning.escape, articleContainer:{},
+    window: { ...context.window, addEventListener() {} },
+    document: {
+      getElementById: id => id === 'searchInput' ? searchInput : searchDropdown,
+      addEventListener() {}, querySelector: () => ({ addEventListener() {} })
+    },
+    isDocAccessible: () => true,
+    navigateTo(...args) { actions.push(args); }
+  };
+  vm.runInNewContext(app.slice(app.indexOf('  function initSearch()'), app.indexOf('  function initSidebarPreferences(')) +
+    app.slice(app.indexOf('    if (hasToc) {'), app.indexOf('    if (hasSpecs) {')), ctx);
+  ctx.initSearch();
+  searchInput.value = 'READ TABLE';
+  searchInput.input();
+  const search = results.find(item => item.id === doc.id);
+  const toc = tocLinks.find(item => item.getAttribute() === 'sec-5');
+  assert.equal(toc.href, '#doc/unit-05/l2?section=sec-5');
+  assert.equal(search.href, toc.href + '&block=' + readPoint.blockIndex + '&row=' + readPoint.rowIndex);
+  for (const link of [search, toc]) {
+    for (const mods of [{ctrlKey:true}, {metaKey:true}, {shiftKey:true}, {button:1}]) {
+      link.click({ ...mods, preventDefault: () => assert.fail('browser action intercepted') });
+    }
+  }
+  assert.equal(searchInput.value, 'READ TABLE');
+  assert.equal(actions.length, 0);
+  for (const link of [search, toc]) {
+    link.click({ preventDefault() {} });
+    const [id, tab, mode, section, point, bookmark] = actions.at(-1);
+    assert.equal(id, doc.id);
+    assert.equal(section, 'sec-5');
+    assert.equal(ctx.documentLink(doc, tab, mode, point), link.href);
+    assert.equal(bookmark, true);
+  }
+  assert.equal(searchInput.value, '');
+  searchInput.value = 'SAPMZQUIZM3_F22';
+  searchInput.input();
+  assert.match(results[0].href, /^#doc\/sap-gui-programs\/zbc410\?section=sec-\d+&block=\d+&row=\d+$/);
+  results[0].click({ preventDefault() {} });
+  const [, packageTab, , programSection, programPoint] = actions.at(-1);
+  assert.equal(packageTab,'zbc410');
+  const catalog = docs['sap-gui-programs'].sections[Number(programSection.slice(4))-1];
+  const program = catalog.blocks[programPoint.blockIndex].rows[programPoint.rowIndex][0];
+  assert.equal(learning.plain(program),'SAPMZQUIZM3_F##');
+  assert.equal(programPoint.term.toUpperCase(),learning.plain(program));
+  ctx.window.CodeWikiTelemetry = { isMenuEnabled: (id, tab) => id !== doc.id || tab !== 'l2' };
+  searchInput.value = 'READ TABLE';
+  searchInput.input();
+  assert.ok(!results.some(item => item.id === doc.id), 'do not link into locked results');
+  searchInput.value = 'SELECT-OPTIONS';
+  searchInput.input();
+  const repeated = results.find(item => item.id === 'unit-07');
+  const heading = docs['unit-07'].sections.findIndex(s => s.title.startsWith('SELECT-OPTIONS 입력 검사'));
+  assert.ok(heading >= 0);
+  assert.equal(repeated.href, '#doc/unit-07/l2?section=sec-' + (heading + 1), 'match the listed heading even if another section has a matching table row');
+  repeated.click({ preventDefault() {} });
+  assert.equal(actions.at(-1)[3], 'sec-' + (heading + 1));
+}
+
 // Exercise the real section activation/point selection with a hidden table and
 // multiple paragraphs, without a production account or network writes.
 function element(text, tagName = 'DIV') {

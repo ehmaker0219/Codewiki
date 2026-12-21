@@ -148,14 +148,16 @@
     { id: 'all', label: '전체 로드맵' },
     ...STEPS.map(s => ({ id: s.id, label: `${s.num} · ${s.title}` }))
   ];
+  const tabHash = id => id === 'all' ? '#fi' : '#fi/' + id;
+  const tabByHash = new Map(TABS.map(tab => [tabHash(tab.id), tab.id]));
+  const isPageHash = hash => tabByHash.has(hash);
 
   const host = document.getElementById('fiStudyPage');
   const shell = document.getElementById('appShell');
   const trigger = document.getElementById('openFiStudyBtn');
 
   let session = null;
-  let activeTab = 'all';
-  let mounted = false;
+  let renderedTab = null;
   const copyTimers = new WeakMap();
   const STEP_BY_ID = new Map(STEPS.map(s => [s.id, s]));
 
@@ -180,7 +182,7 @@
   }
 
   function visible() {
-    return canOpen() && window.location.hash === '#fi';
+    return isPageHash(window.location.hash) && canOpen();
   }
 
   function renderStepSection(step) {
@@ -224,9 +226,8 @@
     `;
   }
 
-  function render() {
+  function render(activeTab) {
     if (!host || !session) return;
-    mounted = true;
     const totalTopics = STEPS.reduce((sum, s) => sum + s.topics.length, 0);
     const visibleSteps = activeTab === 'all' ? STEPS : STEPS.filter(s => s.id === activeTab);
     host.innerHTML = `
@@ -238,7 +239,7 @@
         </div>
         <div class="fi-tabs" role="tablist" aria-label="FI 공부 단계 선택">
           ${TABS.map(tab => `
-            <button type="button" class="fi-tab-btn${activeTab === tab.id ? ' active' : ''}" role="tab" aria-selected="${activeTab === tab.id}" data-fi-tab="${esc(tab.id)}">${esc(tab.label)}</button>
+            <a href="${tabHash(tab.id)}" class="fi-tab-btn${activeTab === tab.id ? ' active' : ''}" role="tab" aria-selected="${activeTab === tab.id}" data-fi-tab="${esc(tab.id)}">${esc(tab.label)}</a>
           `).join('')}
         </div>
         <span id="fiCopyStatus" class="visually-hidden" role="status" aria-live="polite"></span>
@@ -301,7 +302,13 @@
     window.CodeWikiApp?.clearDocumentSelection?.();
     window.CodeWikiApp?.setPageTitle?.('FI 공부');
     document.getElementById('quizModeBtn')?.classList.add('hidden');
-    if (!mounted) render();
+    const tab = tabByHash.get(window.location.hash);
+    if (renderedTab !== tab) {
+      const focusTab = host?.contains?.(document.activeElement) && document.activeElement?.hasAttribute('data-fi-tab');
+      renderedTab = tab;
+      render(tab);
+      if (focusTab) host.querySelector(`[data-fi-tab="${tab}"]`)?.focus({ preventScroll: true });
+    }
     if (entering) host?.scrollIntoView?.({ block: 'start', behavior: 'auto' });
   }
 
@@ -313,13 +320,12 @@
     const allowed = sessionAvailable() && hasGrant(student);
     const next = allowed ? { id: student.id, preview: Boolean(preview) } : null;
     if (!next || session?.id !== next.id || session.preview !== next.preview) {
-      mounted = false;
-      activeTab = 'all';
+      renderedTab = null;
       if (host) host.innerHTML = '';
     }
     session = next;
     if (trigger) trigger.hidden = !allowed;
-    if (!allowed && (user || hadSession) && window.location.hash === '#fi') {
+    if (!allowed && (user || hadSession) && isPageHash(window.location.hash)) {
       try {
         history.replaceState(null, '', '#doc/' + (window.CodeWikiApp?.getCurrentDocId?.() || 'welcome-abap'));
       } catch {}
@@ -332,7 +338,9 @@
     if (window.location.hash !== '#fi') window.location.hash = '#fi';
     else route();
   }
-  trigger?.addEventListener('click', openStudy);
+  trigger?.addEventListener('click', event => {
+    if (!canOpen()) event.preventDefault();
+  });
 
   host?.addEventListener('click', event => {
     if (!visible()) return;
@@ -341,26 +349,16 @@
       copyPrompt(copyBtn.dataset.fiCopy, copyBtn);
       return;
     }
-    const tabBtn = event.target?.closest?.('[data-fi-tab]');
-    if (tabBtn) {
-      const next = tabBtn.dataset.fiTab;
-      if (TABS.some(t => t.id === next) && next !== activeTab) {
-        activeTab = next;
-        render();
-      }
-    }
   });
-
-  if (window.CodeWikiApp?.registerPage) window.CodeWikiApp.registerPage('fi', route);
-  else window.addEventListener('hashchange', route);
 
   window.CodeWikiFiStudy = {
     OWNER_ID,
     hasGrant,
+    isPageHash,
     setUser,
     open: openStudy,
     leave() {
-      if (window.location.hash === '#fi') {
+      if (isPageHash(window.location.hash)) {
         try {
           history.replaceState(null, '', '#doc/' + (window.CodeWikiApp?.getCurrentDocId?.() || 'welcome-abap'));
         } catch {}
@@ -368,6 +366,9 @@
       route();
     }
   };
+
+  if (window.CodeWikiApp?.registerPage) window.CodeWikiApp.registerPage('fi', route);
+  else window.addEventListener('hashchange', route);
 
   setUser(window.CodeWikiAuth?.getCurrentUser?.() || null);
 })();

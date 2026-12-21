@@ -17,7 +17,8 @@ function mount(id) {
   const node = dataset => ({ dataset, events: {}, classList: { toggle() {} },
     addEventListener(type, fn) { this.events[type] = fn; },
     setAttribute() {}, querySelector: () => null, focus() {} });
-  const tabs = (doc.sectionTabs || []).map(t => node({ docTab: t.id }));
+  const tabs = (doc.sidebarTabs ? [] : doc.sectionTabs || []).map(t => node({ docTab: t.id }));
+  if (tabs.length && !doc.hideAllTab) tabs.unshift(node({ docTab: 'all' }));
   const modes = (doc.syntaxModes || []).map(m => node({ docMode: m.id }));
   const sections = (doc.sections || []).map(s => node({ sectionTab: s.tab, sectionMode: s.mode }));
   const tocSlot = () => ({ append(el) { el.parentElement = this; } });
@@ -85,8 +86,32 @@ for (const section of thinking.sections) {
   assert.equal(section.hidden, section.dataset.sectionTab !== 'data-calculation', 'calculation view displays only its own sections');
 }
 
+// Every generated tab (including card tabs and SQL syntax modes) exposes the
+// destination before any click. Opening a new tab must leave this view intact.
+const click = (node, props = {}) => {
+  let prevented = false;
+  node.events.click({ preventDefault() { prevented = true; }, ...props });
+  return prevented;
+};
+assert.ok(!/<button[^>]+class="doc-(?:syntax|tab)-btn/.test(app));
+for (const doc of Object.values(data.window.WIKI_DOCS).filter(doc => doc.sectionTabs?.length && !doc.sidebarTabs)) {
+  const { tabs, modes, ctx, calls } = mount(doc.id);
+  const hash = ctx.window.location.hash;
+  for (const link of [...tabs, ...modes]) {
+    const {docMode, docTab} = link.dataset;
+    const mode = doc.syntaxModes?.find(m => m.id === (docMode || doc.defaultSyntaxMode));
+    const tab = mode?.widgetId ? null : docTab || calls[0].tabId;
+    assert.equal(link.href, ['#doc', doc.id, mode?.id, tab].filter(Boolean).join('/'));
+    for (const mods of [{ctrlKey:true},{metaKey:true},{altKey:true},{shiftKey:true},{button:1},{button:2},{defaultPrevented:true}]) {
+      assert.equal(click(link, mods), false, link.href);
+    }
+  }
+  assert.equal(ctx.window.location.hash, hash);
+  assert.equal(calls.length, 1);
+}
+
 const review = mount('basic-session-review');
-review.tabs.find(b => b.dataset.docTab === 'review').events.click();
+assert.ok(click(review.tabs.find(b => b.dataset.docTab === 'review')));
 assert.equal(review.calls.at(-1).tabId, 'review', 'in-page click reports the new view without a hash change');
 assert.equal(review.ctx.window.location.hash, '#doc/basic-session-review/review');
 let prevented = false;
@@ -94,20 +119,28 @@ review.tabs.find(b => b.dataset.docTab === 'review').events.keydown({ key: 'Arro
 assert.ok(prevented);
 assert.equal(review.ctx.window.location.hash, '#doc/basic-session-review/solution');
 assert.equal(review.calls.at(-1).tabId, 'solution', 'keyboard tab switches are reported too');
+review.tabs.find(b => b.dataset.docTab === 'review').events.keydown({ key:' ', preventDefault() {} });
+assert.equal(review.calls.at(-1).tabId, 'review', 'Space retains button-like tab activation');
 
 const sql = mount('abap-sql-guide');
 sql.article._applyDocView('filter', 'new');
 assert.equal(sql.calls.at(-1).tabId, 'filter');
 assert.equal(sql.ctx.window.location.hash, '#doc/abap-sql-guide/new/filter');
 assert.equal(sql.calls.at(-1).modeId, 'new');
-sql.modes.find(b => b.dataset.docMode === 'practice').events.click();
+assert.equal(sql.modes.find(b => b.dataset.docMode === 'classic').href, '#doc/abap-sql-guide/classic/filter');
+assert.equal(sql.tabs.find(b => b.dataset.docTab === 'join').href, '#doc/abap-sql-guide/new/join');
+click(sql.modes.find(b => b.dataset.docMode === 'practice'));
 assert.equal(sql.calls.at(-1).modeId, 'practice', 'widget early-return still reports presence');
 assert.equal(sql.calls.at(-1).tabId, undefined, 'widget does not report the hidden previous section tab');
 assert.equal(sql.panels[0].hidden, false);
 assert.equal(sql.ctx.window.location.hash, '#doc/abap-sql-guide/practice');
-sql.modes.find(b => b.dataset.docMode === 'classic').events.click();
+click(sql.modes.find(b => b.dataset.docMode === 'classic'));
 assert.equal(sql.calls.at(-1).modeId, 'classic');
 assert.equal(sql.calls.at(-1).tabId, 'filter', 'returning from widget restores and reports the visible section');
+assert.equal(sql.tabs.find(b => b.dataset.docTab === 'join').href, '#doc/abap-sql-guide/classic/join');
+sql.ctx.window.CodeWikiTelemetry.isMenuEnabled = (doc, tab, mode) => !(tab === 'filter' && mode === 'new');
+sql.article._applyDocView('filter', 'classic');
+assert.equal(sql.modes.find(b => b.dataset.docMode === 'new').href, '#doc/abap-sql-guide/new/select', 'mode link skips a locked subsection');
 
 const plain = mount('welcome-abap');
 assert.equal(plain.calls.length, 1);

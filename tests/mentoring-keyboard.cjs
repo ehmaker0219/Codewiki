@@ -86,6 +86,11 @@ function clickSave(){clickAction('save');}
 function hasUnsaved(){let prevented=false;events.beforeunload({preventDefault(){prevented=true;}});return prevented;}
 
 (async()=>{
+  window.CodeWikiTelemetry={isMenuEnabled:key=>key!=='page:mentoring'};
+  api.setUser(user);await flush();
+  assert.equal(host.hidden,true,'a direct mentoring link respects remote menu locks');
+  delete window.CodeWikiTelemetry;
+  events.hashchange();
   api.setUser(user);await flush();
   assert.equal(typeof events.keydown,'function','mentoring must register a save shortcut');
   assert.equal(host.hidden,false);

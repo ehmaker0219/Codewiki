@@ -245,7 +245,7 @@ function createHarness(mapData = data) {
   const window = {
     CodeWikiReportMapData: mapData, CodeWikiScreenMapData: screenData, CodeWikiLearning: learning, WIKI_DOCS: docs, location,
     CodeWikiAuth: { isAdminPreviewMode: () => preview },
-    CodeWikiApp: { getCurrentDocId: () => 'welcome-abap' },
+    CodeWikiApp: { getCurrentDocId: () => 'welcome-abap', getSearchIndex: () => index },
     scrollTo() {}, matchMedia: () => ({ matches: false }),
     addEventListener(name, fn) { (windowEvents[name] ||= []).push(fn); },
     removeEventListener(name, fn) { windowEvents[name] = (windowEvents[name] || []).filter(handler => handler !== fn); }
@@ -412,7 +412,8 @@ for (const stage of data.stages) {
     assert.equal(anchor.dataset.doc, branch.link.docId);
     assert.equal(anchor.dataset.docTab, branch.link.tab);
     assert.equal(anchor.dataset.docTerm, branch.link.term);
-    assert.equal(anchor.getAttribute('href'), '#doc/' + branch.link.docId + '/' + branch.link.tab);
+    const panel = learning.resolveLinkTarget(index, branch.link.docId, branch.link.term, { tabId: branch.link.tab });
+    assert.equal(anchor.getAttribute('href'), '#doc/' + branch.link.docId + '/' + branch.link.tab + '?section=' + panel.sectionId);
     assert.equal(h.interact('click', anchor), false, 'app.js handles exact document-section navigation');
     assert.equal(h.all('pre, code, details').length, 0);
     h.click('[data-kmap-action="up"]');
@@ -444,16 +445,17 @@ function checkPlannerLink(scope) {
   const links = h.all('a.kmap-planner-link');
   assert.equal(links.length, 1);
   const [link] = links;
-  assert.equal(link.getAttribute('href'), '#planner');
+  assert.equal(link.getAttribute('href'), '#planner/' + scope, 'new tabs must retain the selected Program');
   assert.equal(link.dataset.plannerScope, scope);
   assert.ok(link.textContent.includes('코드플래너에서 찾기'));
   assert.equal(h.interact('click', link), false, 'the anchor still works without the planner API');
   const opened = [];
   h.window.CodeWikiPlanner = { open: program => opened.push(program) };
-  for (const key of ['ctrlKey', 'metaKey', 'shiftKey', 'altKey', 'defaultPrevented']) {
-    assert.equal(h.interact('click', link, { [key]: true }), false, key);
+  const trigger = scope === 'report' ? h.trigger : h.screenTrigger;
+  for (const input of [{ctrlKey: true}, {metaKey: true}, {shiftKey: true}, {altKey: true}, {defaultPrevented: true}, {button: 1}]) {
+    assert.equal(h.interact('click', link, input), false);
+    h.fire(trigger.events, 'click', {...input, preventDefault() { assert.fail('active map must allow native new-tab actions'); }});
   }
-  assert.equal(h.interact('click', link, {button: 1}), false);
   assert.deepEqual(opened, []);
   assert.equal(h.interact('click', link.querySelector('svg'), {button: 0}), true);
   assert.deepEqual(opened, [scope]);
@@ -613,6 +615,11 @@ const screenLink = h.query('a.wiki-link');
 assert.equal(screenLink.dataset.doc, 'bc410-01');
 assert.equal(screenLink.dataset.docTab, 'l4');
 assert.equal(screenLink.dataset.docTerm, 'LOOP AT SCREEN');
+assert.match(screenLink.getAttribute('href'), /^#doc\/bc410-01\/l4\?section=sec-\d+$/);
+let reset = false;
+h.fire(h.screenTrigger.events, 'click', {button: 0, preventDefault() { reset = true; }});
+assert.equal(reset, true);
+assert.equal(level(), 'overview', 'a plain click on the active map still resets the camera');
 h.api.open('inputs', 'report'); h.flushFrames();
 checkPlannerLink('report');
 assert.equal(h.location.hash, '#map');

@@ -3,6 +3,10 @@ function element(tag='div'){return {tagName:tag.toUpperCase(),children:[],events
 const nodes={},events={};const location={hash:"#doc/welcome-abap"};const ctx=vm.createContext({history:{replaceState(_a,_b,hash){location.hash=hash}},window:{location,scrollTo(){},addEventListener(name,fn){events[name]=fn}},setTimeout,clearTimeout,document:{getElementById:id=>nodes[id]??=element(),createElement:element,querySelectorAll:()=>[],head:element()}});
 for(const name of ['object-game-bank','object-game'])vm.runInContext(fs.readFileSync(`js/${name}.js`,'utf8'),ctx);
 const api=ctx.window.CodeWikiObjectGame,bank=ctx.window.CodeWikiObjectBank;
+const gameHash=fs.readFileSync('index.html','utf8').match(/<a href="([^"]+)" id="openObjectGameBtn"/)[1];
+function openGame(){
+  if(!nodes.openObjectGameBtn.hidden) location.hash=gameHash;
+}
 const total=bank.questions.length;
 for(const [name,answer] of [['F4IF_INT_TABLE_VALUE_REQUEST','functionModule'],['SSCRFIELDS-UCOMM','component'],
   ['gs_layout','structureVariable'],['gt_sort','tableVariable'],
@@ -57,21 +61,24 @@ function assertQuestionView(){
 (async()=>{
  assert.equal(nodes.openObjectGameBtn.hidden,true);
  for(const user of [null,{id:'a',role:'admin',status:'approved'},{id:'s',role:'student',status:'pending'}]){
-  api.setUser(user);await nodes.openObjectGameBtn.events.click();assert.equal(nodes.objectGamePage.hidden,true);assert.equal(nodes.openObjectGameBtn.hidden,true);
+  api.setUser(user);openGame();assert.equal(nodes.objectGamePage.hidden,true);assert.equal(nodes.openObjectGameBtn.hidden,true);
  }
  api.setUser({id:'s',role:'student',status:'approved'});assert.equal(nodes.openObjectGameBtn.hidden,false);
- await nodes.openObjectGameBtn.events.click();await events.hashchange();assert.equal(location.hash,'#data-game');assert.equal(nodes.objectGamePage.hidden,false);
+ ctx.window.CodeWikiTelemetry={isMenuEnabled:key=>key!=='page:data-game'};
+ openGame();await events.hashchange();assert.equal(nodes.objectGamePage.hidden,true,'locked game cannot open from a copied URL');
+ delete ctx.window.CodeWikiTelemetry;
+ openGame();await events.hashchange();assert.equal(location.hash,'#data-game');assert.equal(nodes.objectGamePage.hidden,false);
  const choices=outputChild('object-game-options');choices.children[0].events.click();
  const score=nodes.objectGameScore.textContent;assert.match(score,/1문제 도전/);choices.children[1].events.click();assert.equal(nodes.objectGameScore.textContent,score);
  const displayed=renderedQuestion();nodes.objectGameNext.events.click();assert.notEqual(renderedQuestion(),displayed);
- api.leave();assert.equal(nodes.objectGamePage.hidden,true);assert.ok(location.hash.startsWith('#doc/'));await nodes.openObjectGameBtn.events.click();await events.hashchange();assert.equal(nodes.objectGameScore.textContent,score);
+ api.leave();assert.equal(nodes.objectGamePage.hidden,true);assert.ok(location.hash.startsWith('#doc/'));openGame();await events.hashchange();assert.equal(nodes.objectGameScore.textContent,score);
  api.setUser(null);assert.equal(nodes.objectGamePage.hidden,true);assert.equal(nodes.objectGameScore.textContent,'');assert.equal(nodes.openObjectGameBtn.hidden,true);
- api.setUser({id:'other',role:'student',status:'approved'});await nodes.openObjectGameBtn.events.click();await events.hashchange();assertQuestionView();
+ api.setUser({id:'other',role:'student',status:'approved'});openGame();await events.hashchange();assertQuestionView();
  api.leave();api.setUser(null);delete ctx.window.CodeWikiObjectBank;
- api.setUser({id:'loading',role:'student',status:'approved'});await nodes.openObjectGameBtn.events.click();const loading=events.hashchange();api.leave();
+ api.setUser({id:'loading',role:'student',status:'approved'});openGame();const loading=events.hashchange();api.leave();
  ctx.window.CodeWikiObjectBank=bank;ctx.document.head.children.at(-1).onload();await loading;
  assert.equal(nodes.objectGamePage.hidden,true);assert.equal(nodes.objectGameContent.children.length,0);
- await nodes.openObjectGameBtn.events.click();await events.hashchange();assert.equal(nodes.objectGamePage.hidden,false);assertQuestionView();
+ openGame();await events.hashchange();assert.equal(nodes.objectGamePage.hidden,false);assertQuestionView();
  api.leave();api.setUser(null);
  const payload='DATA ls_flight TYPE bc400_s_flight.\n<img src=x onerror="alert(1)">';
  const template={...bank.questions[0],prompt:undefined,distractors:undefined};
@@ -79,7 +86,7 @@ function assertQuestionView(){
   {...template,id:'prompt-fixture',name:'ls_flight',prompt:payload,distractors:['domain','dataElement','tableType']},
   {...template,id:'name-fixture',name:'SCARR'}
  ]};
- api.setUser({id:'prompt-reader',role:'student',status:'approved'});await nodes.openObjectGameBtn.events.click();await events.hashchange();
+ api.setUser({id:'prompt-reader',role:'student',status:'approved'});openGame();await events.hashchange();
  if(!outputChild('object-game-prompt'))nodes.objectGameNext.events.click();
  const prompt=outputChild('object-game-prompt');assert.equal(prompt.tagName,'PRE');assert.equal(prompt.textContent,payload);assert.equal(prompt.innerHTML,undefined);assert.equal(prompt.children.length,0);
  assertQuestionView();nodes.objectGameNext.events.click();assert.equal(outputChild('object-game-prompt'),undefined,'the next name-only question must clear the previous prompt');assertQuestionView();

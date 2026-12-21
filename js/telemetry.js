@@ -128,16 +128,21 @@
     return { id: parts.join('/').slice(0, 120), label: labels.join(' › ').slice(0, 120) };
   }
 
+  function featureForHash(hash) {
+    const page = window.CodeWikiApp?.pageHash?.(hash) || hash;
+    return featurePages.find(([id]) => page === '#' + id.slice(5));
+  }
+
   function resolveCurrentContext() {
     const h = String(window.location?.hash || '');
-    const page = featurePages.find(([id]) => h === '#' + id.slice(5));
+    const page = featureForHash(h);
     if (page) return { id: page[0], label: page[1] };
     if (h.startsWith('#admin/')) return { id: 'page:admin', label: '관리자 페이지' };
     if (document.getElementById('appShell')?.classList?.contains('board-mode-shell')) {
       return { id: 'page:board', label: '건의 게시판' };
     }
     if (h.startsWith('#doc/')) {
-      const [id, viewId, subTab] = h.slice(5).split('/');
+      const [id, viewId, subTab] = h.slice(5).split('?')[0].split('/');
       if (currentDoc.id === id && currentDoc.presence) return currentDoc.presence;
       const doc = window.WIKI_DOCS?.[id];
       return resolveDocContext(id, doc?.title, { modeId: viewId, tabId: doc?.syntaxModes?.length ? subTab : viewId });
@@ -344,7 +349,7 @@
     const h = String(window.location?.hash || '');
     const rawDocId = h.startsWith('#doc/') ? h.slice(5).split(/[/?]/)[0] : '';
     const docId = window.WIKI_DOC_REDIRECTS?.[rawDocId] || rawDocId;
-    const page = window.CodeWikiTelemetry?.studentPages?.().find(([id]) => h === '#' + id.slice(5));
+    const page = featureForHash(h);
     const board = window.document?.getElementById('appShell')?.classList.contains('board-mode-shell');
     const blocked = window.CodeWikiProgramReview?.isEnabled(page?.[0] || docId, flags) === false ||
       (board && window.CodeWikiProgramReview?.isEnabled('page:board', flags) === false);
@@ -839,7 +844,7 @@
       const ctx = resolveCurrentContext();
       // Report and Screen maps share a shell class, so their transition
       // can leave the class observer idle. Only count a visible destination.
-      if (ctx.id === visibleFeatureKey() && h === '#' + ctx.id.slice(5)) queueVisit(ctx.id);
+      if (ctx.id === visibleFeatureKey() && ctx.id === featureForHash(h)?.[0]) queueVisit(ctx.id);
       currentDoc = { id: ctx.id, label: ctx.label, enteredAt: Date.now() };
       clearTimeout(navSyncTimer);
       navSyncTimer = setTimeout(() => { if (session && !session.stopped) void syncNow(true); }, 900);

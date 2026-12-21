@@ -910,7 +910,7 @@
             <div class="doc-syntax-switch" role="tablist" aria-label="${esc(doc.title)} 탭 선택">
               ${doc.syntaxModes
                 .map(
-                  mode => `<button type="button" class="doc-syntax-btn" role="tab" id="docSyntax-${esc(mode.id)}" data-doc-mode="${esc(mode.id)}" aria-selected="false" tabindex="-1"><span class="doc-syntax-label">${esc(mode.label)}</span>${mode.badge ? `<span class="doc-syntax-badge">${esc(mode.badge)}</span>` : ""}</button>`
+                  mode => `<a class="doc-syntax-btn" role="tab" id="docSyntax-${esc(mode.id)}" data-doc-mode="${esc(mode.id)}" aria-selected="false" tabindex="-1"><span class="doc-syntax-label">${esc(mode.label)}</span>${mode.badge ? `<span class="doc-syntax-badge">${esc(mode.badge)}</span>` : ""}</a>`
                 )
                 .join("")}
             </div>
@@ -930,7 +930,7 @@
           ? `
         <div class="doc-tab-shell${hasCardTabs ? ' is-card-tabs' : ''}">
           <div class="doc-tab-bar" role="tablist" aria-label="${esc(doc.title)} 주제 탭">
-            ${doc.hideAllTab ? "" : `<button type="button" class="doc-tab-btn" role="tab" id="docTab-all" data-doc-tab="all" aria-selected="false" tabindex="-1"><span class="doc-tab-label">전체 보기</span><span class="doc-tab-count">${sections.filter(sec => sec.tab).length || sections.length}</span></button>`}
+            ${doc.hideAllTab ? "" : `<a class="doc-tab-btn" role="tab" id="docTab-all" data-doc-tab="all" aria-selected="false" tabindex="-1"><span class="doc-tab-label">전체 보기</span><span class="doc-tab-count">${sections.filter(sec => sec.tab).length || sections.length}</span></a>`}
             ${doc.sectionTabs
               .map(tab => {
                 const count = sections.filter(sec => sec.tab === tab.id).length;
@@ -940,7 +940,7 @@
                   const iconPath = tab.icon === 'alert'
                     ? '<path d="M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20h15.8a2 2 0 0 0 1.7-2.5L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 3h.01"/>'
                     : '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m9 9-3 3 3 3m6-6 3 3-3 3"/>';
-                  return `<button type="button" class="doc-tab-btn${pendingClass}" role="tab" id="docTab-${esc(tab.id)}" data-doc-tab="${esc(tab.id)}" aria-label="${esc(tab.label)}"${tab.desc ? ` aria-describedby="docTabDesc-${esc(tab.id)}"` : ''} aria-selected="false" tabindex="-1">
+                  return `<a class="doc-tab-btn${pendingClass}" role="tab" id="docTab-${esc(tab.id)}" data-doc-tab="${esc(tab.id)}" aria-label="${esc(tab.label)}"${tab.desc ? ` aria-describedby="docTabDesc-${esc(tab.id)}"` : ''} aria-selected="false" tabindex="-1">
                     <span class="doc-tab-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${iconPath}</svg></span>
                     <span class="doc-tab-card-body">
                       ${tab.eyebrow ? `<span class="doc-tab-card-eyebrow">${esc(tab.eyebrow)}</span>` : ''}
@@ -949,9 +949,9 @@
                       ${tab.hideCount ? '' : `<span class="doc-tab-count">${count}</span>`}
                     </span>
                     <span class="doc-tab-card-check" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 8 3 3 5-6"/></svg></span>
-                  </button>`;
+                  </a>`;
                 }
-                return `<button type="button" class="doc-tab-btn${pendingClass}" role="tab" id="docTab-${esc(tab.id)}" data-doc-tab="${esc(tab.id)}" aria-selected="false" tabindex="-1">${tab.badge ? `<span class="doc-tab-kind${kindClass}${pendingClass}">${esc(tab.badge)}</span>` : ""}<span class="doc-tab-label">${esc(tab.label)}</span>${tab.hideCount ? "" : `<span class="doc-tab-count">${count}</span>`}</button>`;
+                return `<a class="doc-tab-btn${pendingClass}" role="tab" id="docTab-${esc(tab.id)}" data-doc-tab="${esc(tab.id)}" aria-selected="false" tabindex="-1">${tab.badge ? `<span class="doc-tab-kind${kindClass}${pendingClass}">${esc(tab.badge)}</span>` : ""}<span class="doc-tab-label">${esc(tab.label)}</span>${tab.hideCount ? "" : `<span class="doc-tab-count">${count}</span>`}</a>`;
               })
               .join("")}
           </div>
@@ -1050,7 +1050,8 @@
       const matchesMode = (secMode, modeId) => !hasSyntaxModes || !secMode || secMode === "both" || secMode === modeId;
 
       const enabledTab = (tab, mode) => window.CodeWikiTelemetry?.isMenuEnabled?.(doc.id, tab, mode) !== false;
-      const availableTab = mode => doc.sectionTabs?.some(tab => enabledTab(tab.id, mode));
+      const firstEnabledTab = mode => doc.sectionTabs?.find(tab => enabledTab(tab.id, mode))?.id;
+      const tabForMode = (id, mode) => enabledTab(id, mode) ? id : firstEnabledTab(mode);
       const syncTocVisibility = () => {
         if (!tocList) return;
         if (!doc.filterTocByTab) {
@@ -1074,17 +1075,20 @@
 
       const applyDocView = (nextTabId, nextModeId, focusEl = null, push = false) => {
         let activeModeMeta = null;
+        const requestedTab = (allowAllTab && nextTabId === "all") || tabMap.has(nextTabId) ? nextTabId : defaultTabId;
         if (hasSyntaxModes) {
-          const modeAvailable = mode => enabledTab(null, mode.id) && (mode.widgetId || !hasSectionTabs || availableTab(mode.id));
+          const modeAvailable = mode => enabledTab(null, mode.id) && (mode.widgetId || !hasSectionTabs || firstEnabledTab(mode.id));
           currentMode = syntaxModeMap.has(nextModeId) ? nextModeId : initialMode;
           if (!modeAvailable(syntaxModeMap.get(currentMode))) currentMode = doc.syntaxModes.find(modeAvailable)?.id;
           if (!currentMode) return navigateTo("welcome-abap");
           activeDocModes.set(doc.id, currentMode);
           activeModeMeta = syntaxModeMap.get(currentMode);
+          if (!activeModeMeta.widgetId) currentTab = tabForMode(requestedTab, currentMode);
           if (syntaxPanel) syntaxPanel.dataset.syntaxMode = currentMode;
           if (sectionsWrap) sectionsWrap.dataset.activeMode = currentMode;
           modeButtons.forEach(btn => {
             btn.hidden = !modeAvailable(syntaxModeMap.get(btn.dataset.docMode));
+            btn.href = "#doc/" + documentPath(doc, tabForMode(currentTab, btn.dataset.docMode), btn.dataset.docMode);
             const active = btn.dataset.docMode === currentMode;
             btn.classList.toggle("active", active);
             btn.setAttribute("aria-selected", String(active));
@@ -1130,15 +1134,15 @@
         const totalAllCount = tabbedModeSections.length || modeSections.length;
 
         if (hasSectionTabs) {
-          currentTab = (allowAllTab && nextTabId === "all") || tabMap.has(nextTabId) ? nextTabId : defaultTabId;
-          if (!enabledTab(currentTab, currentMode)) currentTab = doc.sectionTabs.find(t => enabledTab(t.id, currentMode))?.id;
-          if (!currentTab || !availableTab(currentMode)) return navigateTo("welcome-abap");
+          if (!hasSyntaxModes) currentTab = tabForMode(requestedTab, currentMode);
+          if (!currentTab || !firstEnabledTab(currentMode)) return navigateTo("welcome-abap");
           activeDocTabs.set(doc.id, currentTab);
           if (doc.sidebarTabs) syncSidebarTabs();
           syncDocAddress(doc, currentTab, currentMode, push);
           tabButtons.forEach(btn => {
             const id = btn.dataset.docTab;
             btn.hidden = !enabledTab(id, currentMode);
+            btn.href = "#doc/" + documentPath(doc, id, currentMode);
             const active = id === currentTab;
             btn.classList.toggle("active", active);
             btn.setAttribute("aria-selected", String(active));
@@ -1184,27 +1188,23 @@
         if (e.key === "Home") return visible[0];
         if (e.key === "End") return visible.at(-1);
       };
-      modeButtons.forEach(btn => {
-        btn.addEventListener("click", () => applyDocView(currentTab, btn.dataset.docMode, null, true));
+      const bindTabs = (buttons, select) => buttons.forEach(btn => {
+        btn.addEventListener("click", e => {
+          if (!activateInPlace(e)) return;
+          e.preventDefault();
+          select(btn, false);
+        });
         btn.addEventListener("keydown", e => {
-          const next = arrowTarget(e, modeButtons, btn);
+          if (!activateInPlace(e)) return;
+          const next = e.key === " " ? btn : arrowTarget(e, buttons, btn);
           if (next) {
             e.preventDefault();
-            applyDocView(currentTab, next.dataset.docMode, "mode", true);
+            select(next, true);
           }
         });
       });
-
-      tabButtons.forEach(btn => {
-        btn.addEventListener("click", () => applyDocView(btn.dataset.docTab, currentMode, null, true));
-        btn.addEventListener("keydown", e => {
-          const next = arrowTarget(e, tabButtons, btn);
-          if (next) {
-            e.preventDefault();
-            applyDocView(next.dataset.docTab, currentMode, "tab", true);
-          }
-        });
-      });
+      bindTabs(modeButtons, (btn, focus) => applyDocView(currentTab, btn.dataset.docMode, focus && "mode", true));
+      bindTabs(tabButtons, (btn, focus) => applyDocView(btn.dataset.docTab, currentMode, focus && "tab", true));
 
       applyDocView(currentTab, currentMode);
     } else {
@@ -1281,7 +1281,7 @@
       tocList.innerHTML = sections
         .map(
           (sec, sIdx) => sec.hideToc ? "" : `
-          <a href="#sec-${sIdx + 1}" class="toc-link" data-target="sec-${sIdx + 1}">
+          <a href="${esc(documentLink(doc, sec.tab || "all", sec.mode, { sectionId: "sec-" + (sIdx + 1) }))}" class="toc-link" data-target="sec-${sIdx + 1}">
             ${doc.hideSectionNumbers ? "" : `${sIdx + 1}. `}${esc(sec.title)}
           </a>
         `
@@ -1290,14 +1290,11 @@
 
       tocList.querySelectorAll(".toc-link").forEach(link => {
         link.addEventListener("click", e => {
+          if (!activateInPlace(e)) return;
           e.preventDefault();
-          const el = document.getElementById(link.getAttribute("data-target"));
-          if (el) {
-            if (el.hidden && typeof articleContainer._applyDocView === "function") {
-              articleContainer._applyDocView(el.dataset.sectionTab || "all");
-            }
-            el.scrollIntoView({ behavior: "smooth", block: "start" });
-          }
+          const sectionId = link.getAttribute("data-target");
+          const sec = doc.sections[Number(sectionId.slice(4)) - 1];
+          navigateTo(doc.id, sec.tab || "all", sec.mode, sectionId, { sectionId }, true);
         });
       });
       if (typeof articleContainer._syncTocVisibility === "function") {
@@ -1331,7 +1328,7 @@
 
   // Normalize older document aliases as well as /tab and /mode/tab links.
   function parseDocHash(rawTarget) {
-    const [rawId, part, sub] = String(rawTarget || "").split("/");
+    const [rawId, part, sub] = String(rawTarget || "").split("?", 1)[0].split("/");
     const docId = Object.hasOwn(window.WIKI_DOC_REDIRECTS || {}, rawId) ? window.WIKI_DOC_REDIRECTS[rawId] : rawId;
     const doc = Object.hasOwn(window.WIKI_DOCS, docId) ? window.WIKI_DOCS[docId] : null;
     const mode = doc?.syntaxModes?.find(m => m.id === part);
@@ -1353,11 +1350,51 @@
     return [doc.id, syntax?.id, activeTab].filter(Boolean).join("/");
   }
 
+  function activateInPlace(event) {
+    return !(event.defaultPrevented || event.button > 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey);
+  }
+
+  // Only coordinates from published content belong in a bookmark. Keep the
+  // user's query in memory for the richer in-page highlight.
+  function sectionSuffix(point) {
+    if (!point?.sectionId) return "";
+    let suffix = "?section=" + point.sectionId;
+    if (Number.isInteger(point.blockIndex)) suffix += "&block=" + point.blockIndex;
+    if (Number.isInteger(point.rowIndex)) suffix += "&row=" + point.rowIndex;
+    if (point.scenarioId) suffix += "&scenario=" + encodeURIComponent(point.scenarioId);
+    return suffix;
+  }
+
+  function documentLink(doc, tab, mode, point) {
+    return "#doc/" + documentPath(doc, tab, mode) + sectionSuffix(point);
+  }
+
+  function sectionPoint(doc, params) {
+    const sectionId = params.get("section");
+    if (!/^sec-[1-9]\d*$/.test(sectionId)) return null;
+    const section = doc.sections?.[Number(sectionId.slice(4)) - 1];
+    if (!section) return null;
+    const tabId = section.tab || (doc.sectionTabs?.length && !doc.hideAllTab ? "all" : null);
+    const modeId = section.mode && section.mode !== "both" ? section.mode : null;
+    if (window.CodeWikiTelemetry?.isMenuEnabled?.(doc.id, tabId, modeId) === false) return null;
+    const point = { sectionId, tabId, modeId };
+    const blockIndex = params.get("block");
+    const block = /^\d+$/.test(blockIndex) && section.blocks?.[Number(blockIndex)];
+    if (block) {
+      point.blockIndex = Number(blockIndex);
+      const row = params.get("row");
+      if (/^\d+$/.test(row) && block.rows?.[Number(row)]) point.rowIndex = Number(row);
+      const scenario = params.get("scenario");
+      if (scenario && block.scenarios?.some(s => s.id === scenario)) point.scenarioId = scenario;
+    }
+    return point;
+  }
+
   function syncDocAddress(doc, tab, mode, push = false) {
     const current = window.location.hash;
     if (current.split(/[/?]/)[1] !== doc.id || !current.startsWith("#doc/")) return;
     const hash = "#doc/" + documentPath(doc, tab, mode);
-    if (current === hash) return;
+    if (current === hash || (!push && current.startsWith(hash + "?section="))) return;
     if (push) history.pushState(null, "", hash);
     else history.replaceState(null, "", hash);
   }
@@ -1366,8 +1403,16 @@
   // and incoming screens run. Session restore and replaceState use the same list.
   const pageRoutes = new Map();
   let currentPage = null;
+  // Keep the exact destination in the address bar. Only the owning page
+  // determines routing, menu access and the published visit-history key.
+  function pageHash(hash) {
+    if (hash.startsWith("#admin/")) return "#admin";
+    if (hash.startsWith("#foundation/") && window.CodeWikiFoundation?.isPageHash?.(hash)) return "#foundation";
+    if (hash.startsWith("#fi/") && window.CodeWikiFiStudy?.isPageHash?.(hash)) return "#fi";
+    return hash;
+  }
   function pageFor(hash) {
-    return pageRoutes.get(hash.startsWith("#admin/") ? "#admin" : hash) || null;
+    return pageRoutes.get(pageHash(hash)) || null;
   }
   function registerPage(names, sync) {
     for (const name of [names].flat()) pageRoutes.set("#" + name, sync);
@@ -1383,16 +1428,21 @@
     return next;
   }
   function studentPage(hash) {
-    return hash !== "#board" && !hash.startsWith("#admin/") && pageRoutes.has(hash);
+    const page = pageHash(hash);
+    return page !== "#board" && page !== "#admin" && pageRoutes.has(page);
   }
   function returnDestination(hash) {
     if (hash.startsWith("#doc/")) {
-      const {docId, redirectTab, modeHint} = parseDocHash(hash.slice(5).split("?")[0]);
+      const {docId, redirectTab, modeHint} = parseDocHash(hash.slice(5));
       const doc = window.WIKI_DOCS[docId];
-      if (isDocAccessible(doc)) return "#doc/" + documentPath(doc, redirectTab, modeHint);
-    } else if (hash !== "#alv" && pageRoutes.has(hash) && hash !== "#admin" &&
-               window.CodeWikiTelemetry?.isMenuEnabled?.("page:" + hash.slice(1)) !== false) {
-      return hash;
+      if (isDocAccessible(doc)) {
+        const point = hash.includes("?") ? sectionPoint(doc, new URLSearchParams(hash.split("?")[1])) : null;
+        return documentLink(doc, point?.tabId || redirectTab, point?.modeId || modeHint, point);
+      }
+    } else {
+      const page = pageHash(hash);
+      if (page !== "#alv" && page !== "#admin" && pageRoutes.has(page) &&
+          window.CodeWikiTelemetry?.isMenuEnabled?.("page:" + page.slice(1)) !== false) return hash;
     }
     return "#doc/welcome-abap";
   }
@@ -1426,8 +1476,8 @@
   let renderedAdminRole = null;
   let incomingPoint = null;
 
-  // A standalone planner opens a fresh wiki window. Resolve the reference
-  // against this wiki's index, then restore its normal document URL.
+  // Restore section bookmarks on reload. Legacy planner term hints are
+  // resolved against this wiki's index and then removed from the address.
   function incomingDocTarget(hash) {
     const [path, hints] = hash.slice("#doc/".length).split("?", 2);
     incomingPoint = null;
@@ -1440,24 +1490,25 @@
     const tabId = doc.sectionTabs?.find(tab => tab.id === requestedTab)?.id || window.WIKI_DOC_REDIRECT_TABS?.[rawId];
     const modeId = doc.syntaxModes?.find(mode => mode.id === modeHint)?.id;
     const term = params.get("term")?.slice(0, 300);
-    const point = term && window.CodeWikiLearning.resolveLinkTarget(searchIndex, docId, term, {
+    const point = term ? window.CodeWikiLearning.resolveLinkTarget(searchIndex, docId, term, {
       tabId, modeId, sectionId: params.get("section")
-    });
+    }) : sectionPoint(doc, params);
     const tab = point?.tabId || tabId || redirectTab;
     if (tab) activeDocTabs.set(docId, tab);
     const target = documentPath(doc, tab, point?.modeId || modeId);
-    const canonical = "#doc/" + target;
-    history.replaceState(null, "", canonical);
+    const canonical = "#doc/" + target + (term ? "" : sectionSuffix(point));
+    if (hash !== canonical) history.replaceState(null, "", canonical);
 
     // The auth gate scrolls to the top when restoring the session. Wait for
     // that reset and recheck access in case the user/route changed meanwhile.
-    if (point) {
+    if (point && !(pendingSectionTarget?.docId === docId && pendingSectionTarget.sectionId === point.sectionId)) {
       incomingPoint = point;
       const reveal = () => requestAnimationFrame(() => {
         if (incomingPoint !== point) return;
         incomingPoint = null;
         if (window.location.hash !== canonical || currentDocId !== docId || isDocumentViewHidden() ||
-            !document.body.classList.contains("authenticated") || !isDocAccessible(doc)) return;
+            !document.body.classList.contains("authenticated") || !isDocAccessible(doc) ||
+            window.CodeWikiTelemetry?.isMenuEnabled?.(docId, point.tabId, point.modeId) === false) return;
         focusDocumentSection(point.sectionId, point.tabId, point.modeId, point);
       });
       if (document.body.classList.contains("authenticated")) reveal();
@@ -1527,7 +1578,7 @@
     const validMode = modeId && targetDoc?.syntaxModes?.some(m => m.id === modeId) ? modeId : null;
     const sidebarTab = targetDoc?.sidebarTabs ? (tabId || activeDocTabs.get(docId) || targetDoc.defaultTab) : null;
     const path = documentPath(targetDoc, sidebarTab || tabId, validMode || activeDocModes.get(docId));
-    const hash = "#doc/" + path;
+    const hash = "#doc/" + path + (pendingSectionTarget?.docId === docId ? pendingSectionTarget.suffix : "");
     // Sidebar destinations get their own history entry; back/forward restores the view.
     if (sidebarTab && window.location.hash !== hash) {
       pendingNavigation = path;
@@ -1557,7 +1608,7 @@
     if (!consumePendingSection(docId)) window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function navigateTo(docId, tabId = null, modeId = null, sectionId = null, point = null) {
+  function navigateTo(docId, tabId = null, modeId = null, sectionId = null, point = null, bookmark = false) {
     const parsed = parseDocHash(docId);
     docId = parsed.docId;
     if (!window.WIKI_DOCS[docId]) return;
@@ -1570,7 +1621,10 @@
     }
     const nextTab = tabId || parsed.redirectTab;
     const nextMode = modeId || parsed.modeHint;
-    pendingSectionTarget = sectionId ? { docId, sectionId, tabId: nextTab || null, modeId: nextMode || null, point } : null;
+    pendingSectionTarget = sectionId ? {
+      docId, sectionId, tabId: nextTab || null, modeId: nextMode || null, point,
+      suffix: bookmark ? sectionSuffix(point) : ""
+    } : null;
     if (nextTab && (!sectionId || window.WIKI_DOCS[docId].sidebarTabs) && typeof activeDocTabs !== "undefined") activeDocTabs.set(docId, nextTab);
     if (nextMode && typeof activeDocModes !== "undefined" && window.WIKI_DOCS[docId].syntaxModes?.some(m => m.id === nextMode)) {
       activeDocModes.set(docId, nextMode);
@@ -1633,7 +1687,7 @@
   }
 
   window.CodeWikiApp = {
-    registerPage, activateRoute, returnDestination, documentPath,
+    registerPage, activateRoute, returnDestination, documentPath, pageHash,
     syncMenuLocks,
     openDoc: navigateTo,
     openDocLink,
@@ -1851,6 +1905,7 @@
         const next = at < 0 ? (down ? 0 : items.length - 1) : (at + (down ? 1 : -1) + items.length) % items.length;
         items[next].focus();
       } else if (e.key === 'Enter' && document.activeElement === searchInput) { e.preventDefault(); items[0].click(); }
+      else if (e.key === ' ' && at >= 0 && activateInPlace(e)) { e.preventDefault(); items[at].click(); }
     });
     searchInput.addEventListener("input", () => {
       const q = searchInput.value.trim().toLowerCase();
@@ -1860,31 +1915,40 @@
         return;
       }
 
-      const results = window.CodeWikiLearning.search(searchIndex, q).filter(({doc: d, sectionTab, sectionMode}) =>
-        isDocAccessible(d) && window.CodeWikiTelemetry?.isMenuEnabled?.(d.id, sectionTab, sectionMode) !== false);
+      const results = window.CodeWikiLearning.search(searchIndex, q).filter(({doc}) => isDocAccessible(doc))
+        .map(result => {
+          // Use the same hit that produced the visible snippet. Resolving the
+          // term again can select a different occurrence in the same lesson.
+          const { doc, sectionId, sectionTab, sectionMode, location } = result;
+          return {
+            ...result,
+            point: {
+              ...location, sectionId, term: result.matchedTerm || q,
+              tabId: sectionTab || doc.defaultTab || doc.sectionTabs?.[0]?.id || null,
+              modeId: sectionMode || doc.defaultSyntaxMode || null
+            }
+          };
+        })
+        .filter(({ doc, point }) => window.CodeWikiTelemetry?.isMenuEnabled?.(doc.id, point.tabId, point.modeId) !== false);
       window.CodeWikiTelemetry?.trackSearch?.(q, results.length);
       if (!results.length) {
         searchDropdown.innerHTML = '<div class="search-item">일치하는 문서가 없습니다.</div>';
       } else {
         const {escape:esc, highlight} = window.CodeWikiLearning;
-        searchDropdown.innerHTML = results.map(({doc:d, snippet, sectionId, sectionTitle, sectionTab, sectionMode}) =>
-          '<button type="button" class="search-item" data-search-doc="' + esc(d.id) + '"' +
-          (sectionId ? ' data-search-section="' + esc(sectionId) + '"' : '') +
-          (sectionTab ? ' data-search-tab="' + esc(sectionTab) + '"' : '') +
-          (sectionMode ? ' data-search-mode="' + esc(sectionMode) + '"' : '') +
+        searchDropdown.innerHTML = results.map(({doc:d, snippet, sectionTitle, point}) =>
+          '<a class="search-item" data-search-doc="' + esc(d.id) + '" href="' + esc(documentLink(d, point.tabId, point.modeId, point)) + '"' +
           '><span><span class="search-item-title">' + highlight(d.title,q) +
           '</span>' +
           (sectionTitle ? '<span class="search-item-section">↳ ' + highlight(sectionTitle,q) + '</span>' : '') +
-          '<span class="search-item-sub">' + highlight(snippet,q) + '</span></span><span class="tcode-pill-badge">' + (d.isDailyLesson ? '수업일' : '주제') + '</span></button>'
+          '<span class="search-item-sub">' + highlight(snippet,point.term) + '</span></span><span class="tcode-pill-badge">' + (d.isDailyLesson ? '수업일' : '주제') + '</span></a>'
         ).join('');
-        searchDropdown.querySelectorAll('[data-search-doc]').forEach(item => item.addEventListener('click', () => {
+        searchDropdown.querySelectorAll('[data-search-doc]').forEach((item, i) => item.addEventListener('click', e => {
+          if (!activateInPlace(e)) return;
+          e.preventDefault();
           searchDropdown.classList.add('hidden');
           searchInput.value = '';
-          const point = window.CodeWikiLearning.resolveLinkTarget(searchIndex, item.dataset.searchDoc, q, {
-            tabId: item.dataset.searchTab, modeId: item.dataset.searchMode
-          });
-          navigateTo(item.dataset.searchDoc, point?.tabId || item.dataset.searchTab || null,
-            point?.modeId || item.dataset.searchMode || null, point?.sectionId || item.dataset.searchSection || null, point);
+          const { doc, point } = results[i];
+          navigateTo(doc.id, point.tabId, point.modeId, point.sectionId, point, true);
         }));
       }
       searchDropdown.classList.remove("hidden");
@@ -1958,8 +2022,8 @@
       setSidebarCollapsed(collapsed);
     });
     sidebar?.addEventListener("click", e => {
-      if (!narrow?.matches) return;
-      if (e.target.closest?.("a[href], button.sb-menu-item, [data-doc]")) setSidebarCollapsed(true);
+      if (!narrow?.matches || e.button > 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      if (e.target.closest?.("a[href], [data-doc]")) setSidebarCollapsed(true);
     });
 
     return {
@@ -1978,6 +2042,15 @@
 
   function initControls() {
     const brandHomeLink = document.getElementById("brandHomeLink");
+
+    // Native links handle Enter and new tabs. Keep Space for the learning tool tabs.
+    for (const id of ["foundationPage", "fiStudyPage"]) {
+      document.getElementById(id)?.addEventListener("keydown", e => {
+        if (e.key !== " " || !activateInPlace(e) || !e.target.matches?.('a[role="tab"][href]')) return;
+        e.preventDefault();
+        if (!e.repeat) e.target.click();
+      });
+    }
 
     brandHomeLink?.addEventListener("click", e => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
@@ -2066,12 +2139,12 @@
               setPageTitle(resolveDocumentPageTitle(targetDoc));
               window.CodeWikiTelemetry?.trackDocView?.(resolved, targetDoc.title);
             }
-            window.scrollTo({ top: 0, behavior: "smooth" });
+            if (!incomingPoint) window.scrollTo({ top: 0, behavior: "smooth" });
           }
           return;
         }
         renderDocument(target);
-        if (!consumePendingSection(resolved)) window.scrollTo({ top: 0, behavior: "smooth" });
+        if (!consumePendingSection(resolved) && !incomingPoint) window.scrollTo({ top: 0, behavior: "smooth" });
       } else if (!h) {
         if (isAdmin) {
           window.CodeWikiAdminMembers?.openHome?.();

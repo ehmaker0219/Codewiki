@@ -610,7 +610,7 @@
       ["openStudentDirectoryBtn", "openStudentAccountsBtn", "openAdminModalBtn", "openLoginHistoryBtn", "openAdminNoticesBtn", "openAdminDashboardBtn", "openAdminInsightsBtn", "openAdminPlannerSearchesBtn", "openAdminControlsBtn", "openAdminSecurityBtn"].forEach(id => {
         const el = document.getElementById(id);
         el?.addEventListener("click", e => {
-          if (adminPreviewMode) {
+          if (adminPreviewMode && !e.defaultPrevented && !(e.button > 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) {
             e.preventDefault();
             setAdminPreviewMode(false, el.getAttribute("href") || "#admin/students");
           }

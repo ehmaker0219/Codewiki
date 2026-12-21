@@ -125,6 +125,15 @@
     if (boardUserKey && !boardLocked()) return openBoardView();
   }
 
+  function backToWikiLink() {
+    const app = window.CodeWikiApp;
+    const view = app?.getCurrentDocView?.();
+    const id = view?.id || app?.getCurrentDocId?.() || 'welcome-abap';
+    const doc = window.WIKI_DOCS?.[id];
+    const path = escapeHtml((doc && app?.documentPath?.(doc, view?.tabId, view?.modeId)) || id);
+    return `<a id="backToWikiBtn" class="toss-chip-btn" href="#doc/${path}" data-doc="${path}">← 위키 문서로 돌아가기</a>`;
+  }
+
   async function openBoardView() {
     if (boardLocked()) return;
     if (window.location && window.location.hash !== '#board') {
@@ -150,9 +159,8 @@
     try { posts = await fetchPosts(); }
     catch {
       if (!isCurrent()) return;
-      boardPage.innerHTML = '<div class="board-header-wrap"><h1 class="article-main-title">건의 게시판</h1></div><p role="alert">게시글을 불러오지 못했습니다.</p><button id="retryBoardBtn" class="toss-chip-btn">다시 시도</button><button id="backToWikiBtn" class="toss-chip-btn">위키 문서로 돌아가기</button>';
+      boardPage.innerHTML = '<div class="board-header-wrap"><h1 class="article-main-title">건의 게시판</h1></div><p role="alert">게시글을 불러오지 못했습니다.</p><button id="retryBoardBtn" class="toss-chip-btn">다시 시도</button>' + backToWikiLink();
       document.getElementById('retryBoardBtn').addEventListener('click',openBoardView);
-      document.getElementById('backToWikiBtn').addEventListener('click',()=>closeBoardViewAndReturn());
       return;
     }
     if (!isCurrent()) return;
@@ -199,9 +207,7 @@
             <span class="board-status-dot is-done" aria-hidden="true"></span> 반영 완료 (${doneCount})
           </button>
         </div>
-        <button id="backToWikiBtn" class="toss-chip-btn">
-          ← 위키 문서로 돌아가기
-        </button>
+        ${backToWikiLink()}
       </div>
 
       <div class="board-post-list">
@@ -289,11 +295,6 @@
       });
     });
 
-    // 위키로 돌아가기 버튼
-    document.getElementById("backToWikiBtn")?.addEventListener("click", () => {
-      closeBoardViewAndReturn();
-    });
-
     // 글쓰기 모달 열기
     document.getElementById("openWriteModalFromBoard")?.addEventListener("click", () => {
       openWriteModal("");
@@ -302,6 +303,7 @@
     // 문서 바로가기 링크 클릭
     boardPage.querySelectorAll("[data-jump-doc]").forEach(link => {
       link.addEventListener("click", e => {
+        if (browserHandlesLink(e)) return;
         e.preventDefault();
         const docId = link.getAttribute("data-jump-doc");
         closeBoardViewAndReturn(docId);
@@ -646,8 +648,9 @@
     if (e.target === writeModal && !writeModal._saving) { ++modalVersion; writeModal.classList.add("hidden"); }
   });
 
+  const browserHandlesLink = event => event.defaultPrevented || event.button > 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
   openBoardBtn?.addEventListener("click", event => {
-    if (!isBoardViewActive || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (!isBoardViewActive || browserHandlesLink(event)) return;
     event.preventDefault();
     closeBoardViewAndReturn();
   });

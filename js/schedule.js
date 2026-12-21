@@ -109,7 +109,7 @@
       <div class="schedule-lesson-head"><h4>수업 내용 정리</h4>${lesson.topics.length?`<span class="schedule-lesson-count">${lesson.topics.length}개 주제</span>`:''}</div>
       ${lesson.summary?`<p class="schedule-lesson-overview">${esc(lesson.summary)}</p>`:''}
       ${topicList}
-      <a class="schedule-note-link" href="#doc/${esc(lesson.docId)}" data-schedule-doc="${esc(lesson.docId)}">이날 수업 필기 전체 보기 →</a>
+      <a class="schedule-note-link" href="#doc/${esc(lesson.docId)}" data-doc="${esc(lesson.docId)}">이날 수업 필기 전체 보기 →</a>
     </section>`;
   }
   const matches = entry => Boolean(entry && (filter==='all' || entry.kind===filter));
@@ -314,7 +314,6 @@
       render();container.querySelector(`[data-calendar-day="${selected}"]`)?.focus();
     }));
     container.querySelectorAll('[data-schedule-jump]').forEach(b=>b.addEventListener('click',()=>{month=b.dataset.scheduleJump.slice(0,7);selected=b.dataset.scheduleJump;filter='all';birthdayDayPicked=false;render();container.querySelector(`[data-calendar-day="${selected}"]`)?.focus();container.scrollIntoView({behavior:'smooth',block:'start'});}));
-    container.querySelectorAll('[data-schedule-doc]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();window.CodeWikiApp.openDoc(a.dataset.scheduleDoc);}));
   }
   function changeMonth(next) {
     if(!next || (!viewMonths().includes(next) && !baseMonths.includes(next))) return;

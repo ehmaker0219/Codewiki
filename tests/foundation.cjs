@@ -145,7 +145,12 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   assert.equal(h.nodes.openFoundationBtn.hidden, false);
   assert.equal(h.nodes.foundationPage.hidden, true);
 
-  h.nodes.openFoundationBtn.events.click();
+  for (const click of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { button: 1 }]) {
+    h.nodes.openFoundationBtn.events.click({ ...click, preventDefault: assert.fail });
+    assert.equal(h.location.hash, '#doc/welcome-abap');
+  }
+  h.nodes.openFoundationBtn.events.click({ preventDefault: assert.fail });
+  h.location.hash = '#foundation';
   assert.equal(h.location.hash, '#foundation');
   h.fireHashchange();
   assert.equal(h.nodes.foundationPage.hidden, false);
@@ -153,8 +158,9 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   assert.equal(h.nodes.openFoundationBtn.classList.contains('active'), true);
   assert.match(h.nodes.foundationPage.innerHTML, /파운데이션/);
   const alvHtml = h.nodes.foundationPage.innerHTML;
-  assert.deepEqual([...alvHtml.matchAll(/data-foundation-mode="([^"]+)">([^<]+)<\/button>/g)].map(m => [m[1], m[2]]), [
-    ['alv', 'Screen 0100 · ALV'], ['screen', 'Screen Program (Module Pool)'], ['report', 'Report Program']
+  assert.deepEqual([...alvHtml.matchAll(/<a href="([^"]+)"[^>]+data-foundation-mode="([^"]+)">([^<]+)<\/a>/g)].map(m => m.slice(1)), [
+    ['#foundation', 'alv', 'Screen 0100 · ALV'], ['#foundation/screen', 'screen', 'Screen Program (Module Pool)'],
+    ['#foundation/report', 'report', 'Report Program']
   ]);
   assert.match(alvHtml, /aria-selected="true" data-foundation-mode="alv"/);
   assert.doesNotMatch(alvHtml, /통합 템플릿|REPORT zabap/);
@@ -185,11 +191,10 @@ function createHarness(initialHash = '#doc/welcome-abap') {
     return code;
   };
   const switchMode = mode => {
-    const modeBtn = makeElement('mode-' + mode);
-    modeBtn.dataset.foundationMode = mode;
-    h.nodes.foundationPage.events.click({
-      target: { closest: sel => sel === '[data-foundation-mode]' ? modeBtn : null }
-    });
+    const href = h.nodes.foundationPage.innerHTML.match(new RegExp('<a href="([^"]+)"[^>]*data-foundation-mode="' + mode + '"'))[1];
+    assert.ok(h.api.isPageHash(href));
+    h.location.hash = href;
+    h.fireHashchange();
     assert.ok(h.nodes.foundationPage.innerHTML.includes('aria-selected="true" data-foundation-mode="' + mode + '"'));
     assert.doesNotMatch(h.nodes.foundationPage.innerHTML, /foundation-full|전체 복사|전체 코드|data-copy-target="(?:full"|screen-full"|planner-alv-)/);
   };
@@ -490,7 +495,7 @@ function createHarness(initialHash = '#doc/welcome-abap') {
     closest: () => ({ scrollIntoView() { scrolled = selector; } })
   } : null;
   assert.equal(open(), true);
-  assert.equal(jump.location.hash, '#foundation');
+  assert.equal(jump.location.hash, '#foundation/alv/process-init');
   jump.fireHashchange();
   assert.equal(scrolled, '', 'Planner closes its dialog before focus moves');
   reveal();
@@ -527,11 +532,21 @@ function createHarness(initialHash = '#doc/welcome-abap') {
     assert.ok(targets.includes(key), 'missing planner link ' + key);
     scrolled = '';
     assert.equal(jump.api.openSnippet(key), true, key);
+    assert.equal(jump.location.hash, '#foundation/alv/process-' + part);
+    assert.equal(jump.api.snippetHash(key), jump.location.hash);
+    assert.equal(jump.api.isPageHash(jump.location.hash), true);
+    jump.fireHashchange();
     reveal();
     assert.equal(scrolled, '#foundation-process-' + part, key);
   }
   scrolled = '';
   assert.equal(open(), true);
+  jump.fireHashchange();
+  const oldReveal = reveal;
+  jump.api.openSnippet('planner-alv-sort');
+  jump.fireHashchange();
+  oldReveal();
+  assert.equal(scrolled, '', 'a delayed jump cannot steal focus after switching snippets');
   jump.api.setUser(null);
   reveal();
   assert.equal(scrolled, '', 'logout cancels a pending jump');
@@ -552,14 +567,34 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   assert.match(reloadHarness.nodes.foundationPage.innerHTML, /aria-selected="true" data-foundation-mode="alv"/);
   assert.equal(reloadHarness.location.hash, '#foundation');
 
-  const nonOwnerReload = createHarness('#foundation');
+  for (const mode of ['screen', 'report']) {
+    const direct = createHarness('#foundation/' + mode);
+    direct.api.setUser(student);
+    assert.ok(direct.nodes.foundationPage.innerHTML.includes('aria-selected="true" data-foundation-mode="' + mode + '"'));
+    direct.api.setUser({ ...student, tools: { foundation: false } });
+    assert.equal(direct.location.hash, '#doc/welcome-abap');
+    assert.equal(direct.nodes.foundationPage.innerHTML, '');
+  }
+  const direct = createHarness('#foundation/alv/process-sort');
+  const seen = [];
+  direct.nodes.foundationPage.querySelector = sel => ({
+    focus() {}, closest: () => ({ scrollIntoView: () => seen.push(sel) })
+  });
+  direct.api.setUser(student);
+  direct.api.setUser(student);
+  assert.deepEqual(seen, ['#foundation-process-sort'], 'restore a specific card once without moving on session refresh');
+  assert.equal(direct.api.snippetHash('missing'), null);
+  for (const bad of ['#foundationx', '#foundation/constructor', '#foundation/report/foo', '#foundation/alv/not-a-card', '#foundation/alv/process-init/extra']) {
+    assert.equal(direct.api.isPageHash(bad), false);
+  }
+  const nonOwnerReload = createHarness('#foundation/alv/process-top');
   nonOwnerReload.api.setUser({ id: '00000000-0000-4000-8000-000000000088', role: 'student', status: 'approved' });
   assert.equal(nonOwnerReload.nodes.foundationPage.hidden, true);
   assert.equal(nonOwnerReload.location.hash, '#doc/welcome-abap');
 
   // 6. Static wiring checks
   const html = fs.readFileSync('index.html', 'utf8');
-  assert.match(html, /id="openFoundationBtn"[^>]*hidden/);
+  assert.match(html, /<a [^>]*href="#foundation"[^>]*id="openFoundationBtn"[^>]*hidden/);
   assert.match(html, /id="foundationPage"[^>]*hidden/);
   assert.match(html, /src="js\/foundation\.js(?:\?v=[^"]+)?"/);
   for (const entry of [html, fs.readFileSync('planner.html','utf8')]) {

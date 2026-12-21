@@ -489,9 +489,12 @@ ENDMODULE.`,
     // A new tab cannot read data-doc-* from the opener. Carry just the curated
     // reference in the fragment, never the learner's search or checklist text.
     const hints = [];
-    if (standalone && term) hints.push('term=' + encodeURIComponent(term));
-    if (standalone && sectionId) hints.push('section=' + encodeURIComponent(sectionId));
-    const href = standalone ? 'index.html' + hash + (hints.length ? '?' + hints.join('&') : '') : hash;
+    if (term) hints.push('term=' + encodeURIComponent(term));
+    if (sectionId) hints.push('section=' + encodeURIComponent(sectionId));
+    // The checklist DOM can move into an about:blank popup. Always resolve
+    // its links against the wiki, without copying the opener's query or hash.
+    const base = standalone ? 'index.html' : window.location?.href?.split(/[?#]/, 1)[0] || '';
+    const href = base + hash + (hints.length ? '?' + hints.join('&') : '');
     const external = standalone ? ' target="_blank" rel="noopener noreferrer"' : '';
     return `<a class="wiki-link" href="${escape(href)}"${external} data-doc="${escape(docId)}" data-doc-term="${escape(term)}"
       ${tab ? 'data-doc-tab="' + escape(tab) + '"' : ''} ${mode ? 'data-doc-mode="' + escape(mode) + '"' : ''}

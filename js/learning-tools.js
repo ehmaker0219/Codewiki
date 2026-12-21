@@ -116,6 +116,14 @@
     const end = /[A-Z0-9_]$/i.test(term) ? '[A-Za-z0-9_-]' : '[=<>+*/-]';
     return new RegExp(`(?:^|[^${word.slice(1, -1)}])(${escaped})(?=$|[^${end.slice(1, -1)}])`, 'i');
   }
+  function blockLocation(hit) {
+    return {
+      ...(Number.isInteger(hit?.blockIndex) ? { blockIndex: hit.blockIndex } : {}),
+      ...(Number.isInteger(hit?.rowIndex) ? { rowIndex: hit.rowIndex } : {}),
+      ...(hit?.scenarioId ? { scenarioId: hit.scenarioId } : {})
+    };
+  }
+
   function resolveLinkTarget(index, docId, input, options = {}) {
     const indexed = index.find(entry => entry.doc.id === docId);
     const term = linkTerm(input);
@@ -164,9 +172,7 @@
     return {
       sectionId: hit.sectionId, tabId: hit.sectionTab || tabId,
       modeId: hit.sectionMode && hit.sectionMode !== 'both' ? hit.sectionMode : modeId,
-      ...(Number.isInteger(hit.blockIndex) ? { blockIndex: hit.blockIndex } : {}),
-      ...(Number.isInteger(hit.rowIndex) ? { rowIndex: hit.rowIndex } : {}),
-      ...(hit.scenarioId ? { scenarioId: hit.scenarioId } : {}),
+      ...blockLocation(hit),
       term
     };
   }
@@ -174,6 +180,15 @@
   function search(index, input) {
     const q = input.trim().toLowerCase();
     if (!q) return [];
+    const hits = searchTerm(index, q);
+    // SE80 names carry a personal F-number. Only fall back to the catalog's
+    // F## spelling for complete custom object names without a literal hit.
+    if (hits.length || !/^(?:sapm)?[zy]\w*_f\d{2}(?:_\w+)?$/.test(q)) return hits;
+    const matchedTerm = q.replace(/_f\d{2}(?=_|$)/, '_f##');
+    return searchTerm(index.filter(entry => entry.doc.id === 'sap-gui-programs'), matchedTerm)
+      .map(hit => ({ ...hit, matchedTerm }));
+  }
+  function searchTerm(index, q) {
     const wholeTerm = termPattern(q);
     return index.map(entry => {
       const hit =
@@ -193,6 +208,7 @@
         score,
         snippet: (start ? '…' : '') + value.slice(start, end) + (end < value.length ? '…' : ''),
         sectionId: hit?.sectionId || null,
+        location: blockLocation(hit),
         sectionTitle: hit?.sectionTitle || null,
         sectionTab: hit?.sectionTab || null,
         sectionMode: hit?.sectionMode && hit.sectionMode !== 'both' ? hit.sectionMode : null

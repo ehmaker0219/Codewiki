@@ -39,7 +39,8 @@
   const trigger=byId('openObjectGameBtn'),host=byId('objectGamePage'),shell=byId('appShell'),output=byId('objectGameContent');
   const next=byId('objectGameNext'),status=byId('objectGameScore');
   let userId=null,game=null,bankPromise=null,epoch=0;
-  const visible=()=>Boolean(userId)&&window.location.hash==='#data-game';
+  const visible=()=>Boolean(userId)&&window.location.hash==='#data-game'&&
+    window.CodeWikiTelemetry?.isMenuEnabled?.('page:data-game')!==false;
   function setUser(user){
     const preview=user?.role==='admin'&&Boolean(window.CodeWikiAuth?.isAdminPreviewMode?.());
     const id=(user?.role==='student'&&user.status==='approved')||preview?user.id:null;
@@ -110,7 +111,6 @@
     if(window.location.hash==='#data-game')history.replaceState(null,'','#doc/'+(window.CodeWikiApp?.getCurrentDocId()||'welcome-abap'));
     route();
   }};
-  trigger.addEventListener('click',()=>{if(!userId)return;if(window.location.hash==='#data-game')return route();window.location.hash='#data-game';});
   next.addEventListener('click',()=>game?draw():prepare());
   if (window.CodeWikiApp?.registerPage) window.CodeWikiApp.registerPage('data-game', route);
   else window.addEventListener('hashchange', route);

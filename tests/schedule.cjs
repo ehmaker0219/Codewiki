@@ -236,7 +236,7 @@ for(const [ym,monthDays] of lessonsByMonth){
     const detailMatch=lessonContainer.innerHTML.match(/<div id="scheduleDetailPanel">([\s\S]*?)<\/div>\s*<\/div>\s*<details/);
     assert.ok(detailMatch && detailMatch[1].includes('수업 내용 정리'),`detail panel for ${day.date} must show 수업 내용 정리`);
     assert.ok(detailMatch[1].includes(day.scheduleSummary),`detail panel for ${day.date} must show scheduleSummary`);
-    assert.ok(detailMatch[1].includes(`data-schedule-doc="lesson-${day.date}"`),`detail panel for ${day.date} must link to lesson-${day.date}`);
+    assert.ok(detailMatch[1].includes(`href="#doc/lesson-${day.date}" data-doc="lesson-${day.date}"`),`lesson ${day.date} must support native links and shared wiki navigation`);
     assert.ok(detailMatch[1].includes(day.topics[0]),`detail panel for ${day.date} must list daily lesson topics`);
   }
   lessonListeners['view-list:click']();

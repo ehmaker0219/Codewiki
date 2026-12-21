@@ -92,6 +92,8 @@ assert.ok(reload.collapsed(), 'desktop keeps its own preference');
 reload.toggle.click();
 reload.resize(true);
 reload.toggle.click();
+reload.sidebar.click({ ctrlKey:true, target: { closest: () => true } });
+assert.ok(!reload.collapsed(), 'opening a background tab leaves this sidebar open');
 reload.sidebar.click({ target: { closest: () => true } });
 assert.ok(reload.collapsed());
 reload.resize(false);
