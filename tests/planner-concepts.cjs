@@ -113,7 +113,9 @@ for (const [queries, reportTask, reportPath, screenTask, screenPath] of [
 assert.equal(topicsFor(), topics);
 assert.equal(topicsFor('all'), topics);
 for (const topic of topics) {
-  const shared = topic.course === 'BC430' || ['structure', 'view'].includes(topic.id);
+  // A Grid on a Dynpro can belong to a Report or to a Module Pool.
+  const shared = topic.course === 'BC430' || ['structure', 'view'].includes(topic.id) ||
+    (topic.docId === 'bc405-05' && ['l1', 'l2', 'l3'].includes(topic.links[0].tab));
   const isScreen = topic.id.startsWith('screen') || topic.course === 'BC410';
   for (const scope of ['report', 'screen']) {
     const allowed = topicsFor(scope);

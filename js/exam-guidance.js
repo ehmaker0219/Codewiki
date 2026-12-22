@@ -227,7 +227,7 @@ ENDMODULE.`,
   for (const autoTopic of wikiSync.topics) topics.push(autoTopic);
   const rank = new Map(phases.map(([id], index) => [id, index]));
   const compact = text => text.toLowerCase().replace(/\s+/g, '');
-  const shared = t => t.course === 'BC430' || t.id === 'structure' || t.id === 'view';
+  const shared = t => t.course === 'BC430' || t.docId === 'bc405-05' || t.id === 'structure' || t.id === 'view';
   const screenTask = t => t.id.startsWith('screen') || t.course === 'BC410';
   const programTopics = {
     report: topics.filter(t => t.id !== 'screen-start'),
@@ -237,14 +237,22 @@ ENDMODULE.`,
   // Extra goals are available for explicit selection and restoring saved IDs.
   // A new lesson must never reclassify a previously typed checklist item.
   function suggest(query, scope) {
+    // A pasted SET HANDLER can name multiple Methods on one Grid. Rank the
+    // named handlers ahead of general Grid results without changing saved text.
+    const search = String(query || '').replace(/\bSET\s+HANDELR\b/gi, 'SET HANDLER')
+      .replace(/\bon_usercommand\b/gi, 'on_user_command');
+    const methods = search.toUpperCase().match(/\bON_\w+\b/g);
+    const handlers = methods && topicsFor(scope).filter(t =>
+      t.docId === 'bc405-05' && t.exactTerms?.some(term => methods.includes(term)));
     // Prioritize the Dynpro workflow in search without reclassifying saved
     // free-text tasks or treating a specific Screen number as a requirement.
-    const request = compact(String(query || ''));
+    const request = compact(search);
     const numberedScreen = /^(?:(?:call)?(?:screen|dynpro|스크린|화면)\d{1,4}(?:번)?|\d{1,4}번?(?:화면|스크린|screen))(?:을|를)?(?:만들기?|생성|추가|호출)?\.?$/;
-    const primary = scope === 'report' && numberedScreen.test(request) ? [byId.get('screen-report')] :
-      matchAll(query, scope, Boolean(wikiIndex));
+    const primary = handlers?.length ? handlers :
+      scope === 'report' && numberedScreen.test(request) ? [byId.get('screen-report')] :
+      matchAll(search, scope, Boolean(wikiIndex));
     if (scope === 'report' && request === 'alv') primary.sort((a,b) => Number(b.id === 'screen-grid') - Number(a.id === 'screen-grid'));
-    return wikiIndex?.search(query, scope, primary) || { tasks: primary, reading: [], related: [] };
+    return wikiIndex?.search(search, scope, primary) || { tasks: primary, reading: [], related: [] };
   }
 
   function resolve(item, scope = 'all') {

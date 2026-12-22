@@ -3,6 +3,18 @@ const fs = require('node:fs');
 const {validateAssets} = require('../scripts/update-assets.cjs');
 const html = fs.readFileSync('index.html','utf8');
 assert.doesNotThrow(()=>validateAssets(html));
+// Only the public landing page is a standalone search result. Planner URLs
+// redirect into the same authenticated workspace.
+const publicUrl = 'https://ehmaker0219.github.io/Codewiki/';
+assert.equal(html.match(/<link rel="canonical" href="([^"]+)"/)[1],publicUrl);
+assert.equal(html.match(/<meta property="og:url" content="([^"]+)"/)[1],publicUrl);
+assert.doesNotMatch(html,/<meta[^>]+noindex/i);
+for (const name of ['description','og:description']) {
+  const meta = html.split('\n').find(line=>line.includes('="'+name+'"'));
+  assert.match(meta,/CODE 아카데미 2기 학생들을 위한 SAP ABAP/);
+}
+const sitemap = fs.readFileSync('sitemap.xml','utf8');
+assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]),[publicUrl]);
 // Reproduce the reviewed corruption, including data-src used by lazy loaders.
 const broken = html.replace(/((?:src|href)=")(?:js|css)\/[^"?]+(?:\?[^\"]*)?"/g,'$1=123456abcdef"');
 assert.notEqual(broken,html);

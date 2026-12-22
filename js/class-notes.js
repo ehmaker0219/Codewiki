@@ -1,4 +1,4 @@
-/** 2026-11-11 ~ 12-21 수업 필기를 BC400 (Unit 1–7 · 13) · BC430 ABAP Dictionary (Unit 1–9) · BC410 Screen Program (Unit 1–6) · BC405 Programming ABAP Reports (Unit 1–10) 구조로 정리한 문서. */
+/** 2026-11-11 ~ 12-22 수업 필기를 BC400 (Unit 1–7 · 13) · BC430 ABAP Dictionary (Unit 1–9) · BC410 Screen Program (Unit 1–6) · BC405 Programming ABAP Reports (Unit 1–10) 구조로 정리한 문서. */
 (function () {
   const docs = window.WIKI_DOCS;
   const raw = {};
@@ -4546,7 +4546,8 @@ CLASS lcl_grid_events IMPLEMENTATION.
       MESSAGE ls_data-name TYPE 'S'.
     ENDIF.
   ENDMETHOD.
-ENDCLASS.`)
+ENDCLASS.`),
+          text('한 번 클릭할 열과 일반 열의 더블클릭을 함께 처리할 때는 [[bc405-05|ALV Event Handler로 DOUBLE_CLICK과 HOTSPOT_CLICK 처리하기]]에서 두 Event의 Parameter를 비교하세요.')
         ]
       },
       pendingSec('ex', 'Exercise 9', 'p. 147', 'Exercise 9: Provide Layout Variants in an ALV Grid (준비 중)'),
@@ -4556,25 +4557,227 @@ ENDCLASS.`)
   );
 
   putBc405(5, 'ALV Events and Methods', 'ALV Events and Methods', 199,
-    'ALV Grid Control 이벤트 처리(Double-Click · Print List Header), 추가 Method · Custom Toolbar 함수, ALV Context Menu 구현과 Exercise 12–15를 다룹니다.',
-    ['ALV Events and Methods', 'ALV Double-Click Event', 'ALV Toolbar'],
+    'ALV에서 어디를 누르면 무엇이 일어나야 할까요? 일반 Cell, 클릭 가능한 열, 각 행의 Button, Grid 위의 Toolbar로 나누어 표시할 위치와 실행할 Method를 연결합니다.',
+    ['ALV Events and Methods', 'ALV Double-Click Event', 'ALV Toolbar', 'ALV Event Handler', 'LCL_EVENT_HANDLER',
+      'DOUBLE_CLICK', 'ON_DOUBLE_CLICK', 'ON_HOTSPOT', 'E_COLUMN_ID', 'ES_ROW_NO', 'ALV 더블클릭',
+      'ALV List에 Button 넣기', 'List 안에 Button 넣기', 'ALV 행 버튼', 'ALV 셀 버튼', 'Invoice Detail',
+      'BTN_TEXT', 'ITAB_BTN', 'STYLEFNAME', 'LVC_T_STYL', 'LVC_S_STYL', 'MC_STYLE_BUTTON', 'BUTTON_CLICK', 'ON_BUTTON_CLICK', 'ES_COL_ID',
+      'ALV Toolbar에 Button 추가하기', 'ALV 툴바 버튼', 'STB_BUTTON', 'BUTN_TYPE', 'MT_TOOLBAR', 'ON_TOOLBAR', 'ON_USER_COMMAND', 'E_UCOMM'],
     [
-      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 200', pending: true, label: 'ALV Grid Events', desc: 'Lesson: Handling Events of the ALV Grid Control (p. 200) — 준비 중' },
-      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 216', pending: true, label: 'Additional Events', desc: 'Lesson: Handling Additional Events of the ALV Grid (p. 216) — 준비 중' },
-      { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 231', pending: true, label: 'Additional Methods', desc: 'Lesson: Calling Additional Methods of the ALV Grid (p. 231) — 준비 중' },
+      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 200', label: 'ALV Grid Events', desc: 'DOUBLE_CLICK과 HOTSPOT_CLICK에서 클릭한 행과 열을 확인합니다.' },
+      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 216', label: 'Additional Events', desc: 'List의 각 예약에 Button을 넣고 BUTTON_CLICK으로 해당 예약의 상세 화면을 엽니다.' },
+      { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 231', label: 'Additional Methods', desc: 'TOOLBAR에서 Button을 추가하고 USER_COMMAND에서 실행할 동작을 정합니다.' },
       { id: 'l4', kind: 'lesson', badge: 'L4', page: 'p. 243', pending: true, label: 'ALV Context Menus', desc: 'Lesson: Implementing Context Menus for the ALV Grid (p. 243) — 준비 중' },
       { id: 'ex', kind: 'exercise', badge: 'Ex 12–15', page: 'p. 211–251', pending: true, label: 'Exercise 12–15', desc: 'Exercise 12–15 (Double-Click · Page Headers · Custom Toolbar · Context Menu) — 준비 중' }
     ],
     [
-      pendingSec('l1', 'Lesson 1', 'p. 200', 'Handling Events of the ALV Grid Control (준비 중)'),
-      pendingSec('l2', 'Lesson 2', 'p. 216', 'Handling Additional Events of the ALV Grid (준비 중)'),
-      pendingSec('l3', 'Lesson 3', 'p. 231', 'Calling Additional Methods of the ALV Grid (준비 중)'),
+      { tab: 'l1', badge: 'Lesson 1', page: 'p. 200', title: 'ALV Event Handler로 DOUBLE_CLICK과 HOTSPOT_CLICK 처리하기',
+        aliases: ['SET HANDLER'],
+        blocks: [
+          text('**어디를 누르나요?** [[bc405-03|ALV Grid Control]]이 표시되는 Program에서 시작합니다. 화면에 요소를 보여 주는 설정과 사용자가 눌렀을 때 실행할 코드를 따로 확인하세요.'),
+          table(['하려는 일', '먼저 준비할 것', '클릭했을 때 확인할 값'], [
+            ['일반 Cell을 두 번 눌러 행과 열 확인', '데이터가 있는 Grid', '`DOUBLE_CLICK` · `E_COLUMN`'],
+            ['고객 이름을 한 번 눌러 확인', '[[bc405-04|Field Catalog]]에서 `NAME`에 `HOTSPOT` 설정', '`HOTSPOT_CLICK` · `E_COLUMN_ID`'],
+            ['예약 한 건의 상세 보기', '각 행의 특정 Cell에 Button Style 지정', '행과 열 확인 · [[bc405-05|ALV List에 Button 넣기]]'],
+            ['목록 전체에 사용할 기능 추가', 'Grid 위에 Button과 Function Code 추가', 'Function Code 확인 · [[bc405-05|ALV Toolbar에 Button 추가하기]]']
+          ]),
+          { type: 'callout', style: 'tip', title: '세 예제를 한 Program에서 쓸 때',
+            body: 'TOP의 `DEFINITION`과 F01의 `IMPLEMENTATION`에는 새 Method만 추가하세요. `FOR EVENT` 뒤에는 [[sap-tcode-reference|SE24]]의 Event 이름을 씁니다. O01의 `SET HANDLER`에서는 선언한 Method 이름을 그대로 쓰고, `FOR` 뒤에는 실제로 표시할 Grid를 지정합니다.' },
+          { type: 'practice', title: 'ALV Event Handler로 DOUBLE_CLICK과 HOTSPOT_CLICK 처리하기',
+            steps: [
+              {step: '1', action: '대상 Grid와 클릭할 열 확인', where: 'SE24 · CL_GUI_ALV_GRID → Events', detail: 'Grid의 Reference Variable 이름과 출력 열을 확인하세요. 수업 필기의 `go_alv`는 아래 예제에서 `go_alv_grid`입니다.'},
+              {step: '2', action: 'DOUBLE_CLICK과 HOTSPOT_CLICK 선언', where: 'TOP Include · 전역 선언 뒤, O01 앞', detail: 'Local Class의 PUBLIC SECTION에 CLASS-METHODS로 두 Event를 선언하세요. 둘 다 `ES_ROW_NO`를 받고 열 이름은 서로 다른 Parameter로 받습니다.'},
+              {step: '3', action: '두 Method에 행과 열 확인 코드 작성', where: 'F01 Include · FORM 바깥의 IMPLEMENTATION', detail: '`ES_ROW_NO-ROW_ID`와 각각 `E_COLUMN-FIELDNAME`, `E_COLUMN_ID-FIELDNAME`을 메시지로 확인하세요.'},
+              {step: '4', action: '클릭할 열에 HOTSPOT 설정', where: 'F01 · SET_FIELDCATALOG에서 NAME을 APPEND하기 전', detail: '[[bc405-04|NAME 클릭 처리하기]]의 열 설정을 사용하세요. 다음 열을 만들기 전 LS_FCAT을 CLEAR하고 최초 표시에 GT_FCAT을 전달하세요.', code: "ls_fcat-hotspot = 'X'."},
+              {step: '5', action: 'Grid 생성 후 두 Event Handler 등록', where: 'O01 · 첫 PBO의 INIT_ALV', detail: 'CREATE OBJECT가 성공한 뒤 SET_TABLE_FOR_FIRST_DISPLAY 직전에 ON_DOUBLE_CLICK과 ON_HOTSPOT을 등록하세요. 두 줄의 FOR 뒤에 같은 Grid 이름을 씁니다.'},
+              {step: '6', action: '일반 Cell 더블클릭과 NAME 한 번 클릭 비교', where: 'F8 · Screen 0100', detail: 'CARRID를 두 번 누르고 NAME을 한 번 누르세요. 서로 다른 Method에서 실제로 누른 열과 행이 표시되는지 확인하세요.'}
+            ] },
+          code('TOP · F01 · O01에서 두 Click Event 연결', `* TOP Include
+CLASS lcl_event_handler DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS:
+      on_double_click FOR EVENT double_click OF cl_gui_alv_grid
+        IMPORTING e_column es_row_no,
+      on_hotspot FOR EVENT hotspot_click OF cl_gui_alv_grid
+        IMPORTING e_column_id es_row_no.
+ENDCLASS.
+
+* F01 Include
+CLASS lcl_event_handler IMPLEMENTATION.
+  METHOD on_double_click.
+    MESSAGE i016(bc405_408) WITH es_row_no-row_id e_column-fieldname.
+  ENDMETHOD.
+  METHOD on_hotspot.
+    MESSAGE i016(bc405_408) WITH es_row_no-row_id e_column_id-fieldname.
+  ENDMETHOD.
+ENDCLASS.
+
+* O01 Include · INIT_ALV
+SET HANDLER:
+  lcl_event_handler=>on_double_click FOR go_alv_grid,
+  lcl_event_handler=>on_hotspot FOR go_alv_grid.`),
+          text('두 Method 모두 `ES_ROW_NO-ROW_ID`로 행 번호를 확인합니다. 열 이름은 `ON_DOUBLE_CLICK`에서 `E_COLUMN-FIELDNAME`, `ON_HOTSPOT`에서 `E_COLUMN_ID-FIELDNAME`으로 받습니다.')
+        ]
+      },
+      { tab: 'l2', badge: 'Lesson 2', page: 'p. 216', title: 'ALV List에 Button 넣기',
+        blocks: [
+          text('**예약 한 건 옆의 Invoice Detail을 누르면 그 예약이 열리게 하려면?** 각 행에 Button을 표시하고, 클릭한 행을 읽은 뒤 Screen 0110을 엽니다.'),
+          { type: 'flow', caption: '예약 한 행에서 상세 화면까지', steps: [
+            {badge:'1', title:'TOP · 자리 만들기', desc:'출력 행에 문구 `BTN_TEXT`와 모양 `ITAB_BTN`을 추가합니다.'},
+            {badge:'2', title:'F01 · 행마다 채우기', desc:'GET_DATA에서 Style을 넣고 Layout과 Field Catalog에 두 이름을 연결합니다.'},
+            {badge:'3', title:'O01 · 처음 표시할 때', desc:'Grid에 Event Handler를 등록하고 설정과 데이터를 함께 전달합니다.'},
+            {badge:'4', title:'클릭한 순간', desc:'BUTTON_CLICK에서 열과 행을 확인한 뒤 해당 예약을 0110에 보여 줍니다.'}
+          ] },
+          table(['어떤 이름을 쓸까요?', '어디에 적을까요?', '의미'], [
+            ['`BTN_TEXT`', '`LS_STYLE-FIELDNAME` · `LS_FCAT-FIELDNAME`', '화면에 보이는 Button 열'],
+            ['`ITAB_BTN`', '`GS_LAYOUT-STYLEFNAME`', '각 행 안에서 Style 목록을 꺼낼 필드'],
+            ['`Invoice Detail`', '`GS_DATA-BTN_TEXT`', '각 Button에 표시할 문구'],
+            ['`Invoice Button`', '`LS_FCAT-COLTEXT`', '열 위에 한 번 표시할 제목']
+          ]),
+          { type: 'practice', title: 'ALV List에 Button 넣기',
+            steps: [
+              {step: '1', action: '출력 Table과 Grid 확인', where: 'O01 · INIT_ALV의 최초 표시 호출', detail: 'IT_OUTTAB에 연결한 [[unit-05|Internal Table]]이 GT_DATA인지 확인하세요.'},
+              {step: '2', action: 'BTN_TEXT와 ITAB_BTN 추가', where: 'TOP Include · TS_DATA의 END OF 앞', detail: 'Button 문구를 담을 BTN_TEXT는 20자로 선언하고, Style 목록은 ITAB_BTN에 담으세요.', code: 'btn_text TYPE c LENGTH 20,\nitab_btn TYPE lvc_t_styl,'},
+              {step: '3', action: 'GET_DATA에 LS_STYLE 선언', where: 'F01 · FORM GET_DATA 시작 부분', detail: '`LVC_S_STYL` 한 건에 어느 열에 어떤 모양을 쓸지 적습니다. `LVC_T_STYL`은 이런 행을 여러 개 담습니다.', code: 'DATA ls_style TYPE lvc_s_styl.'},
+              {step: '4', action: '행마다 문구와 Button Style 채우기', where: 'F01 · GET_DATA의 조회 후 LOOP 안', detail: 'GS_DATA에 문구를 넣고 LS_STYLE의 FIELDNAME에 BTN_TEXT, STYLE에 MC_STYLE_BUTTON을 지정하세요.'},
+              {step: '5', action: '현재 행의 ITAB_BTN에 Style 넣기', where: 'F01 · 같은 LOOP에서 LS_STYLE을 채운 직후', detail: 'LS_STYLE에 지정한 Button 모양을 현재 행의 ITAB_BTN에 넣으세요.', code: 'INSERT ls_style INTO TABLE gs_data-itab_btn.'},
+              {step: '6', action: 'MODIFY로 GT_DATA에 두 필드 반영', where: 'F01 · 같은 LOOP의 ENDLOOP 직전', detail: 'LOOP INTO로 읽은 [[unit-05|Work Area]]는 한 행의 복사본입니다. 문구와 Style을 원래 행에 돌려주세요.', code: 'MODIFY gt_data FROM gs_data TRANSPORTING btn_text itab_btn.'},
+              {step: '7', action: 'SET_LAYOUT에서 STYLEFNAME 지정', where: 'F01 · FORM SET_LAYOUT에서 CLEAR 이후', detail: 'Grid가 각 행에서 Style을 읽을 수 있도록 목록 필드 이름 `ITAB_BTN`을 지정하세요.', code: "gs_layout-stylefname = 'ITAB_BTN'."},
+              {step: '8', action: 'SET_FIELDCATALOG에 BTN_TEXT 추가', where: 'F01 · FORM SET_FIELDCATALOG의 기존 열 뒤', detail: 'LS_FCAT을 CLEAR하고 FIELDNAME에 BTN_TEXT, COLTEXT에 Invoice Button, COL_POS에 14를 넣은 뒤 GT_FCAT에 APPEND하세요.'},
+              {step: '9', action: '최초 표시에 Layout과 Field Catalog 전달', where: 'O01 · INIT_ALV의 첫 PBO', detail: '두 FORM을 실행한 뒤 기존 SET_TABLE_FOR_FIRST_DISPLAY에 IS_LAYOUT, IT_FIELDCATALOG, IT_OUTTAB을 전달하세요. 여기까지 실행하면 Button 모양을 확인할 수 있습니다.'},
+              {step: '10', action: 'Screen 0110을 팝업으로 만들기', where: 'SE51 · 같은 Program의 Screen 0110 → Attributes', detail: '기존 상세 화면이 있으면 재사용하세요. 새로 만들 때는 [[bc410-01|Modal Dialog Box]]를 선택하세요.'},
+              {step: '11', action: 'F6에서 예약 정보 가져오기', where: 'SE51 · Screen 0110 → Layout → F6', detail: 'TOP의 GS_DATA 선언을 활성화한 뒤 Get from Program에서 GS_DATA-BOOKID를 불러와 출력 전용으로 배치하세요.'},
+              {step: '12', action: 'Screen 0110 활성화 확인', where: 'SE51 · Screen 0110', detail: 'CALL SCREEN 110으로 열 수 있도록 같은 Program의 Screen 0110이 Active 상태인지 확인하세요.'},
+              {step: '13', action: 'BUTTON_CLICK 선언', where: 'TOP · LCL_EVENT_HANDLER의 PUBLIC SECTION', detail: 'ON_BUTTON_CLICK에서 열을 받는 ES_COL_ID와 행을 받는 ES_ROW_NO를 선언하세요. Class를 처음 만든다면 [[bc405-05|ALV Event Handler로 DOUBLE_CLICK과 HOTSPOT_CLICK 처리하기]]의 DEFINITION과 IMPLEMENTATION 위치를 참고하세요.'},
+              {step: '14', action: '버튼 열 확인 후 클릭한 예약 읽기', where: 'F01 · METHOD ON_BUTTON_CLICK', detail: 'ES_COL_ID-FIELDNAME이 BTN_TEXT이면 ES_ROW_NO-ROW_ID로 GT_DATA에서 클릭한 행을 읽으세요.', code: 'READ TABLE gt_data INTO gs_data INDEX es_row_no-row_id.'},
+              {step: '15', action: '읽기에 성공하면 Screen 0110 열기', where: 'F01 · READ TABLE 바로 다음', detail: '`sy-subrc = 0`이면 `CALL SCREEN 110 STARTING AT 3 3`으로 상세 화면을 여세요.', code: 'IF sy-subrc = 0.\n  CALL SCREEN 110 STARTING AT 3 3.\nENDIF.'},
+              {step: '16', action: 'Grid에 BUTTON_CLICK 등록', where: 'O01 · INIT_ALV에서 Grid 생성 성공 후, 최초 표시 직전', detail: '9단계의 SET_TABLE_FOR_FIRST_DISPLAY를 호출하는 Grid에 `SET HANDLER`로 `ON_BUTTON_CLICK`을 한 번 등록하세요. 필기처럼 Grid 이름이 `go_alv`라면 `FOR go_alv`로 맞추세요.', code: 'SET HANDLER lcl_event_handler=>on_button_click FOR go_alv_grid.'},
+              {step: '17', action: 'Invoice Detail 클릭 확인', where: 'F8 · Screen 0100 → 0110', detail: 'Invoice Detail을 눌러 클릭한 행의 예약이 Screen 0110에 표시되는지 확인하세요.'}
+            ] },
+          code('TOP · F01에서 예약마다 Invoice Detail 표시', `* TOP Include · 기존 TS_DATA가 있으면 두 필드만 추가
+TYPES: BEGIN OF ts_data.
+         INCLUDE TYPE sbook.
+TYPES:   btn_text TYPE c LENGTH 20,
+         itab_btn TYPE lvc_t_styl,
+       END OF ts_data.
+DATA: gt_data   TYPE TABLE OF ts_data,
+      gs_data   LIKE LINE OF gt_data,
+      gs_layout TYPE lvc_s_layo,
+      gt_fcat   TYPE lvc_t_fcat.
+
+* F01 Include · GET_DATA 안에서 예약을 조회한 뒤
+DATA ls_style TYPE lvc_s_styl.
+LOOP AT gt_data INTO gs_data.
+  gs_data-btn_text = 'Invoice Detail'.
+  ls_style-fieldname = 'BTN_TEXT'.
+  ls_style-style = cl_gui_alv_grid=>mc_style_button.
+  INSERT ls_style INTO TABLE gs_data-itab_btn.
+  MODIFY gt_data FROM gs_data TRANSPORTING btn_text itab_btn.
+ENDLOOP.`),
+          text('**필기 보완** · `INSERT`로 LS_STYLE을 현재 행의 ITAB_BTN에 넣고, `MODIFY`로 GS_DATA의 문구와 Style을 GT_DATA에 반영합니다.'),
+          code('F01 · O01에서 Button 열과 Layout 연결', `* F01 · SET_LAYOUT 안
+gs_layout-stylefname = 'ITAB_BTN'.
+
+* F01 · SET_FIELDCATALOG 안
+DATA ls_fcat TYPE lvc_s_fcat.
+CLEAR ls_fcat.
+ls_fcat-fieldname = 'BTN_TEXT'.
+ls_fcat-coltext   = 'Invoice Button'.
+ls_fcat-col_pos   = 14.
+APPEND ls_fcat TO gt_fcat.
+
+* O01 · INIT_ALV에서 기존 최초 표시 호출에 반영
+PERFORM set_layout.
+PERFORM set_fieldcatalog.
+" ON_BUTTON_CLICK을 여기에 등록 (아래 BUTTON_CLICK 예제)
+CALL METHOD go_alv_grid->set_table_for_first_display
+  EXPORTING
+    i_structure_name = 'SBOOK'
+    is_layout        = gs_layout
+  CHANGING
+    it_outtab        = gt_data
+    it_fieldcatalog  = gt_fcat.`),
+          code('BUTTON_CLICK · 클릭한 예약으로 Screen 0110 열기', `* TOP · LCL_EVENT_HANDLER DEFINITION의 PUBLIC SECTION
+CLASS-METHODS on_button_click FOR EVENT button_click OF cl_gui_alv_grid
+  IMPORTING es_col_id es_row_no.
+
+* F01 · LCL_EVENT_HANDLER IMPLEMENTATION
+METHOD on_button_click.
+  CASE es_col_id-fieldname.
+    WHEN 'BTN_TEXT'.
+      READ TABLE gt_data INTO gs_data INDEX es_row_no-row_id.
+      IF sy-subrc = 0.
+        CALL SCREEN 110 STARTING AT 3 3.
+      ENDIF.
+  ENDCASE.
+ENDMETHOD.
+
+* O01 · INIT_ALV에서 Grid 생성 후 최초 표시 전
+SET HANDLER lcl_event_handler=>on_button_click FOR go_alv_grid.`),
+          { type: 'callout', style: 'tip', title: '어디에서 멈췄나요?',
+            body: '열 자체가 없으면 [[bc405-04|IT_FIELDCATALOG]], 글자만 보이면 `GS_DATA-ITAB_BTN`과 `STYLEFNAME`을 확인하세요. Button이 보이는데 눌러도 반응이 없으면 ON_BUTTON_CLICK에 Breakpoint를 걸고 등록한 Grid를 확인하세요. 화면을 열다가 멈추면 [[abap-error-guide|DYNPRO_NOT_FOUND]]에서 Program과 Screen 번호를 대조하세요.' }
+        ]
+      },
+      { tab: 'l3', badge: 'Lesson 3', page: 'p. 231', title: 'ALV Toolbar에 Button 추가하기',
+        blocks: [
+          text('**Grid 위의 Button**은 `TOOLBAR`에서 모양을 만들고 `USER_COMMAND`에서 동작을 연결합니다. 각 예약 옆에 넣으려면 [[bc405-05|ALV List에 Button 넣기]], Screen 자체의 상단 메뉴에 넣으려면 [[bc410-02|Application Toolbar]]를 참고하세요.'),
+          {type: 'practice', title: 'ALV Toolbar에 Button 추가하기',
+            steps: [
+              {step: '1', action: 'Grid Toolbar 표시 여부 확인', where: 'F01 · SET_LAYOUT과 기존 출력 설정', detail: '`GS_LAYOUT-NO_TOOLBAR`가 켜져 있으면 먼저 해제하세요.'},
+              {step: '2', action: 'TOOLBAR와 USER_COMMAND 선언', where: 'TOP · LCL_EVENT_HANDLER의 PUBLIC SECTION', detail: '표시용 ON_TOOLBAR는 E_OBJECT를, 동작용 ON_USER_COMMAND는 E_UCOMM을 받습니다.'},
+              {step: '3', action: '구분선 추가', where: 'F01 · METHOD ON_TOOLBAR 시작 부분', detail: 'STB_BUTTON 한 건을 선언하고 `BUTN_TYPE = 3`으로 구분선을 넣으세요. 버튼마다 Work Area를 CLEAR하세요.'},
+              {step: '4', action: '글자 버튼과 아이콘 버튼 추가', where: 'F01 · ON_TOOLBAR에서 구분선 다음', detail: 'FC1은 TEXT를, FC2는 ICON과 QUICKINFO를 채우세요. 각각 E_OBJECT->MT_TOOLBAR에 APPEND하세요.'},
+              {step: '5', action: 'Function Code별 동작 작성', where: 'F01 · METHOD ON_USER_COMMAND', detail: '`CASE e_ucomm.`에서 FC1과 FC2를 나누세요. 여기서 확인할 값은 Grid가 보낸 Function Code입니다.'},
+              {step: '6', action: '두 Event Handler 등록', where: 'O01 · INIT_ALV에서 Grid 생성 성공 후, 최초 표시 직전', detail: '`SET HANDLER`로 Button을 그릴 `ON_TOOLBAR`와 클릭을 받을 `ON_USER_COMMAND`를 같은 Grid에 등록하세요.'},
+              {step: '7', action: '두 Button의 동작 확인', where: 'F8 · Screen 0100의 Grid Toolbar', detail: '글자 Button을 누르면 Button 1 Clicked, Icon을 누르면 Button 2 Clicked가 표시되는지 확인하세요.'}
+            ] },
+          code('TOOLBAR · STB_BUTTON으로 FC1과 FC2 추가', `* TOP · LCL_EVENT_HANDLER DEFINITION의 PUBLIC SECTION
+CLASS-METHODS:
+  on_toolbar FOR EVENT toolbar OF cl_gui_alv_grid
+    IMPORTING e_object,
+  on_user_command FOR EVENT user_command OF cl_gui_alv_grid
+    IMPORTING e_ucomm.
+
+* F01 · LCL_EVENT_HANDLER IMPLEMENTATION
+METHOD on_toolbar.
+  DATA ls_button TYPE stb_button.
+  ls_button-butn_type = 3.
+  APPEND ls_button TO e_object->mt_toolbar.
+
+  CLEAR ls_button.
+  ls_button-function = 'FC1'.
+  ls_button-text = 'Button 1'.
+  APPEND ls_button TO e_object->mt_toolbar.
+
+  CLEAR ls_button.
+  ls_button-function = 'FC2'.
+  ls_button-icon = icon_okay.
+  ls_button-quickinfo = 'Button 2'.
+  APPEND ls_button TO e_object->mt_toolbar.
+ENDMETHOD.`),
+          code('USER_COMMAND · Function Code에 따라 실행할 동작 연결', `* F01 · LCL_EVENT_HANDLER IMPLEMENTATION
+METHOD on_user_command.
+  CASE e_ucomm.
+    WHEN 'FC1'.
+      MESSAGE 'Button 1 Clicked' TYPE 'I'.
+    WHEN 'FC2'.
+      MESSAGE 'Button 2 Clicked' TYPE 'I'.
+  ENDCASE.
+ENDMETHOD.
+
+* O01 · INIT_ALV에서 Grid 생성 후 최초 표시 전
+SET HANDLER:
+  lcl_event_handler=>on_toolbar FOR go_alv_grid,
+  lcl_event_handler=>on_user_command FOR go_alv_grid.`),
+          text('`LS_BUTTON-TEXT`를 바꿔도 동작은 같습니다. `LS_BUTTON-FUNCTION`을 바꿨다면 `WHEN`의 값도 함께 바꾸세요. 교재의 연결 실습은 [[abap-textbook|BC405]] Unit 5 Exercise 14 (p. 235)입니다.')
+        ]
+      },
       pendingSec('l4', 'Lesson 4', 'p. 243', 'Implementing Context Menus for the ALV Grid (준비 중)'),
       pendingSec('ex', 'Exercise 12', 'p. 211', 'Exercise 12: Handle the Double-Click Event in the ALV Grid (준비 중)'),
       pendingSec('ex', 'Exercise 13', 'p. 225', 'Exercise 13: Output Page Headers in Print Lists (준비 중)'),
       pendingSec('ex', 'Exercise 14', 'p. 235', 'Exercise 14: Add Custom Functions to the ALV Toolbar (준비 중)'),
       pendingSec('ex', 'Exercise 15', 'p. 251', 'Exercise 15: Implement a Context Menu for the ALV Grid Control (준비 중)')
-    ]
+    ], '12/22'
   );
 
   putBc405(6, 'Logical Databases 데이터 조회', 'Data Retrieval With Logical Databases', 265,
@@ -4669,8 +4872,8 @@ ENDCLASS.`)
     'unit-01': ['unit-02', 'bc410-01', 'sap-tcode-reference', 'sap-gui-shortcuts'],
     'unit-02': ['unit-01', 'unit-03', 'sap-tcode-reference', 'sap-gui-shortcuts'],
     'unit-03': ['unit-02', 'unit-04', 'unit-05', 'abap-useful-syntax', 'sap-tcode-reference'],
-    'unit-04': ['unit-03', 'unit-05', 'sap-tcode-reference'],
-    'unit-05': ['unit-03', 'unit-06', 'unit-07', 'bc430-02'],
+    'unit-04': ['unit-03', 'unit-05', 'sap-tcode-reference', 'bc405-05'],
+    'unit-05': ['unit-03', 'unit-06', 'unit-07', 'bc430-02', 'bc405-05'],
     'unit-06': ['unit-05', 'unit-07', 'bc430-01', 'bc430-03', 'bc430-04'],
     'unit-07': ['unit-05', 'unit-06', 'bc430-09', 'bc405-01', 'bc405-02'],
     'unit-13': ['bc430-07', 'sap-tcode-reference'],
@@ -4683,17 +4886,17 @@ ENDCLASS.`)
     'bc430-07': ['bc430-03', 'bc430-06', 'unit-13', 'sap-tcode-reference'],
     'bc430-08': ['bc430-01', 'bc430-05', 'bc430-09', 'sap-tcode-reference'],
     'bc430-09': ['bc430-02', 'bc430-05', 'bc430-08', 'unit-07', 'bc405-02', 'sap-tcode-reference'],
-    'bc410-01': ['bc410-02', 'bc410-03', 'unit-01', 'unit-02', 'bc430-03', 'sap-tcode-reference', 'sap-gui-shortcuts'],
-    'bc410-02': ['bc410-01', 'bc410-03', 'sap-tcode-reference', 'sap-gui-shortcuts'],
+    'bc410-01': ['bc410-02', 'bc410-03', 'unit-01', 'unit-02', 'bc430-03', 'bc405-05', 'sap-tcode-reference', 'sap-gui-shortcuts'],
+    'bc410-02': ['bc410-01', 'bc410-03', 'bc405-05', 'sap-tcode-reference', 'sap-gui-shortcuts'],
     'bc410-03': ['bc410-01', 'bc410-02', 'bc410-04', 'unit-04', 'sap-tcode-reference'],
     'bc410-04': ['bc410-02', 'bc410-03', 'bc410-05', 'unit-03', 'unit-04', 'bc430-05', 'bc430-09', 'bc405-02', 'sap-tcode-reference', 'sap-gui-shortcuts'],
     'bc410-05': ['bc410-01', 'bc410-04', 'bc410-06', 'sap-tcode-reference'],
     'bc410-06': ['bc410-01', 'bc410-05', 'bc405-02', 'sap-tcode-reference'],
     'bc405-01': ['unit-07', 'bc405-02', 'sap-tcode-reference'],
     'bc405-02': ['unit-07', 'bc405-01', 'bc405-03', 'bc410-01', 'bc410-04', 'bc410-06', 'bc430-09', 'sap-tcode-reference', 'sap-gui-shortcuts'],
-    'bc405-03': ['bc405-02', 'bc410-01', 'unit-04', 'unit-05', 'bc430-02', 'bc405-04', 'bc405-10', 'sap-gui-shortcuts'],
+    'bc405-03': ['bc405-02', 'bc410-01', 'unit-04', 'unit-05', 'bc430-02', 'bc405-04', 'bc405-05', 'bc405-10', 'sap-gui-shortcuts'],
     'bc405-04': ['bc405-03', 'bc405-05', 'bc405-10', 'unit-04', 'unit-05', 'bc430-02', 'sap-tcode-reference'],
-    'bc405-05': ['bc405-04', 'bc405-10'],
+    'bc405-05': ['bc405-03', 'bc405-04', 'bc405-10', 'bc410-01', 'bc410-02', 'unit-04', 'unit-05', 'sap-tcode-reference', 'sap-gui-shortcuts'],
     'bc405-06': ['bc405-07', 'unit-06'],
     'bc405-07': ['bc405-06', 'unit-06'],
     'bc405-08': ['bc405-01', 'bc405-09', 'unit-02'],
@@ -4939,7 +5142,7 @@ ENDLOOP.`
                 badge: 'END-OF-SELECTION / 출력',
                 title: '완성된 출력용 Internal Table(`gt_output`)을 ALV로 표시',
                 code: 'CL_SALV_TABLE · FACTORY → DISPLAY',
-                desc: '출력 전에 조회·계산·`MODIFY`를 끝냅니다. **Screen 0100 · ALV Grid Control**을 지정한 과제는 [[bc405-03|ALV Grid Control]]에서 Custom Control과 Container를 연결하고 PBO에서 Grid를 표시합니다. 예약별 신호등과 행·Cell 색상은 [[bc405-04|INFO_FNAME과 CTAB_FNAME]], 정렬은 [[bc405-04|IT_SORT]], 열 순서와 제목은 [[bc405-04|IT_FIELDCATALOG]]에서 확인하세요. SALV로 전체 화면을 출력할 때는 아래처럼 `FACTORY`에 `gt_output`을 넘기고 `go_salv`의 `DISPLAY`를 호출합니다. 실습 Program `ZABAP_F##_23`과 [[exam-2026-12-01|11/30 Exam 1-1]] · [[exam-2026-11-30-2|11/30 Exam 1-2]]에서도 전체 SALV 연결 코드를 확인할 수 있습니다.',
+                desc: '출력 전에 조회·계산·`MODIFY`를 끝냅니다. **Screen 0100 · ALV Grid Control**을 지정한 과제는 [[bc405-03|ALV Grid Control]]에서 Custom Control과 Container를 연결하고 PBO에서 Grid를 표시합니다. 예약별 신호등과 행·Cell 색상은 [[bc405-04|INFO_FNAME과 CTAB_FNAME]], 정렬은 [[bc405-04|IT_SORT]], 열 순서와 제목은 [[bc405-04|IT_FIELDCATALOG]]에서 확인하세요. 클릭 동작은 버튼 위치에 따라 [[bc405-05|ALV List에 Button 넣기]] 또는 [[bc405-05|ALV Toolbar에 Button 추가하기]]를 참고하세요. SALV로 전체 화면을 출력할 때는 아래처럼 `FACTORY`에 `gt_output`을 넘기고 `go_salv`의 `DISPLAY`를 호출합니다. 실습 Program `ZABAP_F##_23`과 [[exam-2026-12-01|11/30 Exam 1-1]] · [[exam-2026-11-30-2|11/30 Exam 1-2]]에서도 전체 SALV 연결 코드를 확인할 수 있습니다.',
                 snippet: `END-OF-SELECTION.
   TRY.
       CALL METHOD cl_salv_table=>factory
@@ -5210,7 +5413,7 @@ END-OF-SELECTION.
           ['`ZBC405_F##_ALV`', 'Unit 3 Exercise 7', '[[bc405-03|Control Area와 Container Control]] 준비 · [[abap-textbook|BC405]] p. 107'],
           ['`ZBC405_F##_COPY`', 'Program ZBC405_F##_SOL', 'SOL 복사본 · 조회 결과를 `gt_flights`에 담아 [[bc405-01|WRITE]]로 출력'],
           ['`ZBC405_F##_SOL`', 'Include ZBC405_F##_SOL', '교재 Exercise에서 만든 원본 · [[bc405-02|TABBED BLOCK]]과 Pushbutton'],
-          ['`ZBC405_PROCESS`', 'Process', '파운데이션 예제 · Screen 0100에서 [[bc405-03|SET_TABLE_FOR_FIRST_DISPLAY]] 호출 · Booking Lists의 [[bc405-04|Field Catalog 직접 만들기]]'],
+          ['`ZBC405_PROCESS`', 'Process', '파운데이션 예제 · Screen 0100에서 [[bc405-03|SET_TABLE_FOR_FIRST_DISPLAY]] 호출 · Booking Lists의 [[bc405-04|Field Catalog 직접 만들기]] · 확장 실습은 [[bc405-05|ALV List에 Button 넣기]] 참고'],
           ['`ZQUIZ_F##_11`', 'Report ZQUIZ_F##_11', 'Quiz 11']
         ])
       ),
@@ -5261,7 +5464,7 @@ END-OF-SELECTION.
     ['숨기기', '선언부에 `DATA gv_hide TYPE abap_bool.`을 추가합니다. 위 IF 안에서 `gv_hide = abap_true.`로 설정하고 `ENDIF.`로 닫습니다.', 'TOP에 `DATA gv_hide TYPE abap_bool.`을 추가합니다. 위 WHEN 안에서 `gv_hide = abap_true.`로 설정하고 `ENDCASE.`로 닫습니다.'],
     ['다시 표시', '`AT SELECTION-SCREEN OUTPUT`에서 `gv_hide`가 참이면 대상 필드를 숨깁니다.', '다음 PBO에서 O01의 MODULE이 `gv_hide`를 확인하고 대상 필드를 숨깁니다.'],
     ['확인', '`btn`에는 문구가 들어갑니다. 클릭하면 `sscrfields-ucomm`에 `HID`가 들어오는지 확인하세요.', '`ok_code`에 `HID`가 들어오는지 확인하세요. 다음 PBO에서 `CLEAR ok_code.`로 이전 명령을 지웁니다.']
-  ], ['[[bc405-02|SELECTION-SCREEN PUSHBUTTON]]', '[[bc410-01|Push Button]]', '[[sap-gui-programs|ZBC405_F##_SOL]]']);
+  ], ['[[bc405-02|SELECTION-SCREEN PUSHBUTTON]]', '[[bc410-01|Push Button]]', '[[sap-gui-programs|ZBC405_F##_SOL]]', '[[bc405-05|ALV List에 Button 넣기]]']);
 
   element('checkbox', 'Checkbox', 'Checkbox · 한 가지 옵션 켜고 끄기', ['체크박스', '체크 박스', 'Checkbox 비교'], [
     ['만들기', '선언부에 `PARAMETERS p_full AS CHECKBOX USER-COMMAND chk.`를 작성합니다.', 'TOP에 `DATA gv_full TYPE c LENGTH 1.`을 선언하고 Layout에 같은 Name의 Checkbox를 배치합니다.'],
@@ -5325,13 +5528,13 @@ END-OF-SELECTION.
     ['만들기', '선언부에 `TABLES sscrfields.`와 `SELECTION-SCREEN FUNCTION KEY 1.`을 작성합니다.', 'PBO의 O01에 `SET PF-STATUS \'S100\'.`을 작성합니다. `S100`을 더블클릭해 GUI Status를 만듭니다.'],
     ['표시', '`INITIALIZATION`에서 `sscrfields-functxt_01 = \'Details\'.`를 지정합니다.', 'Menu Painter에서 Application Toolbar에 Function Code `DET`와 문구를 지정하고 Activate합니다.'],
     ['클릭 처리', '`AT SELECTION-SCREEN`에서 `sscrfields-ucomm = \'FC01\'`인지 확인합니다.', 'PAI의 I01에서 `CASE ok_code.` 아래 `WHEN \'DET\'.`에 동작을 작성합니다.']
-  ], ['[[bc410-02|Application Toolbar]]', '[[bc410-02|SET PF-STATUS]]', '[[sap-tcode-reference|SE41]]']);
+  ], ['[[bc410-02|Application Toolbar]]', '[[bc410-02|SET PF-STATUS]]', '[[sap-tcode-reference|SE41]]', '[[bc405-05|ALV Toolbar에 Button 추가하기]]']);
 
   element('control', 'Custom Control', 'Custom Control · Screen 0100에 ALV Grid 표시하기', ['ALV 영역', '커스텀 컨트롤', 'Container 비교'], [
     ['역할', 'Selection Screen에서 조회 조건을 입력받습니다. 이 예제에서 Grid가 들어갈 영역은 Screen 0100에 만듭니다.', 'Screen 0100의 Layout에 Custom Control을 배치하고 Name에 `MY_CONTROL_AREA`를 입력합니다.'],
     ['연결', '`START-OF-SELECTION`에 `PERFORM get_data.`를 쓰고 그 아래 `CALL SCREEN 100.`을 작성합니다. `100`을 더블클릭해 Screen을 만듭니다.', 'PBO에서 `MODULE init_alv.`를 더블클릭해 O01에 만듭니다. `IF go_container IS INITIAL.` 안에서 `container_name = \'MY_CONTROL_AREA\'`로 Container를 생성합니다.'],
     ['확인', 'F8로 조회한 뒤 Screen 0100이 열리는지 확인합니다.', '`go_alv_grid` 생성 시 `i_parent = go_container`를 넘깁니다. `set_table_for_first_display`에서 출력용 Internal Table을 연결합니다.']
-  ], ['[[bc405-03|Control Area와 Container Control]]', '[[bc405-03|SET_TABLE_FOR_FIRST_DISPLAY]]', '[[sap-gui-programs|ZBC405_PROCESS]]']);
+  ], ['[[bc405-03|Control Area와 Container Control]]', '[[bc405-03|SET_TABLE_FOR_FIRST_DISPLAY]]', '[[sap-gui-programs|ZBC405_PROCESS]]', '[[bc405-05|ALV Event Handler로 DOUBLE_CLICK과 HOTSPOT_CLICK 처리하기]]']);
 
   docs['screen-elements'] = {
     id: 'screen-elements', track: 'abap', studentOnly: true, categoryId: '학습 가이드',
@@ -7493,7 +7696,7 @@ DELETE gt_output WHERE book_cnt < pa_cnt.
   docs['sap-gui-programs'].sections.push(
     { tab: 'zbc400', ...related(['unit-02', 'unit-04', 'unit-05', 'unit-07', 'bc430-02', 'bc430-03', 'bc430-09', 'basic-session-review', 'abap-thinking-flow', 'abap-sql-guide', 'sap-tcode-reference']) },
     { tab: 'zbc410', ...related(['bc410-01', 'bc410-02', 'bc410-03', 'bc410-04', 'bc410-05', 'bc410-06', 'screen-program-structure', 'bc405-03', 'bc405-04', 'unit-02', 'unit-04', 'unit-05', 'unit-07', 'abap-thinking-flow', 'sap-tcode-reference', 'sap-gui-shortcuts']) },
-    { tab: 'zbc405', ...related(['bc405-01', 'bc405-02', 'bc405-03', 'bc405-04', 'unit-05', 'unit-06', 'abap-sql-guide', 'sap-tcode-reference', 'sap-gui-shortcuts']) }
+    { tab: 'zbc405', ...related(['bc405-01', 'bc405-02', 'bc405-03', 'bc405-04', 'bc405-05', 'unit-05', 'unit-06', 'abap-sql-guide', 'sap-tcode-reference', 'sap-gui-shortcuts']) }
   );
   docs['screen-program-structure'].sections.push(
     { tab: 'structure', ...related(['bc410-01', 'bc410-02', 'bc410-03', 'bc410-04', 'bc410-05', 'bc410-06', 'unit-02', 'sap-gui-programs', 'abap-thinking-flow', 'sap-tcode-reference', 'sap-gui-shortcuts']) },
@@ -7524,20 +7727,21 @@ DELETE gt_output WHERE book_cnt < pa_cnt.
     'bc405-01': ['ZBC405_F##_COPY'],
     'bc405-02': ['ZBC405_ABAP_F##_01', 'ZBC405_F##_SOL', 'ZBC405_F##_COPY'],
     'bc405-03': ['ZALV_F##', 'ZBC405_F##_ALV', 'ZBC405_PROCESS'],
-    'bc405-04': ['ZALV_F##', 'ZBC405_PROCESS']
+    'bc405-04': ['ZALV_F##', 'ZBC405_PROCESS'],
+    'bc405-05': ['ZBC405_PROCESS']
   })) {
     const rel = docs[unit].sections.find(s => s.title === '관련 문서');
     rel.blocks[0].paragraphs.push('[[sap-gui-programs|ZBC405_F##]] 실습 Program · ' + programs.map(name => '[[sap-gui-programs|' + name + ']]').join(' · '));
   }
   for (const [id, label] of Object.entries({
-    'bc405-02': 'Pushbutton', 'bc405-03': 'Custom Control', 'bc410-01': 'I/O Field',
+    'bc405-02': 'Pushbutton', 'bc405-03': 'Custom Control', 'bc405-05': 'Custom Control', 'bc410-01': 'I/O Field',
     'bc410-02': 'Application Toolbar', 'bc410-03': 'Checkbox', 'bc410-04': 'F1 · F4',
     'bc410-05': 'Subscreen', 'bc410-06': 'Tabstrip', 'bc430-09': 'Listbox'
   })) {
     const rel = docs[id].sections.find(s => s.title === '관련 문서');
     rel.blocks[0].paragraphs.push('Selection Screen과 Dynpro에서 비교하기 · [[screen-elements|' + label + ']]');
   }
-  for (const reportDocId of ['bc405-01', 'bc405-02', 'bc405-04', 'bc405-10']) {
+  for (const reportDocId of ['bc405-01', 'bc405-02', 'bc405-04', 'bc405-05', 'bc405-10']) {
     const rel = docs[reportDocId]?.sections?.find(s => s.title === '관련 문서');
     if (rel?.blocks?.[0]?.paragraphs?.[0]) {
       rel.blocks[0].paragraphs[0] += ' · [[abap-thinking-flow|Report Program]]';

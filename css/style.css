@@ -3529,6 +3529,37 @@ body.maintenance-locked {
   color: var(--toss-blue);
 }
 
+.foundation-alv-parent {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.foundation-alv-parent::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+}
+
+.foundation-alv-parent[aria-current="location"] {
+  background: var(--toss-blue-soft);
+  color: var(--toss-blue);
+}
+
+.foundation-alv-subtabs {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0;
+  padding: 4px 0 4px 8px;
+  border-inline-start: 2px solid var(--toss-blue);
+  box-sizing: border-box;
+}
+
 .foundation-alv-tab[aria-current="page"] {
   background: var(--toss-blue);
   color: var(--bg-card);

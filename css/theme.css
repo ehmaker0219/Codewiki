@@ -128,6 +128,16 @@
 #authBirthDate.is-empty:not(:focus) { color:transparent; }
 #authBirthDate.is-empty:not(:focus)::-webkit-datetime-edit { color:transparent; }
 .cw-auth-heading { font-size: 18px; line-height: 1.5; letter-spacing: -0.025em; font-weight: 650; }
+.cw-auth-heading:has(+ .cw-auth-intro) { margin-bottom: 8px; }
+.cw-auth-intro {
+  margin: 0 0 24px;
+  color: var(--text-sub);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+  text-wrap: balance;
+  word-break: keep-all;
+}
 .cw-auth-minimal { font-family:inherit; }
 .cw-auth-minimal :is(input,select,button,label,.cw-picker-header,.toss-badge-blue,.cw-auth-notice,.auth-alert) {
   font-family:inherit;

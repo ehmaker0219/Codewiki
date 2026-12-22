@@ -159,6 +159,48 @@
       expected: '클릭한 고객의 이름이 Status Bar에 표시됩니다. TELNO를 클릭하면 이 처리가 실행되지 않습니다.',
       requirements: 'GT_DATA에 NAME 값이 있어야 합니다. NAME의 HOTSPOT과 Grid의 Event Handler 등록을 모두 확인하세요.'
     },
+    'TOP · F01 · O01에서 두 Click Event 연결': {
+      kind: 'ALV Grid · Local Class와 Event 등록',
+      placement: 'CLASS의 DEFINITION은 TOP, IMPLEMENTATION은 F01의 FORM 바깥에 둡니다. O01에서 Grid 생성이 성공한 뒤 최초 표시 전에 SET HANDLER를 실행합니다.',
+      input: '일반 열 CARRID를 두 번 누르고 HOTSPOT을 지정한 NAME을 한 번 누릅니다.',
+      expected: '각각 ON_DOUBLE_CLICK과 ON_HOTSPOT에서 클릭한 행의 번호와 열 이름을 확인할 수 있습니다.',
+      requirements: '활성화한 Grid와 NAME 열, BC405_408의 Message 016이 필요합니다.'
+    },
+    'TOP · F01에서 예약마다 Invoice Detail 표시': {
+      kind: 'ALV List · 행마다 Button Style 준비',
+      placement: 'TOP에서 출력 행을 확장하고 F01의 GET_DATA에서 예약 조회가 끝난 뒤 LOOP를 실행합니다. 기존 TS_DATA에는 BTN_TEXT와 ITAB_BTN만 추가합니다.',
+      input: '예약을 GT_DATA에 조회한 뒤 GET_DATA의 LOOP를 실행합니다.',
+      expected: '각 행의 BTN_TEXT에는 Invoice Detail이 들어 있고, ITAB_BTN에는 BTN_TEXT의 Button Style이 한 건씩 있습니다.',
+      requirements: 'GT_DATA는 TS_DATA를 행으로 쓰는 Standard Table입니다. 화면에 표시하려면 다음 예제의 Layout과 Field Catalog도 연결하세요.'
+    },
+    'F01 · O01에서 Button 열과 Layout 연결': {
+      kind: 'ALV List · Button 열 표시',
+      placement: 'F01의 SET_LAYOUT과 SET_FIELDCATALOG에 해당 부분을 넣습니다. O01의 기존 INIT_ALV에서 최초 표시 호출의 인자를 보완합니다.',
+      input: 'BTN_TEXT와 ITAB_BTN을 채운 GT_DATA로 Screen 0100을 처음 엽니다.',
+      expected: 'Invoice Button 열에 예약마다 Invoice Detail 버튼이 보입니다. ITAB_BTN은 별도 열로 나타나지 않습니다.',
+      requirements: 'GO_ALV_GRID를 먼저 생성합니다. BTN_TEXT의 길이는 20, 열 위치인 COL_POS는 14로 둡니다.'
+    },
+    'BUTTON_CLICK · 클릭한 예약으로 Screen 0110 열기': {
+      kind: 'ALV List · BUTTON_CLICK과 상세 화면',
+      placement: 'TOP의 PUBLIC SECTION에 Method를 선언하고 F01의 IMPLEMENTATION에 본문을 작성합니다. O01의 INIT_ALV에서 Grid 생성 후 첫 표시 전에 ON_BUTTON_CLICK을 해당 Grid에 등록합니다.',
+      input: '목록에서 Invoice Detail을 누릅니다.',
+      expected: '클릭한 행의 BOOKID가 Screen 0110에 표시됩니다.',
+      requirements: 'LCL_EVENT_HANDLER를 먼저 선언합니다. 같은 Program의 Screen 0110에 GS_DATA-BOOKID를 배치하고 활성화하세요.'
+    },
+    'TOOLBAR · STB_BUTTON으로 FC1과 FC2 추가': {
+      kind: 'ALV Toolbar · 사용자 Button 표시',
+      placement: 'TOP의 PUBLIC SECTION에 두 Method를 선언합니다. F01의 IMPLEMENTATION에 ON_TOOLBAR를 작성합니다.',
+      input: '다음 예제의 ON_USER_COMMAND와 SET HANDLER를 함께 넣고 Screen 0100을 엽니다.',
+      expected: 'Grid Toolbar에 구분선, Button 1, 아이콘이 순서대로 보입니다. 아이콘 위에 마우스를 놓으면 Button 2가 표시됩니다.',
+      requirements: 'E_OBJECT의 MT_TOOLBAR에 구분선과 두 Button을 추가합니다.'
+    },
+    'USER_COMMAND · Function Code에 따라 실행할 동작 연결': {
+      kind: 'ALV Toolbar · 버튼별 동작 처리',
+      placement: 'F01에 ON_USER_COMMAND를 구현합니다. O01의 INIT_ALV에서 Grid 생성 후 첫 표시 전에 ON_TOOLBAR와 ON_USER_COMMAND를 등록합니다. 두 줄의 FOR 뒤에는 같은 Grid 이름을 씁니다.',
+      input: 'Grid 위의 Button 1과 아이콘을 각각 한 번 누르고 E_UCOMM에 전달된 값을 확인합니다.',
+      expected: 'FC1이면 Button 1 Clicked, FC2이면 Button 2 Clicked가 한 번씩 표시됩니다.',
+      requirements: '앞 예제에서 지정한 FUNCTION과 WHEN의 값이 같아야 합니다.'
+    },
     'PUSHBUTTON · HID로 PA_CON 숨기기': {
       input: 'F8로 실행하고 항공편 번호를 입력한 후 숨기기 버튼을 누릅니다. 이어서 Enter를 누릅니다.',
       expected: 'SSCRFIELDS-UCOMM에 HID가 전달되고 PA_CON 입력칸이 사라집니다. Enter를 눌러도 입력칸은 계속 숨겨져 있습니다.',

@@ -12,9 +12,15 @@ for(const [name,answer] of [['F4IF_INT_TABLE_VALUE_REQUEST','functionModule'],['
   ['gs_layout','structureVariable'],['gt_sort','tableVariable'],
   ['LVC_S_FCAT','structure'],['LVC_T_FCAT','tableType'],['ls_fcat','structureVariable'],
   ['gt_fcat','tableVariable'],['LVC_FIELDCATALOG_MERGE','functionModule'],
+  ['LVC_S_STYL','structure'],['LVC_T_STYL','tableType'],['CL_GUI_ALV_GRID=>MC_STYLE_BUTTON','constant'],
+  ['GS_LAYOUT-STYLEFNAME','component'],['LCL_EVENT_HANDLER','class'],['ls_button','structureVariable'],
   ['CL_GUI_CUSTOM_CONTAINER','class'],['go_alv_grid','referenceVariable'],['gt_books','tableVariable']]){
   assert.equal(bank.questions.find(q=>q.name===name)?.answer,answer,name);
 }
+assert.match(bank.questions.find(q=>q.name==='LVC_T_STYL').prompt,/btn_text TYPE c LENGTH 20,/);
+const toolbarGrid=bank.questions.find(q=>q.name==='go_alv');
+assert.equal(toolbarGrid.answer,'referenceVariable');
+assert.match(toolbarGrid.prompt,/on_toolbar FOR go_alv,[\s\S]*on_user_command FOR go_alv\./);
 assert.ok(total>=200,'the expanded bank should include many declaration-based comparisons');assert.equal(bank.categories.length,20);
 assert.equal(new Set(bank.questions.map(q=>JSON.stringify([q.name,q.prompt||'']))).size,total);
 for(const question of bank.questions)for(const [,name] of (question.prompt||'').matchAll(/^(?:PARAMETERS|SELECT-OPTIONS)\s+(\w+)/gm)){

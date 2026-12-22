@@ -47,7 +47,7 @@ assert.ok(linkCount >= stageIds.length * 2);
 // Search leads back to the map entry in the existing Report explanation.
 const reportDoc = docs['abap-thinking-flow'];
 const grid = data.stages.find(stage => stage.id === 'alv').branches.find(branch => branch.id === 'grid');
-for (const term of ['Field Catalog', 'IT_FIELDCATALOG', 'LVC_FIELDCATALOG_MERGE', 'HOTSPOT_CLICK']) {
+for (const term of ['Field Catalog', 'IT_FIELDCATALOG', 'LVC_FIELDCATALOG_MERGE', 'HOTSPOT_CLICK', 'BUTTON_CLICK', 'DOUBLE_CLICK', 'SET HANDLER']) {
   assert.ok(grid.keywords.includes(term), `Report Grid search includes ${term}`);
 }
 const gridLink = grid.link;
@@ -57,6 +57,10 @@ assert.match(JSON.stringify(gridSection.blocks[gridPoint.blockIndex]), /\[\[bc40
   'the Report map leads from Screen 0100 directly to the BC405 Grid example');
 assert.match(JSON.stringify(gridSection.blocks[gridPoint.blockIndex]), /\[\[bc405-04\|IT_FIELDCATALOG\]\]/,
   'the same step links to the Field Catalog for column settings');
+for (const term of ['ALV List에 Button 넣기', 'ALV Toolbar에 Button 추가하기']) {
+  assert.ok(grid.keywords.includes(term));
+  assert.ok(JSON.stringify(gridSection.blocks[gridPoint.blockIndex]).includes('[[bc405-05|' + term + ']]'));
+}
 const reportSectionIndex = reportDoc.sections.findIndex(section => section.title === 'Report 구조별 사고 프로세스');
 assert.ok(reportSectionIndex >= 0);
 const reportSection = reportDoc.sections[reportSectionIndex];

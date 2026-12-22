@@ -1,11 +1,20 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync('js/auth.js','utf8');
+const home=fs.readFileSync('index.html','utf8');
+const title=home.match(/<title>([^<]+)<\/title>/)[1];
+const intro=home.match(/<p id="publicIntro"[^>]*>([^<]+)<\/p>/)[1];
+const sharedTitle=home.match(/<meta property="og:title" id="publicPageTitle" content="([^"]+)"/)[1];
+assert.equal(sharedTitle,title);
+assert.match(title,/^코드위키.*CODE 아카데미 2기.*SAP ABAP/);
+assert.match(intro,/CODE 아카데미 2기 학생들을 위한 SAP ABAP/);
 function harness(mode) {
   const nodes=new Map(),requests=[],saved=new Map(),timers=new Map();let timerId=0;
   const node=()=>({value:'',events:{},style:{},dataset:{},classList:{add(){},remove(){},toggle(){}},
     addEventListener(k,fn){this.events[k]=fn;},querySelectorAll(){return [];},setAttribute(){},reportValidity(){},
     querySelector(){return null;},appendChild(child){this.notice=child;}});
   const get=id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);};
+  get('publicPageTitle').content=sharedTitle;
+  get('publicIntro').textContent=intro;
   get('authGateForm').querySelector=s=>s.includes('submit')?get('submit'):get('authGateForm').notice;
   const ctx={window:{supabase:{createClient:()=>({rpc:(name,args)=>{
     let request;
@@ -17,6 +26,7 @@ function harness(mode) {
     console,AbortController,setTimeout:(fn,ms)=>{assert.equal(ms,15000);const id=++timerId;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id)};
   ctx.window.CodeWikiSecureAuth={create:()=>({request:(name,args,{signal})=>ctx.window.supabase.createClient().rpc(name,args).abortSignal(signal)})};
   ctx.window.CodeWikiBirthdays={validDate:()=>true,setUser(){},today:()=> '2026-11-19'};
+  ctx.window.CodeWikiApp={setPageTitle(label,opts){assert.equal(opts.remember,false);ctx.document.title=label;}};
   vm.runInNewContext(source.replace(/  renderAuthState\(\);\s*\}\)\(\);\s*$/,
     `  authFormMode=${JSON.stringify(mode)}; renderPreLoginLanding(); renderAuthState=()=>{window.success=true;};\n})();`),ctx);
   get('authUsername').value='test-user';get('authFullName').value='테스트';get('authClassName').value='2반';
@@ -25,6 +35,8 @@ function harness(mode) {
 (async()=>{
   for(const mode of ['signup','login']) {
     const h=harness(mode);
+    assert.equal(h.ctx.document.title,mode==='signup'?'계정 만들기':title);
+    assert.equal(h.get('authGateOverlay').innerHTML.includes(intro),mode==='login');
     h.get('authPassword').value=mode==='signup'?'Ab9!tes':' old ';
     if(mode==='signup') {
       await h.submit();assert.equal(h.requests.length,0,'short signup sent to server');

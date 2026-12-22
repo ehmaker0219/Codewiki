@@ -70,6 +70,16 @@ const primary = load('index.html');
 const legacy = load('index.html', { legacy: true }).guide;
 const fallback = load('planner.html');
 const { guide, index, window, locked } = primary;
+for (const topic of guide.wikiSync.topics.filter(t => t.docId === 'bc405-05')) {
+  const {docId, tab} = topic.links[0];
+  const section = window.WIKI_DOCS[docId].sections.find(s => s.tab === tab);
+  const practice = section.blocks.findIndex(b => b.type === 'practice');
+  for (const {action} of Object.values(topic.wikiSteps)) {
+    const target = window.CodeWikiLearning.resolveLinkTarget(index, docId, action, {tabId: tab});
+    assert.equal(target?.tabId, tab, action);
+    assert.equal(target?.blockIndex, practice, action);
+  }
+}
 assert.ok(index.some(({doc}) => doc.isDailyLesson) && index.some(({doc}) => doc.id === 'abap-textbook'));
 assert.ok(index.every(({doc}) => doc.track !== 'ui5'));
 
@@ -193,6 +203,30 @@ for (const app of [primary, fallback]) {
     assert.equal(checks.length, steps);
     assert.deepEqual(Array.from(checks.filter(t => t.done), t => t.key), ['s1']);
     assert.equal(topic.wikiPlacement[checks.at(-1).key].stage, 13, 'Grid setup runs in PBO');
+  }
+  for (const scope of ['report', 'screen']) {
+    for (const [tab, length, phrases] of [
+      ['l1', 6, ['DOUBLE_CLICK', '더블클릭', 'Event Handler']],
+      ['l2', 17, ['List에 Button을 넣고 싶어', '리스트 안에 버튼 넣기', '행마다 상세 버튼', 'ALV Grid 안에 버튼 넣기',
+        '버튼을 List에 넣기', 'BUTTON_CLICK', 'LVC_T_STYL', 'ITAB_BTN', 'STYLEFNAME', 'Invoice Detail',
+        'SET HANDLER lcl_event_handler=>on_button_click FOR go_alv.']],
+      ['l3', 7, ['Toolbar에 Button 추가', 'ALV 상단에 버튼', 'List 상단에 Button 추가', '툴바에 버튼', 'MT_TOOLBAR', 'E_UCOMM',
+        'SET HANDLER on_toolbar', 'SET HANDELR에 lcl_event_handler=>on_usercommand for go_alv.']]
+    ]) {
+      for (const phrase of phrases) {
+        const [topic] = g.suggest(phrase, scope).tasks;
+        assert.equal(topic?.docId, 'bc405-05', scope + ' ' + phrase);
+        assert.equal(topic.links[0].tab, tab, phrase);
+        assert.equal(g.work({}, topic).tasks.length, length);
+      }
+    }
+    assert.deepEqual(Array.from(g.suggest('ALV 버튼', scope).tasks.slice(0,2), t => t.links[0].tab), ['l2', 'l3']);
+    const events = q => Array.from(g.suggest(q, scope).tasks.filter(t => t.docId === 'bc405-05'), t => t.links[0].tab).sort();
+    assert.deepEqual(events('SET HANDLER'), ['l1','l2','l3']);
+    assert.deepEqual(events('SET HANDLER: lcl_event_handler=>on_toolbar FOR go_alv, lcl_event_handler=>on_button_click FOR go_alv.'), ['l2','l3']);
+    for (const query of ['실행 버튼', '툴바 버튼 없애기', 'IT_TOOLBAR_EXCLUDING', 'NO_TOOLBAR']) {
+      assert.ok(!g.suggest(query, scope).tasks.some(t => t.docId === 'bc405-05'), query);
+    }
   }
   for (const query of ['go_container', 'go_alv_grid', 'INIT_CONTROL_PROCESSING', 'MY_CONTROL_AREA', 'CONTAINER_NAME', 'I_PARENT', 'I_STRUCTURE_NAME']) {
     assert.equal(g.suggest(query, 'report').tasks[0]?.id, 'screen-grid', query);

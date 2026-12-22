@@ -240,5 +240,39 @@
   add('functionModule','LVC_FIELDCATALOG_MERGE',"DATA gt_fcat TYPE lvc_t_fcat.\nCALL FUNCTION 'LVC_FIELDCATALOG_MERGE'\n  EXPORTING i_structure_name = 'BC400_S_FLIGHT'\n  CHANGING  ct_fieldcat = gt_fcat.",
     '호출 구문 첫 줄을 확인하세요.',
     'LVC_FIELDCATALOG_MERGE는 DDIC 정보를 바탕으로 Field Catalog를 만드는 Function Module입니다. BC400_S_FLIGHT의 칼럼 설정이 gt_fcat에 담깁니다.');
+  const buttonStyle = `DATA ls_style TYPE lvc_s_styl.
+ls_style-fieldname = 'BTN_TEXT'.
+ls_style-style = cl_gui_alv_grid=>mc_style_button.
+INSERT ls_style INTO TABLE gs_data-itab_btn.`;
+  add('structure','LVC_S_STYL',buttonStyle,
+    'TYPE 뒤의 이름이 Cell 한 개의 설정과 설정 목록 중 무엇을 정의하나요?',
+    'LVC_S_STYL은 FIELDNAME과 STYLE 등을 묶은 DDIC Structure입니다. 실제 값을 담는 Work Area는 ls_style입니다.');
+  add('constant','CL_GUI_ALV_GRID=>MC_STYLE_BUTTON',buttonStyle,
+    '괄호 없이 STYLE에 대입한 값을 보세요.',
+    'MC_STYLE_BUTTON은 CL_GUI_ALV_GRID가 제공하는 Constant입니다. 어떤 열에 적용할지는 ls_style-fieldname으로 정합니다.');
+  add('tableType','LVC_T_STYL',`TYPES: BEGIN OF ts_data,
+         btn_text TYPE c LENGTH 20,
+         itab_btn TYPE lvc_t_styl,
+       END OF ts_data.`,
+    '출력 행 한 건 안에 Cell별 설정을 몇 개까지 담을 수 있나요?',
+    'LVC_T_STYL은 LVC_S_STYL을 여러 건 담을 수 있는 Table Type입니다. ITAB_BTN은 이 Type으로 선언한 출력 행의 Component입니다.');
+  add('component','GS_LAYOUT-STYLEFNAME',"DATA gs_layout TYPE lvc_s_layo.\ngs_layout-stylefname = 'ITAB_BTN'.",
+    '대입문 왼쪽에서 하이픈 뒤의 이름을 확인하세요.',
+    'STYLEFNAME은 gs_layout의 Component입니다. 여기에 넣는 값은 각 행의 Style 목록을 가리키는 필드 이름입니다.');
+  add('class','LCL_EVENT_HANDLER',`SET HANDLER lcl_event_handler=>on_button_click
+  FOR go_alv_grid.`,
+    '=> 왼쪽과 FOR 뒤에서 각각 무엇을 지정하나요?',
+    'LCL_EVENT_HANDLER는 ON_BUTTON_CLICK을 정의한 Local Class입니다. FOR 뒤의 go_alv_grid는 Event를 보내는 Grid의 Object Reference입니다.');
+  add('referenceVariable','go_alv',`SET HANDLER:
+  lcl_event_handler=>on_toolbar FOR go_alv,
+  lcl_event_handler=>on_user_command FOR go_alv.`,
+    '두 Method가 어느 Grid의 Event를 받을지 지정하는 이름을 찾으세요.',
+    'go_alv는 화면에 표시할 Grid를 가리키는 Object Reference Variable입니다. ON_TOOLBAR와 ON_USER_COMMAND는 같은 Grid에 등록합니다.');
+  add('structureVariable','ls_button',`DATA ls_button TYPE stb_button.
+ls_button-function = 'FC1'.
+ls_button-text = 'Button 1'.
+APPEND ls_button TO e_object->mt_toolbar.`,
+    'Toolbar에 추가할 Button 한 건을 어디에 작성하나요?',
+    'ls_button은 STB_BUTTON으로 선언한 Work Area입니다. Button 한 건을 채운 뒤 Toolbar 목록인 e_object->mt_toolbar에 추가합니다.');
   window.CodeWikiObjectBank = {categories,questions};
 })();

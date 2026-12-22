@@ -76,23 +76,10 @@ ${edit(`  READ TABLE gt_fcat INTO ls_fcat WITH KEY fieldname = '${field}'.
   ENDIF.`)}`;
   }
 
-  function hotspotImplementation(field, action) {
-    return `CLASS lcl_grid_events IMPLEMENTATION.
-  METHOD on_hotspot.
-    DATA ls_data LIKE LINE OF gt_data.
-    CHECK e_column_id-fieldname = '${field}' AND es_row_no-row_id > 0.
-    READ TABLE gt_data INTO ls_data INDEX es_row_no-row_id.
-${action}
-  ENDMETHOD.
-ENDCLASS.`;
-  }
-
   return Object.freeze({
     foundation: Object.freeze({
       events: events(),
       merge: merge('<DDIC_TYPE>', '<FIELD>', '<COLUMN_TEXT>', true),
-      hotspotImplementation: hotspotImplementation('<FIELD>', `    CHECK sy-subrc = 0.
-*    "클릭한 행의 LS_DATA로 처리할 내용을 여기에 작성하세요.`),
       displayLoop: comment(`  LOOP AT gt_data INTO gs_data.
 ${light('<HIGH_LIMIT>', '<LOW_LIMIT>')}
 
@@ -154,13 +141,6 @@ TYPES:   light    TYPE char1,
 *  APPEND cl_gui_alv_grid=>mc_fc_detail TO gt_uifunc.   "상세 보기
 *  APPEND cl_gui_alv_grid=>mc_fc_sum TO gt_uifunc.      "합계
 *  APPEND cl_gui_alv_grid=>mc_fc_find TO gt_uifunc.     "찾기
-*  APPEND cl_gui_alv_grid=>mc_fc_excl_all TO gt_uifunc. "표준 기능 전체 제외`,
-    hotspotDefinition: `CLASS lcl_grid_events DEFINITION.
-  PUBLIC SECTION.
-    CLASS-METHODS on_hotspot
-      FOR EVENT hotspot_click OF cl_gui_alv_grid
-      IMPORTING e_column_id es_row_no.
-ENDCLASS.`,
-    hotspotRegistration: 'SET HANDLER lcl_grid_events=>on_hotspot FOR go_alv_grid.'
+*  APPEND cl_gui_alv_grid=>mc_fc_excl_all TO gt_uifunc. "표준 기능 전체 제외`
   });
 })();

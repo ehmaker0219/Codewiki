@@ -114,6 +114,9 @@
   }
 
   const authGateOverlay = document.getElementById("authGateOverlay");
+  // Keep the public page identity when the form replaces the initial HTML.
+  const publicPageTitle = document.getElementById("publicPageTitle")?.content || "코드위키";
+  const publicIntro = document.getElementById("publicIntro")?.textContent;
   const forcedLogoutModal = document.getElementById("forcedLogoutModal");
   const adminSidebarSlot = document.getElementById("adminSidebarSlot");
   const sidebarProfileSlot = document.getElementById("sidebarProfileSlot");
@@ -471,7 +474,7 @@
       syncUserFeatures(null);
       document.body.classList.remove('authenticated');
       authGateOverlay.classList.remove('hidden');
-      window.CodeWikiApp?.setPageTitle?.("로그인", { remember: false });
+      window.CodeWikiApp?.setPageTitle?.(publicPageTitle, { remember: false });
       authGateOverlay.innerHTML = '<div class="auth-container"><div class="auth-card"><h2>로그인 서버에 연결할 수 없습니다.</h2><p>연결을 확인한 뒤 새로고침해 주세요.</p></div></div>';
       return;
     }
@@ -510,7 +513,7 @@
       syncUserFeatures(null);
       document.body.classList.remove("authenticated");
       authGateOverlay.classList.remove("hidden");
-      window.CodeWikiApp?.setPageTitle?.("로그인", { remember: false });
+      window.CodeWikiApp?.setPageTitle?.(publicPageTitle, { remember: false });
       authGateOverlay.innerHTML = `<div class="auth-container"><div class="auth-card">
         <h2 class="auth-status-title">로그인 상태를 확인하지 못했습니다</h2>
         <p class="auth-desc">연결을 확인한 뒤 다시 시도해 주세요.</p>
@@ -631,7 +634,7 @@
   // [로그인 전 랜딩페이지]: 블루 톤 유지 + 미니멀 폼/컨트롤 배치 (상단 단독 심볼, 플레이스홀더 입력창, 눈 아이콘, 하단 좌우 밑줄 링크)
   function renderPreLoginLanding(infoNotice = "") {
     const isSignup = authFormMode === "signup";
-    window.CodeWikiApp?.setPageTitle?.(isSignup ? "계정 만들기" : "로그인", { remember: false });
+    window.CodeWikiApp?.setPageTitle?.(isSignup ? "계정 만들기" : publicPageTitle, { remember: false });
 
     const eyeOpenSvg = `
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -658,6 +661,7 @@
         </div>
 
         <h1 class="cw-auth-heading">${isSignup ? "코드위키 계정 만들기" : "코드위키에 로그인"}</h1>
+        ${!isSignup && publicIntro ? `<p class="cw-auth-intro">${escapeHtml(publicIntro)}</p>` : ""}
 
         ${authMessage ? `<div class="auth-alert" style="width:100%; text-align:center;">${escapeHtml(authMessage)}</div>` : ""}
         ${infoNotice ? `<div class="cw-auth-notice">${escapeHtml(infoNotice)}</div>` : ""}

@@ -222,6 +222,12 @@ vm.runInNewContext(app.slice(app.indexOf('  function renderBlock('), app.indexOf
 const text = rendering.renderBlock({ type: 'text', paragraphs: ['first', 'second'] }, 7, 2);
 assert.equal((text.match(/data-doc-block="2"/g) || []).length, 2, 'all text roots retain the same source block position');
 assert.equal((text.match(/<div/g) || []).length, 0, 'block anchors do not add layout wrappers');
+const buttonPractice = docs['bc405-05'].sections.find(s => s.tab === 'l2').blocks.find(block => block.type === 'practice');
+const buttonSteps = rendering.renderBlock(buttonPractice, 0, 1);
+for (const step of buttonPractice.steps) {
+  assert.ok(step.where && buttonSteps.includes('practice-step-where">' + learning.escape(step.where) + '</span>'), step.action);
+}
+assert.doesNotMatch(rendering.renderBlock({type:'practice',steps:[{step:'1', action:'Test'}]}), /practice-step-where/);
 for (const block of [
   {type:'table', headers:['Command'], rows:[['APPEND']]},
   {type:'flow', steps:[{title:'Flow',desc:'Example'}]},

@@ -207,7 +207,9 @@ function createHarness(initialHash = '#doc/welcome-abap') {
     includes: 'main', events: 'e01', perform: 'e01', data: 'top',
     status: 'status', clear: 'clear', init: 'init', control: 'init',
     buttons: 'buttons', layout: 'layout', select: 'select', flow: 'flow', sort: 'sort', exclude: 'exclude',
-    'booking-fields': 'booking-fields', fieldcatalog: 'fieldcatalog', merge: 'merge', hotspot: 'hotspot'
+    'booking-fields': 'booking-fields', fieldcatalog: 'fieldcatalog', merge: 'merge', hotspot: 'hotspot',
+    'double-click': 'double-click', toolbar: 'toolbar', 'list-button': 'list-button',
+    'button-layout': 'button-layout', 'button-click': 'button-click'
   };
   const removedBookingCards = ['booking-data', 'booking'];
   const removedTargets = ['full', 'screen-full', 'planner-alv-full', 'process-o01', 'process-i01', 'process-f01',
@@ -239,10 +241,21 @@ function createHarness(initialHash = '#doc/welcome-abap') {
     sort: 'F01 Include · FORM SET_SORT',
     exclude: 'F01 Include · FORM SET_EXCLUDE_FUNTIONS'
   };
-  const parts = ['main', 'e01', 'top', ...Object.keys(bodyTitles), 'flow', 'booking-fields', 'fieldcatalog', 'merge', 'hotspot'];
-  const tabOrder = ['main', 'e01', 'top', 'flow', ...Object.keys(bodyTitles), 'fieldcatalog', 'booking-fields', 'merge', 'hotspot'];
+  const events = ['hotspot', 'double-click', 'toolbar', 'list-button', 'button-layout', 'button-click'];
+  const handlers = {
+    hotspot: ['on_hotspot'], 'double-click': ['on_double_click'],
+    toolbar: ['on_toolbar','on_user_command'], 'button-click': ['on_button_click']
+  };
+  function partTargets(part) {
+    const id = 'process-' + part;
+    return [id, ...(events.includes(part) ? [id + '-declarations'] : []),
+      ...(Object.hasOwn(handlers, part) ? [id + '-registration'] : [])];
+  }
+  const parts = ['main', 'e01', 'top', ...Object.keys(bodyTitles), 'flow', 'booking-fields', 'fieldcatalog', 'merge', ...events];
+  const tabOrder = ['main', 'e01', 'top', 'flow', ...Object.keys(bodyTitles), 'fieldcatalog', 'booking-fields', 'merge', ...events];
+  const listPages = ['list-button', 'button-layout', 'button-click'].map(part => '#foundation/alv/process-' + part);
   assert.equal(cards.length, parts.length);
-  assert.deepEqual([...alvHtml.matchAll(/data-copy-target="([^"]+)"/g)].map(m => m[1]), [...parts.map(part => 'process-' + part), 'process-hotspot-declarations']);
+  assert.deepEqual([...alvHtml.matchAll(/data-copy-target="([^"]+)"/g)].map(m => m[1]), parts.flatMap(partTargets));
 
   // Reuse the Planner's hashes. A declaration stays with the card that uses it.
   function checkAlvTabs(html, selected) {
@@ -256,7 +269,17 @@ function createHarness(initialHash = '#doc/welcome-abap') {
       current: attrs.includes('aria-current="page"'),
       label: label.replace(/<[^>]+>/g, '').trim()
     }));
-    assert.deepEqual(links.map(link => link.href), ['#foundation', ...tabOrder.map(part => '#foundation/alv/process-' + part)]);
+    const expanded = listPages.includes(selected);
+    assert.match(nav[0], /<span>Events<\/span>\s*<div>[^]*?Toolbar Button<\/a><a [^>]*>List Button<\/a>/);
+    assert.doesNotMatch(nav[0], /<span>List Button<\/span>/);
+    assert.equal(nav[0].includes('aria-current="location"'), expanded);
+    assert.equal(nav[0].includes('class="foundation-alv-subtabs" role="group" aria-label="List Button"'), expanded);
+    const main = ['#foundation', ...tabOrder.map(part => '#foundation/alv/process-' + part).filter(href => !listPages.includes(href))];
+    assert.deepEqual(links.map(link => link.href), [...main, listPages[0], ...(expanded ? listPages : [])]);
+    assert.equal(links[main.length].label, 'List Button');
+    if (expanded) assert.deepEqual(links.slice(-3).map(link => link.label), [
+      '1 · TS_DATA와 GET_DATA', '2 · Layout과 Field Catalog', '3 · BUTTON_CLICK'
+    ]);
     assert.match(links[0].label, /전체/);
     assert.equal(new Set(links.map(link => link.label)).size, links.length);
     assert.ok(links.every(link => link.label && h.api.isPageHash(link.href)));
@@ -264,6 +287,12 @@ function createHarness(initialHash = '#doc/welcome-abap') {
     return links;
   }
   const alvTabs = checkAlvTabs(alvHtml, '#foundation');
+  const listTab = alvTabs.at(-1);
+  h.location.hash = listTab.href;
+  h.fireHashchange();
+  const expandedTabs = checkAlvTabs(h.nodes.foundationPage.innerHTML, listTab.href);
+  alvTabs.push(...expandedTabs.slice(-2));
+  switchMode('alv');
 
   const example = {}, raw = {};
   const optionalBindings = [];
@@ -319,8 +348,10 @@ function createHarness(initialHash = '#doc/welcome-abap') {
       assert.deepEqual([...initSource.matchAll(/^\* +i_save += (\S+)/gm)].map(m => m[1]), ["'U'", "'X'", "'A'", "space"]);
       assert.match(initSource, /^\*    gs_variant-report = sy-cprog\.\n\*    gs_variant-variant = pa_vari\.\n\n\*    PERFORM set_layout\.\n\*    PERFORM set_sort\.\n\*    PERFORM set_exclude_funtions\.\n\*    PERFORM set_fieldcatalog\.\n\n    CALL METHOD go_alv_grid->set_table_for_first_display/m);
       assert.match(initSource, /^\* +it_fieldcatalog += gt_fcat\b/m);
-      assert.match(initSource, /CREATE OBJECT go_alv_grid[\s\S]*^\* +SET HANDLER lcl_grid_events=>on_hotspot FOR go_alv_grid\.[\s\S]*CALL METHOD .*set_table_for_first_display/m);
-      assert.equal(initSource.match(/SET HANDLER/g).length, 1);
+      const firstPbo = initSource.split('CREATE OBJECT go_alv_grid')[1].split('CALL METHOD go_alv_grid->set_table_for_first_display')[0];
+      const registered = [...firstPbo.matchAll(/^\* +SET HANDLER lcl_event_handler=>(\w+) FOR go_alv_grid\./gm)].map(m => m[1]);
+      assert.deepEqual(registered, Object.values(handlers).flat(), 'all optional bindings appear once between Grid creation and first display');
+      assert.equal(initSource.match(/SET HANDLER/g).length, registered.length);
       assert.match(initSource, /^\* +it_toolbar_excluding += gt_uifunc\b/m);
       assert.match(initSource, /^\* +it_sort += gt_sort\b/m);
       optionalBindings.push(...initSource.match(/it_(?:toolbar_excluding|sort|fieldcatalog) += \w+/gi));
@@ -426,7 +457,41 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   assert.deepEqual([...new Set([...example.fieldcatalog.matchAll(/LS_FCAT-(\w+) =/g)].map(m => m[1]))],
     ['FIELDNAME','REF_TABLE','HOTSPOT','COL_POS','REF_FIELD','ICON','COLTEXT','NO_OUT']);
   assert.match(await copyCode('process-hotspot-declarations'), /FOR EVENT hotspot_click OF cl_gui_alv_grid\s+IMPORTING e_column_id es_row_no/);
-  assert.match(example.hotspot, /E_COLUMN_ID-FIELDNAME = '<FIELD>' AND ES_ROW_NO-ROW_ID > 0.*READ TABLE GT_DATA INTO LS_DATA INDEX ES_ROW_NO-ROW_ID.*CHECK SY-SUBRC = 0/);
+  assert.match(example.hotspot, /METHOD ON_HOTSPOT\. MESSAGE I016\(BC405_408\) WITH ES_ROW_NO-ROW_ID E_COLUMN_ID-FIELDNAME\./);
+  for (const [part, names] of Object.entries(handlers)) {
+    const declarations = await copyCode('process-' + part + '-declarations');
+    const registration = await copyCode('process-' + part + '-registration');
+    assert.match(declarations, /^CLASS lcl_event_handler DEFINITION\./);
+    assert.match(raw[part], /^CLASS lcl_event_handler IMPLEMENTATION\./);
+    assert.deepEqual([...declarations.matchAll(/CLASS-METHODS (\w+)/g)].map(m => m[1]), names);
+    assert.deepEqual([...raw[part].matchAll(/METHOD (\w+)\./g)].map(m => m[1]), names);
+    assert.equal(registration, names.map(name => '    SET HANDLER lcl_event_handler=>' + name + ' FOR go_alv_grid.').join('\n'));
+    for (const line of registration.split('\n')) assert.ok(raw.init.includes('*' + line));
+  }
+  assert.match(await copyCode('process-double-click-declarations'), /FOR EVENT double_click OF cl_gui_alv_grid\s+IMPORTING e_column es_row_no/);
+  assert.match(example['double-click'], /METHOD ON_DOUBLE_CLICK\. MESSAGE I016\(BC405_408\) WITH ES_ROW_NO-ROW_ID E_COLUMN-FIELDNAME\./);
+  assert.match(await copyCode('process-toolbar-declarations'), /FOR EVENT toolbar OF cl_gui_alv_grid\s+IMPORTING e_object\.[\s\S]*FOR EVENT user_command OF cl_gui_alv_grid\s+IMPORTING e_ucomm\./);
+  assert.match(example.toolbar, /LS_BUTTON TYPE STB_BUTTON.*BUTN_TYPE = 3.*APPEND LS_BUTTON TO E_OBJECT->MT_TOOLBAR.*CASE E_UCOMM/);
+  assert.doesNotMatch(raw.toolbar, /READ TABLE|CHECK sy-subrc|중복 방지/i);
+  assert.equal(example.toolbar.match(/APPEND LS_BUTTON TO E_OBJECT->MT_TOOLBAR/g).length, 3);
+  for (const fc of ['FC1','FC2']) {
+    assert.ok(example.toolbar.includes("LS_BUTTON-FUNCTION = '" + fc + "'."));
+    assert.ok(example.toolbar.includes("WHEN '" + fc + "'."));
+  }
+  assert.match(await copyCode('process-list-button-declarations'), /btn_text TYPE c LENGTH 20,\s+itab_btn TYPE lvc_t_styl,$/);
+  assert.match(example['list-button'], /LOOP AT GT_DATA INTO GS_DATA.*GS_DATA-BTN_TEXT = '<BUTTON_TEXT>'.*LS_STYLE-FIELDNAME = 'BTN_TEXT'.*CL_GUI_ALV_GRID=>MC_STYLE_BUTTON.*INSERT LS_STYLE INTO TABLE GS_DATA-ITAB_BTN.*MODIFY GT_DATA FROM GS_DATA TRANSPORTING BTN_TEXT ITAB_BTN.*ENDLOOP/);
+  assert.equal(await copyCode('process-button-layout-declarations'), "  gs_layout-stylefname = 'ITAB_BTN'.");
+  assert.doesNotMatch(raw['list-button'], /DELETE gs_data-itab_btn/i);
+  assert.match(example['button-layout'], /LS_FCAT-FIELDNAME = 'BTN_TEXT'\. LS_FCAT-COLTEXT = '<BUTTON_TITLE>'\. LS_FCAT-COL_POS = <BUTTON_POSITION>\. APPEND LS_FCAT TO GT_FCAT/);
+  assert.match(cards[parts.indexOf('button-layout')], /&lt;BUTTON_POSITION&gt;.*?class="foundation-example">"예 14<\/span>/);
+  assert.match(await copyCode('process-button-click-declarations'), /FOR EVENT button_click OF cl_gui_alv_grid\s+IMPORTING es_col_id es_row_no/);
+  assert.match(example['button-click'], /CASE ES_COL_ID-FIELDNAME.*WHEN 'BTN_TEXT'\. READ TABLE GT_DATA INTO GS_DATA INDEX ES_ROW_NO-ROW_ID.*IF SY-SUBRC = 0.*CALL SCREEN <DETAIL_SCREEN> STARTING AT 3 3/);
+  assert.match(alvHtml, /class="foundation-example">"예 &#39;Invoice Detail&#39;<\/span>/);
+  assert.match(alvHtml, /class="foundation-example">"예 0110<\/span>/);
+  for (const part of events) {
+    const tab = part === 'toolbar' ? 'l3' : ['double-click','hotspot'].includes(part) ? 'l1' : 'l2';
+    assert.ok(cards[parts.indexOf(part)].includes('href="#doc/bc405-05/' + tab + '"'));
+  }
 
   // In-page switches keep keyboard focus in the picker and do not jump down to the code.
   const pickerPage = h.nodes.foundationPage;
@@ -449,7 +514,7 @@ function createHarness(initialHash = '#doc/welcome-abap') {
     checkAlvTabs(html, href);
     const id = href.split('/').at(-1);
     assert.equal((html.match(/<article class="foundation-snippet"/g) || []).length, 1, id);
-    const ids = id === 'process-hotspot' ? [id, id + '-declarations'] : [id];
+    const ids = partTargets(id.slice('process-'.length));
     assert.deepEqual([...html.matchAll(/data-copy-target="([^"]+)"/g)].map(m => m[1]), ids);
     for (const target of ids) await copyCode(target);
   }
@@ -653,6 +718,7 @@ function createHarness(initialHash = '#doc/welcome-abap') {
     assert.equal(jump.api.snippetHash(key), jump.location.hash);
     assert.equal(jump.api.isPageHash(jump.location.hash), true);
     jump.fireHashchange();
+    if (listPages.includes(jump.location.hash)) checkAlvTabs(page.innerHTML, jump.location.hash);
     reveal();
     assert.equal(scrolled, '#foundation-process-' + part, key);
   }

@@ -27,7 +27,7 @@
 
   function scopeFor(doc, section) {
     const source = section.sourceDocId || doc.id;
-    if (source === 'screen-elements') return 'both';
+    if (source === 'screen-elements' || source === 'bc405-05') return 'both';
     if (/^(bc410-|screen-program-structure)/.test(source) || /^(bc410|zbc410)$/i.test(section.tab)) return 'screen';
     if (/^(bc405-|unit-07$|basic-session-review$)/.test(source) || /^(bc405|zbc400|zbc405)$/i.test(section.tab)) return 'report';
     if (/Selection[ -]Screen|SELECT-OPTIONS|PARAMETERS|START-OF-SELECTION/i.test(section.title)) return 'report';
@@ -193,6 +193,12 @@
         if (extra ? !fits(topic) || !available(topic) : !allowed.has(topic)) continue;
         const exact = names.includes(phrase);
         const contains = values.some(startsWord);
+        // These lessons mention each other's events and hidden buttons. Only offer
+        // an action for its own intent or name, while still showing related readings.
+        if (topic.docId === 'bc405-05' && !primary.includes(topic) && !exact && !contains) {
+          allowed.delete(topic);
+          continue;
+        }
         // Match a complete action phrase even with the object placed between
         // its words. Never split an English compound like "Header Line".
         const intent = sentence && parts.some(group => {

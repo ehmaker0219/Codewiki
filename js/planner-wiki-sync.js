@@ -619,7 +619,7 @@
   function examGuide(id, displayLabel, rows, positions = []) {
     const hints = new Map(rows.map(([title, where, instruction, syntax], index) =>
       ['s' + (index + 1), syntax ? { title, where, instruction, syntax } : { title, where, instruction }]));
-    const placement = Object.fromEntries(positions.map(([stage, part], i) => ['s' + (i + 1), { stage, part }]));
+    const placement = Object.fromEntries(positions.map(([stage, part, snippet], i) => ['s' + (i + 1), { stage, part, snippet }]));
     examGuides.set(id, { displayLabel, hints, placement });
   }
 
@@ -693,6 +693,60 @@
     ['HOTSPOT_CLICK 처리 Method 작성', 'TOP · Local Class 선언 / F01 · FORM 바깥', '이벤트를 받을 Method를 선언하고 클릭한 열과 행에 따라 동작을 구현하세요.', 'FOR EVENT hotspot_click OF …'],
     ['Grid에 이벤트 연결하기', 'O01 · PBO · Grid 생성 직후', 'Grid를 처음 만들 때 SET HANDLER로 등록하고 지정한 열을 클릭해 확인하세요.', 'SET HANDLER … FOR …']
   ], [[13], [2], [13]]);
+
+  // Link each saved sN check to the matching practice step and copyable snippet.
+  function gridGuide(title, label, keywords, pattern, rows) {
+    const id = 'wiki-bc405-05-' + hashKey(title);
+    examGuide(id, label, rows.map(row => row.slice(2)),
+      rows.map(([part, snippet]) => [13, part, snippet && 'planner-alv-' + snippet]));
+    Object.assign(examGuides.get(id), { keywords: [label, ...keywords, 'SET HANDLER'], pattern });
+  }
+  const handlerDef = 'TOP · Local Class의 PUBLIC SECTION';
+  const handlerBind = 'O01 · INIT_ALV · Grid 생성 성공 후 최초 표시 직전';
+  gridGuide('ALV Event Handler로 DOUBLE_CLICK과 HOTSPOT_CLICK 처리하기', 'ALV 더블클릭과 한 번 클릭 구분하기',
+    ['DOUBLE_CLICK', 'ON_DOUBLE_CLICK', '더블클릭', 'ON_HOTSPOT', 'Event Handler', 'ES_ROW_NO', 'E_COLUMN_ID'],
+    /double_?click|더블클릭|두번클릭|on_hotspot|sethandler|eventhandler|es_row_no|e_column_id/i, [
+      ['gridCheck', 'init', '클릭할 Grid와 열 확인', 'O01 · INIT_ALV / F01 · Field Catalog', '출력 중인 Grid와 한 번 클릭으로 반응할 열 이름을 확인하세요.'],
+      ['gridClick', 'double-click', '두 Event를 받을 Method 선언', handlerDef, '두 Method에 ES_ROW_NO와 각 Event의 열 정보를 선언하세요.', 'CLASS-METHODS … FOR EVENT … OF …'],
+      ['gridClick', 'double-click', '클릭한 행과 열 구분', 'F01 · Local Class IMPLEMENTATION', '더블클릭은 E_COLUMN으로, 한 번 클릭은 E_COLUMN_ID로 열 이름을 읽으세요.', '…-FIELDNAME'],
+      ['gridClick', 'hotspot', '한 번 클릭할 열만 HOTSPOT 켜기', 'F01 · SET_FIELDCATALOG의 APPEND 전', '한 번 클릭할 열의 FIELDNAME을 지정한 뒤 HOTSPOT을 켜세요.', "…-HOTSPOT = 'X'"],
+      ['gridBind', 'hotspot', '두 Method를 같은 Grid에 등록', handlerBind, 'ON_DOUBLE_CLICK과 ON_HOTSPOT을 같은 Grid에 각각 등록하세요.', 'SET HANDLER … FOR …'],
+      ['gridVerify', null, '클릭 방식과 행 번호 확인', 'F8 · ALV Grid', '일반 열을 두 번, HOTSPOT 열을 한 번 눌러 행과 열이 맞는지 확인하세요.']
+    ]);
+  gridGuide('ALV List에 Button 넣기', 'ALV List에 Button 넣기',
+    ['ALV 버튼', 'ALV Button', 'List에 Button 넣기', 'List 안에 Button', '행마다 버튼', '셀 버튼', 'BUTTON_CLICK', 'ON_BUTTON_CLICK', 'BTN_TEXT', 'ITAB_BTN',
+      'MC_STYLE_BUTTON', 'LVC_T_STYL', 'LVC_S_STYL', 'STYLEFNAME', 'ES_COL_ID', 'Invoice Detail'],
+    /(?:list|리스트|목록|표안|grid안|(?<!실)행|각열|셀|cell|row|칸|줄마다)(?!.{0,8}(?:toolbar|툴바|상단)).{0,9}(?:button|버튼)|(?:button|버튼)(?:을|를)?(?:list|리스트|목록|행마다|셀에)|button_click|btn_text|itab_btn|mc_style_button|lvc_[ts]_styl|stylefname|es_col_id|invoicedetail/i, [
+      ['gridCheck', 'init', '기존 Grid에 목록이 보이나요?', 'O01 · INIT_ALV의 최초 표시 호출', 'IT_OUTTAB에 연결된 출력 Table 이름을 확인하세요.'],
+      ['gridRows', 'list-button', '문구 20자와 Style 목록 선언', 'TOP · 출력 행의 END OF 앞', 'BTN_TEXT는 20자로 선언하고 같은 행에 ITAB_BTN을 추가하세요.', '… TYPE c LENGTH 20, … TYPE lvc_t_styl'],
+      ['gridRows', 'list-button', 'Style 한 건을 담을 변수 선언', 'F01 · FORM GET_DATA의 LOOP 앞', '한 Cell의 Style을 담을 Work Area를 선언하세요.', 'DATA … TYPE lvc_s_styl'],
+      ['gridRows', 'list-button', '행마다 문구와 Button 모양 지정', 'F01 · 조회 후 LOOP AT … INTO 안', '문구를 채우고 Style의 FIELDNAME에 문구 열 이름을 넣은 뒤 모양을 지정하세요.', '…-STYLE = …=>MC_STYLE_BUTTON'],
+      ['gridRows', 'list-button', '현재 행의 ITAB_BTN에 Style 넣기', 'F01 · 같은 LOOP에서 Style 지정 직후', 'LS_STYLE에 담은 Button 모양을 현재 행의 ITAB_BTN에 넣으세요.', 'INSERT … INTO TABLE …-ITAB_BTN'],
+      ['gridRows', 'list-button', '변경한 두 필드를 출력 Table에 반영', 'F01 · GET_DATA의 ENDLOOP 직전', 'Work Area에서 바꾼 문구와 Style 목록을 현재 행에 돌려놓으세요.', 'MODIFY … FROM … TRANSPORTING …'],
+      ['gridDisplay', 'button-layout', 'Layout에 Style 목록 이름 지정', 'F01 · SET_LAYOUT에서 CLEAR 후', 'STYLEFNAME에 각 행의 Style 목록 필드 이름을 넣으세요.', "…-STYLEFNAME = 'ITAB_BTN'"],
+      ['gridDisplay', 'button-layout', '문구 열을 Field Catalog에 추가', 'F01 · SET_FIELDCATALOG의 기존 열 뒤', 'FIELDNAME, COLTEXT, COL_POS를 채우고 Field Catalog에 추가하세요.', "…-FIELDNAME = 'BTN_TEXT'"],
+      ['gridDisplay', 'button-layout', 'Grid에 Button이 보이나요?', 'O01 · INIT_ALV의 첫 PBO', '두 FORM 실행 후 최초 표시 호출에 IS_LAYOUT과 IT_FIELDCATALOG를 넘기세요.'],
+      ['gridPopup', 'button-click', '상세 Screen 준비', 'Screen Painter · 상세 Screen의 Attributes', '상세 Screen이 없으면 같은 Program에 Modal Dialog Box로 만드세요.'],
+      ['gridPopup', 'button-click', '선택한 행의 상세 필드 배치', '상세 Screen · Layout → F6', 'TOP을 활성화한 뒤 Get from Program에서 출력 Work Area의 필드를 가져오세요.'],
+      ['gridPopup', 'button-click', '상세 Screen 활성화 확인', 'Screen Painter · 상세 Screen', 'CALL SCREEN으로 열 상세 Screen이 Active 상태인지 확인하세요.'],
+      ['gridClick', 'button-click', 'BUTTON_CLICK 받을 Method 선언', handlerDef, '기존 Local Class를 확인하고 ES_COL_ID와 ES_ROW_NO를 받도록 선언하세요.', 'FOR EVENT button_click OF …'],
+      ['gridClick', 'button-click', 'Button 열인지 확인하고 해당 행 읽기', 'F01 · METHOD ON_BUTTON_CLICK 안', '버튼 열이면 ES_ROW_NO-ROW_ID로 출력 Table에서 해당 행을 읽으세요.', 'READ TABLE … INDEX es_row_no-row_id'],
+      ['gridClick', 'button-click', '행을 찾았을 때만 상세 Screen 열기', 'F01 · READ TABLE 직후', '행을 읽는 데 성공하면 CALL SCREEN으로 상세 화면을 여세요.', 'CALL SCREEN … STARTING AT …'],
+      ['gridBind', 'button-click', 'List Button · SET HANDLER 등록', handlerBind, 'ON_BUTTON_CLICK을 등록하고 FOR 뒤에 Button을 표시하는 Grid를 지정하세요.', 'SET HANDLER …=>on_button_click FOR …'],
+      ['gridVerify', null, 'List Button 클릭 확인', 'F8 · 목록 → 상세 화면', 'Button을 눌러 클릭한 행의 값이 상세 화면에 표시되는지 확인하세요.']
+    ]);
+  gridGuide('ALV Toolbar에 Button 추가하기', 'ALV Toolbar에 Button 추가하기',
+    ['ALV 버튼', 'ALV Button', 'Toolbar Button', '툴바 버튼', '상단 버튼', 'STB_BUTTON', 'MT_TOOLBAR', 'BUTN_TYPE', 'ON_TOOLBAR',
+      'ON_USER_COMMAND', 'E_UCOMM'],
+    /(?<!application)(?:toolbar|툴바|도구모음|상단).{0,9}(?:button|버튼)(?!.*(?:삭제|없애|숨기|제거))|stb_button|mt_toolbar|butn_type|on_toolbar|on_user_command|e_ucomm/i, [
+      ['gridCheck', 'init', 'Grid 위에 Toolbar가 보이나요?', 'F01 · SET_LAYOUT / O01 · INIT_ALV', 'Grid의 NO_TOOLBAR 설정을 확인하고 Toolbar가 보이게 하세요.'],
+      ['gridToolbar', 'toolbar', '모양과 동작을 맡을 Method 선언', handlerDef, 'TOOLBAR는 E_OBJECT를 받고 USER_COMMAND는 E_UCOMM을 받도록 선언하세요.', 'CLASS-METHODS … FOR EVENT … OF …'],
+      ['gridToolbar', 'toolbar', '기본 기능 뒤에 구분선 추가', 'F01 · METHOD ON_TOOLBAR 시작', 'STB_BUTTON의 BUTN_TYPE을 구분선으로 설정하고 MT_TOOLBAR에 넣으세요.', '…-BUTN_TYPE = 3'],
+      ['gridToolbar', 'toolbar', '글자와 Icon Button 각각 추가', 'F01 · ON_TOOLBAR에서 구분선 추가 후', '매번 CLEAR한 뒤 서로 다른 Function Code와 글자 또는 Icon을 넣고 추가하세요.', 'APPEND … TO e_object->mt_toolbar'],
+      ['gridToolbar', 'toolbar', 'Function Code마다 동작 지정', 'F01 · METHOD ON_USER_COMMAND 안', '각 Button의 FUNCTION과 일치하는 WHEN에 누를 때 할 일을 작성하세요.', 'CASE e_ucomm → WHEN …'],
+      ['gridBind', 'toolbar', 'Toolbar · SET HANDLER 2개 등록', handlerBind, '표시용 ON_TOOLBAR와 클릭용 ON_USER_COMMAND를 같은 Grid에 각각 등록하세요.', 'SET HANDLER … FOR …'],
+      ['gridVerify', null, '두 Button의 동작 확인', 'F8 · Grid Toolbar', '글자 Button과 Icon을 눌러 각각 지정한 Message가 표시되는지 확인하세요.']
+    ]);
 
   // Screen Program
   const pbo = 'Flow Logic · PBO';
@@ -1060,20 +1114,20 @@
           const stepsText = steps.map(buildCheckText).join(' ');
           // A Report Selection Screen can mention SELECT and Subscreen without being a DB query or a Module Pool.
           const { phase, stage, groupPrefix } = proc.planner || inferPhaseAndStage(doc, section, proc.title, stepsText);
-          const keywords = proc.planner?.keywords || extractKeywords(doc, section, proc.title, stepsText);
+          const baseId = `wiki-${doc.id}-${hashKey(proc.title)}`;
+          let id = baseId;
+          let suffix = 2;
+          while (usedIds.has(id)) id = baseId + '-' + suffix++;
+          usedIds.add(id);
+          const exam = examGuides.get(id);
+          const exactTerms = proc.planner?.keywords || exam?.keywords;
+          const keywords = exactTerms || extractKeywords(doc, section, proc.title, stepsText);
           const code = pickClassicCode(doc, section, label, proc.steps, course.code);
           // Keep "line" as an exact search term without matching Header Line or LIKE LINE OF.
-          const pattern = proc.planner?.keywords
+          const pattern = exam?.pattern || (proc.planner?.keywords
             ? new RegExp([...keywords.filter(term => !/^line$/i.test(term)), label]
               .map(term => escapeRegExp(term.replace(/\s+/g, ''))).join('|'), 'i')
-            : buildPattern(label, section.title || '', keywords, doc.aliases);
-
-          let id = `wiki-${doc.id}-${hashKey(proc.title)}`;
-          let suffix = 2;
-          while (usedIds.has(id)) {
-            id = `wiki-${doc.id}-${hashKey(proc.title)}-${suffix++}`;
-          }
-          usedIds.add(id);
+            : buildPattern(label, section.title || '', keywords, doc.aliases));
 
           const checks = {};
           const wikiSteps = {};
@@ -1099,12 +1153,12 @@
           // A new lesson may use its example data in the title. Keep the
           // authored title searchable, but only surface known terms as hints.
           const term = keywords.find(k => k !== 'OK_CODE' && sapTerms.includes(k));
-          const displayLabel = examGuides.get(id)?.displayLabel ||
+          const displayLabel = exam?.displayLabel ||
             (term ? term + ' 적용하기' : course.code + ' 실습 절차 확인하기');
           autoTopics.push({
             id,
             source: 'wiki-auto',
-            exactTerms: proc.planner?.keywords,
+            exactTerms,
             course: course.code,
             courseLabel: course.label,
             courseNote: course.note,
@@ -1112,7 +1166,7 @@
             docId: doc.id,
             docTitle: plain(doc.title || doc.id),
             wikiStage: stage,
-            wikiPlacement: examGuides.get(id)?.placement,
+            wikiPlacement: exam?.placement,
             wikiSteps,
             phase,
             label,

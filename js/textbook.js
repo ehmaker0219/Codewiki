@@ -201,11 +201,11 @@
       [187, 'Exercise 11: Change the Properties of Columns Using the Field Catalog', ['bc405-04'], '준비 중']
     ]],
     [5, 199, 'bc405-05', 'ALV Events and Methods', 'ALV Events and Methods', [
-      [200, 'Lesson: Handling Events of the ALV Grid Control', ['bc405-05'], '준비 중'],
+      [200, 'Lesson: Handling Events of the ALV Grid Control', ['bc405-05', 'unit-04', 'bc405-03'], '실습 정리 · SET HANDLER · DOUBLE_CLICK · HOTSPOT_CLICK'],
       [211, 'Exercise 12: Handle the Double-Click Event in the ALV Grid', ['bc405-05'], '준비 중'],
-      [216, 'Lesson: Handling Additional Events of the ALV Grid', ['bc405-05'], '준비 중'],
+      [216, 'Lesson: Handling Additional Events of the ALV Grid', ['bc405-05', 'bc405-04', 'bc410-01'], '실습 정리 · BUTTON_CLICK'],
       [225, 'Exercise 13: Output Page Headers in Print Lists', ['bc405-05'], '준비 중'],
-      [231, 'Lesson: Calling Additional Methods of the ALV Grid', ['bc405-05'], '준비 중'],
+      [231, 'Lesson: Calling Additional Methods of the ALV Grid', ['bc405-05', 'bc405-04'], '실습 정리 · TOOLBAR · USER_COMMAND'],
       [235, 'Exercise 14: Add Custom Functions to the ALV Toolbar', ['bc405-05'], '준비 중'],
       [243, 'Lesson: Implementing Context Menus for the ALV Grid', ['bc405-05'], '준비 중'],
       [251, 'Exercise 15: Implement a Context Menu for the ALV Grid Control', ['bc405-05'], '준비 중']
@@ -332,7 +332,7 @@
     id: 'abap-textbook', track: 'abap', categoryId: '', stepNum: '',
     title: '교재 목차', subtitle: 'BC400 (Unit 1–7 · 13) / BC430 (Unit 1–9 · Ex 1–20) / BC410 (Unit 1–6 · Ex 1–8) / BC405 (Unit 1–10 · Ex 1–25)',
     aliases: ['교재 목차', 'BC400 교재 목차', 'BC430 교재 목차', 'BC410 교재 목차', 'BC405 교재 목차', '학습 로드맵', '전체 학습 목차'], tcodes: [],
-    specs: { 'BC400': 'Course Overview p. ix · Unit 1–7 · 13', 'BC430': 'Course Overview p. vii · Unit 1–9', 'BC410': 'Course Overview p. vii · Unit 1–6', 'BC405': 'Course Overview p. ix · Unit 1–10', '반영 범위': '2026-11-11 ~ 12-21' },
+    specs: { 'BC400': 'Course Overview p. ix · Unit 1–7 · 13', 'BC430': 'Course Overview p. vii · Unit 1–9', 'BC410': 'Course Overview p. vii · Unit 1–6', 'BC405': 'Course Overview p. ix · Unit 1–10', '반영 범위': '2026-11-11 ~ 12-22' },
     defaultTab: 'bc400',
     hideAllTab: true,
     tabsAboveToc: true,
@@ -398,7 +398,8 @@
         headers: ['단계', 'BC405 Unit', '핵심 학습 내용', '상태'],
         rows: [
           ['Report · Selection', '[[bc405-01|Unit 1]] · [[bc405-02|Unit 2]]', 'WRITE 목록 서식 · Selection Screen 입력과 배치 · TABBED BLOCK · Input Check · F1/F4 · MODIF ID · PUSHBUTTON과 SSCRFIELDS-UCOMM', '진행 중'],
-          ['ALV Grid', '[[bc405-03|Unit 3]] · [[bc405-04|Unit 4]] · [[bc405-05|Unit 5]]', 'Screen 0100 · Container · Grid 최초 표시 · [[bc405-04|Layout Variant]] · Sort · 신호등 · 행과 Cell 색상 · Toolbar 기능 숨기기 · [[bc405-04|Field Catalog 직접 만들기]] · [[bc405-04|LVC_FIELDCATALOG_MERGE]]', 'Unit 4 · Lesson 4개 정리'],
+          ['ALV Grid', '[[bc405-03|Unit 3]] · [[bc405-04|Unit 4]]', 'Screen 0100 · Container · Grid 최초 표시 · [[bc405-04|Layout Variant]] · Sort · 신호등 · 행과 Cell 색상 · Toolbar 기능 숨기기 · [[bc405-04|Field Catalog 직접 만들기]] · [[bc405-04|LVC_FIELDCATALOG_MERGE]]', 'Unit 4 · Lesson 4개 정리'],
+          ['ALV Events', '[[bc405-05|Unit 5]]', '[[bc405-05|SET HANDLER]] · [[bc405-05|DOUBLE_CLICK]] · [[bc405-05|HOTSPOT_CLICK]] · [[bc405-05|ALV List에 Button 넣기]] · [[bc405-05|ALV Toolbar에 Button 추가하기]]', 'Lesson 3개 실습 정리'],
           ['데이터 조회', '[[bc405-06|Unit 6]] · [[bc405-07|Unit 7]]', 'Logical Databases(GET LATE) · Inner Join · Aggregate · GROUP BY · HAVING · ORDER BY (Ex 16–20)', '준비 중'],
           ['호출 · 배치 · SALV', '[[bc405-08|Unit 8]] · [[bc405-09|Unit 9]] · [[bc405-10|Unit 10]]', 'Calling Programs · Background Processing · ALV Object Model(Full Screen/Classic List ALV) (Ex 21–25)', '준비 중']
         ]

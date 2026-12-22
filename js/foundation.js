@@ -769,6 +769,15 @@ ENDIF.`
 *  APPEND cl_gui_alv_grid=>mc_fc_loc_paste_new_row TO gt_uifunc. "새 행에 붙여넣기
 *  APPEND cl_gui_alv_grid=>mc_fc_loc_undo TO gt_uifunc.          "실행 취소`;
 
+  const bind = (...methods) => methods.map(method =>
+    `    SET HANDLER lcl_event_handler=>${method} FOR go_alv_grid.`
+  ).join('\n');
+  const registrations = {
+    hotspot: bind('on_hotspot'),
+    doubleClick: bind('on_double_click'),
+    toolbar: bind('on_toolbar', 'on_user_command'),
+    buttonClick: bind('on_button_click')
+  };
   const PROCESS_SNIPPETS = [
     {
       id: 'process-main', tabGroup: '기본 구성', tabLabel: 'Main · Include 5개',
@@ -830,7 +839,8 @@ ${alv.table}
       steps: [
         'SET_LAYOUT을 만든 뒤 PERFORM set_layout을 켜세요. IS_LAYOUT은 TOP의 GS_LAYOUT과 연결돼 있어요.',
         'Layout 저장은 TOP의 GS_VARIANT, GS_VARIANT-REPORT, IS_VARIANT, I_SAVE를 함께 켜세요. 이름을 입력받을 때만 PA_VARI도 선언하세요.',
-        '정렬은 PERFORM set_sort와 IT_SORT를, Toolbar는 PERFORM set_exclude_funtions와 IT_TOOLBAR_EXCLUDING을 함께 켜세요.',
+        '정렬은 PERFORM set_sort와 IT_SORT를, 표준 버튼 숨김은 PERFORM set_exclude_funtions와 IT_TOOLBAR_EXCLUDING을 함께 켜세요.',
+        '구현한 Event만 SET HANDLER의 주석을 해제하세요. 새 Toolbar Button은 ON_TOOLBAR와 ON_USER_COMMAND 둘 다, List 안의 Button은 ON_BUTTON_CLICK을 등록하세요.',
         'Column을 바꿀 때는 PERFORM set_fieldcatalog와 IT_FIELDCATALOG를 함께 켜세요. 직접 입력과 MERGE 중 한 방식을 고르세요.'
       ],
       doc: 'bc405-03', tab: 'l3', term: 'SET_TABLE_FOR_FIRST_DISPLAY',
@@ -882,7 +892,8 @@ ${alv.table}
       RETURN.
     ENDIF.
 
-*    ${alv.hotspotRegistration}
+${Object.values(registrations).join('\n').replace(/^/gm, '*')}
+
 *    gs_variant-report = sy-cprog.
 *    gs_variant-variant = pa_vari.
 
@@ -1059,15 +1070,174 @@ ${columnComponents}`
       ],
       doc: 'bc405-04', tab: 'l4', term: 'LVC_FIELDCATALOG_MERGE',
       code: base.merge
+    }
+  ];
+
+  const handlerNote = '같은 Class가 있으면 PUBLIC SECTION에 CLASS-METHODS만, IMPLEMENTATION 안에 METHOD부터 ENDMETHOD까지 추가하세요.';
+  const eventHandler = {
+    doc: 'bc405-05', optional: true, tabGroup: 'Events',
+    declarationTitle: 'TOP · GT_DATA 선언 다음에 Class 선언',
+    declarationNote: handlerNote,
+    copyLabel: 'F01 구현 복사'
+  };
+  const EVENT_SNIPPETS = [
+    {
+      ...eventHandler,
+      id: 'process-hotspot', tabLabel: 'HOTSPOT_CLICK',
+      title: '열 클릭 처리하기 · HOTSPOT_CLICK',
+      note: 'SET_FIELDCATALOG에서 클릭할 열의 HOTSPOT을 켜세요. F01의 FORM 바깥에 구현을 넣으세요.',
+      tab: 'l1', term: 'HOTSPOT_CLICK',
+      declarations: `CLASS lcl_event_handler DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS on_hotspot
+      FOR EVENT hotspot_click OF cl_gui_alv_grid
+      IMPORTING e_column_id es_row_no.
+ENDCLASS.`,
+      code: `CLASS lcl_event_handler IMPLEMENTATION.
+  METHOD on_hotspot.
+    MESSAGE i016(bc405_408) WITH es_row_no-row_id e_column_id-fieldname.
+  ENDMETHOD.
+ENDCLASS.`,
+      registration: registrations.hotspot
     },
     {
-      id: 'process-hotspot', tabGroup: 'Field Catalog', tabLabel: 'HOTSPOT_CLICK',
-      title: '열 클릭 처리하기 · HOTSPOT_CLICK', optional: true,
-      note: 'SET_FIELDCATALOG에서 해당 열의 HOTSPOT을 켜세요. 선언은 TOP의 GT_DATA 아래에, 구현은 F01의 FORM 바깥에 붙여넣으세요. INIT_ALV에서 Grid 생성 직후 SET HANDLER의 주석을 한 번만 해제하세요.',
-      doc: 'bc405-04', tab: 'l4', term: 'HOTSPOT_CLICK',
-      declarationTitle: 'TOP Include · Local Class 선언',
-      declarations: alv.hotspotDefinition,
-      code: base.hotspotImplementation
+      ...eventHandler,
+      id: 'process-double-click', tabLabel: 'DOUBLE_CLICK',
+      title: 'Cell을 더블클릭해 행 번호와 열 이름 확인하기 · DOUBLE_CLICK',
+      note: 'F01의 FORM 바깥에 구현을 넣으세요. DOUBLE_CLICK은 E_COLUMN, HOTSPOT_CLICK은 E_COLUMN_ID로 열을 확인해요.',
+      tab: 'l1', term: 'DOUBLE_CLICK',
+      declarations: `CLASS lcl_event_handler DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS on_double_click
+      FOR EVENT double_click OF cl_gui_alv_grid
+      IMPORTING e_column es_row_no.
+ENDCLASS.`,
+      code: `CLASS lcl_event_handler IMPLEMENTATION.
+  METHOD on_double_click.
+    MESSAGE i016(bc405_408) WITH es_row_no-row_id e_column-fieldname.
+  ENDMETHOD.
+ENDCLASS.`,
+      registration: registrations.doubleClick
+    },
+    {
+      ...eventHandler,
+      id: 'process-toolbar', tabLabel: 'Toolbar Button',
+      title: 'Grid 위에 Button 추가하기 · TOOLBAR와 USER_COMMAND',
+      note: 'F01의 FORM 바깥에 구현을 넣으세요. FC1은 글자, FC2는 Icon으로 표시해요. ON_USER_COMMAND에서 같은 Function Code를 찾아 MESSAGE를 원하는 동작으로 바꾸세요.',
+      tab: 'l3', term: 'ON_TOOLBAR',
+      declarations: `CLASS lcl_event_handler DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS on_toolbar
+      FOR EVENT toolbar OF cl_gui_alv_grid
+      IMPORTING e_object.
+    CLASS-METHODS on_user_command
+      FOR EVENT user_command OF cl_gui_alv_grid
+      IMPORTING e_ucomm.
+ENDCLASS.`,
+      code: `CLASS lcl_event_handler IMPLEMENTATION.
+  METHOD on_toolbar.
+    DATA ls_button TYPE stb_button.
+
+    ls_button-butn_type = 3.   "구분선
+    APPEND ls_button TO e_object->mt_toolbar.
+
+    CLEAR ls_button.
+    ls_button-function = 'FC1'.
+    ls_button-text = '<BUTTON_1>'.
+    APPEND ls_button TO e_object->mt_toolbar.
+
+    CLEAR ls_button.
+    ls_button-function = 'FC2'.
+    ls_button-icon = icon_okay.
+    ls_button-quickinfo = '<BUTTON_2>'.
+    APPEND ls_button TO e_object->mt_toolbar.
+  ENDMETHOD.
+
+  METHOD on_user_command.
+    CASE e_ucomm.
+      WHEN 'FC1'.
+        MESSAGE 'Button 1 Clicked' TYPE 'I'.
+      WHEN 'FC2'.
+        MESSAGE 'Button 2 Clicked' TYPE 'I'.
+    ENDCASE.
+  ENDMETHOD.
+ENDCLASS.`,
+      registration: registrations.toolbar,
+      steps: [
+        'F8로 실행하고 FC1과 FC2가 서로 다른 Message를 띄우는지 확인하세요.'
+      ]
+    }
+  ];
+
+  const LIST_BUTTON_SNIPPETS = [
+    {
+      id: 'process-list-button', tabLabel: '1 · TS_DATA와 GET_DATA',
+      title: 'List 안에 Button 넣기 · 1. 출력 행마다 글자와 Style 채우기',
+      note: 'F01의 GET_DATA에서 GT_DATA를 조회한 뒤 붙여넣으세요. 이미 LOOP가 있다면 LS_STYLE은 LOOP 앞에, 문구와 Style을 채우는 부분은 기존 MODIFY 앞에 넣으세요.',
+      doc: 'bc405-05', tab: 'l2', term: 'MC_STYLE_BUTTON',
+      declarationTitle: 'TOP · TS_DATA에 필드 두 개 추가',
+      declarationNote: 'ITAB_COL 다음, END OF ts_data 바로 앞에 넣으세요. BTN_TEXT는 공백을 포함해 최대 20자까지 담아요.',
+      declarations: `         btn_text TYPE c LENGTH 20,
+         itab_btn TYPE lvc_t_styl,`,
+      copyLabel: 'GET_DATA 복사',
+      code: `  DATA ls_style TYPE lvc_s_styl.
+
+  LOOP AT gt_data INTO gs_data.
+    gs_data-btn_text = '<BUTTON_TEXT>'.
+    ls_style-fieldname = 'BTN_TEXT'.
+    ls_style-style = cl_gui_alv_grid=>mc_style_button.
+    INSERT ls_style INTO TABLE gs_data-itab_btn.
+    MODIFY gt_data FROM gs_data TRANSPORTING btn_text itab_btn.
+  ENDLOOP.`,
+      steps: ['INSERT로 현재 행의 ITAB_BTN에 Style을 넣고 MODIFY로 문구와 Style을 GT_DATA에 반영하세요.']
+    },
+    {
+      id: 'process-button-layout', tabLabel: '2 · Layout과 Field Catalog',
+      title: 'List 안에 Button 넣기 · 2. Style 목록과 표시할 열 연결하기',
+      note: 'F01의 SET_LAYOUT에서 ITAB_BTN을 지정하고, SET_FIELDCATALOG에서 BTN_TEXT 열을 추가하세요.',
+      doc: 'bc405-05', tab: 'l2', term: 'STYLEFNAME',
+      declarationTitle: 'F01 · FORM SET_LAYOUT',
+      declarationLabel: 'SET_LAYOUT 복사',
+      declarationNote: 'GS_LAYOUT을 초기화한 뒤에 넣으세요. STYLEFNAME에는 Style 목록 필드 이름을 대문자로 넣어요.',
+      declarations: "  gs_layout-stylefname = 'ITAB_BTN'.",
+      copyLabel: '열 설정 복사',
+      code: `  CLEAR ls_fcat.
+  ls_fcat-fieldname = 'BTN_TEXT'.
+  ls_fcat-coltext = '<BUTTON_TITLE>'.
+  ls_fcat-col_pos = <BUTTON_POSITION>.
+  APPEND ls_fcat TO gt_fcat.`,
+      steps: [
+        'O01의 INIT_ALV에서 PERFORM set_layout과 PERFORM set_fieldcatalog를 켜고 IS_LAYOUT = gs_layout, IT_FIELDCATALOG = gt_fcat을 연결하세요.',
+        'F8로 Button 모양을 먼저 확인한 다음 3 · BUTTON_CLICK에서 동작을 연결하세요.'
+      ]
+    },
+    {
+      ...eventHandler,
+      id: 'process-button-click', tabLabel: '3 · BUTTON_CLICK',
+      title: 'List 안에 Button 넣기 · 3. 클릭한 행의 상세 화면 열기',
+      note: 'F01의 FORM 바깥에 구현을 넣으세요. 먼저 SE80에서 상세 Screen을 만들고 Screen 번호를 바꾸세요. ES_COL_ID로 열을 확인한 뒤 실제 행을 읽었을 때만 화면을 열어요.',
+      tab: 'l2', term: 'BUTTON_CLICK',
+      declarations: `CLASS lcl_event_handler DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS on_button_click
+      FOR EVENT button_click OF cl_gui_alv_grid
+      IMPORTING es_col_id es_row_no.
+ENDCLASS.`,
+      code: `CLASS lcl_event_handler IMPLEMENTATION.
+  METHOD on_button_click.
+    CASE es_col_id-fieldname.
+      WHEN 'BTN_TEXT'.
+        READ TABLE gt_data INTO gs_data INDEX es_row_no-row_id.
+        IF sy-subrc = 0.
+          CALL SCREEN <DETAIL_SCREEN> STARTING AT 3 3.
+        ENDIF.
+    ENDCASE.
+  ENDMETHOD.
+ENDCLASS.`,
+      registration: registrations.buttonClick,
+      steps: [
+        'Invoice Detail을 누르면 클릭한 행을 GS_DATA로 읽고 Screen 0110을 열어요.'
+      ]
     }
   ];
 
@@ -1090,6 +1260,11 @@ ${columnComponents}`
     ['planner-alv-fieldcatalog', 'process-fieldcatalog'],
     ['planner-alv-merge', 'process-merge'],
     ['planner-alv-hotspot', 'process-hotspot'],
+    ['planner-alv-double-click', 'process-double-click'],
+    ['planner-alv-toolbar', 'process-toolbar'],
+    ['planner-alv-list-button', 'process-list-button'],
+    ['planner-alv-button-layout', 'process-button-layout'],
+    ['planner-alv-button-click', 'process-button-click'],
     ['planner-alv-flow', 'process-flow']
   ]);
   const modes = {
@@ -1104,6 +1279,13 @@ ${columnComponents}`
         id: 'catalog', title: 'Field Catalog · Column 추가와 변경',
         note: '열을 직접 지정하거나 MERGE로 전체 목록을 만든 뒤 원하는 열을 수정하세요.',
         features: CATALOG_SNIPPETS
+      }, {
+        id: 'events', title: 'Event Handler · Cell 클릭과 Toolbar Button, List Button',
+        note: 'TOP에 선언하고 F01에서 구현한 뒤 O01의 INIT_ALV에서 등록하세요. LCL_EVENT_HANDLER는 한 번만 만드세요.',
+        features: [...EVENT_SNIPPETS, ...LIST_BUTTON_SNIPPETS],
+        tabs: [...EVENT_SNIPPETS, {
+          tabGroup: 'Events', tabLabel: 'List Button', title: '행마다 Button 넣기', children: LIST_BUTTON_SNIPPETS
+        }]
       }]
     },
     screen: {
@@ -1120,7 +1302,10 @@ ${columnComponents}`
     for (const feature of mode.groups.flatMap(group => group.features)) {
       COPY_TARGETS.set(feature.id, feature);
       if (feature.declarations) {
-        COPY_TARGETS.set(feature.id + '-declarations', { title: feature.title + ' 변수 선언', code: feature.declarations });
+        COPY_TARGETS.set(feature.id + '-declarations', { title: feature.declarationTitle || feature.title + ' 변수 선언', code: feature.declarations });
+      }
+      if (feature.registration) {
+        COPY_TARGETS.set(feature.id + '-registration', { title: feature.title + ' SET HANDLER', code: feature.registration });
       }
     }
   }
@@ -1181,7 +1366,7 @@ ${columnComponents}`
       CELL_FIELD: 'CLASS', CELL_VALUE: 'F', COLOR: 'col_total', INTENSIFIED: '1', INVERSE: '0'
     },
     'process-layout': {
-      GRID_TITLE: 'Booking Lists', COUNT_FIELD: 'BOOK_CNT', STYLE_FIELD: 'CELL_STYLE',
+      GRID_TITLE: 'Booking Lists', COUNT_FIELD: 'BOOK_CNT', STYLE_FIELD: 'ITAB_BTN',
       DATA_ELEMENT: 'ZDE_LIGHT', DETAIL_TITLE: '예약 상세',
       CNTR_HANDLE: 'gv_cntr_handle', GRID_HANDLE: 'gv_grid_handle',
       COL_HANDLE: 'gv_col_handle', ROW_HANDLE: 'gv_row_handle', DRAG_FIELD: 'DRAG_ID'
@@ -1202,7 +1387,10 @@ ${columnComponents}`
       LONG_TEXT: '예약 고객 이름', MEDIUM_TEXT: '고객 이름', SHORT_TEXT: '고객명', DRAG_HANDLE: 'gv_drag_handle'
     },
     'process-merge': { DDIC_TYPE: 'BC400_S_FLIGHT', FIELD: 'CARRID', COLUMN_TEXT: 'Airline' },
-    'process-hotspot': { FIELD: 'NAME' },
+    'process-toolbar': { BUTTON_1: 'Button 1', BUTTON_2: 'Button 2' },
+    'process-list-button': { BUTTON_TEXT: 'Invoice Detail' },
+    'process-button-layout': { BUTTON_TITLE: 'Invoice Button', BUTTON_POSITION: '14' },
+    'process-button-click': { DETAIL_SCREEN: '0110' },
     'pov-flow': airportExamples, 'pov-module': airportExamples,
     'pushbutton-hide': { DB_TABLE: 'SPFLI' }, 'pushbutton-group': { DB_TABLE: 'SPFLI' }
   };
@@ -1333,9 +1521,23 @@ ${columnComponents}`
     }, 1800));
   }
 
+  function renderPart(feature, key, title, label, note) {
+    if (!feature[key]) return '';
+    return `<div class="foundation-declarations">
+      <div class="foundation-declarations-head">
+        <strong>${esc(title)}</strong>
+        <button type="button" class="toss-chip-btn" data-copy-target="${feature.id}-${key}" aria-label="${esc(feature.title)} ${esc(label)}">${esc(label)}</button>
+      </div>
+      <p class="foundation-declarations-note">${esc(note)}</p>
+      <div class="block-code-wrap foundation-snippet-code"><pre><code>${renderCodeHtml(feature[key], feature)}</code></pre></div>
+    </div>`;
+  }
+
   function renderSource(feature) {
     return `${feature.structure ? `<p class="foundation-component-note">줄 번호를 누르면 한 줄만 복사돼요. <code>*</code>로 시작하는 줄은 선택 사항이고 <code>* "</code>는 설명입니다. 시스템별 차이는 SE11에서 ${feature.structure}의 Components를 확인하세요.</p>` : ''}
       <div class="block-code-wrap foundation-snippet-code${feature.structure ? ' foundation-components' : ''}"><pre><code>${renderCodeHtml(feature.code, feature)}</code></pre></div>
+      ${renderPart(feature, 'registration', 'O01 · INIT_ALV · Grid 생성 성공 직후', 'SET HANDLER 복사',
+        'SET_TABLE_FOR_FIRST_DISPLAY 호출 전에 등록하세요. FOR 뒤에는 방금 생성한 Grid를 쓰세요. 필기의 GO_ALV가 여기서는 GO_ALV_GRID입니다.')}
       ${feature.steps ? `<ol class="foundation-snippet-note foundation-steps">${feature.steps.map(step => `<li>${esc(step)}</li>`).join('')}</ol>` : ''}
       <a class="foundation-snippet-link wiki-link" href="#doc/${feature.doc}${feature.tab ? '/' + feature.tab : ''}" data-doc="${feature.doc}"${feature.tab ? ' data-doc-tab="' + feature.tab + '"' : ''} data-doc-term="${esc(feature.term)}">개념 보기 →</a>`;
   }
@@ -1345,19 +1547,11 @@ ${columnComponents}`
       <article class="foundation-snippet" aria-labelledby="foundation-${feature.id}">
         <div class="foundation-snippet-head">
           <h3 id="foundation-${feature.id}">${esc(feature.title)}${feature.optional ? ' <small>필요할 때</small>' : ''}</h3>
-          <button type="button" class="toss-chip-btn" data-copy-target="${feature.id}" aria-label="${esc(feature.title)} 코드 복사">${feature.declarations ? '실행 코드 복사' : '복사'}</button>
+          <button type="button" class="toss-chip-btn" data-copy-target="${feature.id}" aria-label="${esc(feature.title)} ${esc(feature.copyLabel || '코드 복사')}">${esc(feature.copyLabel || (feature.declarations ? '실행 코드 복사' : '복사'))}</button>
         </div>
         <p class="foundation-snippet-note">${esc(feature.note)}</p>
-        ${feature.declarations ? `
-          <div class="foundation-declarations">
-            <div class="foundation-declarations-head">
-              <strong>${esc(feature.declarationTitle || '필요한 변수 선언')}</strong>
-              <button type="button" class="toss-chip-btn" data-copy-target="${feature.id}-declarations" aria-label="${esc(feature.title)} 변수 선언 복사">선언 복사</button>
-            </div>
-            <p class="foundation-declarations-note">이 선언 코드는 Program 위쪽 선언부에 한 번 넣으세요.</p>
-            <div class="block-code-wrap foundation-snippet-code"><pre><code>${renderCodeHtml(feature.declarations, feature)}</code></pre></div>
-          </div>
-        ` : ''}
+        ${renderPart(feature, 'declarations', feature.declarationTitle || '필요한 변수 선언',
+          feature.declarationLabel || '선언 복사', feature.declarationNote || '이 선언 코드는 Program 위쪽 선언부에 한 번 넣으세요.')}
         ${renderSource(feature)}
       </article>
     `;
@@ -1366,23 +1560,33 @@ ${columnComponents}`
   function renderAlvTabs(selected) {
     const rows = new Map();
     for (const group of modes.alv.groups) {
-      for (const feature of group.features) {
+      for (const feature of group.tabs || group.features) {
         const label = feature.tabGroup || group.title;
         if (!rows.has(label)) rows.set(label, []);
         rows.get(label).push(feature);
       }
     }
     const link = feature => {
+      if (feature?.children) {
+        const current = feature.children.includes(selected) ? ' aria-current="location"' : '';
+        return `<a class="foundation-alv-tab foundation-alv-parent" href="${cardHash(feature.children[0].id)}"${current} title="${esc(feature.title)}">${esc(feature.tabLabel)}</a>`;
+      }
       const href = feature ? cardHash(feature.id) : modeHash('alv');
       const caption = feature?.tabLabel || feature?.title || '전체';
       return `<a class="foundation-alv-tab" href="${href}"${feature === selected ? ' aria-current="page"' : ''} title="${esc(feature?.title || 'ALV 코드 전체 보기')}">${esc(caption)}${feature?.structure ? ` · ${feature.structure}` : ''}</a>`;
     };
     return `<nav class="foundation-alv-tabs" aria-label="ALV 코드 선택">
-      ${Array.from(rows, ([label, features], i) => `
+      ${Array.from(rows, ([label, features], i) => {
+        const parent = features.find(feature => feature.children?.includes(selected));
+        return `
         <div class="foundation-alv-row">
           <span>${esc(label)}</span>
-          <div>${i === 0 ? link() : ''}${features.map(link).join('')}</div>
-        </div>`).join('')}
+          <div>
+            ${i === 0 ? link() : ''}${features.map(link).join('')}
+            ${parent ? `<div class="foundation-alv-subtabs" role="group" aria-label="${esc(parent.tabLabel)}">${parent.children.map(link).join('')}</div>` : ''}
+          </div>
+        </div>`;
+      }).join('')}
     </nav>`;
   }
 

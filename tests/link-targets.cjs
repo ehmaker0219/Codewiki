@@ -78,6 +78,16 @@ const gridProblem = section('abap-error-guide', resolve('abap-error-guide', 'ALV
 const gridCatalog = section('bc405-04', resolve('bc405-04', 'Field Catalog 직접 만들기'));
 assert.match(JSON.stringify(gridProblem), /\[\[bc405-04\|Field Catalog 직접 만들기\]\]/);
 assert.match(JSON.stringify(gridCatalog), /\[\[abap-error-guide\|ALV Grid 표시 오류\]\]/);
+for (const [tab, alias] of [['l1','ALV 클릭 안 됨'],['l2','ALV Button 오류'],['l3','ALV 버튼 안 보임']]) {
+  const diagnostic = resolve('abap-error-guide', alias);
+  assert.equal(diagnostic.tabId, 'editor');
+  const help = JSON.stringify(section('abap-error-guide', diagnostic));
+  assert.match(help, /BUTTON_CLICK.*STYLEFNAME.*ON_BUTTON_CLICK.*ES_ROW_NO-ROW_ID.*ON_USER_COMMAND/);
+  const lesson = context.window.WIKI_DOCS['bc405-05'].sections.find(s => s.tab === tab);
+  assert.ok(help.includes('[[bc405-05|' + lesson.title + ']]'));
+  assert.equal(resolve('bc405-05', lesson.title).tabId, tab);
+  assert.ok(JSON.stringify(lesson).includes('[[abap-error-guide|' + alias + ']]'));
+}
 assert.equal(section('unit-06', resolve('unit-06', 'SELECT')).title, 'SELECT 기본 구조와 호스트 변수');
 assert.equal(section('unit-05', resolve('unit-05', 'MOVE-CORRESPONDING')).title, 'Structure 간 MOVE-CORRESPONDING');
 assert.equal(section('bc430-02', resolve('bc430-02', 'Domain')).title, 'Domain — Technical Attribute와 SE11 절차');

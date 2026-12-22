@@ -17,6 +17,31 @@ const goals = new Map(Array.from(guide.byId.values(), topic => [topic.id, {
   tasks: guide.work({}, topic).groups.flatMap(g => g.tasks.map(t => ({ ...t, group: g.title })))
 }]));
 const ordered = (...ids) => window.CodeWikiPlanner.orderedTasks(ids.map(id => goals.get(id)));
+const listButton = guide.suggest('List에 Button을 넣고 싶어', 'report').tasks[0];
+const toolbar = guide.suggest('툴바에 버튼 넣기', 'screen').tasks[0];
+const clickEvents = guide.suggest('DOUBLE_CLICK', 'report').tasks[0];
+const eventTasks = ordered(toolbar.id, listButton.id, clickEvents.id, 'screen-grid');
+for (const t of [listButton, toolbar, clickEvents]) {
+  const rows = eventTasks.filter(r => r.goal.topic === t.id);
+  assert.deepEqual(Array.from(rows, r => r.key), Object.keys(t.wikiSteps));
+  assert.ok(rows.every(r => r.where === guide.taskHint(t, r).where));
+  assert.equal(rows[0].part, 'gridCheck');
+  assert.equal(eventTasks[rows[0].before].goal.topic, 'screen-grid');
+  assert.equal(rows.at(-2).part, 'gridBind');
+  assert.equal(rows.at(-1).part, 'gridVerify');
+}
+const listSteps = ordered(listButton.id);
+assert.deepEqual(Array.from(listSteps, r => r.part), [
+  'gridCheck', ...Array(5).fill('gridRows'), ...Array(3).fill('gridDisplay'),
+  ...Array(3).fill('gridPopup'), ...Array(3).fill('gridClick'), 'gridBind', 'gridVerify'
+]);
+assert.match(listSteps[1].when, /20자/);
+assert.match(listSteps[5].where, /ENDLOOP/);
+assert.match(listSteps[10].where, /Layout → F6/);
+assert.match(listSteps[15].where, /Grid 생성 성공 후 최초 표시 직전/);
+assert.match(listSteps[15].when, /ON_BUTTON_CLICK/);
+assert.match(ordered(toolbar.id).at(-2).when, /ON_TOOLBAR.*ON_USER_COMMAND/);
+assert.doesNotMatch(eventTasks.map(r => [r.title, r.when, r.where].join(' ')).join('\n'), /중복 표시|이전 설정만 지우고|정렬 후 두 행/);
 const pov = guide.suggest('POV', 'screen').tasks[0];
 const pushbutton = guide.suggest('SSCRFIELDS-UCOMM', 'report').tasks[0];
 assert.deepEqual(Array.from(ordered(pov.id), r => r.part), ['9','pov','pov','pov','15']);

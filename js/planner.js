@@ -133,6 +133,9 @@
     }
     if (program !== 'all') {
       const [branch, wiki] = root.children;
+      const events = guide.topicsFor(program).filter(t => t.docId === 'bc405-05' && t.source === 'wiki-auto');
+      if (events.length) branch.children.push(ask('grid-events', 'ALV에 클릭 동작 추가', 'List Button · Toolbar · 더블클릭',
+        '이미 표시된 ALV에서 어디를 누를까요?', events.map(t => goal(t.id, t.displayLabel))));
       if (wiki) {
         const count = guide.topicsFor(program).filter(t => t.source === 'wiki-auto').length;
         branch.children.push({ ...wiki, note: scopeLabels[program] + '에서 사용할 수 있는 할 일 ' + count + '개' });
@@ -369,7 +372,15 @@
     pbo:        { rank: 13, title: 'PROCESS BEFORE OUTPUT', caption: 'PBO · 화면 표시 전', tone: 'pbo' },
     pai:        { rank: 14, title: 'PROCESS AFTER INPUT', caption: 'PAI · 사용자 입력 후', tone: 'pai' },
     pov:        { rank: 14.4, title: 'PROCESS ON VALUE-REQUEST', caption: 'POV · Screen F4 Help', tone: 'pai' },
-    reading:    { rank: 14.5, title: '관련 문서 확인', tone: 'prep' }
+    reading:    { rank: 14.5, title: '관련 문서 확인', tone: 'prep' },
+    gridCheck:  { rank: 14.51, title: '기존 ALV Grid 확인', caption: '기능을 추가하기 전', tone: 'prep' },
+    gridRows:   { rank: 14.52, title: '행마다 Button 넣기', caption: 'TOP → F01 · GET_DATA', tone: 'top' },
+    gridDisplay:{ rank: 14.53, title: 'Button 열 표시', caption: 'F01 → O01 · 최초 표시', tone: 'pbo' },
+    gridPopup:  { rank: 14.54, title: '상세 Screen 준비', caption: 'Screen Painter', tone: 'screen' },
+    gridClick:  { rank: 14.55, title: '클릭한 행과 열 처리', caption: 'TOP → F01 · Event Handler', tone: 'flow' },
+    gridToolbar:{ rank: 14.56, title: 'Toolbar 모양과 동작', caption: 'TOP → F01 · Event Handler', tone: 'flow' },
+    gridBind:   { rank: 14.57, title: 'Grid에 Event 연결', caption: 'O01 · INIT_ALV', tone: 'pbo' },
+    gridVerify: { rank: 14.58, title: '클릭 결과 확인', caption: 'F8 · 실행 후', tone: 'check' }
   };
 
   function taskPart(topic, task, stage, dictionaryFirst) {
@@ -472,8 +483,9 @@
         const block = template && template.parts[part];
         if (step) st = block.stage;
         const rank = block?.rank ?? blocks[part]?.rank ?? Number(part);
-        row = { ...task, id, stage: st, part, rank, report, block, step, where: step?.where || taskLocation(task, st),
-          when: step?.instruction || taskTiming(task, st), goal, owners: [], sources: [], members: [], done: true };
+        const hint = step || (placement?.part && guide.taskHint(topic, task, st, report));
+        row = { ...task, id, stage: st, part, rank, report, block, step, placement, where: hint?.where || taskLocation(task, st),
+          when: hint?.instruction || taskTiming(task, st), goal, owners: [], sources: [], members: [], done: true };
         unique.set(id, row);
       }
       row.done = row.done && !!task.done;
@@ -506,6 +518,7 @@
         if (!template && row.key === 'callScreen' && report.producer) dependsOn.push(report.producer);
       }
       if (row.owners.includes('screen-grid') && report.program === 'screen') dependsOn.push('screen-start');
+      if (row.part === 'gridCheck') dependsOn.push('screen-grid');
       if (row.owners.includes('salv') && row.stage >= 2 && report.producer) dependsOn.push(report.producer);
       if (row.owners.includes('select') && row.stage >= 2 && report.dates) dependsOn.push('options');
       for (const owner of dependsOn) {
@@ -898,22 +911,27 @@
   }
   function stepLinks(row) {
     if (row.stage === 16) return '';
-    const reference = row.step?.reference && guide.documentLink(row.step.reference);
+    const snippet = row.step?.snippet || row.placement?.snippet;
+    const topic = guide.topicFor(row.goal.topic, row.report.program);
+    const practice = topic?.docId === 'bc405-05' && topic.wikiSteps?.[row.key];
+    const link = row.step?.reference || (practice && topic.links[0] && {
+      ...topic.links[0], term: practice.action, label: '위키 · ' + row.key.slice(1) + '단계 보기'
+    });
+    const reference = link && guide.documentLink(link);
     const stepDoc = reference ? `<div class="dp-stage-links">${reference}</div>` : '';
-    const snippetHash = row.step?.snippet && window.CodeWikiFoundation?.snippetHash?.(row.step.snippet);
+    const snippetHash = snippet && window.CodeWikiFoundation?.snippetHash?.(snippet);
     if (snippetHash && window.CodeWikiFoundation.isOwnerUser(window.CodeWikiAuth?.getCurrentUser?.()) &&
         window.CodeWikiTelemetry?.isMenuEnabled?.('page:foundation') !== false) {
       const destination = {
         'planner-alv-includes': 'Include 5개', 'planner-alv-events': 'E01'
-      }[row.step.snippet];
+      }[snippet];
       const label = destination ? '파운데이션 · ' + destination : '파운데이션';
       // The guide can move into an about:blank popup. Keep a link to the wiki
       // itself even there, without carrying the opener's search or fragment.
       const href = (window.location.href?.split(/[?#]/, 1)[0] || '') + snippetHash;
-      return `<a href="${esc(href)}" class="cp-foundation" data-snippet="${esc(row.step.snippet)}">${label} ↗</a>` + stepDoc;
+      return `<a href="${esc(href)}" class="cp-foundation" data-snippet="${esc(snippet)}">${label} ↗</a>` + stepDoc;
     }
     if (stepDoc) return stepDoc;
-    const topic = guide.topicFor(row.goal.topic, row.report.program);
     const doc = topic.groups.find(g => g.title === row.group)?.doc;
     const refs = [];
     const seen = new Set();

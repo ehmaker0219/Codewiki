@@ -226,6 +226,13 @@ for (const term of ['EXCP_FNAME', 'IT_SORT', 'CTAB_FNAME', 'IT_TOOLBAR_EXCLUDING
 const dec21=lessonsByMonth.get('2026-12').find(day=>day.date==='2026-12-21');
 assert.match(dec21.scheduleSummary,/BC405.*Field Catalog.*LVC_FIELDCATALOG_MERGE.*HOTSPOT_CLICK/);
 assert.deepEqual(Array.from(dec21.topics), ['Field Catalog 직접 만들기', 'Global Structure로 Field Catalog 만들기', 'NAME 클릭 처리하기']);
+const dec22=lessonsByMonth.get('2026-12').find(day=>day.date==='2026-12-22');
+assert.match(dec22.scheduleSummary,/BC405 Unit 5.*SET HANDLER.*DOUBLE_CLICK.*HOTSPOT_CLICK.*TOOLBAR.*USER_COMMAND.*BUTTON_CLICK/);
+assert.deepEqual(Array.from(dec22.topics), [
+  'ALV Event Handler로 DOUBLE_CLICK과 HOTSPOT_CLICK 처리하기',
+  'ALV Toolbar에 Button 추가하기',
+  'ALV List에 Button 넣기'
+]);
 for(const [ym,monthDays] of lessonsByMonth){
   lessonListeners['#scheduleMonth:change']({target:{value:ym}});
   lessonListeners['view-calendar:click']();

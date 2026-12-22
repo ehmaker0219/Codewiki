@@ -147,7 +147,7 @@ window.WIKI_DOCS = {
             ["Ctrl + .", "주석 해제", "선택한 코드 줄의 주석 해제"],
             ["Ctrl + Shift + F9", "Technical Settings", "SE11 Transparent Table 화면에서 Data Class · Size Category · Buffering 설정 열기"],
       ["F5", "Text Elements", "Text Element 화면으로 이동 · 해당 편집기 화면 기준"],
-      ["F6", "Dictionary/Program Fields", "SE51 Screen Painter Layout Editor에서 Table · View · Program 필드를 화면에 가져오기"]
+      ["F6", "Dictionary/Program Fields", "SE51 Screen Painter Layout Editor에서 Table · View · Program 필드를 화면에 가져오기 · [[bc405-05|ALV List에 Button 넣기]]의 상세 Screen에서 Get from Program 사용"]
           ] },
           { type: "text", paragraphs: ["중복된 항목은 한 번씩 정리했습니다. 위 표는 수업에서 사용하는 SAP GUI 기반 ABAP Editor 기준입니다. 편집기 종류·키보드 설정·현재 화면에 따라 키 배정이 다를 수 있으므로 메뉴에 표시된 단축키를 우선 확인하세요. 예를 들어 디버거에서는 F5가 다른 기능으로 동작합니다."] }
         ]
@@ -266,7 +266,7 @@ window.WIKI_DOC_REDIRECT_TABS = {
       ["SE38", "ABAP Editor", "ABAP Program 생성·소스 편집·검사·활성화·실행"],
       ["SE37", "Function Builder", "Function Module 생성·유지보수·테스트 · [[bc410-03|ICON_CREATE]] · [[bc410-04|POPUP_TO_CONFIRM]] · [[bc405-02|F4IF_INT_TABLE_VALUE_REQUEST]] · [[bc410-04|공항 F4 Help]] · [[bc405-02|F4IF_FIELD_VALUE_REQUEST]] · [[bc405-04|LVC_FIELDCATALOG_MERGE]]"],
       ["BAPI", "BAPI Explorer", "BOR(Business Object Repository) 기준 표준 BAPI 목록·인터페이스·문서 탐색"],
-      ["SE24", "Class Builder", "Global Class와 Interface 관리 · [[bc405-03|CL_GUI_CUSTOM_CONTAINER]]와 [[bc405-03|CL_GUI_ALV_GRID]]의 CONSTRUCTOR 및 Method Parameter 확인 · [[bc405-04|IT_TOOLBAR_EXCLUDING]]에 넣을 MC_FC_* 상수 찾기 · [[bc405-04|HOTSPOT_CLICK]] Event의 Parameter 확인"],
+      ["SE24", "Class Builder", "Global Class와 Interface 관리 · [[bc405-03|CL_GUI_CUSTOM_CONTAINER]]와 [[bc405-03|CL_GUI_ALV_GRID]]의 CONSTRUCTOR 및 Method Parameter 확인 · [[bc405-04|IT_TOOLBAR_EXCLUDING]]에 넣을 MC_FC_* 상수 찾기 · Events에서 [[bc405-04|HOTSPOT_CLICK]] · [[bc405-05|DOUBLE_CLICK]] · [[bc405-05|BUTTON_CLICK]] · [[bc405-05|ALV Toolbar에 Button 추가하기]]의 Parameter 확인"],
       ["SE91", "Message Maintenance", "Message Class 생성·메시지 번호(000~999)·문구 관리"],
       ["SE41", "Menu Painter", "메뉴·툴바·기능 키를 구성하는 GUI Status(Function Type E 등)와 GUI Title 관리 ([[screen-elements|Application Toolbar]] · [[bc410-01|BC410 Unit 1]] · [[bc410-02|BC410 Unit 2]] · [[bc410-04|BC410 Unit 4]])"],
       ["SE51", "Screen Painter", "Dynpro Screen의 Attributes · Layout(F6) · [[bc405-03|Custom Control]] · Element List(OK_CODE) · Flow Logic · Subscreen · Tabstrip 편집 ([[screen-elements|Screen Element 비교]] · [[bc410-01|BC410 Unit 1]] · [[bc410-05|BC410 Unit 5]] · [[bc410-06|BC410 Unit 6]] · [[screen-program-structure|Screen Program 구조]])"]

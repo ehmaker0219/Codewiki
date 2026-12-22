@@ -22,4 +22,14 @@ assert.ok(!context.renderEditorCode('DATA',false).includes('sap-code-keyword'));
 const events=context.renderEditorCode('METHODS on_click FOR EVENT hotspot_click OF cl_gui_alv_grid.\nSET HANDLER go_handler->on_click FOR go_alv_grid.');
 assert.match(events,/sap-code-keyword">EVENT<\/span> hotspot_click/);
 assert.match(events,/sap-code-keyword">HANDLER<\/span> go_handler/);
+const alv=context.renderEditorCode(`TYPE-POOLS icon.
+CLASS-METHODS on_button_click FOR EVENT button_click OF cl_gui_alv_grid.
+SET HANDLER lcl_event_handler=>on_button_click FOR ALL INSTANCES ACTIVATION 'X'.
+CLASS-EVENTS status_changed.
+RAISE EVENT status_changed.`);
+for (const token of ['TYPE-POOLS','CLASS-METHODS','ALL','INSTANCES','ACTIVATION','CLASS-EVENTS','RAISE']) {
+  assert.ok(alv.includes('sap-code-keyword">' + token + '</span>'), token);
+}
+assert.match(alv,/sap-code-keyword">EVENT<\/span> button_click/);
+assert.doesNotMatch(alv,/sap-code-keyword">(?:on_button_click|lcl_event_handler|cl_gui_alv_grid)/);
 console.log('PASS: keywords, strings, comments, HTML escaping, line numbers and plain-text mode');

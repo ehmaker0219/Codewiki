@@ -588,6 +588,57 @@ const catalogCodes = dec21.sections.map(s => s.blocks.filter(b => b.type === 'co
 assert.match(catalogCodes[0], /'NAME'[\s\S]*hotspot\s*= 'X'[\s\S]*CLEAR ls_fcat\.[\s\S]*'TELNO'[\s\S]*ref_field = 'TELEPHONE'[\s\S]*it_fieldcatalog\s*= gt_fcat/);
 assert.match(catalogCodes[1], /'BC400_S_FLIGHT'[\s\S]*ct_fieldcat\s*= gt_fcat[\s\S]*sy-subrc <> 0[\s\S]*READ TABLE gt_fcat[\s\S]*'CARRID'[\s\S]*MODIFY gt_fcat/);
 assert.match(catalogCodes[2], /FOR EVENT hotspot_click[\s\S]*e_column_id-fieldname = 'NAME'[\s\S]*INDEX es_row_no-row_id/);
+const dec22 = docs['lesson-2026-12-22'];
+const alvEvents = docs['bc405-05'];
+assert.equal(dec22.title, '2026-12-22 (화)');
+assert.equal(dec22.sourceFile, '261222 화요일.md');
+assert.deepEqual(Array.from(dec22.sourceTopics), [alvEvents.id]);
+assert.ok(alvEvents.lessonDates.includes('2026-12-22'));
+assert.doesNotMatch(JSON.stringify(dec22), /codewiki-rich-v1|codewiki-table-v1|studyImage/);
+const eventPages = alvEvents.textbookParts.find(part => part.course === 'BC405' && part.unit === 5).entries;
+assert.deepEqual(Array.from(eventPages.filter(entry => entry.status !== '준비 중'), e => e.page), [200, 216, 231]);
+// The lesson follows the note order. Each item still opens its own textbook tab.
+for (const [i, tab, steps, handlers, ...terms] of [
+  [0, 'l1', 6, ['on_double_click', 'on_hotspot'], 'DOUBLE_CLICK', 'HOTSPOT_CLICK', 'SET HANDLER'],
+  [1, 'l3', 7, ['on_toolbar', 'on_user_command'], 'MT_TOOLBAR', 'E_UCOMM'],
+  [2, 'l2', 17, ['on_button_click'], 'MC_STYLE_BUTTON', 'BUTTON_CLICK']
+]) {
+  const section = dec22.sections[i];
+  assert.ok(alvEvents.sectionTabs.some(t => t.id === tab && !t.pending));
+  assert.equal(section.tab, tab);
+  const practice = section.blocks.find(b => b.type === 'practice');
+  assert.ok(practice?.steps.length && practice.steps.every(step => step.action && step.where && step.detail), section.title);
+  assert.equal(practice.steps.length, steps);
+  const register = practice.steps.at(-2);
+  assert.match(register.where, /O01.*INIT_ALV/);
+  const codeText = section.blocks.filter(b => b.type === 'code').map(b => b.code).join('\n').toLowerCase();
+  const registrations = codeText.match(/\bset handler\b[^.]+\./g)?.join('\n') || '';
+  assert.deepEqual(Array.from(registrations.matchAll(/lcl_event_handler=>(\w+)\s+for go_alv_grid\b/g), m => m[1]), handlers);
+  for (const handler of handlers) {
+    assert.ok(register.detail.toLowerCase().includes(handler), handler);
+    assert.ok(codeText.includes(handler + ' for event ') && codeText.includes('method ' + handler + '.'), handler);
+  }
+  for (const term of terms) {
+    assert.equal(tools.resolveLinkTarget(index, alvEvents.id, term)?.tabId, tab, term);
+    const hits = tools.search(index, term);
+    for (const doc of [alvEvents, dec22]) {
+      const hit = hits.find(r => r.doc.id === doc.id);
+      assert.equal(hit?.sectionTitle, section.title, term + ' in ' + doc.id);
+      assert.equal(hit.sectionTab, tab);
+    }
+  }
+}
+for (const term of ['ALV List에 Button 넣기', 'ALV Toolbar에 Button 추가하기']) {
+  assert.ok(JSON.stringify(docs['welcome-abap']).includes('[[bc405-05|' + term + ']]'));
+  assert.equal(tools.resolveLinkTarget(index, alvEvents.id, term)?.tabId, alvEvents.sections.find(s => s.title === term).tab, term);
+}
+const cellButtonCode = dec22.sections[2].blocks.filter(b => b.type === 'code').map(b => b.code).join('\n');
+assert.match(cellButtonCode, /btn_text TYPE c LENGTH 20,/i);
+assert.match(cellButtonCode, /ls_fcat-coltext\s*= 'Invoice Button'\.\s+ls_fcat-col_pos\s*= 14\.\s+APPEND ls_fcat TO gt_fcat\./i);
+assert.doesNotMatch(JSON.stringify(dec22.sections), /중복 방지|중복 생성|DELETE gs_data-itab_btn|set_toolbar_interactive|close_0110/i);
+assert.match(cellButtonCode, /\bstylefname\s*=\s*'ITAB_BTN'/i);
+assert.match(cellButtonCode, /\bmc_style_button\b[\s\S]*INSERT ls_style INTO TABLE gs_data-itab_btn[\s\S]*MODIFY gt_data FROM gs_data TRANSPORTING btn_text itab_btn/i);
+assert.match(cellButtonCode, /FOR EVENT button_click[\s\S]*INDEX es_row_no-row_id[\s\S]*sy-subrc = 0[\s\S]*CALL SCREEN 0?110/i);
 assert.ok(alvDesign.aliases.includes('CTAB_FNAME'));
 for (const section of dec17.sections) {
   assert.ok(alvDesign.sectionTabs.some(t => t.id === section.tab && !t.pending));
