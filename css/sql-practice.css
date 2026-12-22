@@ -239,7 +239,6 @@
   border-radius: 5px;
   background: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
-  font-family: var(--font-mono);
   font-size: 0.9em;
   color: var(--text-strong);
 }
@@ -310,7 +309,7 @@
 }
 
 .sqlp-table-title strong {
-  font-family: var(--font-mono);
+  font-family: var(--font-code);
   font-size: 13.5px;
   color: var(--text-strong);
 }
@@ -330,7 +329,7 @@
 .sqlp-table {
   width: 100%;
   border-collapse: collapse;
-  font-family: var(--font-mono);
+  font-family: var(--font-code);
   font-size: 12px;
   text-align: left;
 }
@@ -399,9 +398,6 @@
   border: 1px solid var(--border-subtle);
   border-radius: 10px;
   background: var(--bg-subtle);
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  line-height: 1.65;
   color: var(--text-strong);
   overflow-x: auto;
   white-space: pre;
@@ -435,15 +431,20 @@
   box-shadow: 0 0 0 3px rgba(10, 110, 209, 0.14);
 }
 
+/* Keep line numbers, painted text and the caret on the same character grid. */
+.sqlp-gutter,
+.sqlp-highlight-layer,
+.sqlp-textarea {
+  font: var(--code-block-font);
+  letter-spacing: 0;
+}
+
 .sqlp-gutter {
-  width: 38px;
+  width: calc(3ch + 16px);
   padding: 12px 8px 12px 6px;
   background: var(--bg-subtle);
   border-right: 1px solid var(--border-subtle);
   color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  line-height: 1.65;
   text-align: right;
   white-space: pre;
   user-select: none;
@@ -464,9 +465,6 @@
   padding: 12px 14px;
   width: 100%;
   min-height: 170px;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  line-height: 1.65;
   tab-size: 2;
   white-space: pre;
   overflow: auto;
@@ -497,11 +495,11 @@
   opacity: 0.55;
 }
 
-.sqlp-tok-kw { color: #0a6ed1; font-weight: 700; }
+.sqlp-tok-kw { color: #0a6ed1; }
 .sqlp-tok-str { color: #107e3e; }
 .sqlp-tok-num { color: #b45309; }
-.sqlp-tok-host { color: #7c3aed; font-weight: 600; }
-.sqlp-tok-cmt { color: var(--text-muted); font-style: italic; }
+.sqlp-tok-host { color: #7c3aed; }
+.sqlp-tok-cmt { color: var(--text-muted); }
 
 :root[data-theme="dark"] .sqlp-tok-kw { color: #60a5fa; }
 :root[data-theme="dark"] .sqlp-tok-str { color: #34d399; }

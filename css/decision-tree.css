@@ -15,7 +15,7 @@
 .dtree-first-thought > span { display:block; color:var(--text-sub); font-size:11px; font-weight:600; }
 .dtree-first-thought ul { display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center; list-style:none; padding:0; margin:8px 0; }
 .dtree-first-thought li { display:flex; align-items:center; }
-.dtree-first-thought code { padding:3px 7px; border:1px solid var(--border-subtle); border-radius:4px; background:var(--bg-card); color:var(--toss-blue); font-family:var(--font-mono); font-size:12px; }
+.dtree-first-thought code { padding:3px 7px; border:1px solid var(--border-subtle); border-radius:4px; background:var(--bg-card); color:var(--toss-blue); font-size:12px; }
 .dtree-first-thought p { color:var(--text-sub); font-size:12px; }
 .dtree-example-title > span { color:var(--toss-blue); font-size:11px; font-weight:700; }
 .dtree-example-title h3 { font-size:16px; color:var(--text-strong); margin-top:4px; line-height:1.6; }
@@ -48,7 +48,7 @@
 .dtree-branches { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; align-items:start; }
 .dtree-branch { min-width:0; }
 .dtree-actions { display:grid; gap:10px; padding:16px 0 0 22px; }
-.dtree-actions .dtree-node-detail { font-family:var(--font-mono); font-size:10px; }
+.dtree-actions .dtree-node-detail { font-family:var(--font-code); font-size:10px; }
 .dtree-note { padding:13px 2px; font-size:12px; line-height:1.8; color:var(--text-sub); }
 .dtree-result { display:flex; flex-wrap:wrap; align-items:baseline; gap:5px 14px; padding:13px 16px; border:1px solid var(--border-subtle); border-radius:6px; font-size:12px; }
 .dtree-result strong { color:var(--toss-blue); }
@@ -72,8 +72,12 @@
 .dtree-code-bar { padding:9px 12px; display:flex; gap:12px; justify-content:space-between; align-items:center; background:var(--bg-subtle); border-bottom:1px solid var(--border-subtle); font-size:11px; }
 .dtree-copy { border:1px solid var(--border-subtle); border-radius:5px; background:var(--bg-card); color:var(--text-body); padding:4px 9px; white-space:nowrap; }
 .dtree-copy:hover { border-color:var(--toss-blue); color:var(--toss-blue); }
-.dtree-code pre { margin:0; padding:16px; overflow-x:auto; font-family:var(--font-mono); font-size:12px; line-height:1.8; tab-size:2; background:var(--bg-card); color:var(--text-strong); }
+.dtree-code pre { margin:0; padding:16px; overflow-x:auto; tab-size:2; background:var(--bg-card); color:var(--text-strong); }
 .dtree-code code { font-family:inherit; background:none; padding:0; white-space:pre; }
+:root[data-theme="dark"] .dtree-code .sap-code-comment { color:var(--text-sub); }
+:root[data-theme="dark"] .dtree-code .sap-code-keyword { color:var(--toss-blue); }
+:root[data-theme="dark"] .dtree-code .sap-code-string { color:var(--toss-green); }
+:root[data-theme="dark"] .dtree-code .sap-code-line:hover { background:var(--bg-chip-hover); }
 .dtree-code > p { border-top:1px solid var(--border-subtle); padding:10px 14px; font-size:11px; color:var(--text-sub); background:var(--bg-subtle); }
 .dtree-verification { font-size:11px; color:var(--text-caption); }
 .insertion-tree-diagram { padding:20px; border:1px solid var(--border-subtle); border-radius:8px; }

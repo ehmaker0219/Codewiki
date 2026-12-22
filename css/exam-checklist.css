@@ -205,7 +205,7 @@
 .exam-step pre { border: 1px solid var(--border-subtle); }
 .exam-body pre {
   margin: 8px 0; background: var(--bg-card); padding: 10px; border-radius: 6px;
-  overflow: auto; max-height: 36vh; font-size: 12px; line-height: 1.6;
+  overflow: auto; max-height: 36vh;
 }
 .exam-settings { border-top: 1px solid var(--border-subtle); padding-top: 4px; }
 :is(#examPanel, #alvPanel) .exam-settings label { display: grid; grid-template-columns: 32px minmax(0, 1fr); }
