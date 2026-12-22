@@ -1,8 +1,30 @@
 // Test the actual committed browser bundle without npm dependencies or a database.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const context={window:{}};
+const context={window:{},queueMicrotask,setTimeout,clearTimeout,URL};
 vm.runInNewContext(fs.readFileSync('js/study-editor.js','utf8'),context);
 const editor=context.window.CodeWikiStudyEditor;
+// Exercise the real Tiptap transaction mapping without mounting a DOM view.
+// An insertion at the end of a filled paragraph can replace its closing token.
+for(const [body,pos] of [['abc',4],['abc\n\nnext',4],['abc',2],['abc',1],['',1],
+                         ['## abc',4],['- abc',6],['> abc',5],['```abap\nabc\n```',4]]){
+ let saved='';
+ const view=editor.create({element:null,onState(){},onChange:value=>{saved=value;},onLimit:assert.fail});
+ view.setContent(body);
+ const tracking=view.trackImagePosition(pos);
+ const ids=[1,2,3].map(n=>'0000000'+n+'-0000-4000-8000-000000000000');
+ for(const imageId of ids)assert.ok(view.insertImage({imageId,pos:tracking.pos}));
+ tracking.release();
+ const images=[],text=[];
+ function visit(node){
+  if(node.type==='studyImage')images.push(node.attrs.imageId);
+  if(node.type==='text')text.push(node.text);
+  node.content?.forEach(visit);
+ }
+ visit(editor.parse(saved));
+ assert.deepEqual(images,ids,'batch upload order at '+body+' / '+pos);
+ assert.equal(text.join(''),body.includes('next')?'abcnext':body?'abc':'');
+ view.destroy();
+}
 // Ignore new optional schema defaults when checking compatibility with older notes.
 const plain=value=>JSON.parse(JSON.stringify(value),(key,item)=>{
  if(key!=='attrs'||!item)return item;
@@ -35,6 +57,17 @@ const literal={type:'doc',content:[{type:'paragraph',content:[{type:'text',text:
 assert.deepEqual(plain(editor.parse(editor.serialize(literal))),literal,'typed syntax remains literal after saving');
 const emptyParagraph={type:'paragraph'};
 const textParagraph=text=>({type:'paragraph',content:[{type:'text',text}]});
+for(const content of [
+ [textParagraph('  DATA lv_id TYPE i.')],
+ [textParagraph('    IF sy-subrc = 0.'),textParagraph('      WRITE lv_id.'),textParagraph('    ENDIF.')],
+ [textParagraph('   ')],
+ [{type:'paragraph',content:[{type:'text',text:'LOOP AT gt_data INTO gs_data.'},{type:'hardBreak'},{type:'text',text:'  CLEAR gs_data.'}]}],
+ [{type:'blockquote',content:[textParagraph('  WRITE lv_id.')]}],
+]){
+ const doc={type:'doc',content};
+ assert.deepEqual(plain(editor.parse(editor.serialize(doc))),doc,'spaces at the start of each line survive saving as paragraphs');
+}
+assert.equal(editor.serialize({type:'doc',content:[textParagraph('A  B')]}),'A  B','ordinary spaces still use Markdown');
 for(const content of [
  [emptyParagraph],
  [emptyParagraph,textParagraph('A')],

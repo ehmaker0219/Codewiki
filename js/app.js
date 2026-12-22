@@ -528,12 +528,31 @@
   function renderEditorCode(raw, abap = true, numbered = true) {
     const escape = value => value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     const keywords = renderEditorCode._kw || (renderEditorCode._kw = new Set(('REPORT PROGRAM MESSAGE-ID DATA TYPES TYPE LIKE VALUE CONSTANTS CLEAR WRITE COLOR COL_TOTAL RIGHT-JUSTIFIED EDIT MASK PARAMETERS MATCHCODE LISTBOX VISIBLE SELECT-OPTIONS OBLIGATORY MEMORY LOWER CHECK CHECKBOX RADIOBUTTON MODIF SIGN OPTION NO-EXTENSION NO INTERVALS BLOCK FRAME TITLE COMMENT PUSHBUTTON TABBED LINES TAB USER-COMMAND HELP-REQUEST VALUE-REQUEST RANGE FOR IN INITIALIZATION TABLES START-OF-SELECTION END-OF-SELECTION LOAD-OF-PROGRAM AT SELECTION-SCREEN OUTPUT INPUT PROCESS BEFORE AFTER MODULE ENDMODULE SCREEN SET GET PARAMETER ID CURSOR STARTING ENDING EXIT-COMMAND PF-STATUS EXCLUDING TITLEBAR LEAVE CASE WHEN OTHERS ENDCASE CHAIN ENDCHAIN FIELD REQUEST CHAIN-INPUT CHAIN-REQUEST CONTROLS TABSTRIP SUBSCREEN INCLUDING BEGIN OF END INCLUDE TABLE LINE STANDARD SORTED HASHED KEY UNIQUE NON-UNIQUE APPEND INSERT READ MODIFY TRANSPORTING ASSIGNING FIELD-SYMBOL DELETE SORT ASCENDING DESCENDING CORRESPONDING FIELDS GROUP AS COUNT SUM AVG MIN MAX ORDER HAVING JOIN LEFT OUTER INNER ON IF ELSE ELSEIF ENDIF DO TIMES ENDDO WHILE ENDWHILE LOOP AT ENDLOOP EXIT CONTINUE RETURN MOD DIV IS NOT INITIAL AND OR BETWEEN CA CS NE EQ CONCATENATE INTO SEPARATED BY FORM ENDFORM PERFORM USING CHANGING SELECT SINGLE BYPASSING BUFFER FROM WHERE ENDSELECT CALL FUNCTION METHOD CLASS DEFINITION IMPLEMENTATION PUBLIC PRIVATE PROTECTED SECTION METHODS CLASS-METHODS EVENT HANDLER ENDMETHOD ENDCLASS CREATE OBJECT REF TO IMPORTING EXPORTING RETURNING EXCEPTIONS TRY CATCH ENDTRY MESSAGE WITH LENGTH DECIMALS DEFAULT MOVE TRANSLATE CONDENSE ULINE UP ROWS PRIMARY').split(' ')));
+    const tokens = /'(?:''|[^'])*'|`[^`]*`|\|[^|]*\||".*$|[a-zA-Z_][a-zA-Z0-9_-]*|[^a-zA-Z_'`|"&<>]+|[&<>]/g;
+    const isString = token => ["'", '`', '|'].includes(token[0]);
+    const comment = (text, note = false) =>
+      '<span class="sap-code-comment' + (note ? ' sap-code-note' : '') + '">' + escape(text) + '</span>';
+
+    function renderStarComment(line) {
+      // Keep disabled ABAP on the code grid, including Korean string literals.
+      if (!/[가-힣]/.test(line)) return comment(line);
+      for (const [token] of line.matchAll(tokens)) {
+        if (isString(token) || !/[가-힣]/.test(token)) continue;
+        if (!token.startsWith('"')) return comment(line, true);
+        // Some component rows have a quoted field name before the explanation.
+        const start = line.length - token.length + token.lastIndexOf('"', token.search(/[가-힣]/));
+        return comment(line.slice(0, start)) + comment(line.slice(start), true);
+      }
+      return comment(line);
+    }
+
     return String(raw).split('\n').map((line,i) => {
       let body = escape(line);
       if (abap) {
-        if (line.startsWith('*')) body = '<span class="sap-code-comment">' + escape(line) + '</span>';
-        else body = line.replace(/'(?:''|[^'])*'|`[^`]*`|\|[^|]*\||".*$|[a-zA-Z_][a-zA-Z0-9_-]*|[^a-zA-Z_'`|"&<>]+|[&<>]/g, token => {
-          const kind = token.startsWith('"') ? 'comment' : ["'", '`', '|'].includes(token[0]) ? 'string' : keywords.has(token.toUpperCase()) ? 'keyword' : '';
+        if (line.startsWith('*')) body = renderStarComment(line);
+        else body = line.replace(tokens, token => {
+          if (token.startsWith('"')) return comment(token, /[가-힣]/.test(token));
+          const kind = isString(token) ? 'string' : keywords.has(token.toUpperCase()) ? 'keyword' : '';
           return kind ? '<span class="sap-code-' + kind + '">' + escape(token) + '</span>' : escape(token);
         });
       }
@@ -1878,6 +1897,13 @@
   function initSearch() {
     const searchInput = document.getElementById("searchInput");
     const searchDropdown = document.getElementById("searchDropdown");
+    // Live suggestions are local. Record a selection or an explicit empty search once.
+    let recorded = false;
+    function recordSearch(count) {
+      if (recorded) return;
+      recorded = true;
+      window.CodeWikiTelemetry?.trackSearch?.(searchInput.value, count);
+    }
 
     window.addEventListener("keydown", e => {
       const modalOpen = Boolean(document.querySelector?.("dialog[open], .admin-modal-backdrop:not(.hidden), #guideLightboxModal:not([hidden]), #studyImageLightbox:not([hidden])"));
@@ -1896,8 +1922,15 @@
     });
 
     document.querySelector('.search-box').addEventListener('keydown', e => {
+      if (e.isComposing || e.keyCode === 229 || searchDropdown.classList.contains('hidden')) return;
       const items = [...searchDropdown.querySelectorAll('[data-search-doc]')];
-      if (searchDropdown.classList.contains('hidden') || !items.length) return;
+      if (!items.length) {
+        if (e.key === 'Enter' && document.activeElement === searchInput && searchInput.value.trim()) {
+          e.preventDefault();
+          recordSearch(0);
+        }
+        return;
+      }
       const at = items.indexOf(document.activeElement);
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
@@ -1908,10 +1941,10 @@
       else if (e.key === ' ' && at >= 0 && activateInPlace(e)) { e.preventDefault(); items[at].click(); }
     });
     searchInput.addEventListener("input", () => {
+      recorded = false;
       const q = searchInput.value.trim().toLowerCase();
       if (!q) {
         searchDropdown.classList.add("hidden");
-        window.CodeWikiTelemetry?.trackSearch?.("", 0);
         return;
       }
 
@@ -1930,7 +1963,6 @@
           };
         })
         .filter(({ doc, point }) => window.CodeWikiTelemetry?.isMenuEnabled?.(doc.id, point.tabId, point.modeId) !== false);
-      window.CodeWikiTelemetry?.trackSearch?.(q, results.length);
       if (!results.length) {
         searchDropdown.innerHTML = '<div class="search-item">일치하는 문서가 없습니다.</div>';
       } else {
@@ -1943,6 +1975,7 @@
           '<span class="search-item-sub">' + highlight(snippet,point.term) + '</span></span><span class="tcode-pill-badge">' + (d.isDailyLesson ? '수업일' : '주제') + '</span></a>'
         ).join('');
         searchDropdown.querySelectorAll('[data-search-doc]').forEach((item, i) => item.addEventListener('click', e => {
+          recordSearch(results.length);
           if (!activateInPlace(e)) return;
           e.preventDefault();
           searchDropdown.classList.add('hidden');

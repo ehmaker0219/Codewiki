@@ -333,9 +333,29 @@ function hasUnsaved(){let prevented=false;events.beforeunload({preventDefault(){
     api.setUser(null);
   }
   const drafts=new Map(),makeLocal=window.CodeWikiMentoringTeamStore.create;
+  let recoveredFiles=[],downloadedFrom;
   window.CodeWikiMentoringTeamStore.create=id=>({...makeLocal(id),
-    draft:async(key,value)=>value?drafts.set(key,value):drafts.delete(key),
-    drafts:async()=>[...drafts.values()]});
+    async file(activity){downloadedFrom=activity;return new Blob(['file']);},
+    draft:async value=>drafts.set(value.id,structuredClone(value)),
+    removeDraft:async expected=>{
+      const saved=drafts.get(expected.id);
+      if(saved?.stamp!==expected.stamp||saved?.at!==expected.at)return saved;
+      drafts.delete(expected.id);
+    },
+    drafts:async()=>structuredClone([...drafts.values()]),
+    async execute(command,files){
+      if(command.type!=='recover')return makeLocal(id).execute(command);
+      const base=model.apply(stored,id,{type:'create',id:command.id,date:command.value.date});
+      const next=model.apply(base,id,{...command,type:'activity',revision:1});
+      if(failNext){failNext=false;throw Error('offline');}
+      recoveredFiles=files;
+      stored=next;
+      return structuredClone(stored);
+    }});
+  const recover=async()=>{
+    const b=element('recover');b.tagName='BUTTON';b.dataset.recover='0';
+    host.events.click({target:b});await flush();
+  };
   let timer;
   context.setTimeout=fn=>{timer=fn;return 1;};
   context.clearTimeout=()=>{timer=null;};
@@ -354,5 +374,76 @@ function hasUnsaved(){let prevented=false;events.beforeunload({preventDefault(){
   api.setUser(null);api.setUser(user);await flush();
   assert.match(node('mentoringRecovery').innerHTML,/미저장 초안/);
   assert.equal(stored.activities[0].task,'autosave B');
+  // The other tab writes V2 after this tab has already loaded V1.
+  const earlier=[...drafts.values()][0];
+  const newer={...earlier,stamp:'other-tab',activity:{...earlier.activity,task:'newer offline edit',title:'V2'}};
+  drafts.set(earlier.id,newer);
+  await recover();
+  assert.equal(stored.activities[0].task,'offline draft');
+  assert.equal(stored.activities[1].task,'autosave B');
+  assert.deepEqual(drafts.get(earlier.id),newer);
+  assert.match(node('mentoringRecovery').innerHTML,/V2/);
+  await recover();
+  assert.equal(stored.activities[0].task,'newer offline edit');
+  assert.equal(drafts.size,0);
+
+  // Keep the source immutable and let the user fix incomplete fields before saving.
+  const original=structuredClone(stored.activities[0]);
+  input('draft with file');input('','date');input('','endTime');
+  const file=new Blob(['document'],{type:'text/plain'});file.name='doc.txt';
+  host.events.change({target:{id:'mentoringFiles',files:[file]}});
+  const incomplete=[...drafts.values()][0];
+  api.setUser(null);api.setUser(user);await flush();
+  await recover();
+  assert.match(node('mentoringEditor').innerHTML,/draft with file/);
+  assert.match(node('mentoringEditor').innerHTML,/doc.txt/);
+  assert.match(node('mentoringEditor').innerHTML,/복구 취소/);
+  assert.equal(hasUnsaved(),true);
+  input('2026-12-16','date');clickSave();await flush();
+  assert.match(node('mentoringStatus').textContent,/종료 시간/);
+  assert.equal(drafts.get(incomplete.id).activity.date,'');
+  assert.deepEqual(structuredClone(stored.activities[0]),original);
+  input('20:30','endTime');failNext=true;clickSave();await flush();
+  assert.equal(hasUnsaved(),true);
+  assert.equal(drafts.size,2,'offline retry preserves both the source and the edit');
+  events.online();timer();await flush();
+  assert.equal(stored.activities[0].task,'draft with file');
+  assert.equal(stored.activities[0].date,'2026-12-16');
+  assert.equal(stored.activities[0].endTime,'20:30');
+  assert.equal(await recoveredFiles[0].blob.text(),'document');
+  assert.equal(stored.activities[0].attachments[0].id,recoveredFiles[0].id);
+  assert.deepEqual(structuredClone(stored.activities[1]),original);
+  assert.equal(drafts.size,0);
+  assert.equal(hasUnsaved(),false);
+
+  input('delete before autosave');failNext=true;clickAction('delete');await flush();
+  assert.equal(drafts.size,1,'failed server delete must keep local edits');
+  clickAction('delete');await flush();
+  assert.equal(drafts.size,0);
+  api.setUser(null);api.setUser(user);await flush();
+  assert.equal(node('mentoringRecovery').hidden,true);
+
+  input('draft to cancel');input('','date');await flush();
+  api.setUser(null);api.setUser(user);await flush();
+  await recover();
+  input('edit in cancelled copy');clickAction('delete');await flush();
+  assert.equal(drafts.size,1);
+  assert.equal([...drafts.values()][0].activity.task,'draft to cancel');
+  assert.deepEqual(structuredClone(stored.activities[0]),original);
+  assert.equal(node('mentoringRecovery').hidden,false);
+  // Reopening a second-generation draft still finds server attachments on the original.
+  const source=[...drafts.values()][0];
+  source.activity.attachments=[{id:'saved-file',name:'saved.txt',size:4,type:'text/plain'}];
+  api.setUser(null);api.setUser(user);await flush();
+  await recover();
+  input('edited while date missing');
+  const revised=[...drafts.values()].find(item=>item.id!==source.id);
+  revised.at=source.at+1000;
+  api.setUser(null);api.setUser(user);await flush();
+  await recover();
+  assert.match(node('mentoringEditor').innerHTML,/edited while date missing/);
+  const link=element('download');link.tagName='BUTTON';link.dataset={owner:mentor.id,download:'saved-file'};
+  host.events.click({target:link});await flush();
+  assert.equal(downloadedFrom,original.id);
   console.log('PASS: mentoring autosave, drafts, Ctrl+S, retry, session isolation, multi-mentor defaults and empty state');
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const { webcrypto } = require('node:crypto');
 const load = name => fs.readFileSync('js/' + name + '.js', 'utf8');
 for (const file of ['index.html', 'planner.html']) {
-  assert.match(fs.readFileSync(file, 'utf8'), /js\/planner-search-log\.js[\s\S]*js\/planner\.js/);
+  assert.match(fs.readFileSync(file, 'utf8'), /js\/search-privacy\.js[\s\S]*js\/planner-search-log\.js[\s\S]*js\/planner\.js/);
 }
 const student = { id: 'student-a', status: 'approved', role: 'student' };
 const calls = [], items = [], timers = [], personal = [];
@@ -41,7 +41,7 @@ const ctx = vm.createContext({
 });
 for (const name of ['data', 'class-notes', 'exam-reviews', 'lesson-days', 'decision-tree-data',
   'selection-tree-data', 'learning-tools', 'exam-workflows', 'planner-topics', 'planner-wiki-sync',
-  'exam-guidance', 'planner-search-log', 'planner']) vm.runInContext(load(name), ctx);
+  'exam-guidance', 'search-privacy', 'planner-search-log', 'planner']) vm.runInContext(load(name), ctx);
 const slot = {
   querySelectorAll: () => [], querySelector: () => ({ focus() {} }),
   contains: e => !!e, getBoundingClientRect: () => ({top: 70})

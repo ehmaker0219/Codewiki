@@ -246,7 +246,7 @@ function create({element,onChange,onState,onLimit,resolveImage,onInsertImageFile
   });
   function setContent(body) {
     // Recreate the view on note switches: undo must never bring back another note.
-    editor?.destroy();element.replaceChildren();
+    editor?.destroy();element?.replaceChildren();
     editor=new Editor({
       element,extensions:[...extensions,imageRuntime,sizeLimit],content:parse(body).toJSON(),
       injectCSS:false,enableInputRules:false,enablePasteRules:false,
@@ -300,22 +300,40 @@ function create({element,onChange,onState,onLimit,resolveImage,onInsertImageFile
   function command(kind) {
     return runAction(editor,kind,true);
   }
+  // Uploads finish after the user may have moved the cursor or selected text.
+  // Map one insertion point per batch through edits, including preceding images.
+  function trackImagePosition(dropPos){
+    if(!editor)return null;
+    const owner=editor;
+    let pos=dropPos??owner.state.selection.from;
+    const follow=({transaction,appendedTransactions=[]})=>{
+      pos=transaction.mapping.map(pos);
+      for(const extra of appendedTransactions)pos=extra.mapping.map(pos);
+    };
+    owner.on('transaction',follow);
+    return {
+      get pos(){
+        const point=owner.state.doc.resolve(pos);
+        // At a filled paragraph's end, map from outside its closing token so
+        // successive uploads advance past the image just inserted.
+        const atEnd=point.parent.isTextblock&&point.parentOffset>0&&point.parentOffset===point.parent.content.size;
+        if(atEnd||point.parent.type.name==='codeBlock')pos=point.after();
+        return pos;
+      },
+      release(){owner.off('transaction',follow);},
+    };
+  }
   function insertImage({imageId,alt='',width=null,pos=null}={}) {
-    if(!editor||typeof imageId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(imageId))return false;
+    if(!editor||!Number.isInteger(pos)||pos<0||pos>editor.state.doc.content.size)return false;
+    if(typeof imageId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(imageId))return false;
     const attrs={
       imageId:imageId.toLowerCase(),
       alt:typeof alt==='string'?alt.slice(0,200):'',
       width:Number.isInteger(width)&&width>=120&&width<=1400?width:null,
     };
-    if(editor.isActive('codeBlock')){
-      return editor.chain().focus().exitCode().insertContent([{type:'studyImage',attrs},{type:'paragraph'}]).run();
-    }
-    if(typeof pos==='number'&&pos>=0&&pos<=editor.state.doc.content.size){
-      return editor.chain().focus().insertContentAt(pos,[{type:'studyImage',attrs},{type:'paragraph'}]).run();
-    }
-    return editor.chain().focus().insertContent([{type:'studyImage',attrs},{type:'paragraph'}]).run();
+    return editor.commands.insertContentAt(pos,[{type:'studyImage',attrs},{type:'paragraph'}],{updateSelection:false});
   }
-  return {setContent,command,insertImage,
+  return {setContent,command,trackImagePosition,insertImage,
     paragraphStyle:()=>editor?.isActive('heading')?'h'+editor.getAttributes('heading').level:editor?.isActive('codeBlock')?'code':'paragraph',
     setParagraphStyle(value){
       if(!editor)return false;
@@ -347,7 +365,7 @@ function create({element,onChange,onState,onLimit,resolveImage,onInsertImageFile
       if(doc!==textDoc){textDoc=doc;textValue=editor?.getText()||'';}
       return textValue;
     },
-    destroy(){editor?.destroy();editor=null;textDoc=null;textValue='';element.replaceChildren();},
+    destroy(){editor?.destroy();editor=null;textDoc=null;textValue='';element?.replaceChildren();},
   };
 }
 

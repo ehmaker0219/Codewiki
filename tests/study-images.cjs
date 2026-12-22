@@ -24,8 +24,9 @@ function get(id){
   return elements.get(id);
 }
 
+const events={};
 const context={
-  window:{location:{hash:'#study'},addEventListener(){},alert:m=>alerts.push(m),confirm:()=>true},
+  window:{location:{hash:'#study'},addEventListener(key,fn){events[key]=fn;},alert:m=>alerts.push(m),confirm:()=>true},
   document:{
     getElementById:get,
     querySelectorAll:()=>[],
@@ -72,6 +73,7 @@ const client={rpc:async(name,args)=>{
     savedImages.set(args.p_id,{id:args.p_id,owner:activeOwner,mime_type:args.p_mime_type,data_base64:args.p_data_base64,width:args.p_width,height:args.p_height});
     return {data:{id:args.p_id,mime_type:args.p_mime_type,width:args.p_width,height:args.p_height}};
   }
+  if(name==='cw_delete_study_image')return {data:savedImages.delete(args.p_id)};
   if(name==='cw_get_study_images'){
     const rows=(args.p_ids||[]).map(id=>savedImages.get(id)).filter(row=>row&&row.owner===activeOwner);
     return {data:rows};
@@ -80,13 +82,29 @@ const client={rpc:async(name,args)=>{
 }};
 
 context.window.CodeWikiAuth={getSessionToken:()=>'token-'+activeOwner,getSupabaseClient:()=>client};
-let editorOpts=null,insertedImages=[];
+let editorOpts=null,insertedImages=[],body='',rejectInsertion=false;
+let cursor=0,selectAll=false;
+const anchors=new Set();
 context.window.CodeWikiStudyEditor={
   create(options){
     editorOpts=options;
     return {
-      setContent(){},
-      insertImage(payload){insertedImages.push(payload);return true;},
+      setContent(value){body=value;},
+      trackImagePosition(dropPos){
+        const point={pos:dropPos??cursor,release(){anchors.delete(point);}};
+        anchors.add(point);
+        return point;
+      },
+      insertImage(payload){
+        if(rejectInsertion)return true; // transaction rejected by the size limit
+        insertedImages.push(payload);
+        if(payload.pos==null&&selectAll)body='';
+        const pos=payload.pos??cursor;
+        body=body.slice(0,pos)+payload.imageId+body.slice(pos);
+        for(const point of anchors)if(point.pos>=pos)point.pos+=payload.imageId.length;
+        options.onChange(body);
+        return true;
+      },
       text:()=>'',active:()=>false,can:()=>false,destroy(){},command(){},
     };
   },
@@ -214,11 +232,59 @@ const flush=async()=>{for(let i=0;i<6;i++)await new Promise(resolve=>setImmediat
   assert.match(alerts.at(-1),/저장 한도/);
   uploadError=null;
 
-  // 7. Switching account revokes ALL Blob URLs and cancels in-flight uploads.
+  // 7. Saving during upload waits for the body to contain the new image.
+  get('studySave').events.click();await flush();
+  const writes=()=>calls.filter(call=>call.name==='cw_save_study_note').length;
+  const beforeUpload=writes();
+  deferUpload=true;
+  cursor=3;
+  editorOpts.onInsertImageFiles([screenshot]);await flush();
+  const original=body;
+  cursor=0;selectAll=true;
+  let warned=false;
+  events.beforeunload({preventDefault(){warned=true;}});assert.equal(warned,true);
+  assert.equal(get('studyNew').disabled,true);
+  for(const id of ['studyNew','studyReload','studyDelete'])get(id).events.click();
+  get('studyWorkspace').events.keydown({key:'s',ctrlKey:true,preventDefault(){}});
+  get('studySave').events.click();await flush();
+  assert.equal(writes(),beforeUpload);
+  assert.match(get('studyStatus').textContent,/이미지 삽입 후 저장 예정/);
+  finishUpload();await flush();
+  assert.equal(get('studyNew').disabled,false);
+  assert.equal(writes(),beforeUpload+1,'repeated save requests are coalesced');
+  assert.equal(savedNotes.get(noteId).body,original.slice(0,3)+insertedImages.at(-1).imageId+original.slice(3),
+    'selecting the whole note during upload must not replace its text');
+  assert.equal(anchors.size,0);
+  selectAll=false;
+  warned=false;events.beforeunload({preventDefault(){warned=true;}});assert.equal(warned,false);
+
+  // A rejected insertion neither consumes quota nor reports a successful save.
+  const beforeRejected=savedImages.size;
+  rejectInsertion=true;
+  editorOpts.onInsertImageFiles([screenshot]);await flush();
+  get('studySave').events.click();finishUpload();await flush();
+  assert.equal(savedImages.size,beforeRejected);
+  assert.equal(writes(),beforeUpload+1);
+  assert.match(alerts.at(-1),/저장을 보류/);
+  assert.equal(get('studySave').disabled,false);
+  assert.equal(anchors.size,0);
+  rejectInsertion=false;
+
+  // Later images follow the original drop, even if the user moves the cursor.
+  const beforeBatch=body;
+  editorOpts.onInsertImageFiles([screenshot,screenshot],2);await flush();
+  finishUpload();await flush();cursor=body.length;
+  finishUpload();await flush();
+  const batchIds=insertedImages.slice(-2).map(img=>img.imageId).join('');
+  assert.equal(body,beforeBatch.slice(0,2)+batchIds+beforeBatch.slice(2));
+  assert.equal(anchors.size,0);
+
+  // 8. Switching account revokes ALL Blob URLs and cancels in-flight uploads.
   deferUpload=true;
   const insertedBeforeCancel=insertedImages.length;
   const inFlight=editorOpts.onInsertImageFiles([{name:'late.png',type:'image/png',size:1000,_w:100,_h:100}],null);
   await flush();
+  get('studySave').events.click();
   const cachedCountBeforeLogout=createdUrls.size;
   activeOwner='student-b';
   api.setUser({id:'student-b',role:'student',status:'approved',full_name:'학생B'});
@@ -227,6 +293,8 @@ const flush=async()=>{for(let i=0;i<6;i++)await new Promise(resolve=>setImmediat
   await inFlight;
   await flush();
   assert.equal(insertedImages.length,insertedBeforeCancel,'in-flight upload does not insert after account switch');
+  assert.equal(anchors.size,0);
+  assert.equal(writes(),beforeUpload+1,'pending save cannot carry over to another user');
   assert.equal(revokedUrls.length,cachedCountBeforeLogout,'account switch revokes every cached Blob URL');
   assert.equal(await editorOpts.resolveImage(insertedImages[0].imageId),null,'student B cannot see student A cached image');
 

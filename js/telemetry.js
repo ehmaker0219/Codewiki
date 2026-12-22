@@ -24,7 +24,6 @@
   let pollTimer = null;
   let wakeTimer = null;
   let navSyncTimer = null;
-  let searchTimer = null;
   let signalChannel = null;
   let signalClient = null;
   let currentDoc = { id: '', label: '', enteredAt: 0 };
@@ -674,16 +673,12 @@
   }
 
   function trackSearch(query, resultCount) {
-    clearTimeout(searchTimer);
-    if (!session || session.role !== 'student') return;
+    if (!session || session.role !== 'student' || !window.CodeWikiSearchPrivacy) return;
     const q = String(query || '').trim().toLowerCase();
     if (q.length < 2) return;
-    searchTimer = setTimeout(() => {
-      if (!session || session.role !== 'student') return;
-      sendEvent(Number(resultCount) > 0 ? 'search' : 'search_empty', q.slice(0, 80), {
-        results: Math.max(0, Number(resultCount) || 0)
-      });
-    }, 1200);
+    sendEvent(Number(resultCount) > 0 ? 'search' : 'search_empty', window.CodeWikiSearchPrivacy.cleanQuery(q, 80), {
+      results: Math.max(0, Number(resultCount) || 0)
+    });
   }
 
   function trackCodeCopy(docId) {
@@ -741,7 +736,7 @@
       return;
     }
     flushDocStay();
-    clearTimeout(pollTimer); clearTimeout(navSyncTimer); clearTimeout(searchTimer);
+    clearTimeout(pollTimer); clearTimeout(navSyncTimer);
     session?.controller?.abort?.();
     session?.visitController?.abort();
     session?.featureObserver?.disconnect();

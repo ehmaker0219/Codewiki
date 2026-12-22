@@ -628,33 +628,25 @@ function createHarness(initialHash = '#doc/welcome-abap') {
   vm.runInNewContext(fs.readFileSync('js/alv-template.js', 'utf8'), planner);
   vm.runInNewContext(fs.readFileSync('js/planner-alv.js', 'utf8'), planner);
   const steps = [...planner.window.CodeWikiReportAlv.steps.values()];
-  // Planner retains the worked case. Only the generic Foundation uses slots.
+  // Only the setup fragments are shared. Foundation keeps the design options.
   const normalize = text => text.toUpperCase().replace(/".*$/gm, '').replace(/\s+/g, ' ').replace(/\s*:\s*/g, ': ');
   const syntax = normalize(steps.map(step => step.syntax).join('\n'));
   for (const fragment of [
     example.main.replaceAll('<PROGRAM_NAME>', 'ZBC405_PROCESS'),
-    example.top.match(/BEGIN OF TS_DATA\..*?END OF TS_DATA\./)[0],
-    ...example.top.match(/\b(?:GT_DATA|GS_DATA|GT_SORT) (?:TYPE|LIKE) [^,.]+/g),
-    'GS_ITCOL TYPE LVC_S_SCOL', 'GT_UIFUNC TYPE UI_FUNCTIONS',
-    ...optionalBindings, example.select,
+    ...example.top.match(/\b(?:GT_DATA|GS_DATA) (?:TYPE|LIKE) [^,.]+/g),
     example.e01.split(' START-OF-SELECTION.')[0].replace(/>[:,.]/g, end => '> NO-EXTENSION NO INTERVALS' + end.slice(-1)),
     ...firstPbo.match(/(?:I_STRUCTURE_NAME|IT_OUTTAB) = \S+/g)
   ]) assert.ok(syntax.includes(normalize(fragment)), 'Missing ALV guide syntax: ' + fragment);
-  assert.doesNotMatch(JSON.stringify(steps), /\b(?:gt_output|gt_exclude)\b/i);
-  assert.match(syntax, /LS_FCAT-FIELDNAME = 'TELNO'.*REF_FIELD = 'TELEPHONE'/);
+  assert.match(syntax, /TYPES TS_DATA TYPE <DDIC_TYPE>\./);
+  assert.doesNotMatch(syntax, /GT_OUTPUT|GT_EXCLUDE|LS_FCAT|IT_FIELDCATALOG|SET_LAYOUT|GS_VARIANT|GET_DATA|IT_SORT/);
+  assert.equal(optionalBindings.length, 6, 'Foundation still includes the optional design bindings');
   assert.doesNotMatch(example.fieldcatalog, /TELNO|TELEPHONE/);
-  for (const step of steps.filter(s => ['sort','exclude','layout'].some(key => s.snippet === 'planner-alv-' + key))) {
-    const part = plannerSnippets[step.snippet.slice('planner-alv-'.length)];
-    const body = step.syntax.replace(/^\*.*$/gm, '').replace(/".*$/gm, '').trim();
-    for (const line of body.split('\n').filter(Boolean)) {
-      assert.ok(example[part].includes(normalize(line.trim())), step.key + ' should match the copied FORM body');
-    }
-  }
   const targets = steps.map(step => step.snippet).filter(Boolean);
   for (const key of targets) assert.ok(Object.hasOwn(plannerSnippets, key.slice('planner-alv-'.length)), key);
   for (const [suffix, part] of Object.entries(plannerSnippets)) {
     const key = 'planner-alv-' + suffix;
-    assert.ok(targets.includes(key), 'missing planner link ' + key);
+    const setup = ['includes','events','data','status','clear','init','control','buttons','flow'];
+    assert.equal(targets.includes(key), setup.includes(suffix), 'ALV setup link ' + key);
     scrolled = '';
     assert.equal(jump.api.openSnippet(key), true, key);
     assert.equal(jump.location.hash, '#foundation/alv/process-' + part);

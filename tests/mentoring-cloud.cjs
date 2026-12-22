@@ -11,6 +11,7 @@ const rpc=(name,p)=>({async abortSignal(){
     case 'cw_mentoring_load':return {data:structuredClone(server)};
     case 'cw_mentoring_save':
       if(server.revision!==p.p_expected)return {error:{code:'40001'}};
+      if(p.p_state.activities.some(a=>a.attachments?.some(f=>!files.has(f.blobHash))))return {error:{code:'22023',message:'missing file'}};
       server={revision:server.revision+1,state:structuredClone(p.p_state),writeId:p.p_write_id};
       if(loseResponse){loseResponse=false;return {error:{code:'timeout'}};}
       return {data:server.revision};
@@ -56,6 +57,12 @@ const open=(cache=local,old=legacy)=>window.CodeWikiMentoringCloud.create(actor,
   assert.equal(merged.activities[2].task,'divergent');assert.notEqual(merged.activities[2].id,'activity');
   await other.execute({type:'delete',id:'activity',revision:2});
   assert.equal((await first.read()).activities.length,2,'deleted items stay deleted after reload');
+  const savedRevision=server.revision;
+  const restore=value=>first.execute({type:'recover',id:'recovered',value:{...row,...value}});
+  await assert.rejects(restore({date:''}),/invalid/);
+  await assert.rejects(restore({startTime:'18:00',endTime:''}),/time/);
+  await assert.rejects(restore({attachments:[{...row.attachments[0],blobHash:'0'.repeat(64)}]}),/missing-file/);
+  assert.equal(server.revision,savedRevision,'incomplete copies must stay out of the saved list until repaired');
   const copy=await first.execute({type:'recover',id:'recovered',value:{...row,title:'Recovered'}},[{id:'a',blob:new Blob(['xyz'])}]);
   assert.equal(copy.activities[0].title,'Recovered');
   assert.equal(await (await first.file('recovered',actor,'a')).text(),'xyz');

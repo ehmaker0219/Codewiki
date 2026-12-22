@@ -7,6 +7,15 @@ assert.match(html,/sap-code-keyword">DATA/);
 assert.match(html,/sap-code-string">'&lt;tag&gt;'/);
 assert.match(html,/sap-code-comment">" comment/);
 assert.match(html,/sap-code-comment">\* full comment/);
+assert.doesNotMatch(html,/sap-code-note/);
+const annotated=context.renderEditorCode(`*화면 생성용
+DATA go_grid TYPE REF TO cl_gui_alv_grid. "Grid 변수
+*  gs_layout-no_toolbar = 'X'. "툴바 숨기기
+* MESSAGE '조회 실패' TYPE 'E'.`);
+const notes=[...annotated.matchAll(/<span class="[^"]*\bsap-code-note\b[^"]*">([^<]*)<\/span>/g)];
+assert.deepEqual(notes.map(m=>m[1].replace(/^[*"]\s*/,'')),['화면 생성용','Grid 변수','툴바 숨기기']);
+assert.match(annotated,/sap-code-comment">\*  gs_layout-no_toolbar = 'X'\./);
+assert.match(annotated,/sap-code-comment">\* MESSAGE '조회 실패' TYPE 'E'\./);
 assert.ok(!html.includes('<tag>'));
 assert.equal((html.match(/sap-code-number/g)||[]).length,2);
 assert.ok(!context.renderEditorCode('DATA',false).includes('sap-code-keyword'));

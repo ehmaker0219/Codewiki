@@ -1274,6 +1274,8 @@
       const recentTrending = Array.isArray(insData?.recent_trending) ? insData.recent_trending : [];
       const topSearches = Array.isArray(insData?.top_searches) ? insData.top_searches : [];
       const failedSearches = Array.isArray(insData?.failed_searches) ? insData.failed_searches : [];
+      // Existing analytics can still contain terms from clients before masking.
+      const searchLabel = s => esc(window.CodeWikiSearchPrivacy?.cleanQuery(String(s.query || ''), 80) || '[가림]');
       const topCopies = Array.isArray(insData?.top_copies) ? insData.top_copies : [];
       const quizzes = Array.isArray(insData?.hardest_quizzes) ? insData.hardest_quizzes : [];
       const devices = Array.isArray(insData?.device_breakdown) ? insData.device_breakdown : [];
@@ -1515,11 +1517,11 @@
 
         <div class="admin-panel-grid">
           <section class="admin-panel">
-            <div class="admin-panel-head"><div><h3>검색 실패어 (결과 0건) &amp; 인기 검색어</h3><p>검색 실패어는 학생들이 찾지만 사이트에 아직 없는 콘텐츠 보강 포인트입니다.</p></div></div>
+            <div class="admin-panel-head"><div><h3>검색 실패어 (결과 0건) &amp; 인기 검색어</h3><p>결과를 열면 성공, 결과가 없을 때 Enter를 누르면 실패로 집계해요. 이메일과 전화번호 등은 가려서 표시해요.</p></div></div>
             <h4 class="admin-subsection-title" style="margin-top:0">검색 실패어 TOP 20 (콘텐츠 보강 레이더)</h4>
-            ${failedSearches.length ? `<div class="admin-tag-cloud">${failedSearches.map(s => `<span class="admin-tag-pill is-danger">${esc(s.query)} <b>${s.count}</b></span>`).join('')}</div>` : '<p class="members-reset-note">검색 결과가 0건이었던 검색어가 없습니다.</p>'}
+            ${failedSearches.length ? `<div class="admin-tag-cloud">${failedSearches.map(s => `<span class="admin-tag-pill is-danger">${searchLabel(s)} <b>${s.count}</b></span>`).join('')}</div>` : '<p class="members-reset-note">검색 결과가 0건이었던 검색어가 없습니다.</p>'}
             <h4 class="admin-subsection-title">많이 검색된 키워드 TOP 20</h4>
-            ${topSearches.length ? `<div class="admin-tag-cloud">${topSearches.map(s => `<span class="admin-tag-pill">${esc(s.query)} <b>${s.count}</b></span>`).join('')}</div>` : '<p class="members-reset-note">아직 수집된 검색어 통계가 없습니다.</p>'}
+            ${topSearches.length ? `<div class="admin-tag-cloud">${topSearches.map(s => `<span class="admin-tag-pill">${searchLabel(s)} <b>${s.count}</b></span>`).join('')}</div>` : '<p class="members-reset-note">아직 수집된 검색어 통계가 없습니다.</p>'}
           </section>
 
           <section class="admin-panel">

@@ -33,6 +33,25 @@ for(let i=0;i<20;i++){instance.options.onTransaction();view.text();}
 assert.equal(textReads,1,'cursor-only transactions do not traverse the full document text');
 assert.equal(conversions,1,'cursor-only transactions do not serialize content');
 view.setContent('other note');assert.equal(view.text(),'other note');assert.equal(textReads,2);
+// Test the real insertion adapter, including changes applied by editor plugins.
+const listeners=new Set();
+instance.on=(event,fn)=>{assert.equal(event,'transaction');listeners.add(fn);};
+instance.off=(event,fn)=>{assert.equal(event,'transaction');listeners.delete(fn);};
+instance.state.selection={from:4,to:4};
+instance.state.doc={content:{size:30},resolve:pos=>({parent:{type:{name:'paragraph'}}})};
+const insertion=view.trackImagePosition(null);
+instance.state.selection={from:0,to:30};
+const shift=delta=>({mapping:{map:pos=>pos+delta}});
+for(const fn of listeners)fn({transaction:shift(5),appendedTransactions:[shift(-1)]});
+assert.equal(insertion.pos,8);
+const imageId='11111111-1111-4111-8111-111111111111';
+instance.commands={insertContentAt(pos,nodes,options){
+  assert.equal(pos,8);assert.equal(nodes[0].attrs.imageId,imageId);
+  assert.equal(options.updateSelection,false);return true;
+}};
+assert.equal(view.insertImage({imageId,pos:insertion.pos}),true);
+assert.equal(view.insertImage({imageId,pos:null}),false,'a missing insertion point must not replace the selection');
+insertion.release();assert.equal(listeners.size,0);
 view.destroy();assert.equal(view.text(),'','destroy clears cached text');
 // A new document shares old immutable blocks; only edited blocks need scanning.
 let scans=0,encodings=0;

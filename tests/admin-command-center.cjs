@@ -205,6 +205,7 @@ async function testTelemetryAndLiveNotice() {
 
   vm.runInNewContext(read('js/program-review.js'), ctx);
   vm.runInNewContext(read('js/spotlight.js'), ctx);
+  vm.runInNewContext(read('js/search-privacy.js'), ctx);
   vm.runInNewContext(read('js/telemetry.js'), ctx);
   const tel = window.CodeWikiTelemetry;
 
@@ -322,9 +323,13 @@ async function testTelemetryAndLiveNotice() {
 
   // Anonymous search empty + quiz answer + sanitized client error telemetry.
   tel.trackSearch('없는키워드', 0);
-  const searchTimer = [...timers.values()].find(t => t.ms === 1200);
-  assert.ok(searchTimer, 'search tracking debounced');
-  searchTimer.fn();
+  tel.trackSearch('ALV test@example.com 010-1234-5678', 3);
+  tel.trackSearch('password=do-not-send', 0);
+  tel.trackSearch('a '.repeat(38) + 'privatename@example.com', 1);
+  const searchArgs = rpcCalls.filter(c => c.name === 'cw_track_event' && c.args.p_type.startsWith('search')).map(c => c.args);
+  assert.equal(searchArgs.at(-3).p_target, 'alv [가림] [가림]');
+  assert.equal(searchArgs.at(-2).p_target, '[가림]');
+  assert.doesNotMatch(JSON.stringify(searchArgs), /example\.com|010-1234|do-not-send|priv/);
   tel.trackQuizAnswer('data-game', 'q1', 'lv_test', false);
   tel.trackClientError('window.error', 'Fail 12345678-1234-4234-8234-1234567890ab');
   await flush();
@@ -650,8 +655,8 @@ async function testReorganizedAdminViews() {
     recent_trending: [
       { doc_id: 'screen-program-structure', views_48h: 12, views_24h: 7, unique_viewers: 6 }
     ],
-    top_searches: [{ query: 'internal table', count: 9 }],
-    failed_searches: [{ query: 'alv grid', count: 3 }],
+    top_searches: [{ query: 'internal table legacy@example.com', count: 9 }],
+    failed_searches: [{ query: 'alv grid 010-5555-6666', count: 3 }],
     top_copies: [{ doc_id: 'unit-05', count: 7 }],
     hardest_quizzes: [{ source: 'sql-practice', target_key: 'q1', label: 'JOIN 기초', attempts: 10, wrong_count: 4, wrong_rate: 40 }],
     device_breakdown: [{ device_type: 'desktop', count: 20 }],
@@ -711,6 +716,7 @@ async function testReorganizedAdminViews() {
     clearTimeout
   };
   vm.runInNewContext(read('js/spotlight.js'), ctx);
+  vm.runInNewContext(read('js/search-privacy.js'), ctx);
   vm.runInNewContext(read('js/admin-insights.js'), ctx);
   const select = { value: '', innerHTML: '' };
   const host = {
@@ -806,6 +812,9 @@ async function testReorganizedAdminViews() {
   activeTab = 'insights';
   ctrl.ensureLoaded('insights');
   await flush();
+  assert.match(tableEl.innerHTML, /internal table \[가림\]/);
+  assert.match(tableEl.innerHTML, /alv grid \[가림\]/);
+  assert.doesNotMatch(tableEl.innerHTML, /legacy@example\.com|010-5555-6666/);
   assert.equal(reportedSecBadgeCount, 3, 'viewing insights reports unread 24h security alerts without auto-clearing them');
   assert.equal(secAckCalls, 0, 'insights tab must not auto-ack security alerts');
   assert.equal(tableEl.innerHTML.includes('단원별 학습 완료율'), false, 'unit completion rate panel is removed from analytics');

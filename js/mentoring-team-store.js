@@ -37,10 +37,19 @@
     const storeKey=model.storageKeyFor(actor);
     const draftPrefix='unsent:'+actor+':';
     return {
-      draft:(id,value)=>transaction('readwrite',tx=>{
-        const drafts=tx.objectStore('team');
-        if(value)drafts.put(value,draftPrefix+id);
-        else drafts.delete(draftPrefix+id);
+      draft:record=>transaction('readwrite',tx=>{
+        tx.objectStore('team').put(record,draftPrefix+record.id);
+      }),
+      // Another tab may have replaced this draft since the recovery list was read.
+      // Compare and delete in one transaction. Older records only have a timestamp.
+      removeDraft:expected=>transaction('readwrite',(tx,done)=>{
+        const drafts=tx.objectStore('team'),key=draftPrefix+expected.id,req=drafts.get(key);
+        req.onsuccess=()=>{
+          const current=req.result;
+          if(!current)return;
+          if(current.stamp!==expected.stamp||current.at!==expected.at){done(current);return;}
+          drafts.delete(key);
+        };
       }),
       drafts:()=>transaction('readonly',(tx,done)=>{
         const req=tx.objectStore('team').getAll(IDBKeyRange.bound(draftPrefix,draftPrefix+'\uffff'));

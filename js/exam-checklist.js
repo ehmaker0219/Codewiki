@@ -29,15 +29,16 @@
   let resume = null, restoring = false, resumeWarning = '';
   let storageWarning = '', cloud = null, syncStatus = '';
   const syncLabels = {syncing:'계정 동기화 중…', saved:'계정에 저장됨',
-    offline:'기기에 저장 · 동기화 대기'};
+    offline:'기기에 저장 · 동기화 대기', rejected:'기기에만 저장 · 용량과 형식 확인'};
   let syncNotice, noticeTimer;
-  function showSyncNotice(text) {
+  function showSyncNotice(text, reason) {
     if (noticeTimer) clearTimeout(noticeTimer);
     syncNotice?.remove();
     syncNotice = null;
     if (!text || !key || maintenance) return;
     const notice = document.createElement('div');
     notice.className = 'exam-sync-notice';
+    if (reason) notice.dataset.reason = reason;
     notice.setAttribute('role', 'status');
     notice.textContent = text;
     const close = document.createElement('button');
@@ -48,13 +49,21 @@
     notice.append(close);
     document.body.append(notice);
     syncNotice = notice;
-    noticeTimer = setTimeout(() => showSyncNotice(''), 10000);
+    if (!reason) noticeTimer = setTimeout(() => showSyncNotice(''), 10000);
   }
   function syncMessage(status) {
     if (status === 'intro') {
       showSyncNotice('체크리스트를 내 계정에 자동 저장해요. 다른 기기에서도 이어 볼 수 있어요.');
       return;
     }
+    if (status === 'deletionConflict') {
+      showSyncNotice('다른 기기의 변경과 겹쳐 삭제를 자동으로 반영하지 못했어요. 목록과 복구본을 확인하고 필요한 경우 다시 삭제해 주세요.', status);
+      return;
+    }
+    if (status === 'rejected') {
+      showSyncNotice('체크리스트가 이 기기에만 저장됐어요. 전체 용량(최대 2 MB)과 형식을 확인해 주세요. 내용을 수정하면 계정에 다시 저장해요.', status);
+    }
+    if (status === 'saved' && syncNotice?.dataset.reason === 'rejected') showSyncNotice('');
     if (status === 'offline' && syncStatus !== status && !syncNotice) {
       showSyncNotice('계정에 연결하지 못했어요. 기기에 저장한 뒤 자동으로 다시 시도해요.');
     }
@@ -433,9 +442,16 @@
     if (!ask('‘' + current().title + '’ 목록과 모든 항목을 삭제할까요?')) return;
     // A shifted list or the new blank list can reuse the same index and Program.
     const nextGeneration = (state.listGeneration ?? 0) + 1;
+    // Store positions only, never the deleted text. A generation gap (e.g.
+    // an older client deleting a list) invalidates the previous sequence.
+    const history = state.deletions;
+    const indices = history?.generation === state.listGeneration && Array.isArray(history?.indices)
+      ? history.indices.slice(-31) : [];
+    indices.push(state.active);
     state.lists.splice(state.active, 1);
     if (!state.lists.length) state = initial();
     state.listGeneration = nextGeneration;
+    state.deletions = { generation: nextGeneration, indices };
     select(Math.min(state.active, state.lists.length - 1));
   };
 

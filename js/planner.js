@@ -904,12 +904,7 @@
     if (snippetHash && window.CodeWikiFoundation.isOwnerUser(window.CodeWikiAuth?.getCurrentUser?.()) &&
         window.CodeWikiTelemetry?.isMenuEnabled?.('page:foundation') !== false) {
       const destination = {
-        'planner-alv-includes': 'Include 5개', 'planner-alv-events': 'E01', 'planner-alv-perform': 'E01',
-        'planner-alv-select': 'GET_DATA', 'planner-alv-layout': 'SET_LAYOUT',
-        'planner-alv-sort': 'SET_SORT', 'planner-alv-exclude': 'SET_EXCLUDE_FUNTIONS',
-        'planner-alv-booking-fields': 'TS_DATA', 'planner-alv-fieldcatalog': 'SET_FIELDCATALOG',
-        'planner-alv-merge': 'SET_FIELDCATALOG · MERGE',
-        'planner-alv-hotspot': 'HOTSPOT_CLICK'
+        'planner-alv-includes': 'Include 5개', 'planner-alv-events': 'E01'
       }[row.step.snippet];
       const label = destination ? '파운데이션 · ' + destination : '파운데이션';
       // The guide can move into an about:blank popup. Keep a link to the wiki
@@ -918,12 +913,6 @@
       return `<a href="${esc(href)}" class="cp-foundation" data-snippet="${esc(row.step.snippet)}">${label} ↗</a>` + stepDoc;
     }
     if (stepDoc) return stepDoc;
-    if (row.step?.part === 'start') {
-      const link = guide.documentLink(row.key === 'formSql'
-        ? { docId: 'unit-06', term: 'SELECT', label: 'ABAP SQL · SELECT' }
-        : { docId: 'unit-04', tab: 'l2', term: 'PERFORM', label: 'PERFORM과 FORM' });
-      return link ? `<div class="dp-stage-links">${link}</div>` : '';
-    }
     const topic = guide.topicFor(row.goal.topic, row.report.program);
     const doc = topic.groups.find(g => g.title === row.group)?.doc;
     const refs = [];

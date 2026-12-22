@@ -568,10 +568,6 @@ ENDMODULE.`,
     topic = checkTopic(topicFor(topic.id, plan?.program) || topic, task.key);
     if (plan?.alvSetup && (topic.id === 'screen-report' || topic.id === 'report-start')) {
       const info = window.CodeWikiReportAlv.steps.get(task.key);
-      if (info && task.key === 'formSql' && plan.producer) {
-        return { ...info, title: '조회 결과를 GT_DATA에 연결',
-          instruction: '이미 작성한 SELECT의 결과를 GT_DATA에 담으세요. DB Table이나 View에서 읽는 필드 이름과 타입이 TS_DATA에 맞는지 확인하세요.' };
-      }
       if (info && !(plan.ids?.has('screen-back') && ['backNormal', 'clear'].includes(task.key))) return info;
     }
     if (topic.source === 'wiki-search') return topic.hint;
@@ -584,10 +580,6 @@ ENDMODULE.`,
     };
     if (plan?.alvSetup && hint.where === 'REPORT 아래 · 첫 Event 앞') {
       return { ...hint, where: 'TOP Include · 선언부' };
-    }
-    if (plan?.alvSetup && task.part === 'start' && stage >= 5 && stage <= 7 && hint.where) {
-      const where = hint.where.replace(/^START-OF-SELECTION/, 'F01 Include · FORM get_data');
-      return { ...hint, where: where.includes('F01') ? where : 'F01 · FORM get_data · ' + where };
     }
     return hint;
   }

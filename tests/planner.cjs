@@ -419,7 +419,9 @@ async function visit(node) {
   assert.ok(!elements.get('alvPanel').hidden);
   const alv = rows('alv');
   assert.deepEqual(savedLists(), beforeGuide, 'opening the guide alone must not alter the list');
-  assert.ok(alv.some(row => row.key === 'gridLayout') && alv.some(row => row.key === 'gridVariant'));
+  assert.ok(alv.some(row => row.key === 'gridFirst'));
+  assert.equal(alv.at(-1).key, 'reportRun');
+  assert.ok(!alv.some(row => ['gridLayout', 'gridVariant', 'gridSort', 'performData'].includes(row.key)));
   assert.equal(alv[0].key, 'reportPackage');
   elements.get('alvPlan').onchange({target:{matches:()=>true, dataset:{owner:String(alv[0].goal.index),key:alv[0].key},checked:true}});
   assert.ok(rows('alv')[0].done);

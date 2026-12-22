@@ -33,7 +33,8 @@
     let current=null,dirty=false,alive=true,pending=null,saving=false,conflicted=false,sequence=0,inFlightSeq=-1,queued=false,status='',cacheFailed=false;
     // Keep the existing per-note format, but never read/modify/write another
     // tab's slot. This also prevents concurrent edits to different notes racing.
-    let ownedId=null;
+    let ownedId=null,conflictRevision=null;
+    const serverRevision=note=>note===null?0:Number.isInteger(note?.revision)&&note.revision>0?note.revision:null;
     const legacyIds=new Set();
     const emit=()=>{if(alive)onChange();};
     const validDraft=d=>d&&/^[a-f0-9-]{36}$/i.test(d.id)&&typeof d.title==='string'&&d.title.length<=120&&typeof d.body==='string'&&d.body.length<=200000&&Number.isInteger(d.revision)&&d.revision>=0;
@@ -89,7 +90,7 @@
         const previous=ownedId;
         if(current&&dirty){
           if(ownedId&&ownedId!==current.id)delete drafts[ownedId];
-          drafts[current.id]={...current,saveConflict:conflicted,savedAt:Date.now(),ownerTab:myTab};
+          drafts[current.id]={...current,saveConflict:conflicted,conflictRevision,savedAt:Date.now(),ownerTab:myTab};
           ownedId=current.id;
         } else if(ownedId){
           delete drafts[ownedId];
@@ -123,7 +124,9 @@
     function applyRestoredDraft(rawDraft) {
       const d={...rawDraft};
       const own=isOwnDraft(d);
-      conflicted=d.saveConflict===true;delete d.saveConflict;delete d.savedAt;delete d.ownerTab;
+      conflicted=d.saveConflict===true;
+      conflictRevision=conflicted&&Number.isInteger(d.conflictRevision)&&d.conflictRevision>=0?d.conflictRevision:null;
+      delete d.saveConflict;delete d.conflictRevision;delete d.savedAt;delete d.ownerTab;
       current=d;dirty=true;ownedId=own?d.id:null;
       status=conflicted?conflictMessage:'이 브라우저의 미저장 필기를 복원했습니다.';
     }
@@ -150,7 +153,7 @@
       return true;
     }
     function edit(title,body) {if(!alive||!current||(current.title===title&&current.body===body&&current.revision>0))return;current={...current,title,body};sequence++;dirty=true;status=conflicted?conflictMessage:'저장 대기';persist();emit();}
-    function select(note) {if(saving)return false;current=note?{...note}:null;dirty=false;conflicted=false;sequence++;status='';persist();emit();return true;}
+    function select(note) {if(saving)return false;current=note?{...note}:null;dirty=false;conflicted=false;conflictRevision=null;sequence++;status='';persist();emit();return true;}
     async function drain(overrideRevision=null) {
       let nextOverride=overrideRevision;
       do {
@@ -170,13 +173,15 @@
               // A timed-out response may have committed. Accept only an exact,
               // owner-scoped readback; never overwrite a different server revision.
               if(!isConflict(error))throw error;
+              conflictRevision=null;
               try {data=await call('cw_get_study_note',{p_id:snapshot.id});}
               catch {throw error;}
+              conflictRevision=serverRevision(data);
               if(!data||data.title!==title||data.body!==snapshot.body||!Number.isInteger(data.revision)||data.revision<=baseRevision)throw error;
             }
             if(!alive)return false;
             if(!data||!Number.isInteger(data.revision)||data.revision<=baseRevision)throw Object.assign(new Error('invalid-save-response'),{code:'INVALID_RESPONSE'});
-            conflicted=false;
+            conflicted=false;conflictRevision=null;
             current={...current,revision:data.revision,updated_at:data.updated_at||current.updated_at};
             if(sequence===seq){current.title=data.title;dirty=false;status='저장됨';}
             else status='저장 대기';
@@ -193,31 +198,37 @@
       } while(queued&&alive&&dirty&&current&&!conflicted);
       return alive&&!dirty;
     }
-    function save({resolveConflict=false}={}) {
+    function save({confirmConflict}={}) {
       if(pending){
-        if(alive&&!conflicted&&dirty&&sequence!==inFlightSeq)queued=true;
+        // An approved overwrite can still be in flight. Drain another explicit
+        // save only after that write succeeds and supplies a new revision.
+        if(alive&&dirty&&inFlightSeq>=0&&sequence!==inFlightSeq)queued=true;
         return pending;
       }
       if(!alive)return Promise.resolve(false);
-      if(conflicted&&!resolveConflict)return Promise.resolve(false);
+      if(conflicted&&typeof confirmConflict!=='function')return Promise.resolve(false);
       if(!dirty||!current)return Promise.resolve(true);
       saving=true;
       pending=(async()=>{
         let targetRevision=null;
         if(conflicted){
-          // Explicit "save my version" only. Read the latest owner-scoped revision
-          // once, then pass it as a local baseRevision without mutating current.revision
-          // or clearing conflicted until cw_save_study_note actually succeeds.
-          status='서버 버전 확인 중…';emit();
-          try {
-            const fresh=await call('cw_get_study_note',{p_id:current.id});
-            if(!alive)return false;
-            if(fresh&&(!Number.isInteger(fresh.revision)||fresh.revision<1))throw new Error('invalid-revision');
-            targetRevision=fresh?.revision||0;
-          } catch {
-            if(alive){status='서버 버전을 확인하지 못했습니다. 현재 글은 유지됩니다.';persist();emit();}
-            return false;
+          // Only legacy drafts and failed readbacks lack a known conflict version.
+          // Never silently advance the write target to a newer edit.
+          if(conflictRevision===null){
+            status='서버 버전 확인 중…';emit();
+            try {
+              const fresh=await call('cw_get_study_note',{p_id:current.id});
+              if(!alive)return false;
+              conflictRevision=serverRevision(fresh);
+            } catch {if(!alive)return false;}
+            if(conflictRevision===null){
+              status='서버 버전을 확인하지 못했습니다. 현재 글은 유지됩니다.';persist();emit();
+              return false;
+            }
+            status=conflictMessage;persist();
           }
+          targetRevision=conflictRevision;
+          if(confirmConflict(targetRevision)!==true||!alive)return false;
         }
         return drain(targetRevision);
       })().finally(()=>{pending=null;saving=false;queued=false;inFlightSeq=-1;emit();});return pending;

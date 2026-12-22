@@ -239,11 +239,12 @@ export const StudyImage=Node.create({
 });
 
 export function needsRichData(node){
-  // Markdown can trim leading tabs or reinterpret them as indented code.
-  // Code blocks already preserve literal whitespace in their fenced form.
+  // Markdown strips indentation and can merge indented paragraphs into code.
+  // Treat hard breaks as new lines. Fenced code already preserves whitespace.
   return node.type.name==='studyImage'||
     (node.type.name==='paragraph'&&node.content.size===0)||
-    (node.isTextblock&&!node.type.spec.code&&node.textContent.includes('\t'))||Boolean(node.attrs.textAlign)||node.marks.some(mark=>
+    (node.isTextblock&&!node.type.spec.code&&/\t|^ /m.test(node.textBetween(0,node.content.size,'','\n')))||
+    Boolean(node.attrs.textAlign)||node.marks.some(mark=>
     ['fontSize','textColor','underline','strike'].includes(mark.type.name)||mark.type.name==='highlight'&&mark.attrs.color);
 }
 export function validateFormatting(node){

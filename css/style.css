@@ -130,6 +130,12 @@ pre {
   letter-spacing: 0;
 }
 
+.sap-code-note,
+.foundation-example {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
 /* ==========================================================================
    Quest-On Style Full-Height Docked Sidebar + Workspace Layout
    ========================================================================== */
@@ -3718,6 +3724,7 @@ body.maintenance-locked {
   border-radius: 4px;
   background: #e2f6ee;
   color: #086448;
+  font-weight: 600;
   user-select: none;
 }
 
@@ -3741,15 +3748,25 @@ body.maintenance-locked {
   outline-offset: -2px;
 }
 
+.foundation-line-copy::after {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 600 12px/1 var(--font-sans);
+}
+
 .sap-code-line:hover .foundation-line-copy:not(.is-copied)::after,
 .foundation-line-copy:focus-visible:not(.is-copied)::after {
   content: '복사';
-  position: absolute;
-  inset: 0;
-  text-align: center;
   background: #174377;
   color: #fff;
-  font-size: 12px;
+}
+
+.foundation-line-copy.is-copied::after {
+  content: '완료';
+  background: #e2f6ee;
+  color: #086448;
 }
 
 .foundation-snippet-link {

@@ -23,7 +23,7 @@ function makeDb(){
               });
               return req;
             },
-            put(v,k){assert.equal(mode,'readwrite');map.set(k,v);},
+            put(v,k){assert.equal(mode,'readwrite');map.set(k,structuredClone(v));queueMicrotask(()=>{if(!tx._aborted)tx.oncomplete?.();});},
             delete(k){assert.equal(mode,'readwrite');map.delete(k);}
           };
         },
@@ -93,6 +93,22 @@ vm.runInContext(fs.readFileSync('js/mentoring-team-store.js','utf8'),ctx);
   const taegyu=model.members.find(m=>m.name==='김태규').id;
   const yejin=model.members.find(m=>m.name==='이예진').id;
   const tgStore=create(taegyu),yjStore=create(yejin);
+  // Different tabs can write revisions of a draft during the same millisecond.
+  const snapshot={id:'unsent',stamp:'v1',at:1,activity:{task:'first'}};
+  const newer={...snapshot,stamp:'v2',activity:{task:'updated'}};
+  await store.draft(snapshot);
+  await tgStore.draft(snapshot);
+  await create(mentor).draft(newer);
+  assert.deepEqual(await store.removeDraft(snapshot),newer);
+  assert.deepEqual(teamStore.get('unsent:'+mentor+':unsent'),newer);
+  await store.removeDraft(newer);
+  assert.equal(teamStore.has('unsent:'+mentor+':unsent'),false);
+  assert.deepEqual(teamStore.get('unsent:'+taegyu+':unsent'),snapshot);
+  const legacy={id:'unsent',at:3,activity:{task:'legacy'}};
+  await store.draft(legacy);
+  assert.deepEqual(await store.removeDraft({...legacy,at:2}),legacy);
+  await store.removeDraft(legacy);
+  assert.equal(teamStore.has('unsent:'+mentor+':unsent'),false);
   await store.execute({type:'create',id:'eh-1',date:'2026-11-25'});
   const tgBlob=new FakeBlob('tg-file');
   await tgStore.execute({type:'create',id:'tg-1',date:'2026-11-25'});

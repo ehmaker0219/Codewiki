@@ -74,7 +74,7 @@ assert.equal(visits.length, count, 'modified clicks retain native browser naviga
     addEventListener(type, callback) { this[type] = callback; }
   });
   const searchDropdown = {
-    classList: {add(){}, remove(){}},
+    classList: {add(){}, remove(){}, contains(){return false;}},
     set innerHTML(html) {
       results.length = 0;
       for (const [, id, href] of html.matchAll(/<a class="search-item" data-search-doc="([^"]+)" href="([^"]+)"/g)) {
@@ -92,13 +92,14 @@ assert.equal(visits.length, count, 'modified clicks retain native browser naviga
     querySelectorAll: () => tocLinks
   };
   const searchInput = { addEventListener(type, callback) { this[type] = callback; } };
+  const searches = [], searchBox = { addEventListener(type, callback) { this[type] = callback; } };
   const doc = docs['unit-05'];
   const ctx = {
     ...delegated, doc, hasToc:true, tocList, sections:doc.sections, esc:learning.escape, articleContainer:{},
-    window: { ...context.window, addEventListener() {} },
+    window: { ...context.window, addEventListener() {}, CodeWikiTelemetry:{trackSearch:(...args)=>searches.push(args)} },
     document: {
       getElementById: id => id === 'searchInput' ? searchInput : searchDropdown,
-      addEventListener() {}, querySelector: () => ({ addEventListener() {} })
+      addEventListener() {}, querySelector: () => searchBox, activeElement: searchInput
     },
     isDocAccessible: () => true,
     navigateTo(...args) { actions.push(args); }
@@ -106,8 +107,17 @@ assert.equal(visits.length, count, 'modified clicks retain native browser naviga
   vm.runInNewContext(app.slice(app.indexOf('  function initSearch()'), app.indexOf('  function initSidebarPreferences(')) +
     app.slice(app.indexOf('    if (hasToc) {'), app.indexOf('    if (hasSpecs) {')), ctx);
   ctx.initSearch();
+  searchInput.value = 'no-match-test-draft-435672a';
+  searchInput.input();
+  const enter = {key:'Enter', preventDefault(){}};
+  searchBox.keydown({...enter, isComposing:true});
+  assert.equal(searches.length, 0, 'typing or composing does not log drafts');
+  searchBox.keydown(enter);
+  searchBox.keydown(enter);
+  assert.deepEqual(searches, [[searchInput.value,0]], 'explicit zero-result submission only once');
   searchInput.value = 'READ TABLE';
   searchInput.input();
+  assert.equal(searches.length,1);
   const search = results.find(item => item.id === doc.id);
   const toc = tocLinks.find(item => item.getAttribute() === 'sec-5');
   assert.equal(toc.href, '#doc/unit-05/l2?section=sec-5');
@@ -128,6 +138,7 @@ assert.equal(visits.length, count, 'modified clicks retain native browser naviga
     assert.equal(bookmark, true);
   }
   assert.equal(searchInput.value, '');
+  assert.deepEqual(searches.slice(1), [['READ TABLE', results.length]]);
   searchInput.value = 'SAPMZQUIZM3_F22';
   searchInput.input();
   assert.match(results[0].href, /^#doc\/sap-gui-programs\/zbc410\?section=sec-\d+&block=\d+&row=\d+$/);

@@ -112,17 +112,6 @@ ${cellColor('<CELL_VALUE>', '<COLOR>', '<INTENSIFIED>', '<INVERSE>')}
 DATA:
   go_container TYPE REF TO cl_gui_custom_container, "container 변수
   go_alv_grid  TYPE REF TO cl_gui_alv_grid. "alv grid 변수`,
-    options: `*디자인용
-DATA:
-  gs_variant TYPE disvariant, "layout 저장 가능용
-  gs_layout  TYPE lvc_s_layo, "레이아웃 조절용
-  gt_sort    TYPE lvc_t_sort, "정렬용
-  gs_itcol   TYPE lvc_s_scol, "칼럼 디자인용
-  gt_uifunc  TYPE ui_functions. "바 펑션 조절용
-
-DATA gt_fcat TYPE lvc_t_fcat.`,
-    variant: `    gs_variant-report = sy-cprog.
-*    gs_variant-variant = pa_vari.`,
     prepares: `*    PERFORM set_layout.
 *    PERFORM set_sort.
 *    PERFORM set_exclude_funtions.
@@ -141,18 +130,6 @@ TYPES:   light    TYPE char1,
     WHERE <FIELD_1> IN so_car
       AND <FIELD_2> IN so_con
       AND <FIELD_3> IN so_fdt.`,
-    light: light(30, 10),
-    rowColor: rowColor('X', "'C' && 701"),
-    cellColor: cellColor('F', 'col_total', 1, 0),
-    layout: `  gs_layout-grid_title = '<GRID_TITLE>'. "목록 제목
-  gs_layout-zebra = 'X'.                 "한 줄씩 배경색 교차
-  gs_layout-cwidth_opt = 'X'.            "모든 열 너비 자동 조절
-
-*  gs_layout-no_toolbar = 'X'. "툴바 전체 숨기기
-*  gs_layout-no_headers = 'X'. "열 제목 숨기기
-*  gs_layout-no_hgridln = 'X'. "가로 구분선 숨기기
-*  gs_layout-no_vgridln = 'X'. "세로 구분선 숨기기
-*  gs_layout-totals_bef = 'X'. "합계와 소계를 상세 행 앞에 표시`,
     displayFields: `  gs_layout-excp_fname = 'LIGHT'.    "신호등 값이 있는 필드
   gs_layout-excp_led = 'X'.          "신호등을 LED로 표시
   gs_layout-info_fname = 'COLOR'.    "행 전체 색상
@@ -178,81 +155,12 @@ TYPES:   light    TYPE char1,
 *  APPEND cl_gui_alv_grid=>mc_fc_sum TO gt_uifunc.      "합계
 *  APPEND cl_gui_alv_grid=>mc_fc_find TO gt_uifunc.     "찾기
 *  APPEND cl_gui_alv_grid=>mc_fc_excl_all TO gt_uifunc. "표준 기능 전체 제외`,
-    bookingFields: `         name      TYPE scustom-name,
-         telno     TYPE scustom-telephone,
-         canc_icon TYPE icon_d,`,
-    bookingData: `  TYPES: BEGIN OF ts_customer,
-           id        TYPE scustom-id,
-           name      TYPE scustom-name,
-           telephone TYPE scustom-telephone,
-         END OF ts_customer.
-    DATA: lt_customer TYPE HASHED TABLE OF ts_customer WITH UNIQUE KEY id,
-        ls_customer TYPE ts_customer.
-
-  IF gt_data IS NOT INITIAL.
-    SELECT id name telephone
-      FROM scustom
-      INTO TABLE lt_customer
-      FOR ALL ENTRIES IN gt_data
-      WHERE id = gt_data-customid.
-  ENDIF.
-
-  LOOP AT gt_data INTO gs_data.
-    CLEAR: gs_data-name, gs_data-telno, gs_data-canc_icon.
-    READ TABLE lt_customer INTO ls_customer
-      WITH TABLE KEY id = gs_data-customid.
-    IF sy-subrc = 0.
-      gs_data-name = ls_customer-name.
-      gs_data-telno = ls_customer-telephone.
-    ENDIF.
-    IF gs_data-cancelled = 'X'.
-      gs_data-canc_icon = '@0W@'. "ICON_CANCEL
-    ENDIF.
-    MODIFY gt_data FROM gs_data TRANSPORTING name telno canc_icon.
-  ENDLOOP.`,
-    bookingCatalog: `  DATA ls_fcat TYPE lvc_s_fcat.
-  CLEAR gt_fcat.
-
-  CLEAR ls_fcat.
-  ls_fcat-fieldname = 'NAME'.
-  ls_fcat-ref_table = 'SCUSTOM'.
-  ls_fcat-hotspot   = 'X'.
-  ls_fcat-col_pos   = 7.
-  APPEND ls_fcat TO gt_fcat.
-
-  CLEAR ls_fcat.
-  ls_fcat-fieldname = 'TELNO'.
-  ls_fcat-ref_table = 'SCUSTOM'.
-  ls_fcat-ref_field = 'TELEPHONE'. "출력 필드와 DDIC 필드 이름이 다름
-  ls_fcat-col_pos   = 8.
-  APPEND ls_fcat TO gt_fcat.
-
-  CLEAR ls_fcat.
-  ls_fcat-fieldname = 'CANC_ICON'.
-  ls_fcat-icon      = 'X'. "GT_DATA에 아이콘 코드가 필요함
-  ls_fcat-coltext   = 'CANCELLED'.
-  ls_fcat-col_pos   = 15.
-  APPEND ls_fcat TO gt_fcat.
-
-  CLEAR ls_fcat.
-  ls_fcat-fieldname = 'CANCELLED'.
-  ls_fcat-no_out    = 'X'. "처음 표시할 때만 숨김
-  APPEND ls_fcat TO gt_fcat.
-
-  CLEAR ls_fcat.
-  ls_fcat-fieldname = 'LIGHT'.
-  ls_fcat-coltext   = 'Status'.
-  APPEND ls_fcat TO gt_fcat.`,
-    merge: merge('BC400_S_FLIGHT', 'CARRID', 'Airline'),
     hotspotDefinition: `CLASS lcl_grid_events DEFINITION.
   PUBLIC SECTION.
     CLASS-METHODS on_hotspot
       FOR EVENT hotspot_click OF cl_gui_alv_grid
       IMPORTING e_column_id es_row_no.
 ENDCLASS.`,
-    hotspotImplementation: hotspotImplementation('NAME', `    IF sy-subrc = 0.
-      MESSAGE ls_data-name TYPE 'S'.
-    ENDIF.`),
     hotspotRegistration: 'SET HANDLER lcl_grid_events=>on_hotspot FOR go_alv_grid.'
   });
 })();

@@ -133,7 +133,7 @@ function mount({resume, sync, hash} = {}) {
     };
   }
   const document = {
-    createElement: node, addEventListener() {},
+    body: node(), createElement: node, addEventListener() {},
     getElementById(id) {
       assert.ok(html.includes('id="' + id + '"'), 'missing DOM element: ' + id);
       return nodes[id] ||= node();
@@ -199,6 +199,23 @@ function mount({resume, sync, hash} = {}) {
   a.api.setUser(null);
   a.emit('pageshow');
   assert.equal(a.api.plan(), null);
+  storage.clear();
+}
+
+{
+  const key = 'cw.exam.v1:first';
+  const {nodes, submit} = mount();
+  nodes.examNew.onclick();
+  nodes.examName.value = '두 번째 과제';
+  nodes.examNameForm.onsubmit(submit);
+  nodes.examDelete.onclick();
+  assert.deepEqual(JSON.parse(storage.get(key)).deletions, {generation:1, indices:[1]});
+  const second = mount();
+  second.nodes.examDelete.onclick();
+  const reset = JSON.parse(storage.get(key));
+  assert.deepEqual(reset.deletions, {generation:2, indices:[1,0]});
+  assert.equal(reset.lists.length, 1);
+  assert.ok(!storage.get(key).includes('두 번째 과제'));
   storage.clear();
 }
 
@@ -568,7 +585,7 @@ async function checkWorkspaces() {
 
 async function checkAccountRestore() {
   const sessions = [];
-  const {api, nodes:n, window, emit} = mount({
+  const {api, nodes:n, window, emit, document} = mount({
     resume: { create: () => ({get() {}, put() {}}) },
     sync: { create(options) {
       const job = { ...options, stopped:false, scheduled:0, flushes:0 };
@@ -614,7 +631,17 @@ async function checkAccountRestore() {
   assert.ok(second.scheduled > beforeFocus);
   assert.equal(await api.flushAccount(), true);
   assert.equal(second.flushes, 1);
+  second.status('rejected');
+  assert.match(n.examSave.textContent, /기기에만 저장/);
+  assert.match(document.body.children.at(-1).textContent, /최대 2 MB/);
+  second.status('saved');
+  assert.equal(n.examSave.textContent, '계정에 저장됨');
+  assert.equal(document.body.children.length, 0, 'a successful save clears the capacity warning');
+  second.status('deletionConflict');
+  second.status('saved');
+  assert.match(document.body.children.at(-1).textContent, /다시 삭제/, 'the conflict warning remains until dismissed');
   api.setUser(null);
+  assert.equal(document.body.children.length, 0);
   assert.ok(second.stopped);
   assert.equal(api.plan(), null);
   assert.ok(n.examPanel.hidden);

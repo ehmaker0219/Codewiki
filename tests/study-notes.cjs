@@ -80,15 +80,42 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  resolveStore.select({...note,revision:2});resolveStore.edit('My title','My text');
  assert.equal(await resolveStore.save(),false);assert.equal(server.body,'Server text');
  assert.equal(resolveStore.conflicted,true);
- assert.equal(await resolveStore.save({resolveConflict:true}),true);
+ assert.equal(await resolveStore.save({confirmConflict:revision=>revision===8}),true);
  assert.equal(resolves,2);assert.equal(server.body,'My text');assert.equal(server.revision,9);
  assert.equal(resolveStore.conflicted,false);assert.equal(resolveStore.dirty,false);
  assert.equal(resolveStore.current.updated_at,'2026-11-18T10:00:00Z');
+ // Ctrl+S during an approved conflict write must save the new edit, but only
+ // after the server acknowledges that exact version. Never retry a new conflict.
+ for(const accept of [true,false]){
+   const writes=[];
+   let finishOverwrite;
+   const resolving=create({storage,owner:'pending-'+accept,token:'x',rpc:async(name,args)=>{
+     if(name==='cw_get_study_note')return {data:{...note,body:'server',revision:8}};
+     writes.push([args.p_revision,args.p_body]);
+     if(args.p_revision===2)return {error:{code:'PT409'}};
+     if(args.p_revision===8){
+       await new Promise(resolve=>finishOverwrite=resolve);
+       if(!accept)return {error:{code:'PT409'}};
+     }
+     return {data:{...note,title:args.p_title,body:args.p_body,revision:args.p_revision+1}};
+   }});
+   resolving.select({...note,revision:2});resolving.edit('Title','draft');
+   assert.equal(await resolving.save(),false);
+   const pending=resolving.save({confirmConflict:rev=>rev===8});
+   resolving.edit('Title','with image');
+   assert.equal(resolving.save(),pending);
+   assert.deepEqual(writes,[[2,'draft'],[8,'draft']]);
+   finishOverwrite();
+   assert.equal(await pending,accept);
+   assert.equal(resolving.dirty,!accept);
+   assert.equal(resolving.conflicted,!accept);
+   assert.deepEqual(writes,accept?[[2,'draft'],[8,'draft'],[9,'with image']]:[[2,'draft'],[8,'draft']]);
+ }
  let raceWrites=0;
  const race=create({rpc:async name=>name==='cw_get_study_note'?{data:{...note,body:'server text',revision:10}}:(raceWrites++,{error:{code:'PT409'}}),storage,owner:'conflict-race',token:'x'});
  race.select({...note,revision:2});race.edit('Local','keep local');
  assert.equal(await race.save(),false);
- assert.equal(await race.save({resolveConflict:true}),false);
+ assert.equal(await race.save({confirmConflict:()=>true}),false);
  assert.equal(raceWrites,2,'a concurrent edit during resolution stops after one write, without retry loops');
  assert.equal(race.conflicted,true);assert.equal(race.current.body,'keep local');assert.equal(race.dirty,true);
  assert.equal(race.current.revision,2,'failed conflict resolution must not advance local revision');
@@ -101,11 +128,48 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  },storage,owner:'conflict-netfail',token:'x'});
  netFail.select({...note,revision:2});netFail.edit('Local','keep local on timeout');
  assert.equal(await netFail.save(),false);assert.equal(netFail.conflicted,true);
- assert.equal(await netFail.save({resolveConflict:true}),false);
+ assert.equal(await netFail.save({confirmConflict:()=>true}),false);
  assert.equal(netFail.conflicted,true,'timeout during conflict resolution must keep conflicted=true');
  assert.equal(netFail.current.revision,2,'timeout during conflict resolution must not bump revision');
  assert.equal(await netFail.save(),false,'plain save stays blocked after failed conflict resolution');
  assert.equal(netStep,2,'plain save must not silently overwrite server');
+ // A restored conflict must still target the version seen in the original tab.
+ let latest=5;
+ const attempts=[];
+ const conflictOptions={owner:'restored-conflict',storage,token:'x',rpc:async(name,args)=>{
+   if(name==='cw_get_study_note')return {data:{...note,body:'remote',revision:latest}};
+   attempts.push(args.p_revision);
+   return args.p_revision===latest?{data:{...note,revision:++latest}}:{error:{code:'PT409'}};
+ }};
+ const firstConflict=create(conflictOptions);
+ firstConflict.select({...note,revision:4});firstConflict.edit('Draft','mine');
+ assert.equal(await firstConflict.save(),false);firstConflict.dispose();
+ latest=6;
+ const restoredConflict=create(conflictOptions);
+ assert.equal(await restoredConflict.save({resolveConflict:true}),false,'a boolean never bypasses explicit confirmation');
+ assert.equal(await restoredConflict.save({confirmConflict:revision=>revision===5}),false);
+ assert.deepEqual(attempts,[4,5],'the concurrent update is not overwritten by restoring a draft');
+ assert.equal(restoredConflict.conflicted,true);
+ assert.equal(await restoredConflict.save({confirmConflict:revision=>revision===6}),true);
+ assert.deepEqual(attempts,[4,5,6]);
+ // A failed readback must never be treated as confirmation of a deleted note.
+ let remoteRead={error:{code:'TIMEOUT'}};
+ const revisionChecks=[],confirmed=[];
+ const retry=create({owner:'unknown-revision',storage,token:'x',rpc:async(name,args)=>{
+   if(name==='cw_get_study_note')return remoteRead;
+   revisionChecks.push(args.p_revision);
+   return args.p_revision===0?{data:{...note,revision:1}}:{error:{code:'PT409'}};
+ }});
+ retry.select({...note,revision:2});retry.edit('Draft','mine');
+ const confirmConflict=revision=>{confirmed.push(revision);return true;};
+ assert.equal(await retry.save(),false);
+ assert.equal(await retry.save({confirmConflict}),false);
+ remoteRead={data:undefined};
+ assert.equal(await retry.save({confirmConflict}),false);
+ assert.deepEqual(confirmed,[]);assert.deepEqual(revisionChecks,[2]);
+ remoteRead={data:null};
+ assert.equal(await retry.save({confirmConflict}),true);
+ assert.deepEqual(confirmed,[0]);assert.deepEqual(revisionChecks,[2,0]);
  const isoMem=new Map(),isoStorage={getItem:k=>isoMem.get(k),setItem:(k,v)=>isoMem.set(k,v),removeItem:k=>isoMem.delete(k),
    get length(){return isoMem.size;},key:i=>[...isoMem.keys()][i]};
  const t1=create({rpc:async()=>({}),storage:isoStorage,owner:'iso',token:'x',tabId:'tab-1'});

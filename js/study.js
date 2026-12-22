@@ -7,7 +7,7 @@
   let listChanges=null,listMarkup=null;
   let folders=null;
   const imageCache=new Map(),pendingImages=new Map(),queuedImageIds=new Set();
-  let imageQueueScheduled=false,uploadingImages=0,imageUploadMessage='';
+  let imageQueueScheduled=false,uploadingImages=0,imageUploadMessage='',saveAfterImages=false,uploadFailed=false;
   const ALLOWED_IMAGE_TYPES=new Set(['image/png','image/jpeg','image/webp','image/gif']);
   const ALLOWED_FETCH_MIMES=new Set(['image/webp','image/jpeg','image/png']);
   const MAX_RAW_IMAGE_BYTES=15*1024*1024,MAX_IMAGE_EDGE=1400,MAX_BASE64_LENGTH=680000,MAX_IMAGE_BATCH=10,FETCH_CHUNK_SIZE=8;
@@ -36,7 +36,18 @@
   function lock(value){
     if(value)closeToolMenus();
     transition=value;const editorEl=byId('studyEditor');if(editorEl)editorEl.inert=value;
-    ['studyNew','studyImport','studyInsertImage'].forEach(id=>{const button=byId(id);if(button)button.disabled=value||(id==='studyInsertImage'&&uploadingImages>0);});
+    updateNoteActions();
+  }
+  function updateNoteActions(){
+    for(const id of ['studyNew','studyImport','studyReload','studyDelete','studyDownload']){
+      const button=byId(id);
+      if(button)button.disabled=transition||uploadingImages>0;
+    }
+    updateImageAction();
+  }
+  function updateImageAction(inCode=editor?.active('code')){
+    const insert=byId('studyInsertImage');
+    if(insert)insert.disabled=transition||uploadingImages>0||Boolean(inCode);
   }
   function closeImageLightbox(){
     const lb=byId('studyImageLightbox');
@@ -65,6 +76,7 @@
     imageQueueScheduled=false;
     uploadingImages=0;
     imageUploadMessage='';
+    saveAfterImages=false;uploadFailed=false;
     closeImageLightbox();
   }
   function base64ToBlob(base64,mimeType){
@@ -207,13 +219,15 @@
     if(!s||!currentNote||transition||!editor)return;
     const allFiles=Array.from(rawFiles||[]).filter(Boolean);
     if(!allFiles.length)return;
+    const position=editor.trackImagePosition(insertPos);
+    if(!position)return;
     const files=allFiles.slice(0,MAX_IMAGE_BATCH);
     const overflow=allFiles.length>MAX_IMAGE_BATCH;
     const noteId=currentNote.id;
     const errors=[];
     let inserted=0;
     uploadingImages++;
-    updateToolbar();
+    updateNoteActions();
     try {
       for(let i=0;i<files.length;i++){
         if(store!==s||s.current?.id!==noteId||transition)return;
@@ -255,14 +269,32 @@
         const url=URL.createObjectURL(prepared.blob);
         imageCache.set(imageId,url);
         const alt=(file.name||'').replace(/\.[^.]+$/,'').trim().slice(0,120)||'노트 이미지';
-        const ok=editor.insertImage?.({imageId,alt,pos:inserted===0?insertPos:null});
-        if(ok)inserted++;
+        try {editor.insertImage({imageId,alt,pos:position.pos});}
+        catch { /* Check the serialized body below even if the view threw. */ }
+        // A size-limit transaction filter can reject the image even when the
+        // editor command returns true. Never count a missing image as saved.
+        if(s.current.body.includes(imageId))inserted++;
+        else {
+          imageCache.delete(imageId);URL.revokeObjectURL(url);
+          errors.push((file.name||'클립보드 이미지')+': 본문에 삽입하지 못했습니다.');
+          try {await s.call('cw_delete_study_image',{p_id:imageId});}
+          catch {errors.push('삽입하지 못한 이미지의 저장 공간을 정리하지 못했습니다.');}
+        }
       }
     } finally {
+      position.release();
       if(store===s){
         uploadingImages=Math.max(0,uploadingImages-1);
-        if(uploadingImages===0)imageUploadMessage='';
-        updateToolbar();update();
+        if(inserted!==files.length||overflow)uploadFailed=true;
+        if(uploadingImages===0){
+          const requested=saveAfterImages,failed=uploadFailed;
+          saveAfterImages=false;uploadFailed=false;imageUploadMessage='';
+          if(requested){
+            if(failed)errors.push('이미지를 모두 넣지 못해 저장을 보류했습니다. 본문을 확인한 뒤 다시 저장해 주세요.');
+            else saveCurrent();
+          }
+        }
+        updateNoteActions();update();
       }
     }
     if(store!==s)return;
@@ -435,7 +467,7 @@
         }
       });
     });
-    byId('studySave').addEventListener('click',()=>void store.save({resolveConflict:store.conflicted}));
+    byId('studySave').addEventListener('click',saveCurrent);
     byId('studyDownload').addEventListener('click',download);
     byId('studyReload').addEventListener('click',()=>void reload());
     byId('studyDelete').addEventListener('click',()=>void remove());
@@ -464,6 +496,15 @@
     button.setAttribute('aria-label',label);
     button.title=label;
   }
+  function saveCurrent(){
+    if(transition||!store?.current)return;
+    if(uploadingImages){
+      saveAfterImages=true;update();return;
+    }
+    void store.save({confirmConflict:revision=>visible()&&window.confirm(revision===0
+      ?'서버에서 삭제된 노트입니다. 현재 글로 다시 만들까요?'
+      :`서버에 다른 버전이 있습니다. 서버 버전 ${revision}을 현재 글로 덮어써서 저장할까요?`)});
+  }
   function shortcuts(e) {
     if(e.key==='Escape'){
       const lb=byId('studyImageLightbox');
@@ -475,12 +516,7 @@
     if(e.defaultPrevented||e.isComposing||!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey)return;
     if(e.key.toLowerCase()==='s'){
       e.preventDefault();
-      if(e.repeat||transition)return;
-      if(store?.conflicted){
-        if(window.confirm('서버에 다른 버전이 있습니다. 현재 글로 덮어써서 저장할까요?'))void store.save({resolveConflict:true});
-        return;
-      }
-      void store?.save();
+      if(!e.repeat)saveCurrent();
     }
   }
   function closeToolMenus(except=null){
@@ -505,8 +541,7 @@
     host.querySelectorAll('[data-color-kind]').forEach(button=>button.setAttribute('aria-pressed',String((editor.color?.(button.dataset.colorKind)||'')===button.dataset.color)));
     host.querySelectorAll('[data-history]').forEach(button=>button.disabled=!editor.can(button.dataset.history));
     host.querySelectorAll('[data-table]').forEach(button=>button.disabled=!editor.can(button.dataset.table));
-    const imgBtn=byId('studyInsertImage');
-    if(imgBtn)imgBtn.disabled=inCode||uploadingImages>0||transition;
+    updateImageAction(inCode);
     byId('studyTableTools').hidden=!editor.active('table');
     if(byId('studyTableTools').hidden)host.querySelectorAll('.study-table-menu[open]').forEach(menu=>menu.open=false);
     byId('studyCount').textContent=editor.text().length.toLocaleString('ko-KR')+'자';
@@ -514,11 +549,12 @@
   function update() {
     if(!store||!byId('studyStatus'))return;
     const savedAt=store.current?.updated_at;
-    byId('studyStatus').textContent=[imageUploadMessage,store.status,savedAt?'마지막 저장 '+date(savedAt):''].filter(Boolean).join(' · ');
+    const saveStatus=saveAfterImages?'이미지 삽입 후 저장 예정':uploadingImages&&!store.dirty?'':store.status;
+    byId('studyStatus').textContent=[imageUploadMessage,saveStatus,savedAt?'마지막 저장 '+date(savedAt):''].filter(Boolean).join(' · ');
     const saveButton=byId('studySave');
-    const saveLabel=store.busy?'저장 중…':store.conflicted?'현재 글로 저장':store.dirty?'저장':'저장됨';
-    saveButton.disabled=store.busy;
-    saveButton.setAttribute('aria-busy',String(store.busy));
+    const saveLabel=saveAfterImages?'이미지 삽입 후 저장 예정':store.busy?'저장 중…':store.conflicted?'현재 글로 저장':store.dirty||uploadingImages?'저장':'저장됨';
+    saveButton.disabled=store.busy||saveAfterImages;
+    saveButton.setAttribute('aria-busy',String(saveButton.disabled));
     saveButton.setAttribute('aria-label',saveLabel);
     saveButton.title=saveLabel+' ('+(/Mac|iPhone|iPad/.test(window.navigator?.platform||'')?'⌘':'Ctrl')+'+S)';
     if(store.current&&store.current.revision){
@@ -600,7 +636,9 @@
     finally {if(store===s&&loadVersion===version){loading=false;listChanges=null;folders?.refresh();renderList();}}
   }
   async function select(id) {
-    if(transition||store?.current?.id===id)return;lock(true);const s=store;
+    if(transition||store?.current?.id===id)return;
+    if(uploadingImages){window.alert('이미지를 모두 넣고 저장한 뒤 다른 노트를 선택해 주세요.');return;}
+    lock(true);const s=store;
     try {
       if(s.dirty){window.alert('현재 글을 저장한 뒤 다른 노트를 선택해 주세요.');return;}
       const localDraft=s.getDraft?.(id);
@@ -613,7 +651,7 @@
     finally {if(store===s)lock(false);}
   }
   function createNote(title='',body='') {
-    if(transition||!store)return;lock(true);const s=store;let created=false;
+    if(transition||uploadingImages||!store)return;lock(true);const s=store;let created=false;
     try {
       if(s.dirty){window.alert('현재 글을 저장한 뒤 새 노트를 만들어 주세요.');return;}
       const nextTitle=(title||defaultNoteTitle()).slice(0,120);
@@ -623,7 +661,7 @@
     finally {if(store===s){lock(false);if(created)byId('studyTitle').focus();}}
   }
   async function importFiles(files) {
-    if(!files.length||transition||!store)return;
+    if(!files.length||transition||uploadingImages||!store)return;
     const s=store,skipped=[];let completed=0,stopped=false;
     lock(true);
     try {
@@ -659,7 +697,7 @@
     a.href=url;a.download=(n.title||'필기').replace(/[<>:"/\\|?*\x00-\x1f]/g,'_')+'.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   async function reload() {
-    const s=store,n=s?.current;if(!n||transition||s.busy)return;
+    const s=store,n=s?.current;if(!n||transition||uploadingImages||s.busy)return;
     if(s.dirty&&!window.confirm('미저장 내용을 서버 글로 바꿀까요? 필요한 내용은 먼저 내려받아 주세요.'))return;
     lock(true);
     const originalTitle=n.title,originalBody=n.body;
@@ -668,7 +706,7 @@
     finally {if(store===s)lock(false);}
   }
   async function remove() {
-    const s=store,n=s?.current;if(!n||transition||s.busy)return;
+    const s=store,n=s?.current;if(!n||transition||uploadingImages||s.busy)return;
     if(!window.confirm('이 노트를 삭제할까요? 삭제한 노트는 복구할 수 없습니다.'))return;
     lock(true);
     try {if(n.revision)await s.call('cw_delete_study_note',{p_id:n.id,p_revision:n.revision});if(store!==s)return;notes=notes.filter(item=>item.id!==n.id);listChanges?.set(n.id,null);if(!s.select(null)){renderList();window.alert('저장이 끝난 뒤 다시 확인해 주세요. 노트는 삭제되었습니다.');return;}fill();}
@@ -688,6 +726,6 @@
     if(host.hidden)return;
     host.querySelectorAll('.study-table-menu[open],.study-color-menu[open]').forEach(menu=>{if(!menu.contains(e.target))menu.open=false;});
   });
-  window.addEventListener('beforeunload',e=>{if(store?.dirty){e.preventDefault();e.returnValue='';}});
+  window.addEventListener('beforeunload',e=>{if(store?.dirty||uploadingImages){e.preventDefault();e.returnValue='';}});
   window.addEventListener('focus',renderDrafts);
 })();

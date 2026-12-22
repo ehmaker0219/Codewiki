@@ -39,6 +39,7 @@
         if(error){
           if(error.code==='40001')throw Error('conflict');
           if(error.code==='42501')throw Error('forbidden');
+          if(error.code==='22023'&&error.message==='missing file')throw Error('missing-file');
           if(error.code==='22023')throw Error(error.message==='quota'?'quota':'files');
           throw Error('offline');
         }
