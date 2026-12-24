@@ -122,6 +122,7 @@
   const sidebarProfileSlot = document.getElementById("sidebarProfileSlot");
 
   const ADMIN_LOGOUT_MESSAGE = "관리자에 의해 로그아웃되었습니다.";
+  const ACCESS_BLOCKED_MESSAGE = "관리자가 이 계정의 접속을 차단했습니다.";
   const SESSION_REPLACED_MESSAGE = "다른 곳에서 로그인되어 자동 로그아웃되었습니다.";
   let authFormMode = "login"; // 'login' | 'signup'
   let authMessage = "";
@@ -310,9 +311,11 @@
     if (!forcedLogoutModal) return;
     closeForcedLogoutPopup();
     const isReplaced = options?.reason === "another_login";
-    const descriptionHtml = isReplaced
+    const descriptionHtml = options?.reason === "admin_access_blocked"
+      ? "저장된 학습 기록은 유지됩니다.<br>접속 차단 해제는 관리자에게 문의해 주세요."
+      : isReplaced
       ? "다른 기기 또는 브라우저에서 같은 계정으로 로그인하여 현재 접속이 종료되었습니다.<br>계속 이용하려면 다시 로그인해 주세요."
-      : "사이트 업데이트 또는 세션 정리를 위해 접속이 종료되었습니다.<br>다시 로그인해 이용해 주세요.";
+      : "현재 접속이 종료되었습니다.<br>다시 로그인할 수 없으면 관리자에게 문의해 주세요.";
     forcedLogoutModal.innerHTML = `
       <div class="toss-card forced-logout-card" role="alertdialog" aria-modal="true" aria-labelledby="forcedLogoutTitle">
         <div class="forced-logout-icon" aria-hidden="true">
@@ -540,7 +543,8 @@
     if (profile?.forced_logout) {
       const reason = profile.reason || "admin_logout_all";
       handleForcedLogout(
-        reason === "another_login" ? SESSION_REPLACED_MESSAGE : ADMIN_LOGOUT_MESSAGE,
+        reason === "another_login" ? SESSION_REPLACED_MESSAGE :
+          reason === "admin_access_blocked" ? ACCESS_BLOCKED_MESSAGE : ADMIN_LOGOUT_MESSAGE,
         { reason }
       );
       return;

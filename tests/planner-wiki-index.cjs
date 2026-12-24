@@ -433,4 +433,103 @@ for (const [scope, docId, tab] of [
     assert.ok(resolved.groups.every(group => !group.checks.pool && !group.checks.transaction));
   } else assert.equal(resolved, topic);
 }
+// Exercise the actual search renderer as well as the index. Opening another
+// result must not turn the search into a new query or create a checklist item.
+function exerciseCards(page) {
+  const { window, guide } = load(page, {fixtures: true});
+  window.addEventListener = () => {};
+  const plan = { title: '연습', program: 'report', items: [] };
+  window.CodeWikiExamChecklist = {
+    taskID: (id, key) => id + ':' + key, plan: () => plan
+  };
+  const context = vm.createContext({window, document: {
+    getElementById: () => null, querySelector: () => null
+  }, setTimeout: () => 0});
+  for (const name of ['alv-template', 'planner-alv', 'planner-quick-guide', 'planner']) {
+    const file = 'js/' + name + '.js';
+    vm.runInContext(fs.readFileSync(file, 'utf8'), context, {filename: file});
+  }
+  let copied;
+  window.CodeWikiLearning.copyText = async raw => { copied = raw; return true; };
+  const box = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] };
+  const slot = {
+    querySelector: selector => selector === '.dp-search-results' ? box : null,
+    querySelectorAll: () => [], contains: () => true,
+    set innerHTML(html) { box.innerHTML = html; }
+  };
+  window.CodeWikiPlanner.mountStandalone(slot, { id: 'local', status: 'approved', role: 'student' });
+  const search = value => slot.oninput({ target: { value, classList: { contains: name => name === 'dp-search-input' } } });
+  const click = dataset => slot.onclick({ target: { closest: s => s === 'button' ? { dataset } : null } });
+  const active = () => {
+    const parts = box.innerHTML.split('class="cp-quick" aria-label="작업 순서"');
+    assert.equal(parts.length, 2, 'exactly one expanded card');
+    const html = parts[1].split('</section>')[0];
+    assert.match(html, /aria-expanded="true"[\s\S]*<ol>[\s\S]*cp-quick-number/);
+    return html;
+  };
+  search('line');
+  assert.match(active(), /구분선 그리기[\s\S]*REPORT 아래 선언부[\s\S]*SELECTION-SCREEN ULINE\./);
+  click({copyStep: active().match(/data-copy-step="(\d+)"/)[1]});
+  assert.equal(copied, 'SELECTION-SCREEN ULINE.');
+  click({card: '1'});
+  assert.match(active(), /같은 줄에 배치하기[\s\S]*BEGIN OF LINE[\s\S]*END OF LINE/);
+  click({card: '1'});
+  assert.doesNotMatch(box.innerHTML, /aria-expanded="true"/);
+
+  window.CodeWikiFoundation = {plannerCode: id => '<span>' + id + '</span>'};
+  search('fi');
+  assert.match(active(), /Domain Fixed Value[\s\S]*domain-report-top[\s\S]*data-add-topic="domain"/);
+  click({action: 'compare-code'});
+  assert.match(active(), /원래 코드로[\s\S]*domain-screen/);
+  assert.doesNotMatch(box.innerHTML, /data-add-topic/);
+  click({action: 'original-code'});
+  const count = () => box.innerHTML.match(/data-card="/g).length;
+  const initial = count();
+  click({more: 'documents'});
+  assert.equal(count(), initial + 6);
+  const reading = box.innerHTML.split('cp-reading')[1].match(/data-card="(\d+)"/)[1];
+  click({card: reading});
+  assert.match(active(), /class="wiki-link"/);
+  assert.doesNotMatch(active(), /data-add-topic/);
+  click({more: 'tasks'});
+  assert.ok(active().includes('data-card="' + reading + '"'));
+  assert.doesNotMatch(box.innerHTML, /dp-match-card/);
+
+  for (const [value, excerpt] of [['BAPI', 'BAPI Explorer'], ['F8', '실행'], ['CONVT_NO_NUMBER', '대입·계산']]) {
+    search(value);
+    assert.ok(active().includes(excerpt), value);
+    assert.doesNotMatch(active(), /요 확인하기<svg/);
+  }
+  search('para');
+  assert.match(active(), /PARAMETERS &lt;입력값&gt;/);
+  search('nonexistent-query-xyz-987654');
+  assert.match(box.innerHTML, /입력한 그대로/);
+  assert.doesNotMatch(box.innerHTML, /class="cp-quick"/);
+  search('');
+  assert.match(box.innerHTML, /직접 찾기/);
+  assert.deepEqual(plan.items, []);
+
+  const quick = window.CodeWikiPlannerQuickGuide;
+  for (const scope of ['report', 'screen']) {
+    for (const topic of guide.topicsFor(scope)) {
+      const preview = quick.fromTopic(topic, scope, window.CodeWikiPlanner.orderedTasks, topic.label);
+      assert.ok(preview?.steps.length, scope + ' ' + topic.id);
+      for (const step of preview.steps) {
+        assert.ok(step.where && (step.instruction || step.syntax || step.snippet), topic.id);
+      }
+    }
+  }
+  const link = {docId: 'bc405-probe', sectionId: 'sec-1', label: 'ProbeReportNotes', tab: 'l1'};
+  assert.equal(quick.fromReading({link}, 'report').steps.find(s => s.syntax).syntax, 'DATA zz_probe_marker TYPE i.');
+  const daily = Object.values(window.WIKI_DOCS).find(d => d.isDailyLesson && d.sections?.[0]?.sourceDocId);
+  const section = daily.sections[0];
+  const mirrored = {link: {docId: daily.id, sectionId: 'sec-1', term: section.title}};
+  assert.ok(quick.fromReading(mirrored, 'report'));
+  window.CodeWikiTelemetry.isMenuEnabled = id => !['bc405-probe', section.sourceDocId].includes(id);
+  assert.equal(quick.fromReading({link}, 'report'), null);
+  assert.equal(quick.fromReading(mirrored, 'report'), null);
+  assert.ok(!guide.suggest(section.title, 'report').reading.some(r => r.link.docId === daily.id && r.link.sectionId === 'sec-1'));
+}
+for (const page of ['index.html', 'planner.html']) exerciseCards(page);
+
 console.log(`PASS: planner search across ${index.length} wiki documents, ${window.CodeWikiPlannerActions.length} action links, Program scopes, review locks and automatic classification`);

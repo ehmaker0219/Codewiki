@@ -126,6 +126,18 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
   assert.deepEqual(await failed.json(),{code:'CW_AUTH_UNAVAILABLE'});
   result={code:'CW_INVALID_CREDENTIALS',message:fixturePassword,details:fixtureAdmin};
   const error=await client.request('cw_login',cases[0][1]);assert.ok(!JSON.stringify(error).includes(fixturePassword));
+  assert.equal(error.error.code,'CW_INVALID_CREDENTIALS');
+  result={code:'CW_ACCESS_BLOCKED',message:fixturePassword,details:fixtureAdmin,session_token:crypto.randomUUID()};
+  const blocked=await post({envelope:await encrypt()});
+  assert.equal(blocked.status,403);
+  assert.deepEqual(await blocked.json(),{code:'CW_ACCESS_BLOCKED'});
+  assert.deepEqual(await client.request('cw_login',cases[0][1]),{error:{
+    code:'CW_ACCESS_BLOCKED',message:'관리자가 이 계정의 접속을 차단했습니다. 관리자에게 문의해 주세요.'
+  }});
+  for(const [operation,args] of cases.slice(1)){
+    const reply=await client.request(operation,args);
+    assert.equal(reply.error.code,'CW_AUTH_UNAVAILABLE','only login can disclose account restrictions');
+  }
   let requests=0;
   const unavailable=create({url,apiKey:'fixture',fetcher:async()=>{requests++;throw Error('network');}});
   await assert.rejects(unavailable.request('cw_login',cases[0][1]));assert.equal(requests,1,'plaintext fallback/retry');

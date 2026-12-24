@@ -16,6 +16,7 @@
   const fetchedTime=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
   let insightsMessage='',dialogVersion=0,insightDialogBusy=false;
   let query='',classFilter='',statusFilter='',selectedUserId='',dialog=null,resetBusy=false,usernameBusy=false,logoutAllBusy=false;
+  let blockedOnly=false;
   let online=null,livePresence=null;
   const ADMIN_TABS=[
     ['students','openStudentDirectoryBtn'], ['accounts','openStudentAccountsBtn'],
@@ -192,7 +193,7 @@
       syncSecuritySidebarBadge();
       return;
     }
-    clear();online=null;livePresence=null;
+    clear();online=null;livePresence=null;blockedOnly=false;
     session=user?.role==='admin'&&token?{id:user.id,token}:null;query='';classFilter='';statusFilter='';
     sortKey='full_name';sortDirection=1;
     approvalCtrl?.setUser?.(user);
@@ -262,7 +263,7 @@
     if(classFilter&&!classes.includes(classFilter))classes.push(classFilter);
     const meta={
       students:['학생 정보','가입한 학생의 기본 프로필과 최근 접속 현황을 확인합니다.'],
-      accounts:['계정 관리','학생별 화면 미리보기, 아이디 변경, 비밀번호 재설정 및 세션 로그아웃을 관리합니다.'],
+      accounts:['계정 관리','학생별 접속과 학습툴 권한을 관리합니다. 접속을 차단하면 가입 상태와 학습 기록은 유지됩니다.'],
       approvals:['학생 승인 관리','가입 신청 학생의 승인·반려 처리와 거절된 요청 정리를 한눈에 관리합니다.'],
       logins:['학생 로그인 내역','로그인 시각 옆의 방문 탭을 열면 해당 로그인 이후에 본 탭을 시간순으로 확인할 수 있습니다. 30초마다 갱신됩니다.'],
       notices:['공지 · 1:1 알림','전체 공지 팝업, 수업 스포트라이트 배너, 1:1 학생 알림 발송 및 통합 발송 내역을 관리합니다.'],
@@ -277,7 +278,7 @@
     const loginStamp=tab==='logins'&&loginsFetchedAt?`<span class="members-sync-stamp" id="loginFetchedAt"><time datetime="${esc(new Date(loginsFetchedAt).toISOString())}">${esc(formatTimestamp(loginsFetchedAt))}</time> 기준 (KST)</span>`:'';
     const headingActions=`${loginStamp}${tab==='logins'?`<button type="button" class="toss-chip-btn" data-login-refresh ${loginsLoading?'disabled':''}>새로고침</button>`:''}${(tab==='students'||tab==='logins')&&hasInsights?'<button type="button" class="toss-chip-btn" data-export-csv>CSV 내보내기</button>':''}${tab==='accounts'?`<button type="button" class="toss-chip-btn members-danger-btn" data-logout-all ${logoutAllBusy?'disabled':''}>전원 로그아웃</button>`:''}`;
     host.innerHTML=`<header class="members-heading"><div><h1>${title}</h1><p>${desc}</p></div>${headingActions?`<div class="members-heading-actions">${headingActions}</div>`:''}</header><section id="membersPresence" class="members-presence" aria-label="현재 접속자"></section>
-      ${isTableTab?`<div class="members-filters"><label>검색<input id="membersSearch" type="search" placeholder="${tab==='logins'?'이름, 아이디, IP, 기기, 브라우저':'이름 또는 아이디'}" value="${esc(query)}"></label><label>반<select id="membersClass"><option value="">전체 반</option>${classes.map(c=>`<option value="${esc(c)}" ${classFilter===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label><label>상태<select id="membersStatus"><option value="">전체 상태</option>${Object.entries(statuses).map(([id,name])=>`<option value="${id}" ${statusFilter===id?'selected':''}>${name}</option>`).join('')}</select></label><span class="members-count" id="membersCount"></span></div>`:''}
+      ${isTableTab?`<div class="members-filters"><label>검색<input id="membersSearch" type="search" placeholder="${tab==='logins'?'이름, 아이디, IP, 기기, 브라우저':'이름 또는 아이디'}" value="${esc(query)}"></label><label>반<select id="membersClass"><option value="">전체 반</option>${classes.map(c=>`<option value="${esc(c)}" ${classFilter===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label><label>상태<select id="membersStatus"><option value="">전체 상태</option>${Object.entries(statuses).map(([id,name])=>`<option value="${id}" ${statusFilter===id?'selected':''}>${name}</option>`).join('')}</select></label>${tab==='accounts'?`<label><input type="checkbox" id="membersBlockedOnly" ${blockedOnly?'checked':''}>차단된 학생만</label>`:''}<span class="members-count" id="membersCount"></span></div>`:''}
       <p id="membersMessage" role="status"></p><div class="members-table-wrap" id="membersTable"></div>`;
     const msg=host.querySelector('#membersMessage');if(msg)msg.textContent=statusText;
     renderPresence();
@@ -345,12 +346,19 @@
       restoreVisitFocus(focusedVisit);
       return;
     }
-    const filtered=rows.filter(matches).sort(compareRows);
+    const filtered=rows.filter(u=>matches(u)&&(!blockedOnly||currentTab()!=='accounts'||u.access_blocked)).sort(compareRows);
     if(countEl)countEl.textContent=`${filtered.length}명 / 전체 ${rows.length}명`;
+    const accessBadge=u=>u.access_blocked?'<span class="admin-status-pill is-danger members-blocked">차단 중</span>':'';
     const renderSortHeaders=cols=>cols.map(([key,label])=>`<th scope="col" aria-sort="${sortKey===key?(sortDirection===1?'ascending':'descending'):'none'}"><button type="button" class="members-sort" data-members-sort="${key}" aria-label="${label} ${sortKey===key&&sortDirection===1?'내림차순':'오름차순'} 정렬">${label}<span aria-hidden="true">${sortKey===key?(sortDirection===1?'↑':'↓'):'↕'}</span></button></th>`).join('');
     if(currentTab()==='accounts'){
       const hasInsights=Boolean(window.CodeWikiAdminInsights);
       const hasPreview=typeof window.CodeWikiAuth?.setAdminPreviewMode==='function';
+      const accessButton=u=>{
+        if(typeof u.access_blocked!=='boolean')return '<span class="members-reset-note">서버 업데이트 필요</span>';
+        const label=u.access_blocked?'차단 해제':'접속 차단';
+        return `<button type="button" class="toss-chip-btn members-access-btn" data-access-student="${esc(u.id)}"
+          aria-label="${esc(u.full_name)} (@${esc(u.username)}) ${label}">${label}</button>`;
+      };
       const renderToolToggles=u=>{
         if(u.status!=='approved')return '<span class="admin-feed-dash">—</span>';
         const tools=resolveStudentTools(u);
@@ -360,10 +368,73 @@
           return `<button type="button" class="members-tool-toggle${on?' is-on':''}" data-toggle-tool="${key}" data-tool-uid="${esc(u.id)}" aria-pressed="${on}" ${busyUser?'disabled':''} title="${esc(label)} ${on?'켜짐 (클릭해 끄기)':'꺼짐 (클릭해 켜기)'}"><span class="members-tool-dot" aria-hidden="true"></span>${esc(label)}</button>`;
         }).join('')}</div>`;
       };
-      tableEl.innerHTML=filtered.length?`<table class="members-table"><caption>학생 계정, 전용 학습툴 권한(ON/OFF) 및 화면 제어</caption><thead><tr>${renderSortHeaders(accountColumns)}<th scope="col">전용 학습툴</th><th scope="col" class="members-actions-col">계정 · 화면 관리</th></tr></thead><tbody>${filtered.map(u=>`<tr data-student-id="${esc(u.id)}"><td>${esc(u.student_number??'—')}</td><td>${esc(u.full_name)}</td><td>${esc(u.class_name||'기본반')}</td><td>${esc(u.username)}</td><td>${esc(statuses[u.status]||u.status)}</td><td>${renderToolToggles(u)}</td><td class="members-actions-cell"><div class="members-row-actions">${hasPreview&&u.status==='approved'?`<button type="button" class="toss-chip-btn" data-preview-student="${esc(u.id)}">화면 미리보기</button>`:''}<button type="button" class="toss-chip-btn" data-edit-username="${esc(u.id)}">아이디 변경</button><button type="button" class="toss-chip-btn" data-reset-student="${esc(u.id)}">비밀번호 재설정</button>${hasInsights?`<button type="button" class="toss-chip-btn members-danger-btn" data-logout-student="${esc(u.id)}">로그아웃</button>`:''}</div></td></tr>`).join('')}</tbody></table>`:loading||rowsMessage?'':'<p class="members-reset-note">표시할 학생이 없습니다.</p>';
+      tableEl.innerHTML=filtered.length?`<table class="members-table members-accounts"><caption>학생별 사이트 접속 및 학습툴 권한</caption><thead><tr>${renderSortHeaders(accountColumns)}<th scope="col">사이트 접속</th><th scope="col">전용 학습툴</th><th scope="col" class="members-actions-col">계정 · 화면 관리</th></tr></thead><tbody>${filtered.map(u=>`<tr data-student-id="${esc(u.id)}"><td>${esc(u.student_number??'—')}</td><td>${esc(u.full_name)}${accessBadge(u)}</td><td>${esc(u.class_name||'기본반')}</td><td>${esc(u.username)}</td><td>${esc(statuses[u.status]||u.status)}</td><td>${accessButton(u)}</td><td>${renderToolToggles(u)}</td><td class="members-actions-cell"><div class="members-row-actions">${hasPreview&&u.status==='approved'?`<button type="button" class="toss-chip-btn" data-preview-student="${esc(u.id)}">화면 미리보기</button>`:''}<button type="button" class="toss-chip-btn" data-edit-username="${esc(u.id)}">아이디 변경</button><button type="button" class="toss-chip-btn" data-reset-student="${esc(u.id)}">비밀번호 재설정</button>${hasInsights&&!u.access_blocked?`<button type="button" class="toss-chip-btn members-danger-btn" data-logout-student="${esc(u.id)}">로그아웃</button>`:''}</div></td></tr>`).join('')}</tbody></table>`:loading||rowsMessage?'':'<p class="members-reset-note">표시할 학생이 없습니다.</p>';
       return;
     }
-    tableEl.innerHTML=filtered.length?`<table class="members-table"><caption>학생 기본 정보 · 생년월일은 관리자 전용</caption><thead><tr>${renderSortHeaders(columns)}</tr></thead><tbody>${filtered.map(u=>`<tr data-student-id="${esc(u.id)}"><td>${esc(u.student_number??'—')}</td><td>${esc(u.full_name)}</td><td>${esc(u.class_name||'기본반')}</td><td>${esc(u.username)}</td><td>${esc(u.birth_date||'미등록')}</td><td>${esc(u.mbti||'—')}</td><td>${esc(statuses[u.status]||u.status)}</td><td>${u.last_login_at?`<button type="button" class="members-login-link" data-view-logins="${esc(u.username)}" data-view-logins-id="${esc(u.id)}" title="로그인 내역 보기">${esc(formatDateTime(u.last_login_at))}${Number(u.login_count)>0?` <small>(${esc(u.login_count)}회)</small>`:''}</button>`:'—'}</td><td>${esc(formatDate(u.created_at))}</td></tr>`).join('')}</tbody></table>`:loading||rowsMessage?'':'<p class="members-reset-note">표시할 학생이 없습니다.</p>';
+    tableEl.innerHTML=filtered.length?`<table class="members-table"><caption>학생 기본 정보 · 생년월일은 관리자 전용</caption><thead><tr>${renderSortHeaders(columns)}</tr></thead><tbody>${filtered.map(u=>`<tr data-student-id="${esc(u.id)}"><td>${esc(u.student_number??'—')}</td><td>${esc(u.full_name)}${accessBadge(u)}</td><td>${esc(u.class_name||'기본반')}</td><td>${esc(u.username)}</td><td>${esc(u.birth_date||'미등록')}</td><td>${esc(u.mbti||'—')}</td><td>${esc(statuses[u.status]||u.status)}</td><td>${u.last_login_at?`<button type="button" class="members-login-link" data-view-logins="${esc(u.username)}" data-view-logins-id="${esc(u.id)}" title="로그인 내역 보기">${esc(formatDateTime(u.last_login_at))}${Number(u.login_count)>0?` <small>(${esc(u.login_count)}회)</small>`:''}</button>`:'—'}</td><td>${esc(formatDate(u.created_at))}</td></tr>`).join('')}</tbody></table>`:loading||rowsMessage?'':'<p class="members-reset-note">표시할 학생이 없습니다.</p>';
+  }
+  function openStudentAccess(uid){
+    const s=session,v=version,student=rows.find(u=>u.id===uid);
+    if(!s||!active||currentTab()!=='accounts'||dialog?.open||typeof student?.access_blocked!=='boolean'||student.role==='admin')return;
+    const block=!student.access_blocked;
+    const label=block?'접속 차단':'차단 해제';
+    const dv=ensureDialog('studentAccessTitle');
+    const stillOpen=()=>current(s,v)&&dialogVersion===dv&&dialog.open;
+    dialog.innerHTML=`
+      <div class="profile-dialog-header"><h2 id="studentAccessTitle">${label}</h2>
+        <button type="button" class="icon-btn" data-access-close aria-label="닫기">✕</button>
+      </div>
+      <p class="members-reset-note"><strong>${esc(student.full_name)}</strong> (@${esc(student.username)}) · ${esc(student.class_name||'기본반')}</p>
+      <p class="members-reset-note">${block
+        ?'현재 접속을 종료하고 차단을 해제할 때까지 이 계정의 로그인을 막습니다. 가입 상태와 저장된 학습 기록은 유지됩니다.'
+        :'이 계정으로 다시 로그인할 수 있습니다. 기존 세션은 복구되지 않으며 가입 상태는 그대로 유지됩니다.'}</p>
+      <p id="studentAccessMessage" role="status"></p>
+      <div class="profile-dialog-actions">
+        <button type="button" class="toss-chip-btn" data-access-close>취소</button>
+        <button type="button" class="toss-chip-btn ${block?'members-danger-btn':'is-primary'}" id="confirmStudentAccess">${label}</button>
+      </div>`;
+    const message=dialog.querySelector('#studentAccessMessage');
+    dialog.querySelectorAll('[data-access-close]').forEach(b=>b.addEventListener('click',()=>{
+      if(stillOpen()&&!insightDialogBusy)closeReset();
+    }));
+    dialog.querySelector('#confirmStudentAccess').addEventListener('click',async()=>{
+      if(!stillOpen()||insightDialogBusy||currentTab()!=='accounts')return;
+      insightDialogBusy=true;
+      dialog.querySelectorAll('button').forEach(b=>{b.disabled=true;});
+      message.textContent=label+' 처리 중…';
+      try{
+        const result=await call('cw_admin_set_student_access',{p_target_id:uid,p_blocked:block},s);
+        if(result?.ok!==true||result.user_id!==uid||result.access_blocked!==block)throw Error();
+        if(session!==s)return;
+        if(block)void window.CodeWikiPresence?.notifyAccountSessionCheck?.(uid);
+        if(!stillOpen())return;
+        student.access_blocked=block;
+        closeReset();
+        rowsMessage=`${student.full_name}님의 접속 차단을 ${block?'적용':'해제'}했습니다.`;
+        if(['accounts','students'].includes(currentTab())){
+          renderRows();
+          host.querySelector('#membersMessage').textContent=rowsMessage;
+          host.querySelector(`[data-access-student="${uid}"]`)?.focus?.({preventScroll:true});
+        }
+        if(block)window.CodeWikiPresence?.refresh?.(true);
+      }catch(error){
+        if(!stillOpen())return;
+        const messages={
+          CW_ADMIN_REQUIRED:'관리자 로그인이 만료되었습니다. 다시 로그인해 주세요.',
+          CW_STUDENT_NOT_FOUND:'학생 계정을 찾을 수 없습니다.',
+          CW_RATE_LIMIT:'요청이 너무 빠릅니다. 잠시 후 다시 시도해 주세요.',
+          PGRST202:'접속 차단 기능을 사용하려면 서버 업데이트가 필요합니다.'
+        };
+        message.textContent=messages[error?.code]||'접속 상태를 확인하지 못했습니다. 다시 시도하거나 새로고침해 주세요.';
+      }finally{
+        if(stillOpen()){
+          insightDialogBusy=false;
+          dialog.querySelectorAll('button').forEach(b=>{b.disabled=false;});
+        }
+      }
+    });
+    dialog.showModal();
+    dialog.querySelector('.profile-dialog-actions [data-access-close]')?.focus?.();
   }
   function sortValue(row){
     const value=sortKey==='status'?statuses[row.status]:row[sortKey];
@@ -662,6 +733,7 @@
     const sort=e.target.closest('[data-members-sort]');if(sort){sortBy(sort.dataset.membersSort);return;}
     const toolBtn=e.target.closest('[data-toggle-tool]');if(toolBtn){void toggleStudentTool(toolBtn.dataset.toolUid,toolBtn.dataset.toggleTool);return;}
     const editUsername=e.target.closest('[data-edit-username]');if(editUsername){openUsernameEdit(editUsername.dataset.editUsername);return;}
+    const access=e.target.closest('[data-access-student]');if(access){openStudentAccess(access.dataset.accessStudent);return;}
     const singleLogout=e.target.closest('[data-logout-student]');if(singleLogout){const stu=rows.find(u=>u.id===singleLogout.dataset.logoutStudent);if(stu)getInsightsCtrl()?.openSingleLogoutDialog(stu);return;}
     const b=e.target.closest('[data-reset-student]');if(b){openReset(b.dataset.resetStudent);return;}
     if(currentTab()==='approvals'){getApprovalCtrl()?.handleClick(e);return;}
@@ -688,6 +760,7 @@
     }
   });
   host.addEventListener('change',e=>{
+    if(e.target.id==='membersBlockedOnly'){blockedOnly=e.target.checked;renderRows();return;}
     if(e.target.id==='membersClass'){classFilter=e.target.value;renderRows();return;}
     if(e.target.id==='membersStatus'){statusFilter=e.target.value;renderRows();return;}
     void getInsightsCtrl()?.handleChange(e);

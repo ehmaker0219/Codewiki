@@ -180,11 +180,16 @@ for (const query of ['LOOP AT SCREEN', 'MODIFY SCREEN']) {
 model.window.CODEWIKI_PLANNER_STANDALONE = true;
 model.window.CodeWikiExamChecklist = { plan: () => ({ program: 'report', title: '연습', items: [] }) };
 vm.runInContext(fs.readFileSync('js/planner.js', 'utf8'), model, { filename: 'js/planner.js' });
-const results = {};
-const slot = { querySelector: selector => selector === '.dp-search-results' ? results : null };
+const results = {querySelector: () => null};
+const slot = { contains: () => true, querySelector: selector => selector === '.dp-search-results' ? results : null };
 model.window.CodeWikiPlanner.mountStandalone(slot, { id: 'test', status: 'approved', role: 'student' });
 function visibleReportLinks(value) {
   slot.oninput({ target: { value, classList: { contains: name => name === 'dp-search-input' } } });
+  while (results.innerHTML.includes('data-more="documents"')) {
+    const before = results.innerHTML;
+    slot.onclick({target: {closest: s => s === 'button' ? {dataset: {more: 'documents'}} : null}});
+    assert.notEqual(results.innerHTML, before, 'load the next group of documents');
+  }
   const hrefs = Array.from(results.innerHTML.matchAll(/href="(index\.html#doc\/[^"]+)"/g), m => m[1]);
   assert.equal(new Set(hrefs).size, hrefs.length, value);
   return hrefs.map(href => {

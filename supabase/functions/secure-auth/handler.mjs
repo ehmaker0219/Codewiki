@@ -331,7 +331,12 @@ export async function createHandler({privateKeys, origins, rpc, clock=Date.now, 
       if(loginMeta){args.p_client=client||null;args.p_meta=loginMeta;}
       else if(client){args.p_client=client;}
       const result=await rpc(args);
-      if(result?.code){const status=Object.hasOwn(errorStatuses,result.code)?errorStatuses[result.code]:null;return reply({code:status?result.code:'CW_AUTH_UNAVAILABLE'},status||503);}
+      if(result?.code){
+        // Only login can report an access block after checking the password.
+        if(payload.operation==='cw_login' && result.code==='CW_ACCESS_BLOCKED')return reply({code:result.code},403);
+        const status=Object.hasOwn(errorStatuses,result.code)?errorStatuses[result.code]:null;
+        return reply({code:status?result.code:'CW_AUTH_UNAVAILABLE'},status||503);
+      }
       if(payload.operation==='cw_admin_reset_student_password'){
         if(result?.ok!==true||result.user_id!==payload.args.p_target_id)throw Error('invalid-response');
         return reply({ok:true,user_id:result.user_id});

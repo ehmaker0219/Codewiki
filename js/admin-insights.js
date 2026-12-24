@@ -24,6 +24,8 @@
     reset_password: '비밀번호 재설정',
     logout_all: '전원 로그아웃',
     logout_student: '개별 강제 로그아웃',
+    block_student: '학생 접속 차단',
+    unblock_student: '학생 접속 차단 해제',
     publish_notice: '전체공지 발송',
     toggle_notice: '공지 노출 전환',
     delete_notice: '공지 삭제',

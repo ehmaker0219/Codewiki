@@ -1,5 +1,6 @@
 // The search preview describes just the requested action. Never create a goal
-// or modify checklist progress to display it. Code stays in Foundation.
+// or modify checklist progress to display it. Foundation snippets retain their
+// access checks, and wiki examples come only from the linked public section.
 (() => {
   const step = (where, instruction, snippet, note) => ({ where, instruction, snippet, note });
   const action = (id, title, steps) => ({ id, title, steps });
@@ -260,17 +261,127 @@
     return foundation(query, scope);
   }
 
+  const text = value => typeof value === 'string' ? plain(value) : '';
+  const normalized = value => text(value).toLowerCase().replace(/[\s_-]/g, '');
+  const example = value => typeof value === 'string' && value.trim() ? value : undefined;
+  const canRead = link => !!link && !!window.CodeWikiExamGuidance.documentLink(link);
+
+  // Wiki hits already have a section. Map branches instead name a term,
+  // sometimes a specific table row or a scenario in a Decision Tree.
+  function readingTarget(doc, link) {
+    if (link.sectionId || !link.term || link.term === plain(doc.title)) return link;
+    const learning = window.CodeWikiLearning;
+    const index = window.CodeWikiApp?.getSearchIndex?.() || learning.indexDocuments([doc]);
+    return learning.resolveLinkTarget(index, doc.id, link.term, { tabId: link.tab, modeId: link.mode }) || link;
+  }
+
+  function procedureSteps(block) {
+    return block.steps.map(item => {
+      const name = text(item.action || item.title || item.label);
+      const where = text(item.where) || name || text(block.title || block.caption);
+      const instruction = text(item.detail || item.desc || item.body || item.check || item) || (name !== where ? name : '');
+      return { where, instruction, syntax: example(item.code) };
+    }).filter(s => s.where && (s.instruction || s.syntax));
+  }
+
+  function readingSteps(doc, section, target, scope, query) {
+    const blocks = section.blocks || [];
+    const focused = blocks[target.blockIndex];
+    const needle = normalized(query);
+    const matches = value => needle && normalized(value).includes(needle);
+    if (doc.id === 'screen-elements') {
+      const table = blocks.find(b => b.type === 'table');
+      const column = scope === 'screen' ? 2 : 1;
+      if (table) return table.rows.map(row => ({
+        where: text(table.headers[column]) + ' · ' + text(row[0]), instruction: text(row[column])
+      }));
+    }
+    const scenario = focused?.scenarios?.find(item => item.id === target.scenarioId);
+    if (scenario) return [{
+      where: text(scenario.label || section.title),
+      instruction: text(scenario.hint || scenario.detail || scenario.goal),
+      syntax: example(scenario.code)
+    }];
+
+    const steps = [];
+    const procedures = blocks.filter(b => ['practice', 'flow'].includes(b.type) && b.steps?.length);
+    const procedure = procedures.find(b => b === focused || matches(b.title || b.caption)) ||
+      procedures.find(b => b.type === 'practice') || procedures[0];
+    const tables = blocks.filter(b => b.type === 'table');
+    const tableRows = tables.flatMap(b => b.rows).filter(Array.isArray);
+    const row = focused?.rows?.[target.rowIndex];
+    const rows = row ? [row] : tableRows.filter(cells => cells.some(matches));
+    if (procedure && !row) steps.push(...procedureSteps(procedure));
+    if (!steps.length) {
+      const paragraphs = blocks.flatMap(b => b.paragraphs || [b.text || b.body || b.caption])
+        .map(text).filter(p => p && !/^관련 문서/.test(p));
+      const paragraph = paragraphs.find(matches) || paragraphs[0];
+      if (rows.length || !paragraph) {
+        for (const cells of (rows.length ? rows : tableRows).slice(0, 3)) {
+          const instruction = cells.slice(1).map(text).filter(Boolean).join(' · ');
+          if (instruction) steps.push(step(text(cells[0]) || text(section.title), instruction));
+        }
+      }
+      if (!steps.length && paragraph) steps.push(step(text(section.title), paragraph));
+    }
+    // Never synthesize ABAP from explanatory prose or join independent
+    // examples. Keep one complete authored code block, including comments.
+    const codes = blocks.filter(b => b.type === 'code' && example(b.code) &&
+      !/잘못된|오류 예|틀린|정답|답안|풀이/.test(b.label));
+    const code = codes.find(b => b === focused || matches(b.label)) ||
+      codes.find(b => matches(b.code)) || codes[0];
+    if (code && !steps.some(s => s.syntax)) steps.push({
+      where: text(code.label || code.example?.kind) || '코드 예시',
+      instruction: text(code.example?.placement || code.example?.requirements),
+      syntax: code.code
+    });
+    return steps;
+  }
+
+  function fromReading(concept, scope, query = '') {
+    const link = concept?.link;
+    const doc = window.WIKI_DOCS?.[link?.docId];
+    if (!doc || (doc.track && doc.track !== 'abap') || !canRead(link)) return null;
+    const target = readingTarget(doc, link);
+    const section = target.sectionId && doc.sections?.[Number(target.sectionId.slice(4)) - 1];
+    if (target.sectionId && !section) return null;
+    const title = text((concept.step === '참고' && link.term) || concept.label || link.term || doc.title);
+    const where = text(link.label || doc.title);
+    if (section) {
+      const tab = section.tab || link.tab;
+      const mode = section.mode && section.mode !== 'both' ? section.mode : link.mode;
+      if (!canRead({ ...link, tab, mode })) return null;
+      // Daily notes may mirror a separate, independently locked lesson.
+      if (section.sourceDocId && !canRead({ ...link, docId: section.sourceDocId, tab, mode })) return null;
+    }
+    const source = window.WIKI_DOCS[section?.sourceDocId];
+    if (doc.programReview || source?.programReview || section?.tab === 'ex' || /정답|답안|풀이/.test(section?.title)) {
+      return action(concept.id, title, [step(where, '연결된 문서에서 문제의 조건을 읽고 작성한 결과와 비교하세요.')]);
+    }
+    const steps = section ? readingSteps(doc, section, target, scope, query) : [];
+    if (!steps.length) steps.push(step(where, text(section?.pendingNote || concept.context ||
+      doc.summary || doc.subtitle) || '연결된 문서에서 필요한 조건을 확인하세요.'));
+    return action(concept.id, title, steps);
+  }
+
   // For other keywords read the existing task instructions, excluding generic
   // program setup and final verification from an individual action.
-  function fromTopic(match, scope, orderedTasks) {
-    if (!match || match.id.startsWith('ref-')) return null;
+  function fromTopic(match, scope, orderedTasks, query = '') {
+    if (!match) return null;
     const guide = window.CodeWikiExamGuidance;
     const topic = guide.topicFor(match.id, scope);
     if (!topic) return null;
+    // Report variants can include additional setup links. Check the original
+    // topic so those links cannot accidentally make a hidden lesson readable.
+    const original = guide.byId.get(match.id);
+    if (match.id.startsWith('ref-')) return fromReading({
+      id: match.id, label: match.displayLabel || original.label, link: original.links[0]
+    }, scope, query);
+    if (['wiki-auto', 'wiki-search'].includes(original.source) && !original.links.some(canRead)) return null;
     if (topic.id === 'domain') return domainText(scope);
     if (topic.id === 'screen-radio' || topic.id === 'radio') return radio(topic.id === 'screen-radio');
     if (topic.id === 'screen-grid') return lookup('INIT_ALV', scope);
-    if (topic.id === 'salv') return lookup('SALV', scope);
+    if (topic.id === 'salv' && scope === 'report') return lookup('SALV', scope);
     if (topic.id === 'collect') return lookup('COLLECT', scope);
     if (topic.id === 'action-delete-adjacent') return lookup('DELETE ADJACENT DUPLICATES', scope);
     if (topic.exactTerms?.includes('CONTEXT_MENU_REQUEST')) return lookup('Context Menu', scope);
@@ -280,9 +391,26 @@
     const tasks = groups.flatMap(g => g.tasks.map(t => ({ ...t, group: g.title })))
       .filter(task => !guide.isSharedSetup(topic, task.key));
     const rows = orderedTasks([{ index: 0, topic: topic.id, text: topic.label, tasks }], scope);
-    const steps = rows.filter(row => row.key !== 'reportName' && row.stage < 15)
-      .map(row => guide.taskHint(topic, row, row.stage, row.report))
-      .filter(hint => hint?.where && hint.instruction);
+    const work = rows.filter(row => (row.key !== 'reportName' || topic.id === 'report-start') && row.stage < 15);
+    const steps = (work.length ? work : rows).map(row => {
+      const hint = guide.taskHint(topic, row, row.stage, row.report);
+      return {
+        where: hint?.where || row.where || row.group,
+        instruction: hint?.instruction || row.text,
+        syntax: (original.links[0]?.tab !== 'ex' && example(topic.wikiSteps?.[row.key]?.code)) || hint?.syntax
+      };
+    });
+    if (topic.source === 'wiki-search' && !steps.length && topic.hint) steps.push(topic.hint);
+    // Wiki topics sometimes store a generated comment outline in topic.code.
+    // Only use a real example from the same lesson when hints are incomplete.
+    if (topic.source === 'wiki-auto' && !steps.some(s => s.syntax && !s.syntax.includes('…'))) {
+      const lesson = fromReading({ id: topic.id, link: original.links[0] }, scope, query);
+      const sample = lesson?.steps.find(s => s.syntax);
+      if (sample) steps.push(sample);
+    }
+    if (!topic.source && example(topic.code) && !steps.some(s => s.syntax)) {
+      steps.push({ where: '코드 예시', instruction: '과제에 맞게 이름과 값을 바꾸고 각 위치에 나누어 작성하세요.', syntax: topic.code });
+    }
     return steps.length ? action(topic.id, match.displayLabel || topic.label, steps) : null;
   }
 
@@ -304,5 +432,5 @@
     return lookup(genericAlv ? 'ALV' : keyword, scope === 'screen' ? 'report' : 'screen');
   }
 
-  window.CodeWikiPlannerQuickGuide = { lookup, fromTopic, compare };
+  window.CodeWikiPlannerQuickGuide = { lookup, fromTopic, fromReading, compare };
 })();

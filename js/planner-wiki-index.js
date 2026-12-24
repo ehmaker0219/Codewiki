@@ -145,7 +145,7 @@
         // examples. Do not offer variable names or exercise-specific values.
         const terms = new Set(fields.filter(value => value.length <= 36 && value.length > 1));
         for (const keyword of bodyText.match(/\b[A-Z][A-Z-]{2,}\b/g) || []) terms.add(keyword);
-        records.push({ doc, link, topic, scope, key, dynpro: isDynpro(scope, term),
+        records.push({ doc, link, sourceDocId: section.sourceDocId, topic, scope, key, dynpro: isDynpro(scope, term),
           titles: record.headings.map(compact), titleWords: new Set(words(headingText).map(stem)),
           terms: [...terms].map(value => [value, compact(value)]),
           body: new Set(words(bodyText).map(stem)), content: record.body.map(compact).join('|') });
@@ -259,6 +259,7 @@
       for (const record of records) {
         const {scope: area, doc, titles, titleWords, body, link, content, topic} = record;
         if (!fits(record) || !menuEnabled(link) ||
+            (record.sourceDocId && !menuEnabled({ ...link, docId: record.sourceDocId })) ||
             (doc.programReview && window.CodeWikiTelemetry?.isProgramReviewEnabled?.(doc.id) === false)) continue;
         const exact = titles.includes(phrase);
         const heading = titles.some(mentions);

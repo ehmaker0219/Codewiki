@@ -10,6 +10,7 @@ async function testAdminMembersLogoutAll() {
   const nodes = new Map();
   const requests = [];
   let notifyCount = 0;
+  const individualChecks = [];
   const refreshCalls = [];
   let timerId = 0;
   const timers = new Map();
@@ -24,7 +25,8 @@ async function testAdminMembersLogoutAll() {
         showModal() { this.open = true; },
         close() { this.open = false; this.events.close?.(); },
         querySelector: s => node(s.startsWith('#') ? s.slice(1) : s),
-        querySelectorAll: s => s === 'button' ? [node('confirmLogoutAllBtn'), node('cancelLogoutAllBtn')] : s === '[data-logout-close]' ? [node('cancelLogoutAllBtn')] : []
+        querySelectorAll: s => s === 'button' ? [node('confirmLogoutAllBtn'), node('cancelLogoutAllBtn'), node('confirmStudentAccess')] :
+          s === '[data-logout-close]' ? [node('cancelLogoutAllBtn')] : s === '[data-access-close]' ? [node('cancelAccess')] : []
       });
     }
     return nodes.get(id);
@@ -36,6 +38,7 @@ async function testAdminMembersLogoutAll() {
     CodeWikiLearning: { escape: s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) },
     CodeWikiPresence: {
       refresh: force => refreshCalls.push(Boolean(force)),
+      notifyAccountSessionCheck: id => individualChecks.push(id),
       notifySessionCheck: () => { notifyCount++; return Promise.resolve(true); }
     },
     CodeWikiAuth: {
@@ -56,13 +59,60 @@ async function testAdminMembersLogoutAll() {
   const host = node('adminMembersPage');
 
   api.setUser({ id: 'adm-1', role: 'admin' });
-  requests.shift().resolve({ data: [] });
+  requests.shift().resolve({ data: [
+    {id:'a', username:'account1', full_name:'<학생>', status:'approved', access_blocked:false},
+    {id:'b', username:'account2', full_name:'학생 2', status:'approved', access_blocked:false}
+  ] });
   await flush();
   assert.equal(host.innerHTML.includes('data-logout-all'), false, 'students info page does not show 전원 로그아웃 button');
 
   // Switch to accounts management page (#admin/accounts), where 전원 로그아웃 lives.
   api.openRoute('#admin/accounts');
   assert.ok(host.innerHTML.includes('data-logout-all'), 'accounts page header renders 전원 로그아웃 button');
+  const table = node('membersTable');
+  const access = id => host.events.click({target:{closest: s => s === '[data-access-student]' ? {dataset:{accessStudent:id}} : null}});
+  const confirmAccess = () => node('confirmStudentAccess').events.click();
+  assert.match(table.innerHTML, /data-access-student="a"[^>]*>접속 차단/);
+  access('missing');
+  assert.ok(!node('dialog').open);
+  access('a');
+  assert.match(node('dialog').innerHTML, /&lt;학생&gt;[\s\S]*account1/);
+  assert.doesNotMatch(node('dialog').innerHTML, /<학생>/);
+  node('cancelAccess').events.click();
+  assert.equal(requests.length, 0);
+  access('a');
+  confirmAccess();
+  confirmAccess();
+  assert.equal(requests.length, 1);
+  const block = requests.shift();
+  assert.equal(block.name, 'cw_admin_set_student_access');
+  assert.deepEqual({...block.args}, {p_token:'admin-token', p_target_id:'a', p_blocked:true});
+  assert.deepEqual(individualChecks, []);
+  block.resolve({data:{ok:true, user_id:'a', access_blocked:true}});
+  await flush();
+  assert.deepEqual(individualChecks, ['a']);
+  assert.equal(notifyCount, 0);
+  assert.ok(!node('dialog').open);
+  assert.match(table.innerHTML, /차단 중[\s\S]*data-access-student="a"[^>]*>차단 해제/);
+  assert.match(table.innerHTML, /data-access-student="b"[^>]*>접속 차단/);
+  host.events.change({target:{id:'membersBlockedOnly', checked:true}});
+  assert.doesNotMatch(table.innerHTML, /account2/);
+  access('a');
+  confirmAccess();
+  requests.shift().resolve({data:{ok:true, user_id:'b', access_blocked:false}});
+  await flush();
+  assert.ok(node('dialog').open, 'a response for a different student cannot change this row');
+  assert.match(table.innerHTML, /차단 해제/);
+  confirmAccess();
+  const unblock = requests.shift();
+  assert.deepEqual({...unblock.args}, {p_token:'admin-token', p_target_id:'a', p_blocked:false});
+  unblock.resolve({data:{ok:true, user_id:'a', access_blocked:false}});
+  await flush();
+  assert.equal(node('dialog').open, false);
+  assert.doesNotMatch(table.innerHTML, /account1/);
+  host.events.change({target:{id:'membersBlockedOnly', checked:false}});
+  assert.match(table.innerHTML, /data-access-student="a"[^>]*>접속 차단/);
+  assert.deepEqual(individualChecks, ['a'], 'unblock does not sign out a newly logged-in student');
 
   // Open confirmation dialog and trigger logout-all with duplicate-click guard.
   host.events.click({ target: { closest: sel => sel === '[data-logout-all]' ? {} : null } });
@@ -91,6 +141,15 @@ async function testAdminMembersLogoutAll() {
   assert.equal(node('dialog').open, true);
   assert.match(node('logoutAllMessage').textContent, /아직 서버에 적용/);
   assert.ok(!node('logoutAllMessage').textContent.includes('raw postgres'));
+  node('cancelLogoutAllBtn').events.click();
+  access('b');
+  confirmAccess();
+  const late = requests.shift();
+  api.setUser(null);
+  late.resolve({data:{ok:true, user_id:'b', access_blocked:true}});
+  await flush();
+  assert.deepEqual(individualChecks, ['a']);
+  assert.equal(host.innerHTML, '');
 }
 
 // 2. Presence: Realtime broadcast wakeup, spoofed-broadcast safety, authoritative CW_ADMIN_LOGOUT redirect, hidden tab deferral & cleanup.
@@ -191,7 +250,7 @@ async function testAuthForcedLogoutPopup() {
   const saved = new Map([[key, 'revoked-token']]);
   const nodes = new Map();
   const docListeners = new Map();
-  let landingNotice = '';
+  let landingNotice = '', reason = 'admin_logout_all';
 
   function get(id) {
     if (!nodes.has(id)) {
@@ -217,7 +276,7 @@ async function testAuthForcedLogoutPopup() {
     onLandingNotice: msg => { landingNotice = msg || ''; },
     window: {
       location: { hash: '#doc/unit-01' },
-      supabase: { createClient: () => ({ rpc: async () => ({ data: { forced_logout: true, reason: 'admin_logout_all' } }) }) },
+      supabase: { createClient: () => ({ rpc: async () => ({ data: { forced_logout: true, reason } }) }) },
       scrollTo() {}
     },
     AbortController, setTimeout, clearTimeout,
@@ -253,6 +312,12 @@ async function testAuthForcedLogoutPopup() {
   // Repeat handleForcedLogout when already logged out is a no-op.
   context.window.CodeWikiAuth.handleForcedLogout('관리자에 의해 로그아웃되었습니다.');
   assert.equal(get('forcedLogoutModal').classList.contains('hidden'), true);
+  saved.set(key, 'blocked-token');
+  reason = 'admin_access_blocked';
+  await context.window.refresh();
+  assert.equal(saved.has(key), false);
+  assert.match(landingNotice, /접속을 차단/);
+  assert.match(get('forcedLogoutModal').innerHTML, /해제는 관리자에게 문의/);
 }
 
 (async () => {
