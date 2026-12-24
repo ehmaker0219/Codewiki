@@ -1,4 +1,4 @@
-/* Textbook contents transcribed from the supplied BC400 (3 pages), BC430 (2 pages), BC410 (2 pages), and BC405 (3 pages) contents pages. */
+/* Textbook contents transcribed from the supplied BC400 (3 pages), BC430 (2 pages), BC410 (2 pages), BC405 (3 pages), and BC414 (2 pages) contents pages. */
 (() => {
   const docs = window.WIKI_DOCS;
 
@@ -169,79 +169,46 @@
 
   const bc405Units = [
     [1, 1, 'bc405-01', 'ABAP Reports 입문', 'Introduction to ABAP Reports', [
-      [3, 'Lesson: Using Standard Reports', ['bc405-01', 'unit-07'], '준비 중'],
-      [8, 'Lesson: Implementing a Simple List', ['bc405-01', 'unit-07', 'abap-useful-syntax'], '완료'],
-      [13, 'Exercise 1: Create Executable Programs with Includes', ['bc405-01'], '준비 중'],
-      [19, 'Exercise 2: Generate a List Using the WRITE Statement', ['bc405-01'], '준비 중']
+      [8, 'Lesson: Implementing a Simple List', ['bc405-01', 'unit-07', 'abap-useful-syntax'], '완료']
     ]],
     [2, 27, 'bc405-02', 'Selection Screens', 'Selection Screens', [
       [29, 'Lesson: Implementing a Selection Screen', ['bc405-02', 'unit-07', 'abap-thinking-flow'], '완료'],
-      [41, 'Exercise 3: Implement a Selection Screen', ['bc405-02'], '준비 중'],
       [47, 'Lesson: Implementing Multiple Selection Screens', ['bc405-02', 'bc410-05', 'bc410-06'], '완료'],
-      [53, 'Exercise 4: Define Tabstrips on a Selection Screen', ['bc405-02', 'bc410-06'], '준비 중'],
-      [59, 'Lesson: Implementing Input Checks and Creating Variants', ['bc405-02', 'unit-07', 'bc430-09', 'sap-gui-shortcuts'], '진행 중 · Input Checks'],
-      [65, 'Exercise 5: Implement Input Checks and Create Variants', ['bc405-02'], '준비 중'],
-      [69, 'Lesson: Modifying the Selection Screen at Runtime', ['bc405-02', 'bc410-01', 'bc410-04'], '완료'],
-      [73, 'Exercise 6: Change a Selection Screen at Runtime', ['bc405-02'], '준비 중']
+      [59, 'Lesson: Implementing Input Checks and Creating Variants', ['bc405-02', 'unit-07', 'bc430-09', 'sap-gui-shortcuts'], '실습 정리 · Input Checks'],
+      [69, 'Lesson: Modifying the Selection Screen at Runtime', ['bc405-02', 'bc410-01', 'bc410-04'], '완료']
     ]],
     [3, 85, 'bc405-03', 'SAP List Viewer (ALV) 생성', 'SAP List Viewer (ALV) Creation', [
-      [87, 'Lesson: Using ALV Functionality', ['bc405-03'], '준비 중'],
       [94, 'Lesson: Preparing the Container Screen for an ALV Grid Control', ['bc405-03', 'bc410-01', 'screen-program-structure'], '완료'],
-      [107, 'Exercise 7: Prepare the Container Screen for the ALV Grid Control', ['bc405-03'], '준비 중'],
-      [115, 'Lesson: Displaying Data using an ALV Grid', ['bc405-03', 'unit-04', 'abap-thinking-flow'], '진행 중 · 최초 표시'],
-      [133, 'Exercise 8: Display Data in the ALV Grid Control', ['bc405-03'], '준비 중']
+      [115, 'Lesson: Displaying Data using an ALV Grid', ['bc405-03', 'unit-04', 'abap-thinking-flow'], '실습 정리 · 최초 표시']
     ]],
     [4, 143, 'bc405-04', 'ALV Design', 'ALV Design', [
       [144, 'Lesson: Programming Layout Variant Functionality in the ALV Grid', ['bc405-04'], '완료'],
-      [147, 'Exercise 9: Provide Layout Variants in an ALV Grid', ['bc405-04'], '준비 중'],
       [153, 'Lesson: Changing the Layout of the ALV Grid', ['bc405-04'], '완료'],
       [158, 'Lesson: Adapting the Appearance of the ALV Grid', ['bc405-04'], '완료'],
-      [165, 'Exercise 10: Control the Layout of an ALV Grid', ['bc405-04'], '준비 중'],
-      [173, 'Lesson: Adapting the ALV Grid Control using the Field Catalog', ['bc405-04'], '완료'],
-      [187, 'Exercise 11: Change the Properties of Columns Using the Field Catalog', ['bc405-04'], '준비 중']
+      [173, 'Lesson: Adapting the ALV Grid Control using the Field Catalog', ['bc405-04'], '완료']
     ]],
     [5, 199, 'bc405-05', 'ALV Events and Methods', 'ALV Events and Methods', [
       [200, 'Lesson: Handling Events of the ALV Grid Control', ['bc405-05', 'unit-04', 'bc405-03'], '실습 정리 · C01 Include · SET HANDLER · DOUBLE_CLICK · HOTSPOT_CLICK'],
-      [211, 'Exercise 12: Handle the Double-Click Event in the ALV Grid', ['bc405-05'], '준비 중'],
       [216, 'Lesson: Handling Additional Events of the ALV Grid', ['bc405-05', 'bc405-04', 'bc410-01'], '실습 정리 · BUTTON_CLICK'],
-      [225, 'Exercise 13: Output Page Headers in Print Lists', ['bc405-05'], '준비 중'],
       [231, 'Lesson: Calling Additional Methods of the ALV Grid', ['bc405-05', 'bc405-04'], '실습 정리 · TOOLBAR · USER_COMMAND · ALV Grid Method'],
-      [235, 'Exercise 14: Add Custom Functions to the ALV Toolbar', ['bc405-05'], '준비 중'],
-      [243, 'Lesson: Implementing Context Menus for the ALV Grid', ['bc405-05', 'bc410-02', 'sap-tcode-reference'], '실습 정리 · CONTEXT_MENU_REQUEST · SE41 · CL_CTMENU'],
-      [251, 'Exercise 15: Implement a Context Menu for the ALV Grid Control', ['bc405-05'], '준비 중']
+      [243, 'Lesson: Implementing Context Menus for the ALV Grid', ['bc405-05', 'bc410-02', 'sap-tcode-reference'], '실습 정리 · CONTEXT_MENU_REQUEST · SE41 · CL_CTMENU']
     ]],
-    [6, 265, 'bc405-06', 'Logical Databases 데이터 조회', 'Data Retrieval With Logical Databases', [
-      [267, 'Lesson: Explaining the Functionality of Logical Databases', ['bc405-06'], '준비 중'],
-      [271, 'Lesson: Retrieving Data using Logical Databases', ['bc405-06'], '준비 중'],
-      [281, 'Exercise 16: Implement a List Whose Data Is Read From a Logical Database', ['bc405-06'], '준비 중'],
-      [287, 'Lesson: Using Advanced Functionality of Logical Databases', ['bc405-06'], '준비 중'],
-      [291, 'Exercise 17: Use GET LATE events and add to the Selection Screen of a Logical Database', ['bc405-06'], '준비 중']
+    [7, 301, 'bc405-07', 'FOR ALL ENTRIES로 데이터 조회', 'Data Retrieval without Logical Databases', [
+      [302, 'Lesson: Reading Data from Multiple Database Tables', ['bc405-07', 'unit-05', 'unit-06', 'abap-sql-guide'], '실습 정리 · FOR ALL ENTRIES · DELETE ADJACENT DUPLICATES']
     ]],
-    [7, 301, 'bc405-07', 'Non-LDB 데이터 조회 (JOIN · 집계)', 'Data Retrieval without Logical Databases', [
-      [302, 'Lesson: Reading Data from Multiple Database Tables', ['bc405-07', 'unit-05', 'unit-06', 'abap-sql-guide'], '실습 정리 · FOR ALL ENTRIES · DELETE ADJACENT DUPLICATES'],
-      [311, 'Exercise 18: Use an Inner Join for Data Retrieval', ['bc405-07'], '준비 중'],
-      [316, 'Lesson: Implementing Aggregate Functions and Grouping in a SELECT Statement', ['bc405-07', 'abap-sql-guide'], '준비 중'],
-      [321, 'Exercise 19: Implement Aggregations and GROUP BY in a SELECT Statement', ['bc405-07'], '준비 중'],
-      [325, 'Lesson: Implementing HAVING and ORDER BY Clauses in SELECT Statements', ['bc405-07', 'abap-sql-guide'], '준비 중'],
-      [327, 'Exercise 20: Implement GROUP BY, HAVING, and ORDER BY in a SELECT Statement', ['bc405-07'], '준비 중']
-    ]],
-    [8, 339, 'bc405-08', 'ABAP Report에서 타 Program 호출', 'The Call of Other Programs from ABAP Reports', [
-      [340, 'Lesson: Calling Programs and Passing Data', ['bc405-08'], '준비 중'],
-      [359, 'Exercise 21: Call other programs from an ABAP Report', ['bc405-08'], '준비 중']
-    ]],
-    [9, 371, 'bc405-09', 'Background Processing', 'Background Processing', [
-      [372, 'Lesson: Performing Background Processing', ['bc405-09', 'unit-01'], '준비 중'],
-      [375, 'Exercise 22: Perform Background Processing', ['bc405-09'], '준비 중']
-    ]],
-    [10, 383, 'bc405-10', 'ALV Object Model', 'ALV Object Model', [
-      [384, 'Lesson: Displaying Data with the ALV Object Model', ['bc405-10', 'abap-thinking-flow'], '준비 중'],
-      [391, 'Exercise 23: Create a Full Screen ALV using the ALV Object Model', ['bc405-10'], '준비 중'],
-      [395, 'Lesson: Adapting the ALV Object Model Output', ['bc405-10'], '준비 중'],
-      [397, 'Exercise 24: Create a Classic List ALV using the ALV Object Model', ['bc405-10'], '준비 중'],
-      [401, 'Lesson: Adapting the Properties of an ALV', ['bc405-10'], '준비 중'],
-      [407, 'Exercise 25: Adapt Properties of an ALV created using the ALV Object Model', ['bc405-10'], '준비 중']
+    [8, 339, 'bc405-08', 'ABAP Report에서 다른 Program 호출', 'The Call of Other Programs from ABAP Reports', [
+      [340, 'Lesson: Calling Programs and Passing Data', ['bc405-08', 'bc405-02', 'sap-tcode-reference', 'sap-gui-programs'], '실습 정리 · SUBMIT · ABAP Memory · SHDB · BDC']
     ]]
   ];
+
+  // Keep the printed order and progress of both Lessons and Exercises.
+  const bc414Units = Object.values(docs).filter(doc => doc.course === 'BC414').map(doc => {
+    const { number, page, koTitle, enTitle, contents } = doc.unitMeta;
+    const entries = contents.map(({ page, label, name, status }) => [
+      page, label + ': ' + name, number === 1 && page === 2 ? [doc.id, 'abap-sql-guide', 'unit-06'] : [doc.id], status
+    ]);
+    return [number, page, doc.id, koTitle, enTitle, entries];
+  });
 
   // Attach textbook references onto each target document.
   const attachParts = (course, list) => {
@@ -261,13 +228,14 @@
   attachParts('BC430', bc430Units);
   attachParts('BC410', bc410Units);
   attachParts('BC405', bc405Units);
+  attachParts('BC414', bc414Units);
 
-  // Refresh reference documents' related links now that BC400, BC430, BC410 & BC405 Units exist.
+  // Refresh reference documents' related links now that BC400, BC430, BC410, BC405 & BC414 Units exist.
   for (const refId of ['abap-useful-syntax', 'sap-gui-shortcuts', 'sap-tcode-reference']) {
     const rel = docs[refId]?.sections?.find(s => s.title === '관련 문서');
     if (!rel) continue;
     rel.blocks[0].paragraphs = rel.blocks[0].paragraphs.map(p =>
-      p.replace(/\[\[((?:unit|bc430|bc410|bc405)-\d+)\|([^\]]+)\]\]/g, (_, id, label) => `[[${id}|${docs[id]?.title || label}]]`)
+      p.replace(/\[\[((?:unit|bc430|bc410|bc405|bc414)-\d+)\|([^\]]+)\]\]/g, (_, id, label) => `[[${id}|${docs[id]?.title || label}]]`)
     );
   }
 
@@ -285,7 +253,7 @@
     return [
       `Unit ${number}`,
       `p. ${page}`,
-      `[[${unitId}|${koTitle}]]<br><small><span data-no-autolink>${enTitle}</span></small>`,
+      `[[${unitId}|${koTitle}]]` + (koTitle === enTitle ? '' : `<br><small><span data-no-autolink>${enTitle}</span></small>`),
       `Lesson ${lessonCount}개${exText}`,
       unitStatus(entries)
     ];
@@ -295,7 +263,8 @@
     BC400: 'Unit 1–7 · 13',
     BC430: 'Unit 1–9 · Ex 1–20',
     BC410: 'Unit 1–6 · Ex 1–8',
-    BC405: 'Unit 1–10 · Ex 1–25'
+    BC405: 'Unit 1–5 · 7–8',
+    BC414: 'Unit 1–10 · Ex 1–8'
   };
 
   const buildUnitSections = (tabId, course, list) => [
@@ -304,17 +273,22 @@
       badge: course,
       title: `${course} 한눈에 보기 (${courseOverviewRange[course] || ''})`,
       blocks: [
-        { type: 'table', headers: ['Unit', '교재 p.', '단원명 (한글 · 영문 원제)', 'Lesson · Exercise', '상태'], rows: buildSummaryRows(list) }
+        { type: 'table', headers: ['Unit', '교재 p.', '단원명', 'Lesson · Exercise', '상태'], rows: buildSummaryRows(list) }
       ]
     },
     ...list.map(([number, page, unitId, koTitle, enTitle, entries]) => ({
       tab: tabId,
       badge: `${course} U${number}`,
       page: `p. ${page}`,
-      title: `${course} Unit ${number} · ${koTitle} (${enTitle})`,
+      title: `${course} Unit ${number} · ${koTitle}` + (koTitle === enTitle ? '' : ` (${enTitle})`),
       blocks: [
         { type: 'text', paragraphs: [`**${course} 교재 p. ${page}** · [[${unitId}|${course} Unit ${number} 문서 바로 열기]]`] },
-        {
+        course === 'BC414' ? {
+          type: 'table',
+          headers: ['페이지', '구분', '교재 목차', '상태'],
+          rows: docs[unitId].unitMeta.contents.map(({page, label, name, status}) =>
+            [String(page), label, `[[${unitId}|${name}]]`, status])
+        } : {
           type: 'table',
           headers: ['페이지', 'Lesson · Exercise', '상태', '연결 문서'],
           rows: entries.map(([entryPage, entryTitle, targets = [], status = '준비 중']) => [
@@ -330,9 +304,9 @@
 
   docs['abap-textbook'] = {
     id: 'abap-textbook', track: 'abap', categoryId: '', stepNum: '',
-    title: '교재 목차', subtitle: 'BC400 (Unit 1–7 · 13) / BC430 (Unit 1–9 · Ex 1–20) / BC410 (Unit 1–6 · Ex 1–8) / BC405 (Unit 1–10 · Ex 1–25)',
-    aliases: ['교재 목차', 'BC400 교재 목차', 'BC430 교재 목차', 'BC410 교재 목차', 'BC405 교재 목차', '학습 로드맵', '전체 학습 목차'], tcodes: [],
-    specs: { 'BC400': 'Course Overview p. ix · Unit 1–7 · 13', 'BC430': 'Course Overview p. vii · Unit 1–9', 'BC410': 'Course Overview p. vii · Unit 1–6', 'BC405': 'Course Overview p. ix · Unit 1–10', '반영 범위': '2026-11-11 ~ 12-23' },
+    title: '교재 목차', subtitle: 'BC400 (Unit 1–7 · 13) / BC430 (Unit 1–9 · Ex 1–20) / BC410 (Unit 1–6 · Ex 1–8) / BC405 (Unit 1–5 · 7–8) / BC414 (Unit 1–10 · Ex 1–8)',
+    aliases: ['교재 목차', 'BC400 교재 목차', 'BC430 교재 목차', 'BC410 교재 목차', 'BC405 교재 목차', 'BC414 교재 목차', '학습 로드맵', '전체 학습 목차'], tcodes: [],
+    specs: { 'BC400': 'Course Overview p. ix · Unit 1–7 · 13', 'BC430': 'Course Overview p. vii · Unit 1–9', 'BC410': 'Course Overview p. vii · Unit 1–6', 'BC405': 'Course Overview p. ix · Unit 1–5 · 7–8', 'BC414': 'Course Overview p. vii · Unit 1–10', '반영 범위': '2026-11-11 ~ 12-24' },
     defaultTab: 'bc400',
     hideAllTab: true,
     tabsAboveToc: true,
@@ -342,23 +316,31 @@
       { id: 'bc400', kind: 'lesson', badge: 'BC400', hideCount: true, label: 'ABAP 기초 (Unit 1–7 · 13)', desc: 'BC400 ABAP Workbench Foundations (Course Overview p. ix · Unit 1–7 · 13) 수업 반영 목차입니다.' },
       { id: 'bc430', kind: 'exercise', badge: 'BC430', hideCount: true, label: 'ABAP Dictionary (Unit 1–9)', desc: 'BC430 ABAP Dictionary (Course Overview p. vii · Unit 1–9 · Exercise 1–20) 전체 목차입니다.' },
       { id: 'bc410', kind: 'lesson', badge: 'BC410', hideCount: true, label: 'Screen Programming (Unit 1–6)', desc: 'BC410 Programming User Dialogs with Classical Screens (Course Overview p. vii · Unit 1–6 · Exercise 1–8) 수업 반영 목차입니다.' },
-      { id: 'bc405', kind: 'exercise', badge: 'BC405', hideCount: true, label: 'ABAP Reports · ALV (Unit 1–10)', desc: 'BC405 Programming ABAP Reports (Course Overview p. ix · Unit 1–10 · Exercise 1–25) 전체 목차입니다.' }
+      { id: 'bc405', kind: 'exercise', badge: 'BC405', hideCount: true, label: 'ABAP Reports · ALV (Unit 1–5 · 7–8)', desc: '12월 24일에 마친 BC405 수업 범위입니다. 교재의 Unit 번호를 그대로 사용합니다.' },
+      { id: 'bc414', kind: 'lesson', badge: 'BC414', hideCount: true, label: 'Database Updates (Unit 1–10)', desc: 'BC414 Programming Database Updates · Course Overview p. vii · Unit 10개 · Lesson 15개 · Exercise 8개' }
     ],
-    summary: '아래 탭에서 **BC400 (ABAP 기초 · Unit 1–7 · 13)**, **BC430 (ABAP Dictionary · Unit 1–9)**, **BC410 (Screen Programming · Unit 1–6)**, **BC405 (ABAP Reports · ALV · Unit 1–10)** 교재를 전환해 단원별 Lesson · Exercise와 페이지 번호를 확인할 수 있습니다.',
+    summary: '아래 탭에서 **BC400 (ABAP 기초 · Unit 1–7 · 13)**, **BC430 (ABAP Dictionary · Unit 1–9)**, **BC410 (Screen Programming · Unit 1–6)**, **BC405 (ABAP Reports · ALV · Unit 1–5 · 7–8)**, **BC414 (Database Updates · Unit 1–10)** 교재를 전환해 단원별 Lesson · Exercise와 페이지 번호를 확인할 수 있습니다.',
     sections: [
       ...buildUnitSections('bc400', 'BC400', bc400Units),
       ...buildUnitSections('bc430', 'BC430', bc430Units),
       ...buildUnitSections('bc410', 'BC410', bc410Units),
-      ...buildUnitSections('bc405', 'BC405', bc405Units)
+      ...buildUnitSections('bc405', 'BC405', bc405Units),
+      ...buildUnitSections('bc414', 'BC414', bc414Units)
     ]
   };
 
-  // Populate the home page (welcome-abap) with BC400, BC430, BC410, and BC405 overview tables.
+  // Home shows the new course first, then the existing review tables.
   if (docs['welcome-abap']?.sections?.[0]) {
     docs['welcome-abap'].sections[0].blocks = [
       { type: 'text', paragraphs: [
-        '[[abap-textbook|교재 목차 (BC400 · BC430 · BC410 · BC405)]]에서 BC400·BC430·BC410·BC405 탭을 전환해 전체 Lesson · Exercise와 페이지 번호를 한눈에 볼 수 있습니다. 각 Unit 페이지 안에서 Lesson과 Exercise를 탭으로 전환해 학습하세요.'
+        '[[abap-textbook|BC414 한눈에 보기]]에서 Unit 10개와 Lesson 15개, Exercise 8개의 페이지를 확인하세요. 12/24 수업은 [[bc405-08|Program 호출과 데이터 전달]]에서 [[bc414-01|INSERT로 DB Table에 한 행 또는 여러 행 추가하기]]로 이어집니다.'
       ] },
+      { type: 'text', paragraphs: ['**BC414 · Programming Database Updates · 12/24 시작**'] },
+      {
+        type: 'table',
+        headers: ['BC414 Unit', '교재에서 찾기', '시작 페이지'],
+        rows: bc414Units.map(([number, page, id, title]) => [`Unit ${number}`, `[[${id}|${title}]]`, `p. ${page}`])
+      },
       { type: 'text', paragraphs: ['**BC400 · ABAP 기초 (Unit 1–7 · 13)**'] },
       {
         type: 'table',
@@ -392,16 +374,16 @@
           ['화면 확장 · 제어', '[[bc410-05|Unit 5]] · [[bc410-06|Unit 6]]', 'Subscreens (CALL SUBSCREEN) · Tabstrip Controls (Local/PAI Scrolling) (Ex 7–8)', '필기 정리 · 예제']
         ]
       },
-      { type: 'text', paragraphs: ['**BC405 · Programming ABAP Reports / ALV (Unit 1–10 · Exercise 1–25)**'] },
+      { type: 'text', paragraphs: ['**BC405 · Programming ABAP Reports / ALV (Unit 1–5 · 7–8) · 12/24 마무리**'] },
       {
         type: 'table',
         headers: ['단계', 'BC405 Unit', '핵심 학습 내용', '상태'],
         rows: [
-          ['Report · Selection', '[[bc405-01|Unit 1]] · [[bc405-02|Unit 2]]', 'WRITE 목록 서식 · Selection Screen 입력과 배치 · TABBED BLOCK · Input Check · F1/F4 · MODIF ID · PUSHBUTTON과 SSCRFIELDS-UCOMM', '진행 중'],
+          ['Report · Selection', '[[bc405-01|Unit 1]] · [[bc405-02|Unit 2]]', 'WRITE 목록 서식 · Selection Screen 입력과 배치 · TABBED BLOCK · Input Check · F1/F4 · MODIF ID · PUSHBUTTON과 SSCRFIELDS-UCOMM', '실습 정리'],
           ['ALV Grid', '[[bc405-03|Unit 3]] · [[bc405-04|Unit 4]]', 'Screen 0100 · Container · Grid 최초 표시 · [[bc405-04|Layout Variant]] · Sort · 신호등 · 행과 Cell 색상 · Toolbar 기능 숨기기 · [[bc405-04|Field Catalog 직접 만들기]] · [[bc405-04|LVC_FIELDCATALOG_MERGE]]', 'Unit 4 · Lesson 4개 정리'],
           ['ALV Events', '[[bc405-05|Unit 5]]', '[[bc405-05|C01 Include]] · [[bc405-05|SET HANDLER]] · [[bc405-05|DOUBLE_CLICK]] · [[bc405-05|HOTSPOT_CLICK]] · [[bc405-05|ALV List에 Button 넣기]] · [[bc405-05|ALV Toolbar에 Button 추가하기]] · [[bc405-05|ALV Grid Method]] · [[bc405-05|Context Menu]]', 'Lesson 4개 실습 정리'],
-          ['데이터 조회', '[[bc405-06|Unit 6]] · [[bc405-07|Unit 7]]', '[[bc405-07|FOR ALL ENTRIES]] · [[bc405-07|DELETE ADJACENT DUPLICATES]] · Logical Databases · Inner Join · Aggregate · GROUP BY · HAVING · ORDER BY', 'Unit 7 · FOR ALL ENTRIES 실습 정리'],
-          ['호출 · 배치 · SALV', '[[bc405-08|Unit 8]] · [[bc405-09|Unit 9]] · [[bc405-10|Unit 10]]', 'Calling Programs · Background Processing · ALV Object Model(Full Screen/Classic List ALV) (Ex 21–25)', '준비 중']
+          ['데이터 조회', '[[bc405-07|Unit 7]]', '[[bc405-07|FOR ALL ENTRIES]] · [[bc405-07|DELETE ADJACENT DUPLICATES]]', '실습 정리'],
+          ['Program 호출', '[[bc405-08|Unit 8]]', '[[bc405-08|SUBMIT]] · [[bc405-08|ABAP Memory]] · [[bc405-08|SHDB]] · [[bc405-08|CALL TRANSACTION]]', '실습 정리']
         ]
       }
     ];

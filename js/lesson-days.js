@@ -245,6 +245,16 @@
       from('bc405-05', 'ALV Grid Method · 현재 Cell과 선택한 Cell·행 구분하기'),
       from('bc405-05', 'Context Menu · 마우스 오른쪽 버튼으로 메뉴 열기'),
       from('bc405-07', 'FOR ALL ENTRIES · GT_SPFLI로 SFLIGHT 조회하기')
+    ]},
+    {date: '2026-12-24', source: '261224 목요일.md',
+     scheduleSummary: 'BC405 Unit 8 · SUBMIT · ABAP Memory · SHDB · BDC · CALL TRANSACTION · BC414 Unit 1 · Database Updates with ABAP Open SQL · INSERT FROM TABLE · ACCEPTING DUPLICATE KEYS',
+     summary: '[[bc405-08|BC405 Unit 8]]에서 다른 Report와 T-Code를 호출하고 데이터를 넘기는 방법을 정리했습니다. [[bc414-01|BC414 Unit 1]]에서는 DB Table에 한 행 또는 여러 행을 추가하고 중복 Key가 있을 때의 결과를 비교합니다.',
+     sections: [
+      from('bc405-08', 'SUBMIT으로 Report 호출하기'),
+      from('bc405-08', 'ABAP Memory로 Internal Table 전달하기'),
+      from('bc405-08', 'SHDB로 화면 입력 녹화하기'),
+      from('bc405-08', 'BDCDATA로 CALL TRANSACTION 실행하기'),
+      from('bc414-01', 'INSERT로 DB Table에 한 행 또는 여러 행 추가하기')
     ]}
   ];
   // Dates are rebuilt from explicit source associations, including split topics.
@@ -267,7 +277,7 @@
     docs[id] = {id, title, track:'abap', isDailyLesson:true, week, aliases:[], tcodes:[], specs:{},
       sourceFile:day.source, sourceTopics:[...new Set(day.sections.map(s => s.sourceDocId))],
       scheduleSummary,
-      summary:'해당 날짜의 원본 필기 범위로 정리했습니다. 설명과 학습용 예제는 이해를 돕기 위해 보완했습니다.', sections:day.sections};
+      summary:day.summary || '해당 날짜의 원본 필기 범위로 정리했습니다. 설명과 학습용 예제는 이해를 돕기 위해 보완했습니다.', sections:day.sections};
     return {date:day.date, title, docId:id, track:'abap', week, scheduleSummary, topics};
   });
 })();

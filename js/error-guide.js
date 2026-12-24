@@ -39,6 +39,7 @@
       'Internal Error',
       'Field is unknown', 'Type is unknown', 'is not valid', 'is not valid here', 'Incorrect nesting', 'CONVT_NO_NUMBER', 'GETWA_NOT_ASSIGNED',
       'OBJECTS_OBJREF_NOT_ASSIGNED', 'CALL_FUNCTION_CONFLICT_TYPE', 'ITAB_DUPLICATE_KEY',
+      'DBSQL_DUPLICATE_KEY_ERROR', 'SAPSQL_ARRAY_INSERT_DUPREC',
       'DATA_LENGTH_0', 'GEN_INCLUDE_NOT_EXEC', 'DYNPRO_NOT_FOUND',
       'DYNPRO_SYNTAX_ERROR', 'DYNP_TOO_MANY_RADIOBUTTONS_ON', 'DYNP_TO_MANY_RADIOBUTTONS_ON',
       'too many radio button', 'to many radio button', '라디오 버튼 덤프', 'LOAD_PROGRAM_NOT_FOUND', 'SYNTAX_ERROR',
@@ -388,6 +389,13 @@ ENDIF.`),
         note('단일 행 INSERT의 중복이 항상 Dump인 것은 아니에요', '`INSERT gs_flight INTO TABLE gt_flights`가 Primary Key 중복으로 삽입하지 못하면 sy-subrc = 4로 끝나는 경우가 있어요. Unique Secondary Key 위반이나 일괄 삽입 등은 예외·Dump 동작이 다를 수 있어요.'),
         text('[[unit-05|Internal Table의 종류와 접근]] · [[unit-05|행 추가·조회·수정·삭제]] · [[abap-thinking-flow|데이터 계산 방법 고르기 · 1순위부터 확인]]')),
 
+      section('dump', 'DBSQL_DUPLICATE_KEY_ERROR · SAPSQL_ARRAY_INSERT_DUPREC · DB Table에 넣을 Key가 겹쳐요',
+        note('INSERT … FROM TABLE에서 멈췄다면', '[[sap-tcode-reference|ST22]]에서 `CX_SY_OPEN_SQL_DB`와 오류가 난 INSERT 줄을 확인해요. DB Table에 이미 있는 행과 이번에 넣을 `gt_connect` 안의 행을 모두 확인해요.'),
+        steps(
+          ['중복된 Key를 찾아요', '[[sap-tcode-reference|SE11]]에서 DB Table의 Primary Key와 Unique Index를 확인하고 같은 값이 이미 있는지 비교해요.'],
+          ['중복 행을 건너뛰어도 되는지 확인해요', '건너뛰어도 될 때만 [[bc414-01|ACCEPTING DUPLICATE KEYS]]를 붙여요. 중복 행을 건너뛰면 `sy-subrc = 4`이고 다른 행은 들어갈 수 있어요.']
+        )),
+
       section('dump', 'DATA_LENGTH_0 · 부분 접근 길이가 0이에요',
         note('먼저 확인할 것', 'Short Text에 `Invalid substring access: Length 0`처럼 부분 접근 길이가 0이라는 설명이 있는지 봐요. 공식 사례에서는 Except.에 `CX_SY_RANGE_OUT_OF_BOUNDS`가 표시됩니다. 단순히 문자열이나 Internal Table이 비었다는 뜻으로 해석하지 않아요.'),
         steps(
@@ -587,6 +595,7 @@ ENDCASE.`),
     ['bc405-05', 'ALV List에 Button 넣기', 'ALV Button 오류'],
     ['bc405-05', 'ALV Toolbar에 Button 추가하기', 'ALV 버튼 안 보임'],
     ['bc405-05', 'Context Menu · 마우스 오른쪽 버튼으로 메뉴 열기', 'ALV Context Menu 안 보임'],
+    ['bc414-01', 'INSERT로 DB Table에 한 행 또는 여러 행 추가하기', 'DBSQL_DUPLICATE_KEY_ERROR'],
     ['screen-program-structure', null, 'Screen Program 오류']
   ];
   for (const [id, title, label] of connections) {

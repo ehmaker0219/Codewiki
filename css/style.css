@@ -2660,6 +2660,18 @@ body:not(.authenticated) .app-layout {
   color: #c4b5fd;
 }
 
+.unit-meta-pill.is-bc414 {
+  background: rgba(8, 145, 178, 0.12);
+  border-color: transparent;
+  color: #0e657d;
+}
+
+.step-num-badge.is-bc414,
+:root[data-theme="dark"] .unit-meta-pill.is-bc414 {
+  background: rgba(103, 232, 249, 0.14);
+  color: #a5f3fc;
+}
+
 .unit-meta-pill.is-exercise {
   background: var(--toss-green-soft);
   border-color: transparent;

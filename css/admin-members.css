@@ -22,9 +22,6 @@
 .members-count {margin-left:auto;}
 .members-filters input[type="checkbox"] {min-height:0;width:15px;height:15px;margin:0;accent-color:var(--toss-blue);}
 .members-table .members-blocked {display:flex;width:fit-content;margin-top:4px;white-space:nowrap;}
-.members-accounts .members-row-actions,.members-accounts .members-tool-toggles {flex-wrap:wrap;}
-.members-accounts .members-actions-cell {min-width:220px;}
-.members-accounts .members-access-btn {font-size:12px;min-height:32px;}
 .members-table-wrap {overflow-x:auto;border-radius:8px;}
 .members-table {width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.45;text-align:left;}
 .members-table caption {text-align:left;padding:6px 2px 10px;color:var(--text-muted);font-size:12px;}
@@ -91,6 +88,89 @@
 .members-col-nowrap {white-space:nowrap;font-variant-numeric:tabular-nums;}
 .members-name-cell {color:var(--text-strong);font-weight:600;}
 .members-id-cell {color:var(--text-sub);word-break:break-all;}
+
+/* Size the account list by available space, including when the sidebar is collapsed. */
+.members-page:has(#membersBlockedOnly) {container:accounts / inline-size;}
+.members-accounts {table-layout:fixed;}
+.members-accounts col.account-number {width:56px;}
+.members-accounts col.account-name {width:clamp(74px,8%,128px);}
+.members-accounts col.account-class {width:48px;}
+.members-accounts col.account-status {width:86px;}
+.members-accounts col.account-access {width:88px;}
+.members-accounts col.account-tools {width:226px;}
+.members-accounts col.members-actions-col {width:216px;}
+.members-table.members-accounts :is(th,td) {min-width:0;padding:10px 6px;text-align:center;white-space:nowrap;}
+.members-accounts :is(th:nth-child(2),th:nth-child(4),td.account-name,td.account-id) {text-align:left;}
+.members-accounts .account-name strong,.members-accounts td:is(.account-class,.account-id) {overflow:hidden;text-overflow:ellipsis;}
+.members-accounts .account-name strong {display:block;color:var(--text-strong);font-size:13.5px;}
+.members-accounts .account-id,.members-accounts .account-number {color:var(--text-sub);font-variant-numeric:tabular-nums;}
+.members-accounts .members-access-btn {background:var(--bg-card);border:1px solid var(--border-subtle);color:var(--text-sub);}
+.members-accounts .members-access-btn:hover {background:var(--toss-red-soft);color:var(--toss-red);}
+.members-accounts tr:has(.members-blocked) .members-access-btn {color:var(--toss-blue);background:var(--toss-blue-soft);border-color:transparent;}
+.members-accounts .members-tool-toggles {display:flex;justify-content:center;gap:4px;}
+.members-accounts .members-tool-toggle {justify-content:center;gap:4px;padding:4px 7px;min-height:30px;}
+.members-accounts .members-row-actions {display:grid;grid-template-columns:1.15fr 1fr;grid-template-areas:"preview edit" "reset logout";gap:4px;}
+.members-accounts [data-preview-student] {grid-area:preview;}
+.members-accounts [data-edit-username] {grid-area:edit;}
+.members-accounts [data-reset-student] {grid-area:reset;}
+.members-accounts [data-logout-student] {grid-area:logout;}
+.members-accounts .toss-chip-btn {height:30px;padding:0 8px;border-radius:6px;justify-content:center;font-size:12px;font-weight:600;}
+.members-accounts .members-danger-btn {border-color:transparent;background:transparent;}
+.members-accounts .members-danger-btn:hover:not(:disabled) {background:var(--toss-red-soft);color:var(--toss-red);}
+.members-accounts button:focus-visible {outline-offset:1px;}
+@container accounts (min-width:1120px) {
+  .members-accounts col.members-actions-col {width:388px;}
+  .members-accounts col.account-tools {width:236px;}
+  .members-accounts .members-row-actions {grid-template-columns:1.1fr 1fr 1.2fr .8fr;grid-template-areas:"preview edit reset logout";}
+  .members-accounts tbody tr {height:66px;}
+}
+@container accounts (width < 890px) {
+  .members-accounts,.members-accounts thead,.members-accounts tbody {display:block;}
+  .members-accounts colgroup,.members-accounts th:nth-child(n+6) {display:none;}
+  .members-accounts thead tr {display:flex;align-items:center;flex-wrap:wrap;gap:0 10px;padding:4px 8px;background:var(--bg-subtle);border-radius:8px;}
+  .members-table.members-accounts :is(th,td) {padding:0;border:none;text-align:left;}
+  .members-accounts .members-sort {gap:3px;min-height:32px;}
+  .members-accounts tbody tr {
+    display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;
+    grid-template-areas:"number name class status" "number id id id" "tools tools tools access" "actions actions actions actions";
+    gap:6px 10px;padding:14px 12px;border-bottom:1px solid var(--border-subtle);
+  }
+  .members-accounts td.account-number {grid-area:number;align-self:start;min-width:24px;font-weight:600;}
+  .members-accounts td.account-number::before {content:"#";}
+  .members-accounts td.account-name {grid-area:name;display:flex;align-items:center;gap:6px;}
+  .members-accounts .members-blocked {margin:0;}
+  .members-accounts td.account-id {grid-area:id;}
+  .members-accounts td.account-class {grid-area:class;max-width:80px;}
+  .members-accounts td.account-status {grid-area:status;}
+  .members-accounts td.account-access {grid-area:access;justify-self:end;}
+  .members-accounts td.account-tools {grid-area:tools;}
+  .members-accounts .account-tools .admin-feed-dash {display:inline-flex;align-items:center;min-height:36px;}
+  .members-accounts .members-tool-toggles {justify-content:flex-start;}
+  .members-accounts .members-actions-cell {grid-area:actions;}
+  .members-accounts .members-row-actions {grid-template-columns:1.1fr 1fr 1.2fr .8fr;grid-template-areas:"preview edit reset logout";}
+  .members-accounts .toss-chip-btn,.members-accounts .members-tool-toggle {height:36px;}
+  .members-filters input[type=checkbox] {flex:none;}
+  .members-filters label {min-width:0;}
+  .members-filters select {min-width:0;max-width:130px;}
+}
+@container accounts (640px <= width < 890px) {
+  .members-accounts tbody tr {
+    grid-template-columns:30px minmax(0,1fr) 36px 68px 224px 82px;
+    grid-template-areas:"number name class status tools access" ". id actions actions actions actions";
+  }
+  .members-accounts td.account-number {align-self:center;}
+  .members-accounts .members-row-actions {max-width:420px;margin-left:auto;}
+}
+@container accounts (width < 440px) {
+  .members-accounts thead tr {gap:0 4px;justify-content:space-between;font-size:12px;}
+  .members-accounts tbody tr {padding-inline:4px;column-gap:6px;grid-template-areas:"number name class status" "id id access access" "tools tools tools tools" "actions actions actions actions";}
+  .members-accounts .members-tool-toggle {flex:1;}
+  .members-accounts .members-row-actions {grid-template-columns:1fr 1fr;grid-template-areas:"preview edit" "reset logout";}
+  .members-filters {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+  .members-filters label:first-child {grid-column:1/-1;}
+  .members-filters :is(input[type=search],select) {min-width:0;flex:1;}
+  .members-filters .members-count {justify-self:end;}
+}
 
 /* Full-page Student Approval view (#admin/approvals) */
 .admin-approval-page .sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;}

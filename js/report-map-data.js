@@ -70,7 +70,7 @@
             keywords: ['AT SELECTION-SCREEN', '검사', '검증', '오류', '에러', 'MESSAGE', '권한', '비었는지', 'PUSHBUTTON', 'SSCRFIELDS-UCOMM', 'AT SELECTION-SCREEN OUTPUT', 'MODIF ID'],
             link: link('flow', '입력값 검증 · 권한 체크', '입력값 검사')},
           {id: 'execution', label: '실행 버튼을 누른 뒤 조회와 계산은 START-OF-SELECTION에 적어야 해요',
-            keywords: ['START-OF-SELECTION', '실행', 'F8', '메인 로직', '조회 시작'],
+            keywords: ['START-OF-SELECTION', '실행', 'F8', '메인 로직', '조회 시작', 'SUBMIT', 'ABAP Memory', 'CALL TRANSACTION', 'BDC', 'SHDB', 'INSERT', 'ACCEPTING DUPLICATE KEYS'],
             link: link('flow', '메인 처리 로직', '실행 시 조회와 계산')}
         ]
       },

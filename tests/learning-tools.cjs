@@ -20,7 +20,7 @@ assert.ok(errorGuide.sections.every(section=>errorGuide.sectionTabs.some(tab=>ta
 for(const term of [
   'BCD_ZERODIVIDE','COMPUTE_FLOAT_ZERODIVIDE','COMPUTE_INT_ZERODIVIDE',
   'CONVT_NO_NUMBER','GETWA_NOT_ASSIGNED','OBJECTS_OBJREF_NOT_ASSIGNED',
-  'CALL_FUNCTION_CONFLICT_TYPE','ITAB_DUPLICATE_KEY',
+  'CALL_FUNCTION_CONFLICT_TYPE','ITAB_DUPLICATE_KEY','DBSQL_DUPLICATE_KEY_ERROR','SAPSQL_ARRAY_INSERT_DUPREC',
   'DATA_LENGTH_0','GEN_INCLUDE_NOT_EXEC','DYNPRO_NOT_FOUND','DYNPRO_SYNTAX_ERROR',
   'LOAD_PROGRAM_NOT_FOUND','SYNTAX_ERROR','TYPELOAD_NEW_VERSION',
   'COLLECT_OVERFLOW','COLLECT_OVERFLOW_TYPE_P','CALL_METHOD_CONFLICT_TYPE',
@@ -236,8 +236,49 @@ const bc410Contents = docs['abap-textbook'].sections.filter(section => section.t
 assert.equal(bc410Contents.length, 7);
 assert.ok(JSON.stringify(bc410Contents).includes('[[bc410-06|'));
 assert.doesNotMatch(JSON.stringify(bc410Contents), /준비 중|Creating Input\/Output Fields|Creating Pushbuttons/);
-assert.doesNotMatch(JSON.stringify(docs), /bc410-0[789]/);
-assert.ok(JSON.stringify(docs['abap-textbook']).includes('[[bc405-10|'));
+assert.doesNotMatch(JSON.stringify(docs), /bc410-0[789]|\[\[bc405-(?:06|09|10)[|\]]/);
+const taughtBc405 = Object.values(docs).filter(doc => doc.course === 'BC405');
+assert.deepEqual(taughtBc405.map(doc => doc.unitNum), [1,2,3,4,5,7,8]);
+const bc405Contents = docs['abap-textbook'].sections.filter(s => s.tab === 'bc405');
+assert.equal(bc405Contents.length, 1 + taughtBc405.length);
+assert.doesNotMatch(JSON.stringify(bc405Contents), /준비 중|진행 중/);
+for (const doc of taughtBc405) {
+  assert.ok(doc.sectionTabs.every(tab => !tab.pending && doc.sections.some(s => s.tab === tab.id && s.blocks.length)), doc.id);
+  assert.ok(doc.sections.every(s => !s.pendingNote), doc.id);
+  assert.ok(JSON.stringify(bc405Contents).includes('[[' + doc.id + '|'), doc.id);
+}
+for (const removed of ['bc405-06','bc405-09','bc405-10']) {
+  assert.equal(docs[removed], undefined);
+  assert.equal(ctx.window.WIKI_DOC_REDIRECTS[removed], 'abap-textbook');
+  assert.equal(ctx.window.WIKI_DOC_REDIRECT_TABS[removed], 'bc405');
+}
+
+// Keep the printed Unit, Lesson and Exercise pages distinct in BC414 Contents.
+const bc414Pages = [
+  [1, [2], [15,21]], [31, [32], [37]], [49, [50,61,68], [57,77]],
+  [95, [97,103,127], [117]], [139, [141], []], [151, [152,175], [165]],
+  [185, [186], [203]], [213, [215], []], [227, [229], []], [239, [241], []]
+];
+const bc414Contents = docs['abap-textbook'].sections.filter(s => s.tab === 'bc414');
+assert.equal(bc414Contents.length, 1 + bc414Pages.length);
+assert.match(docs['abap-textbook'].specs.BC414, /Course Overview p\. vii\b/);
+assert.ok(JSON.stringify(docs['welcome-abap']).includes('[[bc414-01|'));
+let exerciseNumber = 0;
+for (const [i, [page, lessons, exercises]] of bc414Pages.entries()) {
+  const id = 'bc414-' + String(i + 1).padStart(2, '0');
+  const doc = docs[id];
+  assert.equal(doc.categoryId, 'abap-bc414');
+  assert.equal(doc.unitMeta.page, page, id);
+  assert.equal(doc.unitMeta.lessonCount, lessons.length, id);
+  assert.ok(JSON.stringify(bc414Contents[i + 1]).includes('[[' + id + '|'), id);
+  const entries = doc.textbookParts.find(p => p.course === 'BC414' && p.unit === i + 1).entries;
+  assert.deepEqual(Array.from(entries.filter(e => e.title.startsWith('Lesson:')), e => e.page), lessons, id);
+  assert.deepEqual(Array.from(entries.filter(e => e.title.startsWith('Exercise ')), e => [e.page, e.title.split(':')[0]]),
+    exercises.map(p => [p, 'Exercise ' + (++exerciseNumber)]), id);
+}
+for (const [term, id] of [['SAP Locking','bc414-03'], ['Cluster Tables','bc414-09'], ['Program-Controlled Program Calls','bc414-10']]) {
+  assert.ok(tools.search(index, term).some(hit => hit.doc.id === id), term);
+}
 assert.equal(docs['abap-textbook'].hideAllTab, true);
 assert.equal(docs['abap-textbook'].defaultTab, 'bc400');
 assert.equal(docs['abap-textbook'].filterTocByTab, true);
@@ -247,7 +288,9 @@ assert.equal(ctx.window.WIKI_DOC_REDIRECTS['bc410-textbook'], 'abap-textbook');
 assert.equal(ctx.window.WIKI_DOC_REDIRECT_TABS['bc410-textbook'], 'bc410');
 assert.equal(ctx.window.WIKI_DOC_REDIRECTS['bc405-textbook'], 'abap-textbook');
 assert.equal(ctx.window.WIKI_DOC_REDIRECT_TABS['bc405-textbook'], 'bc405');
-assert.deepEqual(Array.from(ctx.window.WIKI_CATEGORIES.filter(c=>c.track==='abap').slice(0,4),c=>c.id),['abap-bc405','abap-bc410','abap-bc430','abap-curriculum'],'sidebar textbook categories stack newest course on top');
+assert.equal(ctx.window.WIKI_DOC_REDIRECTS['bc414-textbook'], 'abap-textbook');
+assert.equal(ctx.window.WIKI_DOC_REDIRECT_TABS['bc414-textbook'], 'bc414');
+assert.deepEqual(Array.from(ctx.window.WIKI_CATEGORIES.filter(c=>c.track==='abap').slice(0,5),c=>c.id),['abap-bc414','abap-bc405','abap-bc410','abap-bc430','abap-curriculum'],'sidebar textbook categories stack newest course on top');
 assert.ok(!daily('17').sections.some(s=>s.title==='Local Class의 정의와 구현'));
 assert.ok(!JSON.stringify(daily('18')).includes('codewiki-rich-v1'));
 assert.ok(tools.search(index,'MOVE-CORRESPONDING').some(r=>r.doc.id==='unit-05'));
@@ -390,7 +433,8 @@ assert.ok(tools.search(index,'ZABAP_F##_19').some(r=>r.doc.id==='sap-gui-program
 assert.ok(tools.search(index,'ZBC410_F##').some(r=>r.doc.id==='sap-gui-programs'));
 const bc405Programs=docs['sap-gui-programs'].sections.filter(s=>s.tab==='zbc405');
 const catalogRows=bc405Programs[0].blocks.find(b=>b.type==='table').rows;
-const programNames=['ZALV_F##','ZBC405_ABAP_F##_01','ZBC405_F##_ALV','ZBC405_F##_COPY','ZBC405_F##_SOL','ZBC405_PROCESS','ZQUIZ_F##_11'];
+const programNames=['ZALV_F##','ZBC405_ABAP_F##_01','ZBC405_F##_ALV','ZBC405_F##_COPY','ZBC405_F##_SOL','ZBC405_PROCESS','ZQUIZ_F##_11',
+  'ZBC405_SUBMIT_F##','ZBC405_AMEM1_F##','ZBC405_BDC_F##'];
 assert.deepEqual(Array.from(catalogRows,row=>tools.plain(row[0])),programNames);
 assert.equal(catalogRows[3][1],'Program ZBC405_F##_SOL');
 assert.equal(catalogRows[4][1],'Include ZBC405_F##_SOL');
@@ -643,6 +687,32 @@ for (const term of ['ALV List에 Button 넣기', 'ALV Toolbar에 Button 추가�
   assert.equal(tools.resolveLinkTarget(index, alvEvents.id, term)?.tabId, alvEvents.sections.find(s => s.title === term).tab, term);
 }
 const dec23 = docs['lesson-2026-12-23'];
+const dec24 = docs['lesson-2026-12-24'];
+assert.equal(dec24.title, '2026-12-24 (목)');
+assert.equal(dec24.sourceFile, '261224 목요일.md');
+assert.deepEqual(Array.from(dec24.sourceTopics), ['bc405-08', 'bc414-01']);
+assert.match(dec24.scheduleSummary, /BC405.*SUBMIT.*ABAP Memory.*SHDB.*BDC.*BC414.*INSERT FROM TABLE.*ACCEPTING DUPLICATE KEYS/);
+assert.deepEqual(Array.from(dec24.sections, s => s.title), [
+  'SUBMIT으로 Report 호출하기', 'ABAP Memory로 Internal Table 전달하기', 'SHDB로 화면 입력 녹화하기',
+  'BDCDATA로 CALL TRANSACTION 실행하기', 'INSERT로 DB Table에 한 행 또는 여러 행 추가하기'
+]);
+for (const id of dec24.sourceTopics) assert.ok(docs[id].lessonDates.includes('2026-12-24'));
+assert.ok(!ctx.window.WIKI_DOC_REDIRECTS['bc405-08']);
+for (const name of ['ZBC405_SUBMIT_F##','ZBC405_AMEM1_F##','ZBC405_BDC_F##']) {
+  assert.ok(JSON.stringify(docs['sap-gui-programs']).includes(name));
+  assert.ok(JSON.stringify(docs['bc405-08']).includes(name));
+}
+for (const [term, id] of [['SUBMIT','bc405-08'],['ABAP Memory','bc405-08'],['CALL TRANSACTION','bc405-08'],
+  ['BDCDATA','bc405-08'],['ACCEPTING DUPLICATE KEYS','bc414-01']]) {
+  assert.equal(tools.resolveLinkTarget(index, id, term)?.tabId, 'l1', term);
+}
+const dbUpdates = docs['bc414-01'];
+assert.ok(!dbUpdates.sectionTabs.find(tab=>tab.id==='l1').pending);
+assert.ok(dbUpdates.sectionTabs.find(tab=>tab.id==='ex').pending);
+assert.deepEqual(Array.from(dbUpdates.unitMeta.contents, item=>item.status), ['실습 정리 · INSERT','준비 중','준비 중']);
+assert.match(JSON.stringify(dec24), /SY-DBCNT/);
+assert.doesNotMatch(JSON.stringify(dec24), /_F22|수업 필기 준비 중/);
+assert.doesNotMatch(JSON.stringify(dec24), /codewiki-rich-v1|codewiki-table-v1|studyImage/);
 const retrieval = docs['bc405-07'];
 assert.equal(dec23.title, '2026-12-23 (수)');
 assert.equal(dec23.sourceFile, '261223 수요일.md');

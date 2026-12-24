@@ -30,6 +30,41 @@ function click(docId, label, attrs = {}, isWikiLink = true, extras = {}) {
   events.click({ target: { closest: () => link }, preventDefault() { prevented = true; }, ...extras });
   return prevented;
 }
+// Retired BC405 pages may still be open in a browser with the /all suffix.
+const oldUnit = delegated.parseDocHash('bc405-09/all');
+assert.equal(oldUnit.docId, 'abap-textbook');
+assert.equal(oldUnit.redirectTab, 'bc405');
+vm.runInNewContext(app.slice(app.indexOf('  function isDocumentPending('), app.indexOf('  function getHomeDocId(')) +
+  app.slice(app.indexOf('  function renderUnitMetaBanner('), app.indexOf('  function renderTextbookReferences(')), delegated);
+for (const doc of Object.values(docs).filter(d => d.course === 'BC414')) {
+  const banner = delegated.renderUnitMetaBanner(doc);
+  assert.ok(banner.includes('href="#doc/abap-textbook/bc414"'));
+  assert.ok(banner.includes('data-doc-term="' + doc.title + '"'));
+  click('abap-textbook', 'BC414 교재 목차 →', {'data-doc-tab': 'bc414', 'data-doc-term': doc.title});
+  const [id, tab, , section] = visits.at(-1);
+  assert.equal(tab, 'bc414');
+  assert.equal(docs[id].sections[Number(section.slice(4)) - 1].title, doc.title);
+  for (const {name, page} of doc.unitMeta.contents) {
+    click(doc.id, name);
+    const [, targetTab, , target] = visits.at(-1);
+    const destination = doc.sections[Number(target.slice(4)) - 1];
+    assert.equal(destination.page, 'p. ' + page);
+    assert.equal(targetTab, destination.tab);
+  }
+}
+for (const [term, expected] of [
+  ['SUBMIT', 'SUBMIT으로 Report 호출하기'],
+  ['ABAP Memory', 'ABAP Memory로 Internal Table 전달하기'],
+  ['SHDB', 'SHDB로 화면 입력 녹화하기'],
+  ['CALL TRANSACTION', 'BDCDATA로 CALL TRANSACTION 실행하기']
+]) {
+  for (const label of [term, expected]) {
+    click('bc405-08', label);
+    const [id, tab, , section] = visits.at(-1);
+    assert.equal(tab, 'l1', label);
+    assert.equal(docs[id].sections[Number(section.slice(4)) - 1].title, expected, label);
+  }
+}
 click('abap-error-guide', 'CONVT_NO_NUMBER');
 assert.equal(visits.at(-1)[1], 'dump', 'an error keyword opens its hidden category');
 assert.ok(docs['abap-error-guide'].sections[Number(visits.at(-1)[3].slice(4))-1].title.includes('CONVT_NO_NUMBER'), 'error links point to the exact diagnostic section');

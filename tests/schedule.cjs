@@ -106,7 +106,7 @@ const courseDays=[
  {date:'2026-11-11',title:'BC400/BC430',field:'Classic ABAP',topic:/Data Element/i,
   links:[classicCatalog,sapTraining+'bc430','#doc/bc400-textbook','#doc/bc430-textbook']},
  {date:'2026-12-08',title:'BC405/BC410',field:'Classic ABAP',topic:/Dynpro/i,links:[classicCatalog,sapTraining+'bc410','#doc/bc405-textbook','#doc/bc410-textbook']},
- {date:'2026-12-24',title:'BC414',field:'Classic ABAP',topic:/SAP LUW/i,links:[sapTraining+'bc414']},
+ {date:'2026-12-24',title:'BC414',field:'Classic ABAP',topic:/SAP LUW/i,links:[sapTraining+'bc414','#doc/bc414-textbook']},
  {date:'2026-12-30',title:'BC401',field:'Classic ABAP',topic:/Interface/i,links:[classicCatalog]},
  {date:'2027-01-21',title:'S4D400',field:'ABAP Cloud',topic:/ADT|ABAP Development Tools/i,links:[sapTraining+'s4d400']},
  {date:'2027-01-27',title:'S4D401',field:'ABAP Cloud',topic:/Internal Table/i,links:[sapTraining+'s4d401']},
@@ -234,12 +234,16 @@ assert.deepEqual(Array.from(dec22.topics), [
   'ALV List에 Button 넣기'
 ]);
 const dec23=lessonsByMonth.get('2026-12').find(day=>day.date==='2026-12-23');
+assert.equal(entries.get(dec23.date).title,'BC405/BC410');
 assert.match(dec23.scheduleSummary,/BC405 Unit 5.*ALV Grid Method.*Context Menu.*SE41.*Unit 7.*FOR ALL ENTRIES.*SORT.*DELETE ADJACENT DUPLICATES/);
 assert.deepEqual(Array.from(dec23.topics), [
   'ALV Grid Method · 현재 Cell과 선택한 Cell·행 구분하기',
   'Context Menu · 마우스 오른쪽 버튼으로 메뉴 열기',
   'FOR ALL ENTRIES · GT_SPFLI로 SFLIGHT 조회하기'
 ]);
+const dec24=lessonsByMonth.get('2026-12').find(day=>day.date==='2026-12-24');
+assert.match(dec24.scheduleSummary,/BC405.*SUBMIT.*SHDB.*BC414.*Database Updates with ABAP Open SQL.*ACCEPTING DUPLICATE KEYS/);
+assert.deepEqual(Array.from(lessonCtx.window.WIKI_DOCS[dec24.docId].sourceTopics),['bc405-08','bc414-01']);
 for(const [ym,monthDays] of lessonsByMonth){
   lessonListeners['#scheduleMonth:change']({target:{value:ym}});
   lessonListeners['view-calendar:click']();
@@ -255,6 +259,7 @@ for(const [ym,monthDays] of lessonsByMonth){
     assert.ok(detailMatch[1].includes(day.scheduleSummary),`detail panel for ${day.date} must show scheduleSummary`);
     assert.ok(detailMatch[1].includes(`href="#doc/lesson-${day.date}" data-doc="lesson-${day.date}"`),`lesson ${day.date} must support native links and shared wiki navigation`);
     assert.ok(detailMatch[1].includes(day.topics[0]),`detail panel for ${day.date} must list daily lesson topics`);
+    if(day===dec24) assert.match(detailMatch[1],/href="#doc\/bc414-textbook" data-doc="abap-textbook" data-doc-tab="bc414"/);
   }
   lessonListeners['view-list:click']();
   for(const day of monthDays){

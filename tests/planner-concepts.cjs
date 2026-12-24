@@ -116,6 +116,7 @@ for (const topic of topics) {
   // A Grid on a Dynpro can belong to a Report or to a Module Pool.
   const shared = topic.course === 'BC430' || ['structure', 'view', 'domain'].includes(topic.id) ||
     (topic.docId === 'bc405-05' && ['l1', 'l2', 'l3', 'l4'].includes(topic.links[0].tab)) ||
+    (topic.docId === 'bc414-01' && topic.links[0].tab === 'l1' && topic.label.includes('INSERT')) ||
     (topic.docId === 'bc405-07' && topic.links[0].tab === 'l1' && topic.label.includes('FOR ALL ENTRIES'));
   const isScreen = topic.id.startsWith('screen') || topic.course === 'BC410';
   for (const scope of ['report', 'screen']) {

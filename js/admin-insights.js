@@ -88,6 +88,7 @@
     ['bc430', 'BC430'],
     ['bc410', 'BC410 · Screen'],
     ['bc405', 'BC405 · ALV/Reports'],
+    ['bc414', 'BC414 · Database Updates'],
     ['guide', '사고 흐름 · SQL · 가이드'],
     ['review', '시험 · 리뷰'],
     ['daily', '일자별 수업'],
@@ -102,6 +103,7 @@
     if (/^bc430-\d+/.test(id)) return 'bc430';
     if (/^bc410-\d+/.test(id) || id === 'screen-program-structure') return 'bc410';
     if (/^bc405-\d+/.test(id)) return 'bc405';
+    if (/^bc414-\d+/.test(id)) return 'bc414';
     if (id === 'basic-session-review' || /^exam-/.test(id)) return 'review';
     if (/^lesson-\d{4}-\d{2}-\d{2}$/.test(id)) return 'daily';
     return 'guide';

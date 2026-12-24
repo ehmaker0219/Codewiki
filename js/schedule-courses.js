@@ -37,7 +37,7 @@
     BC414: {
       area: classic, title: 'Programming Database Updates',
       summary: '여러 변경을 하나의 SAP LUW로 묶고 Lock Object와 Update Task로 같은 데이터를 동시에 수정할 때의 충돌을 관리합니다.',
-      source: 'https://training.sap.com/course/bc414-programming-database-updates-virtual-class-remoteclassroom-015-us-en'
+      source: 'https://training.sap.com/course/bc414-programming-database-updates-virtual-class-remoteclassroom-015-us-en', textbook: 'bc414'
     },
     BC401: {
       area: classic, title: 'ABAP Objects',

@@ -368,7 +368,37 @@
           return `<button type="button" class="members-tool-toggle${on?' is-on':''}" data-toggle-tool="${key}" data-tool-uid="${esc(u.id)}" aria-pressed="${on}" ${busyUser?'disabled':''} title="${esc(label)} ${on?'켜짐 (클릭해 끄기)':'꺼짐 (클릭해 켜기)'}"><span class="members-tool-dot" aria-hidden="true"></span>${esc(label)}</button>`;
         }).join('')}</div>`;
       };
-      tableEl.innerHTML=filtered.length?`<table class="members-table members-accounts"><caption>학생별 사이트 접속 및 학습툴 권한</caption><thead><tr>${renderSortHeaders(accountColumns)}<th scope="col">사이트 접속</th><th scope="col">전용 학습툴</th><th scope="col" class="members-actions-col">계정 · 화면 관리</th></tr></thead><tbody>${filtered.map(u=>`<tr data-student-id="${esc(u.id)}"><td>${esc(u.student_number??'—')}</td><td>${esc(u.full_name)}${accessBadge(u)}</td><td>${esc(u.class_name||'기본반')}</td><td>${esc(u.username)}</td><td>${esc(statuses[u.status]||u.status)}</td><td>${accessButton(u)}</td><td>${renderToolToggles(u)}</td><td class="members-actions-cell"><div class="members-row-actions">${hasPreview&&u.status==='approved'?`<button type="button" class="toss-chip-btn" data-preview-student="${esc(u.id)}">화면 미리보기</button>`:''}<button type="button" class="toss-chip-btn" data-edit-username="${esc(u.id)}">아이디 변경</button><button type="button" class="toss-chip-btn" data-reset-student="${esc(u.id)}">비밀번호 재설정</button>${hasInsights&&!u.access_blocked?`<button type="button" class="toss-chip-btn members-danger-btn" data-logout-student="${esc(u.id)}">로그아웃</button>`:''}</div></td></tr>`).join('')}</tbody></table>`:loading||rowsMessage?'':'<p class="members-reset-note">표시할 학생이 없습니다.</p>';
+      const accountRow=u=>{
+        const id=esc(u.id), name=esc(u.full_name), username=esc(u.username), group=esc(u.class_name||'기본반');
+        return `<tr data-student-id="${id}">
+          <td class="account-number">${esc(u.student_number??'—')}</td>
+          <td class="account-name"><strong title="${name}">${name}</strong>${accessBadge(u)}</td>
+          <td class="account-class" title="${group}">${group}</td>
+          <td class="account-id" title="${username}">${username}</td>
+          <td class="account-status"><span class="admin-status-pill ${u.status==='approved'?'is-on':'is-off'}">${esc(statuses[u.status]||u.status)}</span></td>
+          <td class="account-access">${accessButton(u)}</td>
+          <td class="account-tools">${renderToolToggles(u)}</td>
+          <td class="members-actions-cell">
+            <div class="members-row-actions" role="group" aria-label="${name} (@${username}) 계정 관리">
+              ${hasPreview&&u.status==='approved'?`<button type="button" class="toss-chip-btn" data-preview-student="${id}">화면 미리보기</button>`:''}
+              <button type="button" class="toss-chip-btn" data-edit-username="${id}">아이디 변경</button>
+              <button type="button" class="toss-chip-btn" data-reset-student="${id}">비밀번호 재설정</button>
+              ${hasInsights&&!u.access_blocked?`<button type="button" class="toss-chip-btn members-danger-btn" data-logout-student="${id}">로그아웃</button>`:''}
+            </div>
+          </td>
+        </tr>`;
+      };
+      tableEl.innerHTML=filtered.length?`<table class="members-table members-accounts">
+        <caption class="visually-hidden">학생별 사이트 접속 및 학습툴 권한</caption>
+        <colgroup>
+          <col class="account-number"><col class="account-name"><col class="account-class"><col class="account-id">
+          <col class="account-status"><col class="account-access"><col class="account-tools"><col class="members-actions-col">
+        </colgroup>
+        <thead><tr>${renderSortHeaders(accountColumns)}
+          <th scope="col">사이트 접속</th><th scope="col">전용 학습툴</th><th scope="col">계정 · 화면 관리</th>
+        </tr></thead>
+        <tbody>${filtered.map(accountRow).join('')}</tbody>
+      </table>`:loading||rowsMessage?'':'<p class="members-reset-note">표시할 학생이 없습니다.</p>';
       return;
     }
     tableEl.innerHTML=filtered.length?`<table class="members-table"><caption>학생 기본 정보 · 생년월일은 관리자 전용</caption><thead><tr>${renderSortHeaders(columns)}</tr></thead><tbody>${filtered.map(u=>`<tr data-student-id="${esc(u.id)}"><td>${esc(u.student_number??'—')}</td><td>${esc(u.full_name)}${accessBadge(u)}</td><td>${esc(u.class_name||'기본반')}</td><td>${esc(u.username)}</td><td>${esc(u.birth_date||'미등록')}</td><td>${esc(u.mbti||'—')}</td><td>${esc(statuses[u.status]||u.status)}</td><td>${u.last_login_at?`<button type="button" class="members-login-link" data-view-logins="${esc(u.username)}" data-view-logins-id="${esc(u.id)}" title="로그인 내역 보기">${esc(formatDateTime(u.last_login_at))}${Number(u.login_count)>0?` <small>(${esc(u.login_count)}회)</small>`:''}</button>`:'—'}</td><td>${esc(formatDate(u.created_at))}</td></tr>`).join('')}</tbody></table>`:loading||rowsMessage?'':'<p class="members-reset-note">표시할 학생이 없습니다.</p>';

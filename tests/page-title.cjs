@@ -44,6 +44,7 @@ assert.equal(resolveDocumentPageTitle(docs['abap-textbook'], 'bc400'), '교재 �
 assert.equal(resolveDocumentPageTitle(docs['abap-textbook'], 'bc430'), '교재 목차 · BC430');
 assert.equal(resolveDocumentPageTitle(docs['abap-textbook'], 'bc410'), '교재 목차 · BC410');
 assert.equal(resolveDocumentPageTitle(docs['abap-textbook'], 'bc405'), '교재 목차 · BC405');
+assert.equal(resolveDocumentPageTitle(docs['abap-textbook'], 'bc414'), '교재 목차 · BC414');
 assert.equal(resolveDocumentPageTitle(docs['abap-sql-guide'], null, 'classic'), 'ABAP SQL · 구문법');
 assert.equal(resolveDocumentPageTitle(docs['abap-sql-guide'], null, 'new'), 'ABAP SQL · 신문법');
 assert.equal(resolveDocumentPageTitle(docs['abap-sql-guide'], null, 'practice'), 'ABAP SQL · 연습문제');

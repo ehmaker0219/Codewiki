@@ -212,7 +212,34 @@ for (const app of [primary, fallback]) {
     assert.deepEqual(Array.from(checks.filter(t => t.done), t => t.key), ['s1']);
     assert.equal(topic.wikiPlacement[checks.at(-1).key].stage, 13, 'Grid setup runs in PBO');
   }
+  for (const [label, count, queries] of [
+    ['SUBMIT', 3, ['SUBMIT', '다른 Report를 호출하고 싶어', 'VIA SELECTION-SCREEN', 'AND RETURN']],
+    ['ABAP Memory', 4, ['ABAP Memory', 'EXPORT TO MEMORY ID', 'IMPORT FROM MEMORY ID']],
+    ['SHDB', 3, ['SHDB', 'New Recording', 'BDC 녹화']],
+    ['BDCDATA', 4, ['CALL TRANSACTION', 'BDC_OKCODE', 'BDCDATA', 'T-Code 호출']]
+  ]) {
+    for (const query of queries) {
+      const {tasks: [topic], reading} = g.suggest(query, 'report');
+      assert.equal(topic?.docId, 'bc405-08', query);
+      assert.ok(topic.displayLabel.startsWith(label), query);
+      assert.equal(g.work({}, topic).tasks.length, count, query);
+      assert.ok(reading.some(r => r.link.docId === topic.docId && r.link.tab === 'l1' && r.link.term === topic.links[0].term), query);
+      assert.ok(!g.suggest(query, 'screen').tasks.includes(topic), query);
+    }
+  }
   for (const scope of ['report', 'screen']) {
+    // DB inserts and Internal Table inserts are distinct actions.
+    const insert = g.suggest('DB INSERT', scope).tasks[0];
+    assert.equal(insert?.docId, 'bc414-01');
+    assert.equal(insert.links[0].tab, 'l1');
+    assert.equal(g.work({}, insert).tasks.length, 3);
+    assert.match(insert.wikiSteps.s2.code, /ACCEPTING DUPLICATE KEYS/);
+    assert.ok(g.wikiSync.branches.some(branch => branch.topic === insert ||
+      branch.label === 'BC414' && branch.children.some(child => child.topic === insert)));
+    for (const phrase of ['INSERT FROM TABLE', 'ACCEPTING DUPLICATE KEYS', 'DB Table에 여러 행 추가']) {
+      assert.equal(g.suggest(phrase, scope).tasks[0], insert, scope + ' ' + phrase);
+    }
+    assert.equal(g.suggest('INSERT INTO TABLE', scope).tasks[0].id, 'action-insert');
     for (const [tab, length, phrases] of [
       ['l1', 6, ['DOUBLE_CLICK', '더블클릭', 'Event Handler']],
       ['l2', 17, ['List에 Button을 넣고 싶어', '리스트 안에 버튼 넣기', '행마다 상세 버튼', 'ALV Grid 안에 버튼 넣기',
@@ -343,12 +370,14 @@ assert.ok(reviewHit());
 const cursor = guide.byId.get('action-set-cursor');
 const gui = guide.topics.find(t => t.course === 'BC410' && t.keywords.includes('GUI Title'));
 const menu = ({docId, tab, mode}) => [docId, tab, mode].join('/');
-const disabled = new Set([menu(cursor.links[0]), ...gui.links.map(menu)]);
+const disabled = new Set([menu(cursor.links[0]), ...gui.links.map(menu), 'bc405-08/l1/', 'bc414-01/l1/']);
 window.CodeWikiTelemetry.isMenuEnabled = (docId, tab, mode) => !disabled.has(menu({docId, tab, mode}));
 for (const scope of ['report', 'screen']) {
-  for (const query of ['SET CURSOR FIELD', 'GUI Title']) {
+  for (const query of ['SET CURSOR FIELD', 'GUI Title', 'SUBMIT', 'ACCEPTING DUPLICATE KEYS']) {
     const result = guide.suggest(query, scope);
     assert.ok(!result.tasks.includes(cursor) && !result.tasks.includes(gui), query);
+    // A shared setup can still have other readable links. A locked lesson cannot be its only source.
+    assert.ok(!result.tasks.some(t => t.links.length && t.links.every(link => disabled.has(menu(link)))), query);
     assert.ok(!result.reading.some(r => disabled.has(menu(r.link))), query);
     assert.ok(!window.CodeWikiPlannerConcepts.search(query, scope).some(r => disabled.has(menu(r.link))), query);
   }
@@ -394,8 +423,12 @@ assert.ok(!sql.tasks.some(t => t.keywords.includes('CTS')), 'no false CTS match 
 const variants = sql.tasks.filter(t => t.links[0].docId === 'abap-sql-guide' && t.links[0].term.includes('SELECT SINGLE vs'));
 assert.deepEqual(Array.from(variants, t => t.links[0].mode).sort(), ['classic', 'new']);
 assert.notEqual(variants[0].displayLabel, variants[1].displayLabel);
-const pending = guide.suggest('Using ALV Functionality', 'report');
-assert.ok(pending.reading.some(t => t.link.docId === 'bc405-03' && t.link.term.includes('준비 중')));
+const removed = guide.suggest('Using ALV Functionality', 'report');
+assert.ok(!removed.reading.some(t => t.link.docId === 'bc405-03' && t.link.term.includes('Using ALV Functionality')));
+// A new textbook entry is searchable before its lesson becomes a checklist.
+const pending = guide.suggest('Working with Cluster Tables', 'report');
+assert.ok(pending.reading.some(t => t.link.docId === 'bc414-09' && t.link.tab === 'l1'));
+assert.ok(!pending.tasks.some(t => t.links.some(l => l.docId === 'bc414-09')));
 assert.ok(!pending.tasks.some(t => t.label.includes('준비 중')));
 const syntax = guide.suggest('SELECT-OPTIONS 검사', 'report').reading.find(t =>
   t.link.docId === 'abap-useful-syntax' && t.link.term.startsWith('SELECT-OPTIONS 검사'));

@@ -68,6 +68,18 @@ const fixtures=[{id:'s1',username:'student-one',full_name:'<img onerror=alert(1)
  assert.equal(node('membersTable').innerHTML.includes('학습 진도'),false,'students info view omits retired learning progress column');
  assert.equal(node('membersTable').innerHTML.includes('completed_docs'),false,'students info view omits completed_docs sort key');
  click('[data-members-tab]','accounts');assert.equal(window.location.hash,'#admin/accounts');assert.equal(requests.length,0,'accounts tab reuses cached directory');
+ const accounts=node('membersTable').innerHTML;
+ const columnCount=(accounts.match(/<th\b/g)||[]).length;
+ assert.equal(columnCount,8);
+ assert.equal((accounts.match(/<col\b/g)||[]).length,columnCount);
+ const accountRows=[...accounts.matchAll(/<tr data-student-id="[^"]+">([\s\S]*?)<\/tr>/g)];
+ assert.equal(accountRows.length,fixtures.length);
+ for(const [,row] of accountRows){
+  assert.equal((row.match(/<td\b/g)||[]).length,columnCount,'optional actions must not move cells');
+  assert.match(row,/account-access[\s\S]*account-tools[\s\S]*members-actions-cell/);
+ }
+ assert.doesNotMatch(accounts,/<img/);
+ assert.match(accounts,/title="&lt;img onerror=alert\(1\)&gt;"/);
  assert.ok(node('membersTable').innerHTML.includes('data-reset-student="s1"'),'accounts tab renders password reset button');
  click('[data-reset-student]','s1');assert.equal(node('dialog').open,true);
  node('resetAdminPassword').value='admin password';node('resetNewPassword').value='New-test-42!';node('resetConfirmPassword').value='different';await submit();assert.equal(requests.length,0);assert.match(node('studentResetMessage').textContent,/서로 다릅니다/);

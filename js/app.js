@@ -8,7 +8,8 @@
 (function () {
   let currentTrack = "abap";
   let currentDocId = "welcome-abap";
-  const defaultCategories = new Set(["abap-bc405", "abap-bc410", "abap-bc430", "abap-curriculum"]);
+  const defaultCategories = new Set((window.WIKI_CATEGORIES || [])
+    .map(category => category.id).filter(id => /^abap-(?:bc\d+|curriculum)$/.test(id)));
   // 문서 데이터는 data.js 등에서 앱 시작 전에 로드됩니다. UI5 트랙(ui5-data.js)은
   // 준비 중이라 시작 시 로드하지 않습니다.
   const documents = Object.values(window.WIKI_DOCS || {});
@@ -352,8 +353,8 @@
     const m = doc.unitMeta;
     const pending = isDocumentPending(doc);
     const coursePrefix = m.course ? `${m.course} · ` : '';
-    const unitPillClass = m.course === 'BC430' ? 'is-bc430' : m.course === 'BC410' ? 'is-bc410' : m.course === 'BC405' ? 'is-bc405' : 'is-unit';
-    const textbookTab = m.course === 'BC430' ? 'bc430' : m.course === 'BC410' ? 'bc410' : m.course === 'BC405' ? 'bc405' : 'bc400';
+    const textbookTab = (m.course || 'BC400').toLowerCase();
+    const unitPillClass = textbookTab === 'bc400' ? 'is-unit' : 'is-' + esc(textbookTab);
     const textbookLinkLabel = `${m.course || 'BC400'} 교재 목차 →`;
     return `<div class="unit-meta-banner">
       <div class="unit-meta-pills">
@@ -362,7 +363,7 @@
         ${m.exerciseRange ? `<span class="unit-meta-pill is-exercise">${esc(m.exerciseRange)}</span>` : ''}
         ${m.dates ? `<span class="unit-meta-pill is-dates">수업일 ${esc(m.dates)}</span>` : (pending ? '<span class="unit-meta-pill is-pending">수업 예정 · 준비 중</span>' : '')}
       </div>
-      <a href="#doc/abap-textbook/${esc(textbookTab)}" class="unit-meta-link wiki-link" data-doc="abap-textbook" data-doc-tab="${textbookTab}">${textbookLinkLabel}</a>
+      <a href="#doc/abap-textbook/${esc(textbookTab)}" class="unit-meta-link wiki-link" data-doc="abap-textbook" data-doc-tab="${esc(textbookTab)}" data-doc-term="${esc(doc.title)}">${esc(textbookLinkLabel)}</a>
     </div>`;
   }
 
@@ -371,8 +372,8 @@
     const esc = window.CodeWikiLearning.escape;
     const courses = [...new Set(doc.textbookParts.map(part => part.course || 'BC400'))];
     const textbookLinks = courses.map(course => {
-      const tab = course === 'BC430' ? 'bc430' : course === 'BC410' ? 'bc410' : course === 'BC405' ? 'bc405' : 'bc400';
-      return `<a href="#doc/abap-textbook/${esc(tab)}" class="wiki-link" data-doc="abap-textbook" data-doc-tab="${tab}">${esc(course)} 교재 목차 보기</a>`;
+      const tab = esc(course.toLowerCase());
+      return `<a href="#doc/abap-textbook/${tab}" class="wiki-link" data-doc="abap-textbook" data-doc-tab="${tab}">${esc(course)} 교재 목차 보기</a>`;
     }).join(' · ');
     return `<details class="textbook-references">
       <summary>${esc(textbookUnitLabel(doc))}<span class="textbook-reference-hint">Lesson · 페이지 보기</span></summary>
@@ -460,14 +461,15 @@
       };
     });
     categoryNav.innerHTML = (navigationView === 'date' ? renderDateNavigation() : '') + trackCategories
-      .filter(cat => navigationView !== 'date' || (cat.id !== `${currentTrack}-curriculum` && cat.id !== 'abap-bc430' && cat.id !== 'abap-bc410' && cat.id !== 'abap-bc405'))
+      .filter(cat => navigationView !== 'date' || (cat.id !== `${currentTrack}-curriculum` && !defaultCategories.has(cat.id)))
       .map(cat => {
         const docsInCat = allDocs.filter(d => d.categoryId === cat.id);
         const renderNavRow = d => {
           const pending = isDocumentPending(d);
           const labelTitle = d.unitMeta ? d.unitMeta.koTitle : d.title;
-          const badgeClass = d.unitMeta?.course === "BC430" ? " is-bc430" : d.unitMeta?.course === "BC410" ? " is-bc410" : d.unitMeta?.course === "BC405" ? " is-bc405" : "";
-          const tooltip = d.unitMeta ? `${d.title} (${d.unitMeta.enTitle})` : d.title;
+          const course = d.unitMeta?.course;
+          const badgeClass = course && course !== 'BC400' ? ' is-' + esc(course.toLowerCase()) : '';
+          const tooltip = d.unitMeta && d.unitMeta.koTitle !== d.unitMeta.enTitle ? `${d.title} (${d.unitMeta.enTitle})` : d.title;
           const unitDetail = d.unitMeta
             ? `p. ${d.unitMeta.page}${d.unitMeta.exerciseRange ? ` · ${d.unitMeta.exerciseRange}` : (d.unitMeta.lessonCount ? ` · Lesson ${d.unitMeta.lessonCount}개` : "")}`
             : "";
@@ -527,7 +529,7 @@
 
   function renderEditorCode(raw, abap = true, numbered = true) {
     const escape = value => value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    const keywords = renderEditorCode._kw || (renderEditorCode._kw = new Set(('REPORT PROGRAM MESSAGE-ID DATA TYPES TYPE TYPE-POOLS LIKE VALUE CONSTANTS CLEAR WRITE COLOR COL_TOTAL RIGHT-JUSTIFIED EDIT MASK PARAMETERS MATCHCODE LISTBOX VISIBLE SELECT-OPTIONS OBLIGATORY MEMORY LOWER CHECK CHECKBOX RADIOBUTTON MODIF SIGN OPTION NO-EXTENSION NO INTERVALS BLOCK FRAME TITLE COMMENT PUSHBUTTON TABBED LINES TAB USER-COMMAND HELP-REQUEST VALUE-REQUEST RANGE FOR IN INITIALIZATION TABLES START-OF-SELECTION END-OF-SELECTION LOAD-OF-PROGRAM AT SELECTION-SCREEN OUTPUT INPUT PROCESS BEFORE AFTER MODULE ENDMODULE SCREEN SET GET PARAMETER ID CURSOR STARTING ENDING EXIT-COMMAND PF-STATUS EXCLUDING TITLEBAR LEAVE CASE WHEN OTHERS ENDCASE CHAIN ENDCHAIN FIELD REQUEST CHAIN-INPUT CHAIN-REQUEST CONTROLS TABSTRIP SUBSCREEN INCLUDING BEGIN OF END INCLUDE TABLE LINE STANDARD SORTED HASHED KEY UNIQUE NON-UNIQUE APPEND INSERT READ MODIFY TRANSPORTING ASSIGNING FIELD-SYMBOL DELETE ADJACENT DUPLICATES COMPARING SORT ASCENDING DESCENDING CORRESPONDING FIELDS GROUP AS COUNT SUM AVG MIN MAX ORDER HAVING JOIN LEFT OUTER INNER ON IF ELSE ELSEIF ENDIF DO TIMES ENDDO WHILE ENDWHILE LOOP AT ENDLOOP EXIT CONTINUE RETURN MOD DIV IS NOT INITIAL AND OR BETWEEN CA CS NE EQ CONCATENATE INTO SEPARATED BY FORM ENDFORM PERFORM USING CHANGING SELECT SINGLE BYPASSING BUFFER FROM WHERE ENDSELECT CALL FUNCTION METHOD CLASS DEFINITION IMPLEMENTATION PUBLIC PRIVATE PROTECTED SECTION METHODS CLASS-METHODS EVENT EVENTS CLASS-EVENTS RAISE HANDLER ACTIVATION ALL ENTRIES INSTANCES ENDMETHOD ENDCLASS CREATE OBJECT REF TO IMPORTING EXPORTING RETURNING EXCEPTIONS TRY CATCH ENDTRY MESSAGE WITH LENGTH DECIMALS DEFAULT MOVE TRANSLATE CONDENSE ULINE UP ROWS PRIMARY').split(' ')));
+    const keywords = renderEditorCode._kw || (renderEditorCode._kw = new Set(('REPORT PROGRAM MESSAGE-ID DATA TYPES TYPE TYPE-POOLS LIKE VALUE CONSTANTS CLEAR WRITE COLOR COL_TOTAL RIGHT-JUSTIFIED EDIT MASK PARAMETERS MATCHCODE LISTBOX VISIBLE SELECT-OPTIONS OBLIGATORY MEMORY LOWER CHECK CHECKBOX RADIOBUTTON MODIF SIGN OPTION NO-EXTENSION NO INTERVALS BLOCK FRAME TITLE COMMENT PUSHBUTTON TABBED LINES TAB USER-COMMAND HELP-REQUEST VALUE-REQUEST RANGE FOR IN INITIALIZATION TABLES START-OF-SELECTION END-OF-SELECTION LOAD-OF-PROGRAM AT SELECTION-SCREEN OUTPUT INPUT PROCESS BEFORE AFTER MODULE ENDMODULE SCREEN SET GET PARAMETER ID CURSOR STARTING ENDING EXIT-COMMAND PF-STATUS EXCLUDING TITLEBAR LEAVE CASE WHEN OTHERS ENDCASE CHAIN ENDCHAIN FIELD REQUEST CHAIN-INPUT CHAIN-REQUEST CONTROLS TABSTRIP SUBSCREEN INCLUDING BEGIN OF END INCLUDE TABLE LINE STANDARD SORTED HASHED KEY UNIQUE NON-UNIQUE APPEND INSERT ACCEPTING DUPLICATE KEYS READ MODIFY TRANSPORTING ASSIGNING FIELD-SYMBOL DELETE ADJACENT DUPLICATES COMPARING SORT ASCENDING DESCENDING CORRESPONDING FIELDS GROUP AS COUNT SUM AVG MIN MAX ORDER HAVING JOIN LEFT OUTER INNER ON IF ELSE ELSEIF ENDIF DO TIMES ENDDO WHILE ENDWHILE LOOP AT ENDLOOP EXIT CONTINUE RETURN MOD DIV IS NOT INITIAL AND OR BETWEEN CA CS NE EQ CONCATENATE INTO SEPARATED BY FORM ENDFORM PERFORM USING CHANGING SELECT SINGLE BYPASSING BUFFER FROM WHERE ENDSELECT SUBMIT VIA EXPORT IMPORT FREE CALL TRANSACTION MODE MESSAGES FUNCTION METHOD CLASS DEFINITION IMPLEMENTATION PUBLIC PRIVATE PROTECTED SECTION METHODS CLASS-METHODS EVENT EVENTS CLASS-EVENTS RAISE HANDLER ACTIVATION ALL ENTRIES INSTANCES ENDMETHOD ENDCLASS CREATE OBJECT REF TO IMPORTING EXPORTING RETURNING EXCEPTIONS TRY CATCH ENDTRY MESSAGE WITH LENGTH DECIMALS DEFAULT MOVE TRANSLATE CONDENSE ULINE UP ROWS PRIMARY').split(' ')));
     const tokens = /'(?:''|[^'])*'|`[^`]*`|\|[^|]*\||".*$|[a-zA-Z_][a-zA-Z0-9_-]*|[^a-zA-Z_'`|"&<>]+|[&<>]/g;
     const isString = token => ["'", '`', '|'].includes(token[0]);
     const comment = (text, note = false) =>

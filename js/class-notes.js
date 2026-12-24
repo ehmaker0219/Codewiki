@@ -1,4 +1,4 @@
-/** 2026-11-11 ~ 12-23 수업 필기를 BC400 (Unit 1–7 · 13) · BC430 ABAP Dictionary (Unit 1–9) · BC410 Screen Program (Unit 1–6) · BC405 Programming ABAP Reports (Unit 1–10) 구조로 정리한 문서. */
+/** 2026-11-11 ~ 12-24 수업 필기와 교재 목차를 BC400 (Unit 1–7 · 13) · BC430 ABAP Dictionary (Unit 1–9) · BC410 Screen Program (Unit 1–6) · BC405 Programming ABAP Reports (Unit 1–5 · 7–8) · BC414 Programming Database Updates (Unit 1–10) 구조로 정리한 문서. */
 (function () {
   const docs = window.WIKI_DOCS;
   const raw = {};
@@ -1088,6 +1088,7 @@ START-OF-SELECTION.
   ENDIF.`), text('SELECT 열에 키를 빼면 원래 서로 다른 행이 같은 결과 행으로 합쳐질 수 있습니다. 필요 키를 포함하고 JOIN과 비교하세요. FOR ALL ENTRIES는 집계·정렬 등과 결합할 때 제한이 있으므로 일반 SELECT와 똑같이 조합하면 안 됩니다.')),
     section('INSERT·UPDATE·MODIFY·DELETE', table(['DB 변경 문장', '의미', '확인할 점'], [
       ['INSERT dbtab FROM wa', '새 행 삽입', '기본 키·고유 인덱스 중복'],
+      ['INSERT dbtab FROM TABLE itab', '여러 행 추가', '중복 Key 처리 · [[bc414-01|ACCEPTING DUPLICATE KEYS]]'],
       ['UPDATE dbtab SET ... WHERE ...', '기존 행의 지정 열 변경', '조건과 실제 변경 행 수'],
       ['MODIFY dbtab FROM wa', '기본 키가 있으면 덮어쓰고 없으면 삽입', '전달한 행의 초기값도 덮어쓸 수 있음'],
       ['DELETE FROM dbtab WHERE ...', '조건에 맞는 행 삭제', 'WHERE 누락·과도한 범위 주의']
@@ -3749,17 +3750,14 @@ ENDMODULE.`)
     'ZBC410_F##'
   );
 
-  /* ===================== BC405 · Programming ABAP Reports (Unit 1–10) ===================== */
+  /* ===================== BC405 · Programming ABAP Reports (Unit 1–5 · 7–8) ===================== */
   putBc405(1, 'ABAP Reports 입문', 'Introduction to ABAP Reports', 1,
-    'Standard Reports 활용, Simple List(WRITE) 구현, Include 기반 Executable Program 작성과 Exercise 1–2를 다룹니다.',
-    ['Introduction to ABAP Reports', 'Standard Reports', 'COLOR COL_TOTAL', 'COL_TOTAL', 'RIGHT-JUSTIFIED', 'USING EDIT MASK', 'WRITE 목록 서식'],
+    'WRITE로 Simple List를 출력하고 합계 강조, 오른쪽 정렬, 시각 표시 방법을 확인합니다.',
+    ['Introduction to ABAP Reports', 'COLOR COL_TOTAL', 'COL_TOTAL', 'RIGHT-JUSTIFIED', 'USING EDIT MASK', 'WRITE 목록 서식'],
     [
-      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 3', pending: true, label: 'Standard Reports', desc: 'Lesson: Using Standard Reports (p. 3) — 준비 중' },
-      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 8', label: 'Simple List 구현', desc: 'WRITE로 합계 강조, 오른쪽 정렬, 출발 시각 표시하기' },
-      { id: 'ex', kind: 'exercise', badge: 'Ex 1–2', page: 'p. 13 · 19', pending: true, label: 'Exercise 1–2', desc: 'Exercise 1–2 (Executable Programs with Includes · WRITE List) — 준비 중' }
+      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 8', label: 'Simple List 구현', desc: 'WRITE로 합계 강조, 오른쪽 정렬, 출발 시각 표시하기' }
     ],
     [
-      pendingSec('l1', 'Lesson 1', 'p. 3', 'Using Standard Reports (준비 중)'),
       { tab: 'l2', badge: 'Lesson 2', page: 'p. 8', title: 'WRITE 목록 서식 · COLOR COL_TOTAL · RIGHT-JUSTIFIED · USING EDIT MASK',
         blocks: [
           text('[[bc405-02|Selection Screen]]에서 입력을 받고 계산까지 마쳤다면, 이제 어떤 값을 어떻게 보여줄지 정합니다. [[unit-07|Classic ABAP Report]]에서 간단한 목록을 만들 때는 `WRITE`에 출력 옵션을 붙입니다.'),
@@ -3781,15 +3779,13 @@ START-OF-SELECTION.
           { type: 'callout', style: 'tip', title: '필기 보완 · EDIT MASK가 바꾸는 것',
             body: '출력 모양만 바뀌고 변수에는 원래 값이 남습니다. 개인정보를 숨겨야 한다면 출력 전에 표시할 문자열을 따로 만들어야 합니다.' }
         ]
-      },
-      pendingSec('ex', 'Exercise 1', 'p. 13', 'Exercise 1: Create Executable Programs with Includes (준비 중)'),
-      pendingSec('ex', 'Exercise 2', 'p. 19', 'Exercise 2: Generate a List Using the WRITE Statement (준비 중)')
+      }
     ], '12/15'
   );
 
   putBc405(2, 'Selection Screens', 'Selection Screens', 27,
     '값 하나인지 범위인지 정하고, 입력칸을 Block과 탭에 배치합니다. F1·F4로 입력을 돕고, Pushbutton을 누르면 지정한 입력칸을 숨깁니다.',
-    ['BC405 Selection Screens', 'Multiple Selection Screens', 'Selection Screen Variants',
+    ['BC405 Selection Screens', 'Multiple Selection Screens',
       'SELECTION-SCREEN BEGIN OF BLOCK', 'COMMENT FOR FIELD', 'SELECTION-SCREEN ULINE',
       'SELECTION-SCREEN BEGIN OF LINE', 'SELECTION-SCREEN END OF LINE', 'AS SUBSCREEN', 'TABBED BLOCK',
       'SELECTION-SCREEN TAB', 'MODIF ID', 'OBLIGATORY', 'LOWER CASE', 'VALUE CHECK',
@@ -3799,9 +3795,8 @@ START-OF-SELECTION.
     [
       { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 29', label: 'Selection Screen 구현', desc: 'PARAMETERS · SELECT-OPTIONS 선택과 Block 배치' },
       { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 47', label: 'Multiple Selection Screens', desc: 'Subscreen 세 개를 탭에 연결하고 처음 열 탭 정하기' },
-      { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 59', label: 'Input Checks · Variants', desc: 'Input Check와 F1·F4 요청 구분 · Variants는 준비 중' },
-      { id: 'l4', kind: 'lesson', badge: 'L4', page: 'p. 69', label: '런타임 Selection Screen 변경', desc: 'Pushbutton과 SSCRFIELDS-UCOMM으로 입력칸을 숨기고 MODIF ID로 묶어서 제어하기' },
-      { id: 'ex', kind: 'exercise', badge: 'Ex 3–6', page: 'p. 41–73', pending: true, label: 'Exercise 3–6', desc: 'Exercise 3–6 (Selection Screen · Tabstrips · Input Checks/Variants · Runtime) — 준비 중' }
+      { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 59', label: 'Input Checks · F1 · F4', desc: 'Input Check와 F1·F4 요청을 구분합니다.' },
+      { id: 'l4', kind: 'lesson', badge: 'L4', page: 'p. 69', label: '런타임 Selection Screen 변경', desc: 'Pushbutton과 SSCRFIELDS-UCOMM으로 입력칸을 숨기고 MODIF ID로 묶어서 제어하기' }
     ],
     [
       { tab: 'l1', badge: 'Lesson 1', page: 'p. 29', title: 'PARAMETERS 속성 · 입력 형식과 기본값',
@@ -4125,11 +4120,7 @@ LOOP AT SCREEN.
 ENDLOOP.`),
           text("두 조건을 비교하려면 `IF screen-group1 = 'CON'.`을 주석 처리하고 다음 줄의 `*`를 지우세요. **필드를 숨겨도 입력값은 남습니다.** [[unit-07|실행 시점]]에 숨긴 항공편 번호가 [[abap-sql-guide|WHERE 조건]]에 남아도 되는지 확인하세요. 직접 만든 Screen의 입력 도움말은 [[bc410-04|POV와 F4 Help]]에서 확인할 수 있습니다.")
         ]
-      },
-      pendingSec('ex', 'Exercise 3', 'p. 41', 'Exercise 3: Implement a Selection Screen (준비 중)'),
-      pendingSec('ex', 'Exercise 4', 'p. 53', 'Exercise 4: Define Tabstrips on a Selection Screen (준비 중)'),
-      pendingSec('ex', 'Exercise 5', 'p. 65', 'Exercise 5: Implement Input Checks and Create Variants (준비 중)'),
-      pendingSec('ex', 'Exercise 6', 'p. 73', 'Exercise 6: Change a Selection Screen at Runtime (준비 중)')
+      }
     ], '12/15 · 12/16'
   );
 
@@ -4140,13 +4131,10 @@ ENDLOOP.`),
       'CONTAINER_NAME', 'I_PARENT', 'go_container', 'go_alv_grid',
       'CREATE OBJECT', 'Instance Constructor', 'ABAP Objects Patterns', 'SET_TABLE_FOR_FIRST_DISPLAY', 'REFRESH_TABLE_DISPLAY', 'ALV Grid 갱신', 'I_STRUCTURE_NAME', 'IT_OUTTAB'],
     [
-      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 87', pending: true, label: 'ALV 기능 이해', desc: 'Lesson: Using ALV Functionality (p. 87) — 준비 중' },
       { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 94', label: 'Container Screen 준비', desc: 'Screen 0100에 Custom Control을 배치하고 PBO에서 초기화할 MODULE 준비하기' },
-      { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 115', label: 'ALV Grid 출력', desc: 'CREATE OBJECT로 Container와 Grid를 만들고 빈 ALV Grid의 Column 확인하기' },
-      { id: 'ex', kind: 'exercise', badge: 'Ex 7–8', page: 'p. 107 · 133', pending: true, label: 'Exercise 7–8', desc: 'Exercise 7–8 (Container Screen · Display Data in ALV Grid Control) — 준비 중' }
+      { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 115', label: 'ALV Grid 출력', desc: 'CREATE OBJECT로 Container와 Grid를 만들고 빈 ALV Grid의 Column 확인하기' }
     ],
     [
-      pendingSec('l1', 'Lesson 1', 'p. 87', 'Using ALV Functionality (준비 중)'),
       { tab: 'l2', badge: 'Lesson 2', page: 'p. 94', title: 'Screen 0100 · Control Area와 Container Control',
         blocks: [
           text('[[bc405-02|Selection Screen]]에서 실행한 Report가 `CALL SCREEN 100.`으로 [[screen-program-structure|Screen 0100]]을 엽니다. 먼저 예약 내역을 표시할 영역을 만들고, PBO에서 그 자리에 ALV Grid를 연결합니다.'),
@@ -4223,9 +4211,7 @@ ENDMODULE.`),
             '코드플래너와 파운데이션의 `init_alv`가 여기서 작성한 `init_control_processing`과 같은 역할을 합니다. PBO에는 둘 중 하나만 연결하세요.',
             '파운데이션의 O01 Include에서는 첫 PBO에 `SET_TABLE_FOR_FIRST_DISPLAY`로 Grid를 표시합니다. 열 순서나 이름을 바꾸려면 이때 [[bc405-04|IT_FIELDCATALOG]]를 함께 전달합니다. 이후 PBO에서 `REFRESH_TABLE_DISPLAY`는 같은 [[unit-05|Internal Table]]의 변경 내용을 Grid에 반영합니다. DB에서 다시 읽으려면 갱신 전에 [[unit-06|SELECT]]를 실행하세요.')
         ]
-      },
-      pendingSec('ex', 'Exercise 7', 'p. 107', 'Exercise 7: Prepare the Container Screen for the ALV Grid Control (준비 중)'),
-      pendingSec('ex', 'Exercise 8', 'p. 133', 'Exercise 8: Display Data in the ALV Grid Control (준비 중)')
+      }
     ], '12/16'
   );
 
@@ -4242,8 +4228,7 @@ ENDMODULE.`),
       { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 144', label: 'Layout Variant', desc: '저장된 모양을 불러오고 본인 전용·공용 저장 범위를 정합니다.' },
       { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 153', label: 'ALV Layout 변경', desc: '출력용 필드를 준비하고 Layout과 Sort 기준을 정합니다.' },
       { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 158', label: 'ALV Appearance 조정', desc: '예약별 신호등·행·Cell 색상을 지정하고 Toolbar 버튼을 숨깁니다.' },
-      { id: 'l4', kind: 'lesson', badge: 'L4', page: 'p. 173', label: 'Field Catalog 제어', desc: '열 속성을 직접 지정하거나 Global Structure에서 가져옵니다. NAME을 클릭했을 때의 동작도 연결합니다.' },
-      { id: 'ex', kind: 'exercise', badge: 'Ex 9–11', page: 'p. 147–187', pending: true, label: 'Exercise 9–11', desc: 'Exercise 9–11 (Layout Variants · Control Layout · Field Catalog) — 준비 중' }
+      { id: 'l4', kind: 'lesson', badge: 'L4', page: 'p. 173', label: 'Field Catalog 제어', desc: '열 속성을 직접 지정하거나 Global Structure에서 가져옵니다. NAME을 클릭했을 때의 동작도 연결합니다.' }
     ],
     [
       { tab: 'l1', badge: 'Lesson 1', page: 'p. 144', title: 'Layout Variant · IS_VARIANT와 I_SAVE로 저장 범위 정하기',
@@ -4548,10 +4533,7 @@ CLASS lcl_grid_events IMPLEMENTATION.
 ENDCLASS.`),
           text('한 번 클릭할 열과 일반 열의 더블클릭을 함께 처리할 때는 [[bc405-05|ALV Event Handler로 DOUBLE_CLICK과 HOTSPOT_CLICK 처리하기]]에서 두 Event의 Parameter를 비교하세요.')
         ]
-      },
-      pendingSec('ex', 'Exercise 9', 'p. 147', 'Exercise 9: Provide Layout Variants in an ALV Grid (준비 중)'),
-      pendingSec('ex', 'Exercise 10', 'p. 165', 'Exercise 10: Control the Layout of an ALV Grid (준비 중)'),
-      pendingSec('ex', 'Exercise 11', 'p. 187', 'Exercise 11: Change the Properties of Columns Using the Field Catalog (준비 중)')
+      }
     ], '12/17 · 12/21'
   );
 
@@ -4569,8 +4551,7 @@ ENDCLASS.`),
       { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 200', label: 'ALV Grid Events', desc: 'DOUBLE_CLICK과 HOTSPOT_CLICK에서 클릭한 행과 열을 확인합니다.' },
       { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 216', label: 'Additional Events', desc: 'List의 각 예약에 Button을 넣고 BUTTON_CLICK으로 해당 예약의 상세 화면을 엽니다.' },
       { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 231', label: 'Additional Methods', desc: 'Toolbar에 Button을 추가하고 ALV Grid에서 선택한 Cell과 행을 읽습니다.' },
-      { id: 'l4', kind: 'lesson', badge: 'L4', page: 'p. 243', label: 'ALV Context Menus', desc: 'SE41에서 만든 Context Menu를 CONTEXT_MENU_REQUEST로 연결합니다.' },
-      { id: 'ex', kind: 'exercise', badge: 'Ex 12–15', page: 'p. 211–251', pending: true, label: 'Exercise 12–15', desc: 'Exercise 12–15 (Double-Click · Page Headers · Custom Toolbar · Context Menu) — 준비 중' }
+      { id: 'l4', kind: 'lesson', badge: 'L4', page: 'p. 243', label: 'ALV Context Menus', desc: 'SE41에서 만든 Context Menu를 CONTEXT_MENU_REQUEST로 연결합니다.' }
     ],
     [
       { tab: 'l1', badge: 'Lesson 1', page: 'p. 200', title: 'ALV Event Handler로 DOUBLE_CLICK과 HOTSPOT_CLICK 처리하기',
@@ -4764,7 +4745,7 @@ ENDMETHOD.`),
           code('O01 Include · INIT_ALV에서 Toolbar Event 등록', `SET HANDLER:
   lcl_event_handler=>on_toolbar FOR go_alv_grid,
   lcl_event_handler=>on_user_command FOR go_alv_grid.`),
-          text('`LS_BUTTON-TEXT`를 바꿔도 동작은 같습니다. `LS_BUTTON-FUNCTION`을 바꿨다면 `WHEN`의 값도 함께 바꾸세요. 교재의 연결 실습은 [[abap-textbook|BC405]] Unit 5 Exercise 14 (p. 235)입니다.')
+          text('`LS_BUTTON-TEXT`를 바꿔도 동작은 같습니다. `LS_BUTTON-FUNCTION`을 바꿨다면 `WHEN`의 값도 함께 바꾸세요. 교재의 연결 실습은 [[abap-textbook|BC405 Unit 5]] Exercise 14 (p. 235)입니다.')
         ]
       },
       { tab: 'l3', badge: 'Lesson 3', page: 'p. 231', title: 'ALV Grid Method · 현재 Cell과 선택한 Cell·행 구분하기',
@@ -4819,40 +4800,15 @@ ENDMETHOD.`),
             ['ENABLE_FUNCTIONS', '선택을 막아 둔 항목을 다시 사용할 수 있게 합니다.']
           ])
         ]
-      },
-      pendingSec('ex', 'Exercise 12', 'p. 211', 'Exercise 12: Handle the Double-Click Event in the ALV Grid (준비 중)'),
-      pendingSec('ex', 'Exercise 13', 'p. 225', 'Exercise 13: Output Page Headers in Print Lists (준비 중)'),
-      pendingSec('ex', 'Exercise 14', 'p. 235', 'Exercise 14: Add Custom Functions to the ALV Toolbar (준비 중)'),
-      pendingSec('ex', 'Exercise 15', 'p. 251', 'Exercise 15: Implement a Context Menu for the ALV Grid Control (준비 중)')
+      }
     ], '12/22 · 12/23'
   );
 
-  putBc405(6, 'Logical Databases 데이터 조회', 'Data Retrieval With Logical Databases', 265,
-    'Logical Database 구조와 데이터 조회, GET LATE 이벤트 · Selection Screen 확장과 Exercise 16–17을 다룹니다.',
-    ['Logical Databases', 'Logical Database', 'GET LATE'],
-    [
-      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 267', pending: true, label: 'Logical Database 개요', desc: 'Lesson: Explaining the Functionality of Logical Databases (p. 267) — 준비 중' },
-      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 271', pending: true, label: 'Logical Database 조회', desc: 'Lesson: Retrieving Data using Logical Databases (p. 271) — 준비 중' },
-      { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 287', pending: true, label: 'Advanced LDB 기능', desc: 'Lesson: Using Advanced Functionality of Logical Databases (p. 287) — 준비 중' },
-      { id: 'ex', kind: 'exercise', badge: 'Ex 16–17', page: 'p. 281 · 291', pending: true, label: 'Exercise 16–17', desc: 'Exercise 16–17 (Read From Logical Database · GET LATE) — 준비 중' }
-    ],
-    [
-      pendingSec('l1', 'Lesson 1', 'p. 267', 'Explaining the Functionality of Logical Databases (준비 중)'),
-      pendingSec('l2', 'Lesson 2', 'p. 271', 'Retrieving Data using Logical Databases (준비 중)'),
-      pendingSec('l3', 'Lesson 3', 'p. 287', 'Using Advanced Functionality of Logical Databases (준비 중)'),
-      pendingSec('ex', 'Exercise 16', 'p. 281', 'Exercise 16: Implement a List Whose Data Is Read From a Logical Database (준비 중)'),
-      pendingSec('ex', 'Exercise 17', 'p. 291', 'Exercise 17: Use GET LATE events and add to the Selection Screen of a Logical Database (준비 중)')
-    ]
-  );
-
-  putBc405(7, 'Non-LDB 데이터 조회 (JOIN · 집계)', 'Data Retrieval without Logical Databases', 301,
+  putBc405(7, 'FOR ALL ENTRIES로 데이터 조회', 'Data Retrieval without Logical Databases', 301,
     '이미 조회한 노선 목록으로 SFLIGHT의 항공편을 찾습니다. 각 노선의 CARRID와 CONNID를 한 쌍으로 비교하고, 조회 전에 빈 목록과 중복을 확인합니다.',
     ['Data Retrieval without Logical Databases', 'FOR ALL ENTRIES IN', 'FAE', 'GT_SPFLI', 'DELETE ADJACENT DUPLICATES', '인접 중복 제거'],
     [
-      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 302', label: '다중 Table 조회', desc: 'FOR ALL ENTRIES로 노선 목록에 해당하는 항공편을 한 번에 조회합니다.' },
-      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 316', pending: true, label: 'Aggregate · GROUP BY', desc: 'Lesson: Implementing Aggregate Functions and Grouping in a SELECT Statement (p. 316) — 준비 중' },
-      { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 325', pending: true, label: 'HAVING · ORDER BY', desc: 'Lesson: Implementing HAVING and ORDER BY Clauses in SELECT Statements (p. 325) — 준비 중' },
-      { id: 'ex', kind: 'exercise', badge: 'Ex 18–20', page: 'p. 311–327', pending: true, label: 'Exercise 18–20', desc: 'Exercise 18–20 (Inner Join · GROUP BY · HAVING · ORDER BY) — 준비 중' }
+      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 302', label: '다중 Table 조회', desc: 'FOR ALL ENTRIES로 노선 목록에 해당하는 항공편을 한 번에 조회합니다.' }
     ],
     [
       { tab: 'l1', badge: 'Lesson 1', page: 'p. 302', title: 'FOR ALL ENTRIES · GT_SPFLI로 SFLIGHT 조회하기',
@@ -4890,78 +4846,245 @@ ENDIF.`),
           text('**필기 보완** · 정확한 구문은 `DELETE ADJACENT DUPLICATES`입니다. 서로 이웃한 행만 비교하므로 [[unit-05|SORT]]로 같은 노선을 모아 두세요. 입력 목록에서 중복 조건을 줄이는 단계라 노선이 이미 한 번씩만 있으면 생략할 수 있습니다.',
             '**조회 결과의 중복**은 별개입니다. FOR ALL ENTRIES는 SELECT로 가져온 필드의 값이 전부 같은 행을 하나만 남깁니다. 같은 노선의 날짜별 항공편을 구분하려면 FLDATE도 가져오세요. [[unit-06|JOIN]]과 비교하거나 [[abap-sql-guide|FOR ALL ENTRIES 안전 패턴]]에서 조회할 필드를 확인하세요.')
         ]
-      },
-      pendingSec('l2', 'Lesson 2', 'p. 316', 'Implementing Aggregate Functions and Grouping in a SELECT Statement (준비 중)'),
-      pendingSec('l3', 'Lesson 3', 'p. 325', 'Implementing HAVING and ORDER BY Clauses in SELECT Statements (준비 중)'),
-      pendingSec('ex', 'Exercise 18', 'p. 311', 'Exercise 18: Use an Inner Join for Data Retrieval (준비 중)'),
-      pendingSec('ex', 'Exercise 19', 'p. 321', 'Exercise 19: Implement Aggregations and GROUP BY in a SELECT Statement (준비 중)'),
-      pendingSec('ex', 'Exercise 20', 'p. 327', 'Exercise 20: Implement GROUP BY, HAVING, and ORDER BY in a SELECT Statement (준비 중)')
+      }
     ], '12/23'
   );
 
-  putBc405(8, 'ABAP Report에서 타 Program 호출', 'The Call of Other Programs from ABAP Reports', 339,
-    'ABAP Report에서 다른 Program을 호출하고 데이터를 전달하는 방법과 Exercise 21을 다룹니다.',
-    ['The Call of Other Programs from ABAP Reports', 'Calling Programs and Passing Data'],
+  const callPrograms = [
+    ['ZBC405_SUBMIT_F##', 'Selection Screen 값 전달 · SFLIGHT 조회 결과를 ABAP Memory에 저장하고 Report 호출'],
+    ['ZBC405_AMEM1_F##', 'ABAP Memory에서 항공편 목록을 GT_SF로 받기'],
+    ['ZBC405_BDC_F##', 'SHDB Recording을 바탕으로 BDCDATA를 채우고 T-Code 호출']
+  ];
+  const submitWithFields = `SUBMIT bc405_event_s4
+  WITH so_car = pa_car
+  WITH so_con = pa_con
+  VIA SELECTION-SCREEN
+  AND RETURN.`;
+  const exportFlights = "EXPORT gt_flight TO MEMORY ID 'FLT'.";
+  const submitMemoryReport = 'SUBMIT zbc405_amem1_f## AND RETURN.';
+  const importFlights = "IMPORT gt_flight TO gt_sf FROM MEMORY ID 'FLT'.";
+  const bdcDeclaration = `DATA: gt_bdc TYPE TABLE OF bdcdata,
+      gs_bdc LIKE LINE OF gt_bdc.`;
+  const runBdc = `CALL TRANSACTION 'BC402_CALD_CRE_CUST'
+  USING gt_bdc
+  MODE 'A'.`;
+
+  putBc405(8, 'ABAP Report에서 다른 Program 호출', 'The Call of Other Programs from ABAP Reports', 339,
+    '다른 Report에 조건을 넘길 때는 SUBMIT WITH, 조회한 목록을 넘길 때는 ABAP Memory를 씁니다. T-Code의 화면 입력을 재현할 때는 SHDB로 순서를 기록하고 CALL TRANSACTION으로 실행합니다.',
+    ['The Call of Other Programs from ABAP Reports', 'Calling Programs and Passing Data', 'SUBMIT', 'AND RETURN', 'VIA SELECTION-SCREEN',
+      'ABAP Memory', 'MEMORY ID', 'CALL TRANSACTION', 'BDC', 'BDCDATA', 'BDC_OKCODE', '다른 프로그램 호출', '프로그램 간 데이터 전달'],
+    [{ id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 340', label: 'Program 호출 · 데이터 전달', desc: 'SUBMIT · ABAP Memory · SHDB · CALL TRANSACTION' }],
     [
-      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 340', pending: true, label: 'Program 호출 · 데이터 전달', desc: 'Lesson: Calling Programs and Passing Data (p. 340) — 준비 중' },
-      { id: 'ex', kind: 'exercise', badge: 'Ex 21', page: 'p. 359', pending: true, label: 'Exercise 21', desc: 'Exercise 21: Call other programs from an ABAP Report (p. 359) — 준비 중' }
-    ],
-    [
-      pendingSec('l1', 'Lesson 1', 'p. 340', 'Calling Programs and Passing Data (준비 중)'),
-      pendingSec('ex', 'Exercise 21', 'p. 359', 'Exercise 21: Call other programs from an ABAP Report (준비 중)')
-    ]
+      { tab: 'l1', badge: 'Lesson 1', page: 'p. 340', title: 'SUBMIT으로 Report 호출하기',
+        aliases: ['Calling Programs and Passing Data', 'SUBMIT', 'AND RETURN', 'VIA SELECTION-SCREEN', 'BC405_EVENT_S4'],
+        blocks: [
+          table(['하고 싶은 일', '먼저 쓸 구문 또는 도구'], [
+            ['다른 Report의 Selection Screen에 조건 전달', '`SUBMIT … WITH`'],
+            ['조회한 Internal Table을 다른 Report로 전달', '[[bc405-08|ABAP Memory]] · `EXPORT` → `SUBMIT` → `IMPORT`'],
+            ['T-Code에서 입력한 순서 확인', '[[bc405-08|SHDB]] · New Recording'],
+            ['기록해 둔 순서대로 화면에 값 입력', '[[bc405-08|CALL TRANSACTION]] · `USING gt_bdc`']
+          ]),
+          { type: 'practice', title: 'SUBMIT으로 Report 호출하기', steps: [
+            { step: '1', where: '대상 Report · Selection Screen 선언부', action: '입력받을 필드 이름 확인', detail: 'BC405_EVENT_S4가 실행 가능한 Report인지 확인하고 [[bc405-02|Selection Screen]]의 SO_CAR와 SO_CON을 찾으세요.' },
+            { step: '2', where: 'ZBC405_SUBMIT_F## · 호출 직전', action: 'WITH로 값 전달', detail: '왼쪽은 대상 Report의 SO_CAR와 SO_CON, 오른쪽은 현재 Report의 PA_CAR와 PA_CON입니다.' },
+            { step: '3', where: '호출하는 Report · SUBMIT 문 끝', action: '화면 표시와 복귀 여부 지정', detail: 'VIA SELECTION-SCREEN으로 입력값을 먼저 보여 줍니다. AND RETURN을 붙이면 대상 Report가 끝난 뒤 SUBMIT 다음 문장부터 실행합니다. 생략하면 호출한 Report의 다음 문장으로 돌아오지 않습니다.', code: submitWithFields }
+          ] },
+          code('SUBMIT · Selection Screen에 항공사와 연결번호 전달', submitWithFields),
+          text('위 코드는 [[sap-gui-programs|ZBC405_SUBMIT_F##]]에서 주석 처리해 둔 호출 예시입니다. 아래에서는 조회한 항공편 목록 자체를 다른 Report로 넘깁니다.')
+        ]
+      },
+      { tab: 'l1', page: 'p. 340', title: 'ABAP Memory로 Internal Table 전달하기',
+        aliases: ['ABAP Memory', 'MEMORY ID', 'EXPORT TO MEMORY ID', 'IMPORT FROM MEMORY ID', 'FREE MEMORY ID'],
+        blocks: [
+          text('ABAP Memory는 같은 외부 세션에서 이어지는 Program 호출 사이에 데이터를 잠시 보관합니다. 새 SAP GUI 창에서 따로 실행하면 같은 목록을 받을 수 없습니다. 화면 입력값을 기본값으로 쓰는 경우는 [[bc410-04|Default Value (SAP Memory · Parameter ID) 설정]]을 참고하세요.'),
+          { type: 'practice', title: 'ABAP Memory로 Internal Table 전달하기', steps: [
+            { step: '1', where: 'ZBC405_SUBMIT_F## · SELECT 직후', action: '넘길 항공편 확인', detail: '항공사와 연결번호로 SFLIGHT를 조회하고 GT_FLIGHT에 원하는 행이 들어왔는지 확인하세요.' },
+            { step: '2', where: '호출하는 Report · SUBMIT 전', action: 'EXPORT로 목록 저장', detail: "MEMORY ID는 'FLT', 저장할 데이터 이름은 GT_FLIGHT입니다.", code: exportFlights },
+            { step: '3', where: '호출하는 Report · EXPORT 다음', action: '목록을 받을 Report 호출', detail: '##를 본인 번호로 바꾸고 AND RETURN으로 호출하세요.', code: submitMemoryReport },
+            { step: '4', where: 'ZBC405_AMEM1_F## · 목록을 쓰기 전', action: 'IMPORT 후 SY-SUBRC 확인', detail: "같은 'FLT'에서 GT_FLIGHT를 찾아 호환되는 타입의 GT_SF로 받습니다. SY-SUBRC가 0인지 확인하세요.", code: importFlights }
+          ] },
+          code('ZBC405_SUBMIT_F## · 조회한 항공편을 내보내고 호출', exportFlights + '\n' + submitMemoryReport),
+          code('ZBC405_AMEM1_F## · 항공편을 GT_SF로 받기', importFlights),
+          text("`GT_FLIGHT`는 양쪽에서 같게 씁니다. `TO gt_sf`는 받는 쪽의 변수 이름입니다. 두 Program에서 모두 사용한 뒤에는 `FREE MEMORY ID 'FLT'.`로 정리할 수 있어요.")
+        ]
+      },
+      { tab: 'l1', page: 'p. 340', title: 'SHDB로 화면 입력 녹화하기', aliases: ['SHDB', 'New Recording', 'Recording'],
+        blocks: [
+          { type: 'callout', style: 'warning', title: '저장하면 실제 데이터가 바뀔 수 있어요', body: '녹화와 재생 모두 실습 시스템에서 진행하세요. SHDB에서 Recording을 지워도 이미 저장한 DB Record는 그대로 남습니다.' },
+          { type: 'practice', title: 'SHDB로 화면 입력 녹화하기', steps: [
+            { step: '1', where: 'SAP GUI · 명령창', action: 'SHDB 열기', detail: '[[sap-tcode-reference|SHDB]]를 실행하고 New Recording을 누르세요.' },
+            { step: '2', where: 'New Recording · 녹화 시작 전', action: '이름과 T-Code 입력 후 녹화', detail: 'Recording 이름과 대상 T-Code를 입력하세요. 녹화를 시작하고 실습 화면에서 필요한 값을 입력한 뒤 버튼을 누르세요.' },
+            { step: '3', where: 'SHDB · Recording 결과', action: '화면과 입력 순서 확인', detail: '화면마다 Program과 화면 번호를 확인하세요. 각 필드의 이름과 값, 버튼을 눌렀을 때의 OK_CODE를 순서대로 읽으세요.' }
+          ] }
+        ]
+      },
+      { tab: 'l1', page: 'p. 340', title: 'BDCDATA로 CALL TRANSACTION 실행하기',
+        aliases: ['CALL TRANSACTION', 'BDC', 'BDCDATA', 'BDC_OKCODE', 'MESSAGES INTO', 'BC402_CALD_CRE_CUST'],
+        blocks: [
+          text('`GT_BDC` 한 행에는 화면 시작 정보나 입력값 하나가 들어갑니다. [[bc405-08|SHDB]]에 기록된 순서가 실행 순서입니다.'),
+          { type: 'practice', title: 'BDCDATA로 CALL TRANSACTION 실행하기', steps: [
+            { step: '1', where: 'ZBC405_BDC_F## · 선언부', action: 'BDCDATA로 목록과 한 행 선언', detail: '전체 순서는 GT_BDC, 지금 채울 한 행은 GS_BDC에 담습니다.', code: bdcDeclaration },
+            { step: '2', where: '새 화면이 시작될 때마다', action: '화면 시작 행 추가', detail: "CLEAR gs_bdc. 후 PROGRAM과 DYNPRO에 녹화된 이름과 번호를 넣고 DYNBEGIN = 'X'로 설정한 뒤 APPEND gs_bdc TO gt_bdc.를 실행하세요." },
+            { step: '3', where: '화면 시작 행 다음 · 입력값과 버튼 순서대로', action: '입력 행과 명령 행 추가', detail: "한 행마다 GS_BDC를 CLEAR하고 FNAM과 FVAL을 채워 APPEND합니다. 입력 행에는 필드명과 값, 명령 행에는 BDC_OKCODE와 녹화된 명령을 적으세요. 예를 들어 저장 명령이 '=SAVE'로 기록됐다면 그 값을 씁니다." },
+            { step: '4', where: 'GT_BDC를 모두 채운 뒤', action: 'T-Code 호출 후 결과 확인', detail: "실습 시스템에서 MODE 'A'로 화면을 확인하세요. 호출 직후 SY-SUBRC를 보고 실제 처리 결과까지 대조하세요.", code: runBdc }
+          ] },
+          code('BDC · BDCDATA 선언', bdcDeclaration),
+          code('CALL TRANSACTION · 녹화한 순서로 화면 실행', runBdc),
+          table(['MODE', '실행 중 보이는 화면'], [["'A'", '모든 화면'], ["'E'", '오류가 난 화면만'], ["'N'", '화면 표시 없이 실행']]),
+          text('실무에서는 `MESSAGES INTO`로 Message를 모으고, 처리 대상과 실제로 저장된 결과가 일치하는지도 확인합니다.')
+        ]
+      }
+    ], '12/24', callPrograms, 'ZBC405_F##'
   );
 
-  putBc405(9, 'Background Processing', 'Background Processing', 371,
-    'ABAP Report의 Background Processing(배치 작업) 수행과 Exercise 22를 다룹니다.',
-    ['Background Processing'],
-    [
-      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 372', pending: true, label: 'Background Processing', desc: 'Lesson: Performing Background Processing (p. 372) — 준비 중' },
-      { id: 'ex', kind: 'exercise', badge: 'Ex 22', page: 'p. 375', pending: true, label: 'Exercise 22', desc: 'Exercise 22: Perform Background Processing (p. 375) — 준비 중' }
-    ],
-    [
-      pendingSec('l1', 'Lesson 1', 'p. 372', 'Performing Background Processing (준비 중)'),
-      pendingSec('ex', 'Exercise 22', 'p. 375', 'Exercise 22: Perform Background Processing (준비 중)')
-    ]
-  );
-
-  putBc405(10, 'ALV Object Model', 'ALV Object Model', 383,
-    'ALV Object Model(CL_SALV_TABLE) 기반 Full Screen ALV · Classic List ALV 출력, 속성 제어와 Exercise 23–25를 다룹니다.',
-    ['ALV Object Model', 'Full Screen ALV', 'Classic List ALV'],
-    [
-      { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 384', pending: true, label: 'ALV Object Model 출력', desc: 'Lesson: Displaying Data with the ALV Object Model (p. 384) — 준비 중' },
-      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 395', pending: true, label: 'Output 조정', desc: 'Lesson: Adapting the ALV Object Model Output (p. 395) — 준비 중' },
-      { id: 'l3', kind: 'lesson', badge: 'L3', page: 'p. 401', pending: true, label: 'ALV Properties 조정', desc: 'Lesson: Adapting the Properties of an ALV (p. 401) — 준비 중' },
-      { id: 'ex', kind: 'exercise', badge: 'Ex 23–25', page: 'p. 391–407', pending: true, label: 'Exercise 23–25', desc: 'Exercise 23–25 (Full Screen ALV · Classic List ALV · Adapt Properties) — 준비 중' }
-    ],
-    [
-      pendingSec('l1', 'Lesson 1', 'p. 384', 'Displaying Data with the ALV Object Model (준비 중)'),
-      pendingSec('l2', 'Lesson 2', 'p. 395', 'Adapting the ALV Object Model Output (준비 중)'),
-      pendingSec('l3', 'Lesson 3', 'p. 401', 'Adapting the Properties of an ALV (준비 중)'),
-      pendingSec('ex', 'Exercise 23', 'p. 391', 'Exercise 23: Create a Full Screen ALV using the ALV Object Model (준비 중)'),
-      pendingSec('ex', 'Exercise 24', 'p. 397', 'Exercise 24: Create a Classic List ALV using the ALV Object Model (준비 중)'),
-      pendingSec('ex', 'Exercise 25', 'p. 407', 'Exercise 25: Adapt Properties of an ALV created using the ALV Object Model (준비 중)')
-    ]
-  );
+  /* BC414 · Programming Database Updates. Keep the printed sequence here and
+     reuse it for the Unit tabs and textbook index. The last number identifies
+     an Exercise. A page number alone does not imply a completed lesson. */
+  const bc414Units = [
+    [1, 1, 'Database Updates with ABAP Open SQL',
+      'DB Table에 한 행을 넣을 때는 INSERT … FROM, 여러 행을 넣을 때는 INSERT … FROM TABLE을 씁니다. 중복 Key가 있을 때 어떤 행이 추가되는지 확인하세요.', [
+        [2, 'Database Updates with ABAP Open SQL'],
+        [15, 'Insert a Record', 1],
+        [21, 'Change Multiple Data Records', 2]
+      ]],
+    [2, 31, 'Database Change Bundling',
+      '여러 Database 변경을 하나의 LUW로 묶어야 하는 경우를 살펴봅니다.', [
+        [32, 'Grouping Database Changes'],
+        [37, 'Apply LUW Concepts', 3]
+      ]],
+    [3, 49, 'SAP Locking',
+      '같은 데이터를 여러 사용자가 변경하려고 할 때 어떤 Lock을 언제 설정하고 해제할까요?', [
+        [50, 'Creating Lock Objects and Lock Modules'],
+        [57, 'Create Lock Objects and Modules', 4],
+        [61, 'Setting and Releasing Locks'],
+        [68, 'Working with the Different Lock Modes'],
+        [77, 'Set and Release Locks', 5]
+      ]],
+    [4, 95, 'Organization of Database Updates',
+      'Application Program에서 직접 변경하는 방법과 Update Technique을 사용하는 방법을 비교합니다.', [
+        [97, 'Performing Database Changes from Within the Application Program'],
+        [103, 'Performing Database Changes Using the Update Technique'],
+        [117, 'Perform Database Changes By Using the Update Technique', 6],
+        [127, 'Applying Further Features of the Update Technique']
+      ]],
+    [5, 139, 'LUWs Across Multiple Programs',
+      '여러 Program에 걸쳐 하나의 LUW를 이어 가려면 어떻게 할까요?', [
+        [141, 'Extending LUWs Across Multiple Programs']
+      ]],
+    [6, 151, 'Number Assignment',
+      '번호를 부여하는 기본 방법과 추가 기능을 살펴봅니다.', [
+        [152, 'Assigning Numbers'],
+        [165, 'Assign Numbers', 7],
+        [175, 'Using Advanced Features of Number Assignment']
+      ]],
+    [7, 185, 'Database Change Logging',
+      'Database의 변경 내역을 기록하고 Change Document를 만드는 과정을 살펴봅니다.', [
+        [186, 'Logging Database Changes'],
+        [203, 'Create Change Documents', 8]
+      ]],
+    [8, 213, 'Object Services', 'Object Services를 적용하는 방법을 살펴봅니다.', [
+      [215, 'Applying Object Services']
+    ]],
+    [9, 227, 'Cluster Tables', 'Cluster Tables를 다루는 방법을 살펴봅니다.', [
+      [229, 'Working with Cluster Tables']
+    ]],
+    [10, 239, 'Program-Controlled Program Calls',
+      '다른 Program을 동기 방식으로 호출하고 두 Program 사이에서 데이터를 전달하는 방법을 살펴봅니다.', [
+        [241, 'Calling Programs Synchronously and Transferring Data Between Them']
+      ]]
+  ];
+  const insertOne = 'INSERT ztconnect_f## FROM gs_connect.';
+  const insertMany = 'INSERT ztconnect_f## FROM TABLE gt_connect.';
+  const insertSkipDuplicates = `INSERT ztconnect_f## FROM TABLE gt_connect
+  ACCEPTING DUPLICATE KEYS.`;
+  const insertTitle = 'INSERT로 DB Table에 한 행 또는 여러 행 추가하기';
+  const bc414NotesByPage = {
+    2: {
+      title: insertTitle, status: '실습 정리 · INSERT',
+      aliases: ['INSERT FROM TABLE', 'ACCEPTING DUPLICATE KEYS', 'ZTCONNECT_F##', 'DB Table에 여러 행 추가'],
+      blocks: [
+        table(['DB Table에 넣을 데이터', '어디에 담겨 있나요?', '구문법'], [
+          ['한 행', 'Work Area · GS_CONNECT', '`INSERT … FROM gs_connect.`'],
+          ['여러 행', 'Internal Table · GT_CONNECT', '`INSERT … FROM TABLE gt_connect.`'],
+          ['여러 행 중 중복 Key는 건너뛰기', 'Internal Table · GT_CONNECT', '`FROM TABLE` 뒤에 `ACCEPTING DUPLICATE KEYS`']
+        ]),
+        { type: 'callout', style: 'warning', title: '실습용 DB Table인지 먼저 확인하세요',
+          body: '`ZTCONNECT_F##`의 ##를 본인 번호로 바꾸세요. 아래 세 코드는 상황에 따라 하나만 고릅니다. 같은 데이터로 연달아 실행하면 앞에서 넣은 Key가 중복될 수 있어요.' },
+        { type: 'practice', title: insertTitle, steps: [
+          { step: '1', where: 'SE11 · INSERT 작성 전', action: '대상 Table과 Key 확인', detail: '본인 실습용 ZTCONNECT_F##의 Key와 필드를 확인하세요. GS_CONNECT 한 행 또는 GT_CONNECT의 각 행이 DB Table에 맞아야 합니다.' },
+          { step: '2', where: 'Program · 추가할 데이터를 채운 뒤', action: '행 수와 중복 처리 방식 선택', detail: '한 행은 FROM, 여러 행은 FROM TABLE을 씁니다. 중복 Key를 건너뛰고 나머지를 넣을 때만 ACCEPTING DUPLICATE KEYS를 붙이세요.',
+            code: [insertOne, '* ' + insertMany, '* ' + insertSkipDuplicates.replace('\n', '\n* ')].join('\n') },
+          { step: '3', where: 'INSERT 바로 다음', action: '반환 코드와 추가 건수 확인', detail: 'SY-SUBRC와 SY-DBCNT를 확인하세요. 여러 행 중 중복 Key를 건너뛰었다면 SY-SUBRC는 4여도 다른 행은 추가될 수 있습니다.' }
+        ] },
+        code('INSERT · Work Area 한 행 추가', insertOne),
+        code('INSERT FROM TABLE · 여러 행 추가', insertMany),
+        code('INSERT FROM TABLE · 중복 Key 건너뛰기', insertSkipDuplicates),
+        table(['중복 Key가 있을 때', '실행 결과'], [
+          ['한 행 · FROM gs_connect', '해당 행을 추가하지 않고 `SY-SUBRC = 4`가 됩니다.'],
+          ['여러 행 · FROM TABLE만 사용', '`CX_SY_OPEN_SQL_DB`가 발생할 수 있습니다. 처리하지 않으면 Short Dump로 이어집니다.'],
+          ['여러 행 · ACCEPTING DUPLICATE KEYS 사용', '중복 Key인 행을 건너뛰고 나머지는 추가합니다. 건너뛴 행이 있으면 `SY-SUBRC = 4`입니다.']
+        ]),
+        text('**필기 보완** · 실제로 추가한 행 수는 `SY-DBCNT`로 확인합니다. 예를 들어 3행 중 1행이 기존 Key와 겹치고 나머지 2행이 추가되면 `SY-SUBRC = 4`, `SY-DBCNT = 2`입니다.',
+          '`INSERT gs_connect INTO TABLE gt_connect.`는 [[unit-05|Internal Table]]에만 행을 넣습니다. DB Table에 저장하는 구문은 [[abap-sql-guide|DB 변경 문법]]에서 비교하세요.')
+      ]
+    }
+  };
+  const bc414Id = number => 'bc414-' + String(number).padStart(2, '0');
+  for (const [number, page, title, summary, entries] of bc414Units) {
+    const tabs = [];
+    const sections = [];
+    const exercises = entries.filter(([, , exercise]) => exercise);
+    let lesson = 0;
+    for (const [p, name, exercise] of entries) {
+      const tab = exercise ? 'ex' : 'l' + (++lesson);
+      const badge = exercise ? 'Exercise ' + exercise : 'Lesson ' + lesson;
+      const note = bc414NotesByPage[p];
+      if (!exercise) {
+        tabs.push({ id: tab, kind: 'lesson', badge: 'L' + lesson, page: 'p. ' + p,
+          pending: !note, label: name, desc: note?.title || 'BC414 · Unit ' + number + ' · p. ' + p });
+      }
+      const entry = note ? { tab, badge, page: 'p. ' + p, title: note.title, blocks: note.blocks }
+        : pendingSec(tab, badge, 'p. ' + p, name, '수업 필기 준비 중');
+      entry.kind = exercise ? 'exercise' : 'lesson';
+      entry.aliases = [badge, 'BC414 Unit ' + number + ' ' + badge];
+      if (note) entry.aliases.push(name, ...note.aliases);
+      if (exercise) entry.aliases.push('BC414 ' + badge);
+      sections.push(entry);
+    }
+    if (exercises.length) {
+      const range = exercises[0][2] + (exercises.length > 1 ? '–' + exercises.at(-1)[2] : '');
+      tabs.push({ id: 'ex', kind: 'exercise', badge: 'Ex ' + range, label: 'Exercise ' + range,
+        page: 'p. ' + exercises.map(([p]) => p).join(' · '), pending: exercises.every(([p]) => !bc414NotesByPage[p]) });
+    }
+    const aliases = number === 1 ? [title, 'BC414 Programming Database Updates', ...bc414NotesByPage[2].aliases] : [title];
+    putCourseUnit('BC414', 'bc414', 'abap-bc414', 'B', number, title, title, page,
+      summary, aliases, tabs, sections, number === 1 ? '12/24' : '');
+    const doc = docs[bc414Id(number)];
+    doc.subtitle = 'BC414 · Programming Database Updates';
+    doc.unitMeta.contents = entries.map(([p, name, exercise]) => ({
+      page: p, label: exercise ? 'Exercise ' + exercise : 'Lesson', name, status: bc414NotesByPage[p]?.status || '준비 중'
+    }));
+  }
 
   const unitOrder = [
     ...[1, 2, 3, 4, 5, 6, 7, 13].map(n => `unit-${String(n).padStart(2, '0')}`),
     ...Array.from({ length: 9 }, (_, i) => `bc430-${String(i + 1).padStart(2, '0')}`),
     ...Array.from({ length: 6 }, (_, i) => `bc410-${String(i + 1).padStart(2, '0')}`),
-    ...Array.from({ length: 10 }, (_, i) => `bc405-${String(i + 1).padStart(2, '0')}`)
+    ...[1, 2, 3, 4, 5, 7].map(n => `bc405-${String(n).padStart(2, '0')}`),
+    ...bc414Units.map(([number]) => bc414Id(number))
   ];
   const connections = {
-    'unit-01': ['unit-02', 'bc410-01', 'sap-tcode-reference', 'sap-gui-shortcuts'],
+    'unit-01': ['unit-02', 'bc410-01', 'bc414-03', 'sap-tcode-reference', 'sap-gui-shortcuts'],
     'unit-02': ['unit-01', 'unit-03', 'sap-tcode-reference', 'sap-gui-shortcuts'],
     'unit-03': ['unit-02', 'unit-04', 'unit-05', 'abap-useful-syntax', 'sap-tcode-reference'],
-    'unit-04': ['unit-03', 'unit-05', 'sap-tcode-reference', 'bc405-05'],
+    'unit-04': ['unit-03', 'unit-05', 'bc414-04', 'sap-tcode-reference', 'bc405-05'],
     'unit-05': ['unit-03', 'unit-06', 'unit-07', 'bc430-02', 'bc405-05', 'bc405-07'],
-    'unit-06': ['unit-05', 'unit-07', 'bc430-01', 'bc430-03', 'bc430-04', 'bc405-07'],
+    'unit-06': ['unit-05', 'unit-07', 'bc430-01', 'bc430-03', 'bc430-04', 'bc405-07', 'bc414-01'],
     'unit-07': ['unit-05', 'unit-06', 'bc430-09', 'bc405-01', 'bc405-02'],
     'unit-13': ['bc430-07', 'sap-tcode-reference'],
     'bc430-01': ['bc430-02', 'bc430-03', 'unit-06', 'sap-tcode-reference'],
     'bc430-02': ['bc430-01', 'bc430-03', 'unit-03', 'unit-05'],
-    'bc430-03': ['bc430-02', 'bc430-04', 'bc430-05', 'unit-06', 'bc410-01'],
+    'bc430-03': ['bc430-02', 'bc430-04', 'bc414-01', 'bc430-05', 'unit-06', 'bc410-01'],
     'bc430-04': ['bc430-03', 'unit-06', 'sap-tcode-reference'],
     'bc430-05': ['bc430-03', 'bc430-06', 'bc430-08'],
     'bc430-06': ['bc430-02', 'bc430-07', 'sap-tcode-reference'],
@@ -4976,16 +5099,27 @@ ENDIF.`),
     'bc410-06': ['bc410-01', 'bc410-05', 'bc405-02', 'sap-tcode-reference'],
     'bc405-01': ['unit-07', 'bc405-02', 'sap-tcode-reference'],
     'bc405-02': ['unit-07', 'bc405-01', 'bc405-03', 'bc410-01', 'bc410-04', 'bc410-06', 'bc430-09', 'sap-tcode-reference', 'sap-gui-shortcuts'],
-    'bc405-03': ['bc405-02', 'bc410-01', 'unit-04', 'unit-05', 'bc430-02', 'bc405-04', 'bc405-05', 'bc405-10', 'sap-gui-shortcuts'],
-    'bc405-04': ['bc405-03', 'bc405-05', 'bc405-10', 'unit-04', 'unit-05', 'bc430-02', 'sap-tcode-reference'],
-    'bc405-05': ['bc405-03', 'bc405-04', 'bc405-10', 'bc410-01', 'bc410-02', 'unit-04', 'unit-05', 'sap-tcode-reference', 'sap-gui-shortcuts'],
-    'bc405-06': ['bc405-07', 'unit-06'],
-    'bc405-07': ['bc405-06', 'unit-05', 'unit-06'],
-    'bc405-08': ['bc405-01', 'bc405-09', 'unit-02'],
-    'bc405-09': ['bc405-08', 'unit-01', 'sap-tcode-reference'],
-    'bc405-10': ['bc405-03', 'bc405-04', 'bc405-05']
+    'bc405-03': ['bc405-02', 'bc410-01', 'unit-04', 'unit-05', 'bc430-02', 'bc405-04', 'bc405-05', 'sap-gui-shortcuts'],
+    'bc405-04': ['bc405-03', 'bc405-05', 'unit-04', 'unit-05', 'bc430-02', 'sap-tcode-reference'],
+    'bc405-05': ['bc405-03', 'bc405-04', 'bc410-01', 'bc410-02', 'unit-04', 'unit-05', 'sap-tcode-reference', 'sap-gui-shortcuts'],
+    'bc405-07': ['unit-05', 'unit-06', 'bc414-01'],
+    'bc405-08': ['bc405-02', 'unit-05', 'bc410-04', 'sap-tcode-reference', 'bc414-10'],
+    'bc414-01': ['unit-06', 'bc430-03', 'bc405-07', 'bc414-02'],
+    'bc414-02': ['bc414-01', 'bc414-03', 'bc414-04', 'bc414-05'],
+    'bc414-03': ['bc414-02', 'bc414-04', 'unit-01'],
+    'bc414-04': ['bc414-02', 'bc414-03', 'bc414-05', 'unit-04'],
+    'bc414-05': ['bc414-02', 'bc414-04', 'bc414-10'],
+    'bc414-06': ['bc414-01', 'bc414-07'],
+    'bc414-07': ['bc414-04', 'bc414-06'],
+    'bc414-08': ['unit-04', 'bc414-04'],
+    'bc414-09': ['bc430-03', 'bc414-01'],
+    'bc414-10': ['bc414-05', 'unit-02', 'bc405-08']
   };
   for (const [id, targets] of Object.entries(connections)) docs[id].sections.push(related(targets));
+  for (const [id, term] of [['bc414-01', 'DB 변경 문법'], ['bc414-02', 'SAP LUW'], ['bc414-03', 'Lock Object']]) {
+    const refs = docs[id].sections.find(s => s.title === '관련 문서');
+    refs.blocks[0].paragraphs.push('ABAP SQL 가이드 · [[abap-sql-guide|' + term + ']]');
+  }
 
   docs['abap-thinking-flow'] = {
     id: 'abap-thinking-flow',
@@ -5160,6 +5294,7 @@ SELECT-OPTIONS: so_id   FOR gs_output-id,
                 badge: 'START-OF-SELECTION',
                 title: '메인 처리 로직 (조회 → 집계 → 합치기)',
                 code: '핵심 처리',
+                desc: '다른 Report에 조건을 넘길 때는 [[bc405-08|SUBMIT]], 조회한 목록을 넘길 때는 [[bc405-08|ABAP Memory]]를 확인하세요. T-Code를 실행할 때는 [[bc405-08|CALL TRANSACTION]], DB Table에 새 행을 넣을 때는 [[bc414-01|INSERT FROM TABLE]]을 참고하세요.',
                 children: [
                   {
                     badge: 'SELECT 1',
@@ -5359,12 +5494,12 @@ END-OF-SELECTION.
     specs: {
       'ZBC400_F##': 'BC400 · BC430 Report & Dictionary 실습',
       'ZBC410_F##': 'BC410 Screen Program (Dynpro) 실습',
-      'ZBC405_F##': 'BC405 Selection Screen · ALV 실습'
+      'ZBC405_F##': 'BC405 Selection Screen · ALV · Program 호출 실습'
     },
     sectionTabs: [
       { id: 'zbc400', label: 'ZBC400_F##', desc: 'SE80 Package ZBC400_F## 아래에 정리된 기존 BC400(ABAP 기초) · BC430(ABAP Dictionary) 실습 Program 목록입니다.' },
       { id: 'zbc410', label: 'ZBC410_F##', desc: 'SE80 Package ZBC410_F## 아래에 생성한 BC410 Screen Program(Dynpro) 실습 Program 목록입니다.' },
-      { id: 'zbc405', label: 'ZBC405_F##', desc: 'BC405의 F4 Help, Selection Screen, ALV 실습 Program을 확인합니다.' }
+      { id: 'zbc405', label: 'ZBC405_F##', desc: 'F4 Help, Selection Screen, ALV, SUBMIT, ABAP Memory, BDC 실습 Program을 확인합니다.' }
     ],
     summary: '왼쪽에서 실습 Package를 선택하세요. **ZBC400_F##**은 BC400 · BC430, **ZBC410_F##**은 BC410, **ZBC405_F##**은 BC405 실습입니다. `F##`에 본인 번호를 넣어 SE80에서 열어 보세요.',
     sections: [
@@ -5487,16 +5622,19 @@ END-OF-SELECTION.
           '**현재 적용 범위**  `SET_LAYOUT`에서 줄무늬와 열 너비 자동 조절, [[bc405-04|INFO_FNAME과 CTAB_FNAME]]을 설정합니다. `SET_SORT`는 `NAME` 오름차순을 준비하지만 `IT_SORT` 전달은 주석 처리돼 있습니다. `IS_VARIANT`, `I_SAVE`, `IT_TOOLBAR_EXCLUDING`도 주석 상태입니다.',
           'Module 실행 순서와 화면 배치는 [[sap-tcode-reference|SE51]]의 Flow Logic과 Layout에서, 실제 조회 조건과 `DAYS` 계산식은 [[sap-tcode-reference|SE37]]의 Function Module 원본에서 확인하세요.')
       ),
-      progSec('zbc405', 'ZBC405_F## · 실습 Program 7개',
+      progSec('zbc405', 'ZBC405_F## · 실습 Program 10개',
         text('[[sap-tcode-reference|SE80]]의 Repository Browser에서 **Package**에 `ZBC405_F##`을 입력하세요. **Programs**를 펼치고 Object Name을 더블클릭하세요.'),
         table(['Object Name', 'Description', '실습 내용'], [
           ['`ZALV_F##`', 'Report ZALV_F##', '[[bc405-03|ALV Grid Control]] · 표시 설정은 [[bc405-04|ALV Design]] 참고'],
           ['`ZBC405_ABAP_F##_01`', 'F4 Help', '[[bc405-02|ON VALUE-REQUEST]]로 F4 Help 연결'],
-          ['`ZBC405_F##_ALV`', 'Unit 3 Exercise 7', '[[bc405-03|Control Area와 Container Control]] 준비 · [[abap-textbook|BC405]] p. 107'],
+          ['`ZBC405_F##_ALV`', 'Unit 3 Exercise 7', '[[bc405-03|Control Area와 Container Control]] 준비 · [[abap-textbook|BC405 Unit 3]] p. 107'],
           ['`ZBC405_F##_COPY`', 'Program ZBC405_F##_SOL', 'SOL 복사본 · 조회 결과를 `gt_flights`에 담아 [[bc405-01|WRITE]]로 출력'],
           ['`ZBC405_F##_SOL`', 'Include ZBC405_F##_SOL', '교재 Exercise에서 만든 원본 · [[bc405-02|TABBED BLOCK]]과 Pushbutton'],
           ['`ZBC405_PROCESS`', 'Process', '파운데이션 예제 · Screen 0100에서 [[bc405-03|SET_TABLE_FOR_FIRST_DISPLAY]] 호출 · Booking Lists의 [[bc405-04|Field Catalog 직접 만들기]] · [[bc405-05|C01 Include]]에서 Event 처리 · [[bc405-05|ALV List에 Button 넣기]]'],
-          ['`ZQUIZ_F##_11`', 'Report ZQUIZ_F##_11', 'Quiz 11']
+          ['`ZQUIZ_F##_11`', 'Report ZQUIZ_F##_11', 'Quiz 11'],
+          ['`ZBC405_SUBMIT_F##`', 'SUBMIT', '[[bc405-08|SUBMIT]]으로 조건 전달 · SFLIGHT 조회 후 GT_FLIGHT를 EXPORT'],
+          ['`ZBC405_AMEM1_F##`', 'ABAP Memory', "[[bc405-08|ABAP Memory]]의 'FLT'에서 GT_FLIGHT를 GT_SF로 IMPORT"],
+          ['`ZBC405_BDC_F##`', 'BDC', '[[bc405-08|SHDB]] 녹화 결과로 GT_BDC를 채워 [[bc405-08|CALL TRANSACTION]] 실행']
         ])
       ),
       progSec('zbc405', 'SOL과 COPY 비교',
@@ -7254,7 +7392,7 @@ ENDIF.`)
         },
         table(['신문법 문장 (Z 연습 테이블 기준)', '동작', '실무 확인 포인트'], [
           ['`INSERT zcarrier_## FROM @gs_row.`', '새 1행 삽입', '동일 Primary Key가 이미 있으면 `sy-subrc = 4`'],
-          ['`INSERT zcarrier_## FROM TABLE @gt_rows ACCEPTING DUPLICATE KEYS.`', '여러 행 일괄 삽입(중복 키만 건너뜀)', '옵션 없이 중복 키가 있으면 런타임 덤프(`CX_SY_OPEN_SQL_DB`) 발생'],
+          ['`INSERT zcarrier_## FROM TABLE @gt_rows ACCEPTING DUPLICATE KEYS.`', '중복 Key를 건너뛰고 나머지 행 추가', '[[bc414-01|ACCEPTING DUPLICATE KEYS]]로 중복을 건너뛰면 `SY-SUBRC = 4`, `SY-DBCNT`는 추가한 행 수'],
           ['`UPDATE zcarrier_## SET carrname = @lv_name WHERE carrid = @lv_id.`', '조건에 맞는 행의 지정 컬럼만 변경', '실제 변경 행 수는 `sy-dbcnt`로 확인'],
           ['`MODIFY zcarrier_## FROM @gs_row.`', '키가 있으면 전체 덮어쓰기, 없으면 삽입', 'Work Area에 비어 있는 필드도 DB 값을 초기값으로 덮어쓸 수 있음'],
           ['`DELETE FROM zcarrier_## WHERE carrid = @lv_id.`', '조건에 맞는 행 삭제', '`WHERE` 절 누락 주의! 삭제 전 대상·건수 먼저 조회 확인']
@@ -7272,8 +7410,9 @@ ENDIF.`)
           body: '`SCARR`, `SPFLI`, `SFLIGHT`, `SBOOK`, `SCUSTOM` 같은 교육용 표준 테이블이나 업무 테이블에 직접 `INSERT`/`UPDATE`/`DELETE`를 실행하지 마세요. DB 변경 실습은 반드시 `SE11`에서 본인이 만든 `Z` 연습용 테이블(예: `ZCARRIER_##`)에서만 수행하세요.'
         },
         table(['구문법 문장 (Z 연습 테이블 기준)', '동작', '실무 · 레거시 확인 포인트'], [
-          ['`INSERT zcarrier_## FROM gs_row.`', '새 1행 삽입 (`@` 없음)', '동일 Primary Key가 이미 있으면 `sy-subrc = 4`'],
-          ['`INSERT zcarrier_## FROM TABLE gt_rows ACCEPTING DUPLICATE KEYS.`', '여러 행 일괄 삽입(중복 키만 건너뜀)', '옵션 없이 중복 키가 있으면 런타임 덤프(`CX_SY_OPEN_SQL_DB`) 발생'],
+          ['`INSERT ztconnect_f## FROM gs_connect.`', '새 1행 삽입 (`@` 없음)', '동일 Primary Key가 이미 있으면 `sy-subrc = 4`'],
+          ['`INSERT ztconnect_f## FROM TABLE gt_connect.`', '여러 행 추가', '중복 Key가 있으면 `CX_SY_OPEN_SQL_DB`가 발생할 수 있습니다.'],
+          ['`INSERT ztconnect_f## FROM TABLE gt_connect ACCEPTING DUPLICATE KEYS.`', '중복 Key를 건너뛰고 나머지 행 추가', '[[bc414-01|ACCEPTING DUPLICATE KEYS]]로 중복을 건너뛰면 `SY-SUBRC = 4`, `SY-DBCNT`는 추가한 행 수'],
           ['`UPDATE zcarrier_## SET carrname = lv_name WHERE carrid = lv_id.`', '조건에 맞는 행의 지정 컬럼만 변경', '실제 변경 행 수는 `sy-dbcnt`로 확인'],
           ['`MODIFY zcarrier_## FROM gs_row.`', '키가 있으면 전체 덮어쓰기, 없으면 삽입', '채우지 않은 필드가 초기값으로 덮어쓰일 수 있어 부분 변경은 `UPDATE SET` 권장'],
           ['`DELETE FROM zcarrier_## WHERE carrid = lv_id.`', '조건에 맞는 행 삭제', '`WHERE` 절 누락 주의! 삭제 전 대상·건수 먼저 조회 확인'],
@@ -7281,6 +7420,7 @@ ENDIF.`)
         ])
       ),
       sqlSection('dml', 'both', '트랜잭션(COMMIT / ROLLBACK) · LUW · Lock Object',
+        text('BC414 교재에서 [[bc414-01|Database Updates with ABAP Open SQL]]은 p. 1, [[bc414-02|Database Change Bundling]]은 p. 31, [[bc414-03|SAP Locking]]은 p. 49에서 시작합니다.'),
         text(
           'ABAP에서는 데이터베이스 단위의 트랜잭션인 **DB LUW**와, 여러 화면·단계를 하나의 업무 단위로 묶는 **SAP LUW**를 구분합니다. `COMMIT WORK`는 현재 LUW의 변경을 영구 확정하고, `ROLLBACK WORK`는 아직 커밋되지 않은 변경을 되돌립니다.',
           '화면 전환(Dynpro PBO/PAI), `CALL TRANSACTION`, 동기 RFC 호출 등에서는 **암묵적 DB 커밋**이 발생할 수 있으므로, `COMMIT WORK`를 적지 않았다고 변경이 절대 저장되지 않는다고 가정하면 안 됩니다. 또한 `SELECT ... ENDSELECT` 루프 안에서 `COMMIT WORK`를 호출하면 DB 커서가 닫혀 런타임 오류가 납니다.'
@@ -7564,6 +7704,7 @@ START-OF-SELECTION.
     title: '데이터 삽입 · Decision Tree',
     blocks: [
       text('**필요한 칼럼(값)이 DB Table에 있는지** 먼저 확인해요. 고객 이름처럼 원본 값이 있으면 SELECT로 가져오고, 여러 DB Table에 나뉘어 있으면 JOIN으로 연결해요. 고객별 총 Mileage처럼 원본에 없는 결과는 ' + thinkingGuideLink('data-calculation', '데이터 계산 · Decision Tree') + '에서 만드는 방법을 고르세요.'),
+      text('DB Table 자체에 새 행을 저장하려면 [[bc414-01|INSERT로 DB Table에 한 행 또는 여러 행 추가하기]]를 보세요.'),
       { type: 'widget', widgetId: 'abap-decision-tree' },
       { type: 'subheading', text: '원본 조회 → 검색조건 → 데이터 계산 → 출력' },
       { type: 'flow', steps: [
@@ -7681,7 +7822,7 @@ gs_output-distid = 'MI'.
 gs_data-mileage = gv_miles.
 MODIFY gt_data FROM gs_data TRANSPORTING mileage.`),
       text('이 코드는 **현재 gt_data를 반복하는 LOOP 안**에 넣어요. INDEX를 생략한 MODIFY는 그 LOOP의 현재 행에 반영하므로, READ TABLE이 sy-tabix를 바꿨다는 이유로 `INDEX sy-tabix`를 덧붙이지 마세요. LOOP 밖에서 READ TABLE로 찾은 행을 수정하려면 찾은 직후 sy-subrc를 확인하고 행의 INDEX 또는 키를 별도로 지정해야 해요.',
-        '**gt_data의 행 타입에 mileage 칼럼을 먼저 선언**해야 해요. `distance`·`distid`는 원본으로 남기고 MI 계산값을 별도 칼럼에 보관하면, 나중에 원본 단위를 다시 확인할 수 있어요. MODIFY gt_data는 Program 메모리를 바꾸며 DB Table을 저장하는 명령이 아니에요.'),
+        '**gt_data의 행 타입에 mileage 칼럼을 먼저 선언**해야 해요. `distance`·`distid`는 원본으로 남기고 MI 계산값을 별도 칼럼에 보관하면, 나중에 원본 단위를 다시 확인할 수 있어요. `MODIFY gt_data`는 Program 메모리의 Internal Table만 바꿔요. DB Table에 저장하는 경우는 [[bc414-01|Database Updates with ABAP Open SQL]]과 [[abap-sql-guide|DB 변경 문법]]을 참고하세요.'),
       { type: 'subheading', text: 'Case 3 · 조회 결과를 바로 GT_OUTPUT에 넣기' },
       { type: 'flow', steps: [
         { title: 'DB Table', desc: '예: SCARR의 항공사 코드·이름을 그대로 보여 줄 거예요.' },
@@ -7810,7 +7951,8 @@ DELETE gt_output WHERE book_cnt < pa_cnt.
     'bc405-02': ['ZBC405_ABAP_F##_01', 'ZBC405_F##_SOL', 'ZBC405_F##_COPY'],
     'bc405-03': ['ZALV_F##', 'ZBC405_F##_ALV', 'ZBC405_PROCESS'],
     'bc405-04': ['ZALV_F##', 'ZBC405_PROCESS'],
-    'bc405-05': ['ZBC405_PROCESS']
+    'bc405-05': ['ZBC405_PROCESS'],
+    'bc405-08': callPrograms.map(([name]) => name)
   })) {
     const rel = docs[unit].sections.find(s => s.title === '관련 문서');
     rel.blocks[0].paragraphs.push('[[sap-gui-programs|ZBC405_F##]] 실습 Program · ' + programs.map(name => '[[sap-gui-programs|' + name + ']]').join(' · '));
@@ -7823,7 +7965,7 @@ DELETE gt_output WHERE book_cnt < pa_cnt.
     const rel = docs[id].sections.find(s => s.title === '관련 문서');
     rel.blocks[0].paragraphs.push('Selection Screen과 Dynpro에서 비교하기 · [[screen-elements|' + label + ']]');
   }
-  for (const reportDocId of ['bc405-01', 'bc405-02', 'bc405-04', 'bc405-05', 'bc405-10']) {
+  for (const reportDocId of ['bc405-01', 'bc405-02', 'bc405-04', 'bc405-05', 'bc405-07', 'bc405-08', 'bc414-01']) {
     const rel = docs[reportDocId]?.sections?.find(s => s.title === '관련 문서');
     if (rel?.blocks?.[0]?.paragraphs?.[0]) {
       rel.blocks[0].paragraphs[0] += ' · [[abap-thinking-flow|Report Program]]';

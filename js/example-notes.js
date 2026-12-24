@@ -5,6 +5,46 @@
   const sqlExample = (input, expected) => ({input, expected, requirements:sqlRequirements});
   const classicSqlExample = (input, expected) => ({input, expected, requirements:classicSqlRequirements});
   const notes = {
+    'SUBMIT · Selection Screen에 항공사와 연결번호 전달': {
+      input: '호출하는 Report에서 PA_CAR와 PA_CON을 채웁니다.',
+      expected: 'BC405_EVENT_S4의 SO_CAR와 SO_CON에 전달한 값이 보입니다. 실행을 마치고 돌아오면 SUBMIT 다음 문장이 이어집니다.',
+      requirements: 'BC405_EVENT_S4와 해당 Selection Screen 필드가 있어야 합니다. 실습 소스에서 주석 처리된 호출 부분만 발췌했습니다.'
+    },
+    'ZBC405_SUBMIT_F## · 조회한 항공편을 내보내고 호출': {
+      input: 'SFLIGHT에서 조회한 행을 GT_FLIGHT에 담습니다.',
+      expected: "ABAP Memory의 'FLT'에 GT_FLIGHT가 저장되고 ZBC405_AMEM1_F##가 실행됩니다.",
+      requirements: '##는 본인 번호로 바꿉니다. 호출할 Report가 활성화되어 있어야 합니다.'
+    },
+    'ZBC405_AMEM1_F## · 항공편을 GT_SF로 받기': {
+      input: "ZBC405_SUBMIT_F##에서 MEMORY ID 'FLT'로 GT_FLIGHT를 내보내고 이 Report를 호출합니다.",
+      expected: 'GT_SF에서 보낸 항공편 목록을 확인합니다. IMPORT 직후 SY-SUBRC와 실제 행을 함께 보세요.',
+      requirements: '같은 호출 흐름에서 실행하고 GT_SF를 GT_FLIGHT와 호환되는 Internal Table로 선언합니다.'
+    },
+    'BDC · BDCDATA 선언': {
+      input: 'ZBC405_BDC_F## 선언부에 넣습니다.',
+      expected: 'GT_BDC는 화면 입력 순서를 담을 Internal Table, GS_BDC는 한 행이 됩니다.',
+      requirements: 'BDCDATA 타입이 필요합니다. 실행할 값은 SHDB Recording을 보고 따로 채웁니다.'
+    },
+    'CALL TRANSACTION · 녹화한 순서로 화면 실행': {
+      input: 'SHDB에서 확인한 화면 시작 행과 필드·명령 행을 GT_BDC에 순서대로 넣습니다.',
+      expected: "MODE 'A'로 화면을 보면서 재생합니다. 호출 직후 SY-SUBRC와 실제 처리 결과를 확인하세요.",
+      requirements: 'BC402_CALD_CRE_CUST 실행 권한이 있는 실습 시스템에서만 사용하세요. 녹화·재생 중 저장한 데이터는 Recording을 지워도 남습니다.'
+    },
+    'INSERT · Work Area 한 행 추가': {
+      input: 'GS_CONNECT에 새 Key와 필수 필드를 채웁니다.',
+      expected: '한 행이 추가되면 SY-SUBRC는 0, 이미 존재하는 Key라면 4입니다.',
+      requirements: '##를 본인 번호로 바꾸고 실습용 ZTCONNECT_F##와 호환되는 Work Area를 사용하세요. 실제 DB 변경이 발생합니다.'
+    },
+    'INSERT FROM TABLE · 여러 행 추가': {
+      input: 'GT_CONNECT에 서로 다른 새 Key를 가진 행을 담습니다.',
+      expected: '추가한 행 수는 SY-DBCNT로 확인합니다. Key가 겹치면 CX_SY_OPEN_SQL_DB가 발생할 수 있습니다.',
+      requirements: '##를 본인 번호로 바꾸고 실습용 ZTCONNECT_F##와 행 타입이 맞는 Internal Table을 사용하세요. 다른 INSERT 예제와 따로 실행하세요.'
+    },
+    'INSERT FROM TABLE · 중복 Key 건너뛰기': {
+      input: '실습용 GT_CONNECT에 기존 Key 1행과 서로 다른 새 Key 2행을 담습니다.',
+      expected: '기존 행은 유지되고 2행이 추가됩니다. SY-SUBRC는 4, SY-DBCNT는 2입니다.',
+      requirements: '##를 본인 번호로 바꾸세요. 실습용 ZTCONNECT_F##에서 다른 제약 조건을 만족하는 행으로만 확인합니다.'
+    },
     'WRITE · 항공사와 출발 시각, 예약 합계 표시': {
       input: 'AA, 093000, 예약 12건을 예시 값으로 사용합니다.',
       expected: 'AA는 10칸 안에서 오른쪽에, 출발 시각은 09:30:00으로 표시됩니다. Total과 12는 합계 색으로 강조됩니다.',

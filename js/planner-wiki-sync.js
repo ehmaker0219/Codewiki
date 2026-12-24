@@ -65,7 +65,8 @@
     if (courseMatch) {
       const code = courseMatch[1].toUpperCase();
       const descriptions = {
-        BC405: 'ALV Grid · ALV Design · Events · Background Job',
+        BC414: 'Database Updates · INSERT · ACCEPTING DUPLICATE KEYS',
+        BC405: 'Selection Screen · ALV Grid · Events · FOR ALL ENTRIES · Program 호출',
         BC410: 'Screen · GUI Status · Subscreen · Tabstrip',
         BC430: 'ABAP Dictionary · SE11 · Table · View · Search Help',
         BC400: 'ABAP Workbench · CTS · Package · Function Module · Class'
@@ -121,6 +122,15 @@
   function inferPhaseAndStage(doc, section, rawTitle, stepsText) {
     const head = `${rawTitle} ${section.title || ''}`;
     const bag = `${head} ${doc.id} ${doc.title} ${stepsText}`;
+    if (/\bSHDB\b/i.test(head)) {
+      return { phase: 'prepare', stage: 0, groupPrefix: 'SHDB · Recording' };
+    }
+    if (/\b(?:SUBMIT|ABAP Memory|CALL TRANSACTION)\b/i.test(head)) {
+      return { phase: 'query', stage: /ABAP Memory/i.test(head) ? 6 : 5, groupPrefix: 'Program 호출' };
+    }
+    if (/^bc414-/.test(doc.id) && /\bINSERT\b/i.test(head)) {
+      return { phase: 'calc', stage: 7, groupPrefix: 'DB 변경' };
+    }
     if (/\b(?:cl_gui_alv_grid|cl_salv_table|alv|field\s*catalog|layout\s*variant)\b/i.test(head)) {
       return { phase: 'display', stage: 8, groupPrefix: 'ALV · 출력' };
     }
@@ -770,6 +780,50 @@
     pattern: /forallentries|^fae$|목록의키로|반복조회줄이기/i
   });
 
+  // Program calls and DB changes use the Unit's practice title and step order.
+  function practiceGuide(docId, title, keywords, pattern, rows, { positions, scope = 'report' } = {}) {
+    const id = 'wiki-' + docId + '-' + hashKey(title);
+    examGuide(id, title, rows, positions);
+    Object.assign(examGuides.get(id), { keywords, pattern, scope });
+  }
+  practiceGuide('bc405-08', 'SUBMIT으로 Report 호출하기',
+    ['SUBMIT', 'VIA SELECTION-SCREEN', 'AND RETURN', '다른 Report 호출', '다른 Program 실행', '선택조건 전달'],
+    /submit|viaselection-screen|andreturn|다른(?:report|program|프로그램).*(?:호출|실행)|선택조건전달/i, [
+      ['대상 Report의 입력 필드 확인', '대상 Report · Selection Screen 선언부', '실행할 Report의 입력 필드 이름과 타입을 확인하세요.'],
+      ['WITH로 값 전달', '호출하는 Report · SUBMIT', 'WITH 뒤에 대상 필드 이름과 전달할 값을 적으세요.', 'SUBMIT … WITH … = …'],
+      ['화면 표시와 복귀 지정', 'SUBMIT 끝', '화면을 보려면 VIA SELECTION-SCREEN을, 복귀하려면 AND RETURN을 붙이세요.', '… VIA SELECTION-SCREEN AND RETURN']
+    ]);
+  practiceGuide('bc405-08', 'ABAP Memory로 Internal Table 전달하기',
+    ['ABAP Memory', 'MEMORY ID', 'EXPORT TO MEMORY ID', 'IMPORT FROM MEMORY ID', 'Program 간 데이터 전달', 'Internal Table 전달'],
+    /abapmemory|memoryid|(?:program|프로그램)간데이터전달|internaltable전달/i, [
+      ['전달할 Internal Table 채우기', '호출하는 Report · 조회 직후', '호출 전에 전달할 행이 들어 있는지 확인하세요.'],
+      ['ABAP Memory에 저장', '호출하는 Report · SUBMIT 직전', '전달할 Internal Table을 정한 MEMORY ID로 내보내세요.', 'EXPORT … TO MEMORY ID …'],
+      ['대상 Report 호출', '호출하는 Report · EXPORT 다음', '값을 받을 Report를 호출하고 돌아오도록 지정하세요.', 'SUBMIT … AND RETURN'],
+      ['가져온 결과 확인', '호출된 Report · 데이터 사용 전', '같은 이름과 ID로 호환되는 변수에 가져오고 반환 코드를 확인하세요.', 'IMPORT … TO … FROM MEMORY ID …']
+    ]);
+  practiceGuide('bc405-08', 'SHDB로 화면 입력 녹화하기',
+    ['SHDB', 'New Recording', 'BDC 녹화', '화면 녹화', '화면 입력 녹화'],
+    /shdb|newrecording|(?:화면|bdc)(?:입력)?녹화/i, [
+      ['새 Recording 열기', 'SHDB · 시작 화면', 'New Recording을 선택하세요.'],
+      ['실습 환경에서 입력 녹화', 'New Recording → 대상 화면', '녹화 이름과 T-Code를 입력하고 실제 저장에 주의하며 화면을 조작하세요.'],
+      ['녹화 결과 확인', 'SHDB · Recording 결과', '화면 번호와 필드명, 입력값, 명령을 순서대로 확인하세요.']
+    ]);
+  practiceGuide('bc405-08', 'BDCDATA로 CALL TRANSACTION 실행하기',
+    ['CALL TRANSACTION', 'BDC', 'BDCDATA', 'BDC_OKCODE', 'DYNBEGIN', 'T-Code 호출', '화면 입력 재현'],
+    /calltransaction|bdcdata|bdc_okcode|dynbegin|t-?code호출|화면입력재현/i, [
+      ['BDCDATA 선언', '호출하는 Report · 선언부', 'BDCDATA 타입으로 Internal Table과 한 행을 선언하세요.'],
+      ['화면 시작 행 추가', '화면마다 첫 행', '행을 비우고 PROGRAM, DYNPRO, DYNBEGIN을 채워 추가하세요.', "…-dynbegin = 'X'"],
+      ['입력값과 명령 추가', '시작 행 다음 · 필드와 명령 순서대로', '매번 행을 비우고 FNAM과 FVAL을 채워 BDC_OKCODE까지 순서대로 추가하세요.', '…-fnam → …-fval → APPEND …'],
+      ['호출 결과 확인', 'BDCDATA 완성 후 · CALL TRANSACTION', '실습 환경에서 화면 진행과 반환 코드, 실제 저장 결과를 확인하세요.', 'CALL TRANSACTION … USING … MODE …']
+    ], { positions: [[2]] });
+  practiceGuide('bc414-01', 'INSERT로 DB Table에 한 행 또는 여러 행 추가하기',
+    ['DB INSERT', 'INSERT FROM TABLE', 'ACCEPTING DUPLICATE KEYS', 'DB Table에 행 추가', 'DB 중복 키', 'DB에 여러 행 삽입'],
+    /dbinsert|insert.*fromtable|acceptingduplicatekeys|db(?:table)?.*(?:행추가|삽입|중복키)|insert로dbtable/i, [
+      ['실습 대상과 Key 확인', 'INSERT 전 · DB Table과 입력값', '변경해도 되는 실습용 Table인지 확인하고 Key와 입력 행의 타입을 맞추세요.'],
+      ['한 행 또는 여러 행 추가', '입력값 준비 직후 · INSERT', '여러 행 중 중복 Key를 건너뛸 때만 ACCEPTING DUPLICATE KEYS를 쓰세요.', 'INSERT … FROM … / FROM TABLE …'],
+      ['추가 결과 확인', 'INSERT 바로 다음', '여러 행 중 중복 Key를 건너뛰면 반환 코드가 4여도 SY-DBCNT로 추가 건수를 확인하세요.']
+    ], { scope: 'both' });
+
   // Screen Program
   const pbo = 'Flow Logic · PBO';
   const pai = 'Flow Logic · PAI';
@@ -1023,43 +1077,20 @@
     }
 
     const groups = [...byCourse.values()].sort((a, b) => a.order - b.order);
-    // Planner tree invariant: every branch node has >= 2 children.
-    const multiGroups = [];
-    const singletons = [];
-    for (const g of groups) {
-      if (g.topics.length >= 2) multiGroups.push(g);
-      else singletons.push(...g.topics);
-    }
-    if (singletons.length >= 2) {
-      multiGroups.push({
-        code: 'EXTRA',
-        label: '기타 위키 절차',
-        note: '위키 문서에서 자동 연동된 추가 절차',
-        order: 99,
-        topics: singletons
-      });
-    } else if (singletons.length === 1) {
-      if (multiGroups.length) multiGroups[multiGroups.length - 1].topics.push(singletons[0]);
-      else multiGroups.push({
-        code: singletons[0].course,
-        label: singletons[0].courseLabel,
-        note: singletons[0].courseNote,
-        order: 99,
-        topics: singletons
-      });
-    }
-
-    return multiGroups.map(g => ({
+    // A course with one practice opens directly instead of putting its only
+    // task under another textbook. The one-course root unfolds its own children.
+    const leaf = t => ({
+      id: t.id,
+      label: t.displayLabel,
+      note: examGuides.has(t.id) ? t.keywords.filter(k => k !== 'OK_CODE').slice(0, 3).join(' · ') : t.courseLabel,
+      topic: t
+    });
+    return groups.map(g => groups.length > 1 && g.topics.length === 1 ? leaf(g.topics[0]) : ({
       id: 'wiki-course-' + g.code.toLowerCase(),
       label: g.label,
       note: `${g.note} · ${g.topics.length}개`,
       question: `${g.label}에서 어떤 작업을 진행할까요?`,
-      children: g.topics.map(t => ({
-        id: t.id,
-        label: t.displayLabel,
-        note: examGuides.has(t.id) ? t.keywords.filter(k => k !== 'OK_CODE').slice(0, 3).join(' · ') : t.courseLabel,
-        topic: t
-      }))
+      children: g.topics.map(leaf)
     }));
   }
 
