@@ -87,6 +87,17 @@ for (const app of [primary, fallback]) {
   const g = app.guide;
   for (const mode of ['report', 'screen']) {
     assert.ok(g.suggest('버튼 비교', mode).reading.some(r => r.link.docId === 'screen-elements' && r.link.tab === 'pushbutton'));
+    // Existing checklist IDs depend on the section title, even when new symptoms are added.
+    const id = 'ref-abap-error-guide-1q33zow';
+    const saved = { text: 'ALV Button 오류', topic: id, planner: true, done: false,
+      completed: { [id]: ['apply'] }, extra: [{ key: 'extra-1', text: 'Breakpoint 확인' }] };
+    const { topic } = g.resolve(saved, mode);
+    assert.equal(topic?.id, id);
+    assert.deepEqual(Array.from(g.work(saved, topic).tasks, t => [t.key, t.done]), [['apply', true], ['extra-1', false]]);
+    const { docId, sectionId } = topic.links[0];
+    for (const query of ['ALV Button 오류', 'ALV Context Menu 안 보임']) {
+      assert.ok(g.suggest(query, mode).reading.some(r => r.link.docId === docId && r.link.sectionId === sectionId), query);
+    }
   }
   assert.ok(g.suggest('ZBC405_PROCESS', 'report').reading.some(r => r.link.docId === 'sap-gui-programs' && r.link.tab === 'zbc405'));
   // A saved task and the source document retain their original identities.
@@ -131,9 +142,7 @@ for (const app of [primary, fallback]) {
     ['sort', 'screen', 'sort', /SORT .* BY /],
     ['SET CURSOR FIELD', 'screen', 'set-cursor', /SET CURSOR FIELD/],
     ['LOWER CASE', 'report', 'lower-case', /LOWER CASE/],
-    ['AS CHECKBOX', 'report', 'checkbox', /AS CHECKBOX/],
-    ['FAE', 'report', 'for-all-entries', /FOR ALL ENTRIES IN .*\s+WHERE /],
-    ['FOR ALL ENTRIES', 'screen', 'for-all-entries', /FOR ALL ENTRIES IN .*\s+WHERE /]
+    ['AS CHECKBOX', 'report', 'checkbox', /AS CHECKBOX/]
   ]) {
     const topic = g.suggest(query, scope).tasks[0];
     assert.equal(topic?.id, 'action-' + id, query);
@@ -142,7 +151,6 @@ for (const app of [primary, fallback]) {
     const hint = g.taskHint(topic, task, topic.wikiStage);
     assert.ok(hint.where && hint.instruction, query);
     assert.match(hint.syntax, syntax, query);
-    if (id === 'for-all-entries') assert.match(hint.instruction, /비어 있지|초기값이 아닌|IS NOT INITIAL/i);
     if (topic.scope === 'report') assert.ok(!g.suggest(query, 'screen').tasks.includes(topic), query);
     if (topic.scope === 'screen') {
       assert.ok(topic.dynpro, query);
@@ -211,7 +219,9 @@ for (const app of [primary, fallback]) {
         '버튼을 List에 넣기', 'BUTTON_CLICK', 'LVC_T_STYL', 'ITAB_BTN', 'STYLEFNAME', 'Invoice Detail',
         'SET HANDLER lcl_event_handler=>on_button_click FOR go_alv.']],
       ['l3', 7, ['Toolbar에 Button 추가', 'ALV 상단에 버튼', 'List 상단에 Button 추가', '툴바에 버튼', 'MT_TOOLBAR', 'E_UCOMM',
-        'SET HANDLER on_toolbar', 'SET HANDELR에 lcl_event_handler=>on_usercommand for go_alv.']]
+        'SET HANDLER on_toolbar', 'SET HANDELR에 lcl_event_handler=>on_usercommand for go_alv.']],
+      ['l4', 5, ['Context Menu 추가', 'ALV 우클릭', '마우스 오른쪽 버튼', 'CL_CTMENU', 'LOAD_GUI_STATUS', 'CONTEXT_MENU_REQUEST',
+        'SET HANDLER lcl_event_handler=>on_context_menu_request FOR go_alv_grid.']]
     ]) {
       for (const phrase of phrases) {
         const [topic] = g.suggest(phrase, scope).tasks;
@@ -222,7 +232,30 @@ for (const app of [primary, fallback]) {
     }
     assert.deepEqual(Array.from(g.suggest('ALV 버튼', scope).tasks.slice(0,2), t => t.links[0].tab), ['l2', 'l3']);
     const events = q => Array.from(g.suggest(q, scope).tasks.filter(t => t.docId === 'bc405-05'), t => t.links[0].tab).sort();
-    assert.deepEqual(events('SET HANDLER'), ['l1','l2','l3']);
+    assert.deepEqual(events('SET HANDLER'), ['l1','l2','l3','l4']);
+    assert.deepEqual(events('C01 Include'), ['l1','l2','l3','l4']);
+    assert.deepEqual(events('LCL_EVENT_HANDLER'), ['l1','l2','l3','l4']);
+    const savedEntries = g.topicFor('action-for-all-entries', scope);
+    const savedCheck = g.work({planner: true}, savedEntries).tasks[0];
+    assert.equal(savedCheck.key, 'apply');
+    const savedHint = g.taskHint(savedEntries, savedCheck, savedEntries.wikiStage);
+    assert.match(savedHint.instruction, /비어 있지|초기값이 아닌|IS NOT INITIAL/i);
+    assert.match(savedHint.syntax, /FOR ALL ENTRIES IN .*\s+WHERE /);
+    for (const phrase of ['FOR ALL ENTRIES', 'FAE', '목록의 키로 조회', '반복 조회 줄이기']) {
+      const results = g.suggest(phrase, scope);
+      const [topic] = results.tasks;
+      assert.equal(topic?.docId, 'bc405-07', scope + ' ' + phrase);
+      assert.ok(!results.tasks.includes(savedEntries));
+      assert.equal(topic.links[0].tab, 'l1');
+      assert.equal(g.work({}, topic).tasks.length, 3);
+    }
+    assert.equal(g.suggest('DELETE ADJACENT DUPLICATES', scope).tasks[0].id, 'action-delete-adjacent');
+    assert.ok(g.suggest('FOR ALL ENTRIES', scope).reading.some(r => r.link.docId === 'bc405-07' && r.link.tab === 'l1'));
+    for (const method of ['GET_SELECTED_CELLS', 'GET_SELECTED_CELLS_ID', 'GET_SELECTED_ROWS', 'SET_TOOLBAR_INTERACTIVE']) {
+      const result = g.suggest(method, scope);
+      assert.ok(!result.tasks.some(t => t.id === 'select'));
+      assert.ok(result.reading.some(r => r.link.docId === 'bc405-05' && r.link.term.includes('Grid Method')));
+    }
     assert.deepEqual(events('SET HANDLER: lcl_event_handler=>on_toolbar FOR go_alv, lcl_event_handler=>on_button_click FOR go_alv.'), ['l2','l3']);
     for (const query of ['실행 버튼', '툴바 버튼 없애기', 'IT_TOOLBAR_EXCLUDING', 'NO_TOOLBAR']) {
       assert.ok(!g.suggest(query, scope).tasks.some(t => t.docId === 'bc405-05'), query);

@@ -1,6 +1,67 @@
 /* Small copy-ready ABAP snippets for students with Foundation access. */
 (() => {
   const OWNER_ID = '2eafc83d-09cd-4ea6-98a8-9bbb1ebdeb06';
+  const customerRangeTable = `DATA: gr_cnum TYPE RANGE OF <RANGE_FIELD>,
+      gs_cnum LIKE LINE OF gr_cnum.`;
+  const customerRange = {
+    title: 'Range Table · 고객 번호 시작값과 끝값',
+    optional: true,
+    doc: 'abap-thinking-flow', tab: 'selection-conditions', term: 'TYPE RANGE OF',
+    steps: [
+      '두 칸 모두 입력하면 BT로 시작값부터 끝값까지 포함해요.',
+      '시작값만 입력하면 GE로 그 번호 이상, 끝값만 입력하면 LE로 그 번호 이하를 조회해요. 한쪽만 입력하면 비교할 값을 LOW에 넣어요.',
+      '두 칸 모두 비우면 GR_CNUM에 조건을 추가하지 않아 고객 번호로는 제한하지 않아요.'
+    ],
+    declarations: `DATA: gv_fld1 TYPE <RANGE_FIELD>,
+      gv_fld2 TYPE <RANGE_FIELD>.
+
+${customerRangeTable}`,
+    code: `  CLEAR: gr_cnum, gs_cnum.
+
+  IF gv_fld1 IS NOT INITIAL AND gv_fld2 IS NOT INITIAL.
+    gs_cnum-sign   = 'I'.
+    gs_cnum-option = 'BT'.
+    gs_cnum-low    = gv_fld1.
+    gs_cnum-high   = gv_fld2.
+    APPEND gs_cnum TO gr_cnum.
+
+  ELSEIF gv_fld1 IS NOT INITIAL.
+    gs_cnum-sign   = 'I'.
+    gs_cnum-option = 'GE'.
+    gs_cnum-low    = gv_fld1.
+    APPEND gs_cnum TO gr_cnum.
+
+  ELSEIF gv_fld2 IS NOT INITIAL.
+    gs_cnum-sign   = 'I'.
+    gs_cnum-option = 'LE'.
+    gs_cnum-low    = gv_fld2.
+    APPEND gs_cnum TO gr_cnum.
+  ENDIF.`
+  };
+  const distinctFlightKeys = `  SORT gt_spfli BY <FIELD_1> <FIELD_2>.
+  DELETE ADJACENT DUPLICATES FROM gt_spfli COMPARING <FIELD_1> <FIELD_2>.`;
+  const flightEntries = {
+    title: 'FOR ALL ENTRIES · 앞에서 조회한 목록으로 다시 조회하기',
+    optional: true,
+    doc: 'bc405-07', tab: 'l1', term: 'FOR ALL ENTRIES',
+    steps: [
+      '두 Table에서 이름이 같은 연결 필드 두 개를 사용해요. GT_SPFLI는 정렬하고 중복 행을 지워도 되는 조회용 목록이어야 해요.',
+      'GT_SPFLI가 비어 있으면 FOR ALL ENTRIES의 WHERE 조건 전체가 무시돼요. IF 안에서만 SELECT를 실행하세요.'
+    ],
+    declarations: `DATA: gt_spfli   TYPE TABLE OF <SOURCE_TABLE>,
+      gt_flights TYPE TABLE OF <DB_TABLE>.`,
+    code: `${distinctFlightKeys}
+
+  CLEAR gt_flights.
+  IF gt_spfli IS NOT INITIAL.
+    SELECT *
+      INTO TABLE gt_flights
+      FROM <DB_TABLE>
+      FOR ALL ENTRIES IN gt_spfli
+      WHERE <FIELD_1> = gt_spfli-<FIELD_1>
+        AND <FIELD_2> = gt_spfli-<FIELD_2>.
+  ENDIF.`
+  };
   const GROUPS = [
   {
     id: "declarations",
@@ -185,6 +246,21 @@ rs_carr-sign   = 'I'.
 rs_carr-option = 'EQ'.
 rs_carr-low    = '<DEFAULT_VALUE>'.
 APPEND rs_carr TO rt_carr.`
+      },
+      {
+        ...customerRange,
+        id: "customer-range",
+        note: "START-OF-SELECTION에서 SELECT 직전에 실행하세요. 고객 번호 조건은 WHERE id IN gr_cnum으로 연결하세요.",
+        declarationNote: "선언부에 입력칸 두 개와 Range Table을 선언하세요. 이미 선언했다면 실행 코드만 복사하세요.",
+        declarations: `PARAMETERS: gv_fld1 TYPE <RANGE_FIELD>,
+            gv_fld2 TYPE <RANGE_FIELD>.
+
+${customerRangeTable}`
+      },
+      {
+        ...flightEntries,
+        id: "flight-entries",
+        note: "START-OF-SELECTION에서 GT_SPFLI를 채운 직후에 넣으세요."
       },
       {
         id: "select",
@@ -389,6 +465,18 @@ DATA: dynnr TYPE sy-dynnr.`,
       CLEAR ok_code.
       LEAVE PROGRAM.
   ENDCASE.`
+      },
+      {
+        ...customerRange,
+        id: "screen-customer-range",
+        note: "PAI에서 조회 버튼을 눌렀을 때 SELECT 직전에 실행하세요. 고객 번호 조건은 WHERE id IN gr_cnum으로 연결하세요.",
+        declarationNote: "TOP에 선언한 뒤 Layout에서 F6 → Get from Program으로 GV_FLD1과 GV_FLD2를 가져오세요. 이미 선언했다면 실행 코드만 복사하세요."
+      },
+      {
+        ...flightEntries,
+        id: "screen-flight-entries",
+        declarationNote: "TOP Include에 두 Internal Table을 선언하세요.",
+        note: "조회 버튼의 PAI에서 GET_DATA를 호출할 때 GT_SPFLI를 채운 직후에 넣으세요."
       },
       {
         id: "screen-get-data",
@@ -775,6 +863,7 @@ ENDIF.`
   const registrations = {
     hotspot: bind('on_hotspot'),
     doubleClick: bind('on_double_click'),
+    contextMenu: bind('on_context_menu_request'),
     toolbar: bind('on_toolbar', 'on_user_command'),
     buttonClick: bind('on_button_click')
   };
@@ -951,6 +1040,20 @@ ${alv.prepares}
   ENDCASE.`
     },
     {
+      ...customerRange,
+      id: 'process-range', tabGroup: 'F01', tabLabel: 'Range Table',
+      title: 'F01 Include · FORM GET_DATA · Range Table',
+      note: 'GET_DATA에서 SELECT 직전에 실행하세요. 고객 번호 조건은 WHERE id IN gr_cnum으로 연결하세요.',
+      declarationNote: 'TOP에 선언하고 GV_FLD1과 GV_FLD2에 입력값을 받으세요. 이미 선언했다면 실행 코드만 복사하세요.'
+    },
+    {
+      ...flightEntries,
+      id: 'process-flight-entries', tabGroup: 'F01', tabLabel: 'FOR ALL ENTRIES',
+      title: 'F01 Include · FORM GET_DATA · FOR ALL ENTRIES',
+      declarationNote: 'TOP Include에 두 Internal Table을 선언하세요.',
+      note: 'GET_DATA에서 GT_SPFLI를 채운 직후에 넣으세요.'
+    },
+    {
       id: 'process-select', tabGroup: 'F01', tabLabel: 'GET_DATA',
       title: 'F01 Include · FORM GET_DATA',
       note: 'FROM에 조회할 DB Table이나 View를 넣으세요. 표시를 바꿀 때만 TOP의 해당 필드와 LOOP, 필요한 IF, MODIFY, ENDLOOP의 주석을 해제하세요. Cell 색상에는 GS_ITCOL도 필요해요.',
@@ -1073,19 +1176,19 @@ ${columnComponents}`
     }
   ];
 
-  const handlerNote = '같은 Class가 있으면 PUBLIC SECTION에 CLASS-METHODS만, IMPLEMENTATION 안에 METHOD부터 ENDMETHOD까지 추가하세요.';
   const eventHandler = {
     doc: 'bc405-05', optional: true, tabGroup: 'Events',
-    declarationTitle: 'TOP · GT_DATA 선언 다음에 Class 선언',
-    declarationNote: handlerNote,
-    copyLabel: 'F01 구현 복사'
+    declarationTitle: 'C01 Include · Local Class 선언과 구현',
+    declarationNote: 'Main Program에서 TOP 다음, O01 앞에 C01 Include를 추가하세요. C01에 DEFINITION과 IMPLEMENTATION을 순서대로 넣으세요. 같은 Class가 있으면 PUBLIC SECTION에 CLASS-METHODS만, IMPLEMENTATION에 METHOD부터 ENDMETHOD까지 추가하세요.',
+    declarationLabel: 'C01 선언 복사',
+    copyLabel: 'C01 구현 복사'
   };
   const EVENT_SNIPPETS = [
     {
       ...eventHandler,
       id: 'process-hotspot', tabLabel: 'HOTSPOT_CLICK',
       title: '열 클릭 처리하기 · HOTSPOT_CLICK',
-      note: 'SET_FIELDCATALOG에서 클릭할 열의 HOTSPOT을 켜세요. F01의 FORM 바깥에 구현을 넣으세요.',
+      note: 'F01의 SET_FIELDCATALOG에서 클릭할 열의 HOTSPOT을 켜세요.',
       tab: 'l1', term: 'HOTSPOT_CLICK',
       declarations: `CLASS lcl_event_handler DEFINITION.
   PUBLIC SECTION.
@@ -1104,7 +1207,7 @@ ENDCLASS.`,
       ...eventHandler,
       id: 'process-double-click', tabLabel: 'DOUBLE_CLICK',
       title: 'Cell을 더블클릭해 행 번호와 열 이름 확인하기 · DOUBLE_CLICK',
-      note: 'F01의 FORM 바깥에 구현을 넣으세요. DOUBLE_CLICK은 E_COLUMN, HOTSPOT_CLICK은 E_COLUMN_ID로 열을 확인해요.',
+      note: 'DOUBLE_CLICK은 E_COLUMN, HOTSPOT_CLICK은 E_COLUMN_ID로 열을 확인해요.',
       tab: 'l1', term: 'DOUBLE_CLICK',
       declarations: `CLASS lcl_event_handler DEFINITION.
   PUBLIC SECTION.
@@ -1121,9 +1224,32 @@ ENDCLASS.`,
     },
     {
       ...eventHandler,
+      id: 'process-context-menu', tabLabel: 'Context Menu',
+      title: '마우스 오른쪽 버튼으로 Context Menu 열기',
+      note: 'SE41에서 현재 Program에 Context Menu를 만들고 Activate한 뒤, MENU_STATUS에 그 이름을 넣으세요.',
+      tab: 'l4', term: 'CONTEXT_MENU_REQUEST',
+      declarations: `CLASS lcl_event_handler DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS on_context_menu_request
+      FOR EVENT context_menu_request OF cl_gui_alv_grid
+      IMPORTING e_object.
+ENDCLASS.`,
+      code: `CLASS lcl_event_handler IMPLEMENTATION.
+  METHOD on_context_menu_request.
+    CALL METHOD cl_ctmenu=>load_gui_status
+      EXPORTING
+        program = sy-cprog
+        status  = '<MENU_STATUS>'
+        menu    = e_object.
+  ENDMETHOD.
+ENDCLASS.`,
+      registration: registrations.contextMenu
+    },
+    {
+      ...eventHandler,
       id: 'process-toolbar', tabLabel: 'Toolbar Button',
       title: 'Grid 위에 Button 추가하기 · TOOLBAR와 USER_COMMAND',
-      note: 'F01의 FORM 바깥에 구현을 넣으세요. FC1은 글자, FC2는 Icon으로 표시해요. ON_USER_COMMAND에서 같은 Function Code를 찾아 MESSAGE를 원하는 동작으로 바꾸세요.',
+      note: 'FC1은 글자, FC2는 Icon으로 표시해요. ON_USER_COMMAND에서 같은 Function Code를 찾아 MESSAGE를 원하는 동작으로 바꾸세요.',
       tab: 'l3', term: 'ON_TOOLBAR',
       declarations: `CLASS lcl_event_handler DEFINITION.
   PUBLIC SECTION.
@@ -1215,7 +1341,7 @@ ENDCLASS.`,
       ...eventHandler,
       id: 'process-button-click', tabLabel: '3 · BUTTON_CLICK',
       title: 'List 안에 Button 넣기 · 3. 클릭한 행의 상세 화면 열기',
-      note: 'F01의 FORM 바깥에 구현을 넣으세요. 먼저 SE80에서 상세 Screen을 만들고 Screen 번호를 바꾸세요. ES_COL_ID로 열을 확인한 뒤 실제 행을 읽었을 때만 화면을 열어요.',
+      note: '먼저 SE80에서 상세 Screen을 만들고 Screen 번호를 바꾸세요. ES_COL_ID로 열을 확인한 뒤 실제 행을 읽었을 때만 화면을 열어요.',
       tab: 'l2', term: 'BUTTON_CLICK',
       declarations: `CLASS lcl_event_handler DEFINITION.
   PUBLIC SECTION.
@@ -1261,6 +1387,7 @@ ENDCLASS.`,
     ['planner-alv-merge', 'process-merge'],
     ['planner-alv-hotspot', 'process-hotspot'],
     ['planner-alv-double-click', 'process-double-click'],
+    ['planner-alv-context-menu', 'process-context-menu'],
     ['planner-alv-toolbar', 'process-toolbar'],
     ['planner-alv-list-button', 'process-list-button'],
     ['planner-alv-button-layout', 'process-button-layout'],
@@ -1280,8 +1407,8 @@ ENDCLASS.`,
         note: '열을 직접 지정하거나 MERGE로 전체 목록을 만든 뒤 원하는 열을 수정하세요.',
         features: CATALOG_SNIPPETS
       }, {
-        id: 'events', title: 'Event Handler · Cell 클릭과 Toolbar Button, List Button',
-        note: 'TOP에 선언하고 F01에서 구현한 뒤 O01의 INIT_ALV에서 등록하세요. LCL_EVENT_HANDLER는 한 번만 만드세요.',
+        id: 'events', title: 'Event Handler · Cell 클릭, Context Menu, Toolbar Button, List Button',
+        note: 'C01 Include에서 LCL_EVENT_HANDLER를 선언하고 구현한 뒤 O01의 INIT_ALV에서 SET HANDLER로 등록하세요.',
         features: [...EVENT_SNIPPETS, ...LIST_BUTTON_SNIPPETS],
         tabs: [...EVENT_SNIPPETS, {
           tabGroup: 'Events', tabLabel: 'List Button', title: '행마다 Button 넣기', children: LIST_BUTTON_SNIPPETS
@@ -1308,6 +1435,182 @@ ENDCLASS.`,
         COPY_TARGETS.set(feature.id + '-registration', { title: feature.title + ' SET HANDLER', code: feature.registration });
       }
     }
+  }
+
+  // Small inserts between Foundation blocks. They have no standalone page.
+  // The Report displays GT_OUTPUT with SALV. The Screen Grid binds to GT_DATA.
+  function domainColumns(table) {
+    return `TYPES: BEGIN OF ts_${table},
+         id           TYPE scustom-id,
+         name         TYPE scustom-name,
+         custtype     TYPE scustom-custtype,
+         custtype_txt TYPE dd07v-ddtext,
+       END OF ts_${table}.
+DATA: gt_${table} TYPE TABLE OF ts_${table},
+      gs_${table} LIKE LINE OF gt_${table}.
+
+DATA: gt_domain TYPE TABLE OF dd07v,
+      gs_domain LIKE LINE OF gt_domain.`;
+  }
+  function domainTextLoop(table) {
+    return `LOOP AT gt_${table} INTO gs_${table}.
+  CLEAR gs_${table}-custtype_txt.
+  READ TABLE gt_domain INTO gs_domain
+    WITH KEY domvalue_l = gs_${table}-custtype.
+  IF sy-subrc = 0.
+    gs_${table}-custtype_txt = gs_domain-ddtext.
+  ENDIF.
+  MODIFY gt_${table} FROM gs_${table} TRANSPORTING custtype_txt.
+ENDLOOP.`;
+  }
+  const plannerParts = new Map(Object.entries({
+    'domain-report-top': domainColumns('output'),
+    'domain-screen-top': domainColumns('data') + '\nDATA gt_fcat TYPE lvc_t_fcat.',
+    'domain-values': `CALL FUNCTION 'GET_DOMAIN_VALUES'
+  EXPORTING
+    domname         = 'S_CUSTTYPE'
+  TABLES
+    values_tab      = gt_domain
+  EXCEPTIONS
+    no_values_found = 1
+    OTHERS          = 2.
+IF sy-subrc <> 0.
+  CLEAR gt_domain.
+ENDIF.`,
+    'domain-report-loop': domainTextLoop('output'),
+    'domain-screen-loop': domainTextLoop('data'),
+    'domain-catalog': `DATA ls_fcat TYPE lvc_s_fcat.
+
+CLEAR ls_fcat.
+ls_fcat-fieldname = 'CUSTTYPE'.
+ls_fcat-ref_table = 'SCUSTOM'.
+ls_fcat-col_pos   = 9.
+APPEND ls_fcat TO gt_fcat.
+
+CLEAR ls_fcat.
+ls_fcat-fieldname = 'CUSTTYPE_TXT'.
+ls_fcat-ref_table = 'DD07V'.
+ls_fcat-ref_field = 'DDTEXT'.
+ls_fcat-coltext   = '고객 유형 설명'.
+ls_fcat-col_pos   = 10.
+APPEND ls_fcat TO gt_fcat.`,
+    'customer-options': `DATA: gv_cnum TYPE scustom-id,
+      gt_data TYPE TABLE OF scustom.
+SELECT-OPTIONS so_id FOR gv_cnum.`,
+    'customer-options-select': `SELECT * FROM scustom
+  INTO TABLE gt_data
+  WHERE id IN so_id.`,
+    'single-report-top': `PARAMETERS pa_carr TYPE sbook-carrid.
+DATA gt_data TYPE TABLE OF sbook.`,
+    'single-report-select': `SELECT * FROM sbook
+  INTO TABLE gt_data
+  WHERE carrid = pa_carr.`,
+    'single-screen-top': `DATA: gv_carrid TYPE sbook-carrid,
+      ok_code   LIKE sy-ucomm,
+      gt_data   TYPE TABLE OF sbook.`,
+    'single-screen-select': `CASE ok_code.
+  WHEN 'SCH'.
+    CLEAR ok_code.
+    SELECT * FROM sbook
+      INTO TABLE gt_data
+      WHERE carrid = gv_carrid.
+ENDCASE.`,
+    'range-where': 'WHERE id IN gr_cnum.',
+    'distinct-flight-keys': distinctFlightKeys,
+    'radio-report-top': `PARAMETERS: pa_all RADIOBUTTON GROUP rg1 DEFAULT 'X',
+            pa_can RADIOBUTTON GROUP rg1.
+DATA: rt_cancel TYPE RANGE OF sbook-cancelled,
+      rs_cancel LIKE LINE OF rt_cancel,
+      gt_data   TYPE TABLE OF sbook.`,
+    'radio-condition': `CLEAR: rt_cancel, rs_cancel.
+CASE 'X'.
+  WHEN pa_can.
+    rs_cancel-sign   = 'I'.
+    rs_cancel-option = 'EQ'.
+    rs_cancel-low    = 'X'.
+    APPEND rs_cancel TO rt_cancel.
+ENDCASE.`,
+    'radio-select': `SELECT * FROM sbook
+  INTO TABLE gt_data
+  WHERE cancelled IN rt_cancel.`,
+    'radio-screen-top': `DATA: pa_all  TYPE xfeld VALUE 'X',
+      pa_can  TYPE xfeld,
+      ok_code LIKE sy-ucomm,
+      gt_data TYPE TABLE OF sbook.`,
+    'command-pai': `PROCESS AFTER INPUT.
+  MODULE user_command_0100.`,
+    'radio-command': `CASE ok_code.
+  WHEN 'RAD'.
+    CLEAR ok_code.
+    CASE 'X'.
+      WHEN pa_all.
+        SELECT * FROM sbook INTO TABLE gt_data.
+      WHEN pa_can.
+        SELECT * FROM sbook INTO TABLE gt_data
+          WHERE cancelled = 'X'.
+    ENDCASE.
+ENDCASE.`,
+    'ok-code-top': 'DATA ok_code LIKE sy-ucomm.',
+    'ok-code-flow': `PROCESS BEFORE OUTPUT.
+  MODULE clear_ok_code.
+
+PROCESS AFTER INPUT.
+  MODULE user_command_0100.`,
+    'layout-top': 'DATA gs_layout TYPE lvc_s_layo.',
+    'layout-perform': 'PERFORM set_layout.',
+    'layout-export': 'is_layout = gs_layout',
+    'sort-top': 'DATA gt_sort TYPE lvc_t_sort.',
+    'sort-perform': 'PERFORM set_sort.',
+    'sort-change': 'it_sort = gt_sort',
+    'exclude-top': 'DATA gt_uifunc TYPE ui_functions.',
+    'exclude-perform': 'PERFORM set_exclude_funtions.',
+    'exclude-export': 'it_toolbar_excluding = gt_uifunc',
+    'catalog-top': 'DATA gt_fcat TYPE lvc_t_fcat.',
+    'catalog-perform': 'PERFORM set_fieldcatalog.',
+    'catalog-change': 'it_fieldcatalog = gt_fcat',
+    'catalog-hotspot': "ls_fcat-hotspot = 'X'.",
+    'list-perform': `PERFORM set_layout.
+PERFORM set_fieldcatalog.`,
+    'grid-pbo': `PROCESS BEFORE OUTPUT.
+  MODULE init_alv.`,
+    'grid-report-start': `PERFORM get_data.
+CALL SCREEN 0100.`,
+    'grid-screen-start': `CASE ok_code.
+  WHEN 'SCH'.
+    CLEAR ok_code.
+    PERFORM get_data.
+ENDCASE.`,
+    'collect-top': `TYPES: BEGIN OF ts_output,
+         customid TYPE sbook-customid,
+         book_cnt TYPE i,
+       END OF ts_output.
+DATA: gt_output TYPE TABLE OF ts_output,
+      gs_output LIKE LINE OF gt_output.`,
+    'collect-loop': `CLEAR gt_output.
+LOOP AT gt_data INTO gs_data.
+  CLEAR gs_output.
+  gs_output-customid = gs_data-customid.
+  gs_output-book_cnt = 1.
+  COLLECT gs_output INTO gt_output.
+ENDLOOP.`
+  }));
+
+  // Index only actual assignments. A component documented only by a comment
+  // must not become runnable code. Keep alternative values commented.
+  const components = new Map();
+  for (const card of ['process-layout', 'process-fieldcatalog']) {
+    for (const line of COPY_TARGETS.get(card).code.split('\n')) {
+      const found = line.match(/^\*?\s*(gs_layout|ls_fcat)-(\w+) = /);
+      if (!found) continue;
+      const [, variable, name] = found;
+      const id = variable + '-' + name;
+      if (!components.has(id)) components.set(id, []);
+      const choices = components.get(id);
+      if (!choices.length || line.startsWith('*')) choices.push(line);
+    }
+  }
+  for (const [id, lines] of components) {
+    plannerParts.set(id, lines.length === 1 ? lines[0].replace(/^\*?\s*/, '') : lines.join('\n'));
   }
 
   const host = document.getElementById('foundationPage');
@@ -1341,6 +1644,8 @@ ENDCLASS.`,
   // Display-only examples. The same slot can mean a different thing in
   // another snippet (notably DDIC_TYPE in INCLUDE TYPE and DATATYPE).
   const flightExamples = {
+    SOURCE_TABLE: 'SPFLI',
+    RANGE_FIELD: 'SCUSTOM-ID',
     DB_TABLE: 'SFLIGHT', SCREEN_STRUCTURE: 'SFLIGHT',
     FIELD_1: 'CARRID', FIELD_2: 'CONNID', FIELD_3: 'FLDATE',
     DEFAULT_VALUE: 'AA', TAB_1: '항공사', TAB_2: '항공편', TAB_3: '출발일',
@@ -1387,6 +1692,7 @@ ENDCLASS.`,
       LONG_TEXT: '예약 고객 이름', MEDIUM_TEXT: '고객 이름', SHORT_TEXT: '고객명', DRAG_HANDLE: 'gv_drag_handle'
     },
     'process-merge': { DDIC_TYPE: 'BC400_S_FLIGHT', FIELD: 'CARRID', COLUMN_TEXT: 'Airline' },
+    'process-context-menu': { MENU_STATUS: 'ZMENU' },
     'process-toolbar': { BUTTON_1: 'Button 1', BUTTON_2: 'Button 2' },
     'process-list-button': { BUTTON_TEXT: 'Invoice Detail' },
     'process-button-layout': { BUTTON_TITLE: 'Invoice Button', BUTTON_POSITION: '14' },
@@ -1469,14 +1775,61 @@ ENDCLASS.`,
     return isPageHash(window.location.hash) && canOpen();
   }
 
+  function hasCurrentAccess() {
+    if (!canOpen()) return false;
+    const current = resolveAccess(window.CodeWikiAuth?.getCurrentUser?.());
+    return !!current && current.id === session.id && current.preview === session.preview;
+  }
+
   function openSnippet(id) {
     const hash = snippetHash(id);
-    if (!hash || !host || !trigger || !canOpen()) return false;
-    const current = resolveAccess(window.CodeWikiAuth?.getCurrentUser?.());
-    if (!current || current.id !== session.id || current.preview !== session.preview) return false;
+    if (!hash || !host || !trigger || !hasCurrentAccess()) return false;
     if (window.location.hash === hash) revealSnippet(views.get(hash));
     else window.location.hash = hash;
     return true;
+  }
+
+  // Reuse the same template, examples and clipboard formatting in the planner.
+  const plannerSource = id => hasCurrentAccess() && (COPY_TARGETS.get(id)?.code || plannerParts.get(id));
+
+  // Search the actual cards, so reordering them or adding a template does not
+  // require another copy of its code or title in the planner.
+  const normalizeTerm = value => (value || '').toLowerCase().replace(/[\s_-]/g, '');
+  function plannerComponent(query) {
+    if (!hasCurrentAccess()) return null;
+    const name = query.trim().toLowerCase();
+    const id = [name, 'gs_layout-' + name, 'ls_fcat-' + name].find(key => components.has(key));
+    if (!id || (!name.includes('_') && name !== 'zebra')) return null;
+    return { id, choices: components.get(id).length > 1 };
+  }
+  function plannerFeature(query, scope) {
+    const key = normalizeTerm(query);
+    if (key.length < 2 || !['report', 'screen'].includes(scope) || !hasCurrentAccess()) return null;
+    const areas = scope === 'screen' ? ['screen', 'alv'] : ['report', 'alv'];
+    for (const area of areas) for (const group of modes[area].groups) {
+      for (const f of group.features) {
+        if (area === 'alv' && scope === 'screen' && ['process-e01', 'process-main'].includes(f.id)) continue;
+        const names = [f.id, f.title, f.tabLabel, f.term, f.structure, f.title.match(/MODULE (\w+)/)?.[1]];
+        if (!names.some(name => normalizeTerm(name) === key)) continue;
+        const where = area === 'alv' ? f.title.split(' · ').slice(0, 2).join(' · ') :
+          f.id === 'screen-field-chain' ? 'Flow Logic · PAI' : group.title;
+        return {
+          id: f.id, title: f.title, where, note: f.note, declarations: !!f.declarations,
+          registration: !!f.registration, doc: f.doc, tab: f.tab, term: f.term
+        };
+      }
+    }
+    return null;
+  }
+
+  function plannerCode(id) {
+    const code = plannerSource(id);
+    return code ? renderCodeHtml(code, { id: id.replace(/-(declarations|registration)$/, '') }) : '';
+  }
+
+  async function copyPlannerCode(id) {
+    const code = plannerSource(id);
+    return code ? copyText(code) : false;
   }
 
   async function copyText(text) {
@@ -1737,6 +2090,10 @@ ENDCLASS.`,
     isPageHash,
     snippetHash,
     openSnippet,
+    plannerComponent,
+    plannerFeature,
+    plannerCode,
+    copyPlannerCode,
     leave,
     isOwnerUser: isEligible
   };

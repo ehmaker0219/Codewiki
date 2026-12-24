@@ -93,6 +93,7 @@
       if (topic.source !== 'wiki-auto') continue;
       for (const {docId, term} of topic.links) bySection.set(docId + '|' + term, topic);
     }
+    const detailed = new Set(recipes.map(topic => topic.replacesAction).filter(Boolean));
     for (const action of window.CodeWikiPlannerActions || []) {
       const {id, scope, stage, terms, label, where, instruction, syntax, docId, term, tab, mode} = action;
       const doc = docs.get(docId);
@@ -100,6 +101,8 @@
       const topic = makeTopic('action-' + id, scope, {docId, tab, mode, term, label: titleOf(doc)},
         label, stage, {title: action.title || label, where, instruction, syntax});
       topics.push(topic);
+      // Keep saved one-step actions addressable when a lesson adds a complete checklist.
+      if (detailed.has(id)) continue;
       actions.push({ topic, values: [...terms, label], names: [...terms, label].map(compact) });
     }
     for (const action of actions) action.parts = action.values.map(intentWords);
@@ -120,8 +123,9 @@
       for (const [key, record] of sections) {
         const section = key ? doc.sections[Number(key.slice(4)) - 1] : {};
         if (!section) continue;
-        const scope = scopeFor(doc, section);
         const term = plain(section.title || doc.title);
+        let topic = bySection.get(doc.id + '|' + term);
+        const scope = topic?.scope || scopeFor(doc, section);
         const mode = doc.syntaxModes?.find(m => m.id === section.mode);
         const link = {docId: doc.id, sectionId: key, term, tab: section.tab,
           label: titleOf(doc) + (mode ? ' · ' + mode.label : ''),
@@ -130,7 +134,6 @@
           const ex = block.example;
           if (ex) record.body.push(ex.placement, ex.requirements, ex.input, ex.expected);
         }
-        let topic = bySection.get(doc.id + '|' + term);
         if (section.blocks?.length && !topic && !/^(관련 문서|필기와 참고 자료)$/.test(section.title)) {
           topic = sectionTask(doc, section, scope, link);
           if (topic) topics.push(topic);

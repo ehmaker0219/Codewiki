@@ -342,8 +342,8 @@ START-OF-SELECTION.
         id: 'join',
         label: '여러 DB Table을 연결해 가져오기',
         firstThought: {
-          keywords: ['SELECT', 'INNER JOIN', 'WHERE', 'IN'],
-          hint: '고객 번호·이름은 SCUSTOM, 예약 날짜는 SBOOK에 있어요. 고객 ID로 연결하고 검색조건에 맞는 예약만 계산용 gt_data에 담아요. 고객별 예약 건수와 분기는 데이터를 가져온 뒤 계산해요.'
+          keywords: ['SELECT', 'INNER JOIN', 'WHERE', 'IN', 'FOR ALL ENTRIES'],
+          hint: '고객 이름은 SCUSTOM, 예약 날짜는 SBOOK에 있어요. 고객 ID로 JOIN해서 조건에 맞는 예약을 계산용 gt_data에 담아요. 이미 조회한 목록의 키로 다른 Table을 조회할 때는 FOR ALL ENTRIES를 쓸 수 있어요. 목록이 비면 WHERE 전체가 무시되므로 SELECT 전에 확인하세요.'
         },
         goal: 'SCUSTOM·SBOOK을 고객 ID로 연결해, 조건에 맞는 예약의 ID·NAME·FLDATE를 gt_data에 가져와요.',
         input: 'SCUSTOM의 ID·NAME과 SBOOK의 CUSTOMID·FLDATE·CANCELLED를 사용해요. so_id는 고객 조건, so_fdt는 예약의 비행일 조건이에요.',
@@ -362,7 +362,7 @@ START-OF-SELECTION.
           'CANCELLED는 WHERE에서만 검사하므로 gt_data 칼럼으로 가져오지 않아도 돼요. ABAP 계산에도 사용할 값만 조회 칼럼에 포함하세요.',
           '고객별 최종 예약 건수 조건은 여기서 원본 예약에 적용하지 않아요. 고객별 건수를 계산한 뒤 결과와 비교해요.'
         ],
-        related: ['unit-05', 'unit-06', 'unit-07', 'abap-sql-guide', 'exam-2026-11-30-2'],
+        related: ['unit-05', 'unit-06', 'unit-07', 'abap-sql-guide', 'bc405-07', 'exam-2026-11-30-2'],
         code: `REPORT zabap_f##_##.
 
 TYPES: BEGIN OF ts_data,

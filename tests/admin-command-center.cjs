@@ -1095,7 +1095,7 @@ async function testStudentMenuLocks() {
   const sandbox = {
     window: { CodeWikiTelemetry: { isMenuEnabled: id => unlocked.has(id) } },
     document: { getElementById: () => null, querySelectorAll: () => [], documentElement: { toggleAttribute() {} } },
-    history: { replaceState() {} }, closeGuideLightbox() {}, isDocumentViewHidden: () => false,
+    history: { replaceState() {} }, closeGuideLightbox() {}, closeWikiPreview() {}, isDocumentViewHidden: () => false,
     articleContainer: {}, currentDocId: 'unit-02', navigateTo: id => redirected.push(id)
   };
   vm.runInNewContext(sync + '\nsyncMenuLocks(true);', sandbox);

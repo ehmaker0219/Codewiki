@@ -487,6 +487,107 @@
 .dp-wrap .cp-go-btn:disabled { opacity: .4; cursor: default; }
 
 .dp-search-results:empty { display: none; }
+.cp-landing:has(.dp-search-input:not(:placeholder-shown)) .cp-lead {
+  min-height: 0;
+  padding-top: 0;
+}
+.cp-landing:has(.dp-search-input:not(:placeholder-shown)) .cp-intro { display: none; }
+.cp-hero:has(.cp-quick-code) { max-width: 100%; }
+.cp-hero .cp-pill { width: 100%; max-width: 680px; align-self: center; }
+.cp-quick {
+  margin-top: 6px;
+  padding: 0 22px 6px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
+  color: var(--text-strong);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.cp-quick > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 18px 0 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.dp-wrap .cp-compare {
+  color: var(--toss-blue);
+  font-size: 13px;
+  font-weight: 650;
+  padding: 4px 0;
+}
+.dp-wrap .cp-compare:hover { text-decoration: underline; }
+.cp-quick h3 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.45;
+  scroll-margin-top: 80px;
+}
+.cp-quick ol { list-style: none; padding: 0; margin: 0; }
+.cp-quick li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: start;
+  gap: 3px 12px;
+  padding: 13px 0;
+}
+.cp-quick-number {
+  grid-row: 1 / 3;
+  display: grid;
+  place-items: center;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--toss-blue-soft);
+  color: var(--toss-blue);
+  font-size: 12px;
+  font-weight: 750;
+}
+.cp-quick li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  inset: 42px auto -8px 12px;
+  border-left: 1px solid var(--border-subtle);
+}
+.cp-quick li strong { font-size: 14px; line-height: 24px; }
+.cp-quick li:has(.cp-quick-code) strong { padding-right: 65px; }
+.cp-quick li p { margin: 0; color: var(--text-sub); font-size: 14px; line-height: 1.6; word-break: keep-all; }
+.cp-quick-code, .cp-quick-syntax { grid-column: 2; min-width: 0; margin-top: 6px; }
+.cp-quick summary, .cp-alternates > summary { cursor: pointer; font-weight: 650; }
+.dp-wrap .cp-quick-code button {
+  position: absolute;
+  top: 12px;
+  right: 0;
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: var(--toss-blue-soft);
+  color: var(--toss-blue);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 18px;
+}
+.dp-wrap .cp-quick-code button:hover { background: var(--toss-blue); color: var(--on-accent, white); }
+.cp-quick-code pre, .cp-quick-syntax { max-height: min(45dvh, 400px); overflow: auto; }
+.cp-quick-syntax { margin: 6px 0 0; padding: 12px; border-radius: 8px; background: var(--bg-subtle); white-space: pre-wrap; }
+.cp-quick-rest > summary, .cp-alternates > summary {
+  padding: 12px 4px;
+  color: var(--text-sub);
+  font-size: 13px;
+}
+.cp-quick-rest > summary { border-top: 1px solid var(--border-subtle); }
+.cp-alternates > summary { text-align: center; }
+.cp-alternates > summary:hover, .cp-quick-rest > summary:hover { color: var(--toss-blue); }
+.cp-match-row { display: flex; align-items: center; gap: 6px; }
+.cp-match-row .dp-match-card { min-width: 0; overflow-wrap: anywhere; }
+.cp-match-row .cp-browse-link { flex: none; }
+.cp-landing:not([data-filled]):has(.cp-quick) .cp-hero > .cp-primary {
+  background: var(--toss-blue-soft);
+  color: var(--toss-blue);
+}
 .dp-matches {
   display: flex;
   flex-direction: column;
@@ -851,6 +952,13 @@
 .dp-start-link { display: inline-flex; align-items: center; gap: 4px; font-weight: 650; font-size: 12.5px; white-space: nowrap; }
 
 @container (max-width: 600px) {
+  .cp-quick { padding: 0 14px 4px; }
+  .cp-quick h3 { font-size: 16px; }
+  .cp-quick li { column-gap: 8px; }
+  .cp-quick li::before { display: none; }
+  .cp-quick-code, .cp-quick-syntax { grid-column: 1 / -1; }
+  .cp-quick li p { font-size: 13px; }
+  .cp-match-row .dp-match-kind { display: none; }
   .cp-landing { --cp-input-height: 48px; --cp-hero-gap: 18px; }
   .cp-pill { padding: 0 6px 0 14px; }
   .dp-search-input { font-size: 14px; }

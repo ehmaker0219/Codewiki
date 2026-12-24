@@ -83,6 +83,15 @@
   let mountedToken = '';
   let mountedProfile, checkTimer, checkingToken;
   let retrying = false;
+  // The standalone page has no wiki telemetry loop. Use the flags from its
+  // existing session check for the same document and tab filters as #planner.
+  const menus = window.CodeWikiProgramReview;
+  let menuFlags = {};
+  function isMenuEnabled(docId, tab, mode) {
+    if (!menus) return true;
+    return menus.isEnabled(menus.keyFor(docId, tab, mode === 'both' ? null : mode), menuFlags);
+  }
+  window.CodeWikiTelemetry ??= { isMenuEnabled, isProgramReviewEnabled: isMenuEnabled };
 
   function stopTimer() {
     if (checkTimer !== undefined) clearTimeout(checkTimer);
@@ -132,6 +141,7 @@
     retrying = false;
     mountedToken = '';
     mountedProfile = null;
+    menuFlags = {};
     window.CodeWikiPlanner?.unmountStandalone?.();
     window.CodeWikiExamChecklist?.setUser?.(null);
     if (host) {
@@ -237,7 +247,18 @@
       });
       return;
     }
+    const flags = profile.role === 'student' ? runtime?.feature_flags || {} : {};
+    const changed = JSON.stringify(menuFlags) !== JSON.stringify(flags);
+    menuFlags = flags;
+    if (!isMenuEnabled('page:planner')) {
+      lockView(host, gate, userChip, {
+        badge: '코드플래너', title: '코드플래너가 잠겨 있습니다',
+        desc: '관리자가 메뉴 잠금을 해제한 뒤 다시 확인해 주세요.', showRetry: true
+      });
+      return;
+    }
     if (mountedToken === token && mountedProfile?.id === profile.id && mountedProfile.role === profile.role) {
+      if (changed) window.CodeWikiPlanner?.refreshMenu?.();
       scheduleCheck();
       return;
     }

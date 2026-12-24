@@ -32,4 +32,9 @@ for (const token of ['TYPE-POOLS','CLASS-METHODS','ALL','INSTANCES','ACTIVATION'
 }
 assert.match(alv,/sap-code-keyword">EVENT<\/span> button_click/);
 assert.doesNotMatch(alv,/sap-code-keyword">(?:on_button_click|lcl_event_handler|cl_gui_alv_grid)/);
+const entries=context.renderEditorCode(`DELETE ADJACENT DUPLICATES FROM gt_spfli COMPARING carrid connid.
+FOR ALL ENTRIES IN gt_spfli`);
+for (const token of ['ADJACENT','DUPLICATES','COMPARING','ENTRIES']) {
+  assert.ok(entries.includes('sap-code-keyword">' + token + '</span>'), token);
+}
 console.log('PASS: keywords, strings, comments, HTML escaping, line numbers and plain-text mode');

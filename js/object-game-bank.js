@@ -262,7 +262,7 @@ INSERT ls_style INTO TABLE gs_data-itab_btn.`;
   add('class','LCL_EVENT_HANDLER',`SET HANDLER lcl_event_handler=>on_button_click
   FOR go_alv_grid.`,
     '=> 왼쪽과 FOR 뒤에서 각각 무엇을 지정하나요?',
-    'LCL_EVENT_HANDLER는 ON_BUTTON_CLICK을 정의한 Local Class입니다. FOR 뒤의 go_alv_grid는 Event를 보내는 Grid의 Object Reference입니다.');
+    'LCL_EVENT_HANDLER는 C01 Include에 선언과 구현을 함께 작성한 Local Class입니다. FOR 뒤의 go_alv_grid는 Event를 보내는 Grid의 Object Reference입니다.');
   add('referenceVariable','go_alv',`SET HANDLER:
   lcl_event_handler=>on_toolbar FOR go_alv,
   lcl_event_handler=>on_user_command FOR go_alv.`,
@@ -274,5 +274,23 @@ ls_button-text = 'Button 1'.
 APPEND ls_button TO e_object->mt_toolbar.`,
     'Toolbar에 추가할 Button 한 건을 어디에 작성하나요?',
     'ls_button은 STB_BUTTON으로 선언한 Work Area입니다. Button 한 건을 채운 뒤 Toolbar 목록인 e_object->mt_toolbar에 추가합니다.');
+  add('class','CL_CTMENU',`CALL METHOD cl_ctmenu=>load_gui_status
+  EXPORTING
+    program = sy-cprog
+    status  = 'ZMENU'
+    menu    = e_object.`,
+    '=> 왼쪽 이름과 오른쪽 이름 중 어느 쪽이 Method인가요?',
+    'CL_CTMENU는 Class입니다. C01의 ON_CONTEXT_MENU_REQUEST에서 Static Method인 LOAD_GUI_STATUS를 호출해 SE41에서 만든 메뉴를 E_OBJECT에 불러옵니다.');
+  add('tableVariable','gt_spfli',`CLEAR gt_flights.
+IF gt_spfli IS NOT INITIAL.
+  SELECT *
+    INTO TABLE gt_flights
+    FROM sflight
+    FOR ALL ENTRIES IN gt_spfli
+    WHERE carrid = gt_spfli-carrid
+      AND connid = gt_spfli-connid.
+ENDIF.`,
+    'FOR ALL ENTRIES IN 뒤에 여러 항공편의 CARRID와 CONNID를 담은 이름이 있어요.',
+    'gt_spfli는 조회 조건으로 쓸 행을 담은 Internal Table입니다. 비어 있으면 WHERE 조건 전체가 무시되므로 SELECT 전에 확인합니다.');
   window.CodeWikiObjectBank = {categories,questions};
 })();

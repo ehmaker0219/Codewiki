@@ -36,7 +36,9 @@ const document = {
   readyState: 'loading', hidden: false, visibilityState: 'visible',
   addEventListener: on, getElementById: id => nodes[id] || null
 };
+let menuRefreshes = 0;
 const window = {
+  WIKI_DOCS: { 'bc405-05': { id: 'bc405-05', track: 'abap' } },
   addEventListener: on, setTimeout, clearTimeout, innerWidth: 1280,
   supabase: {createClient: () => ({rpc})},
   CodeWikiExamChecklist: {
@@ -46,6 +48,7 @@ const window = {
     }
   },
   CodeWikiPlanner: {
+    refreshMenu() { menuRefreshes++; },
     mountStandalone(el, user) {
       mounts.push(user.id);
       el.innerHTML = 'mounted';
@@ -58,6 +61,8 @@ const localStorage = {
   setItem: (key, value) => storage.set(key, value),
   removeItem: key => storage.delete(key)
 };
+assert.match(fs.readFileSync('planner.html', 'utf8'), /js\/program-review\.js[\s\S]*js\/planner-standalone\.js/);
+vm.runInNewContext(fs.readFileSync('js/program-review.js', 'utf8'), {window, document});
 vm.runInNewContext(fs.readFileSync('js/planner-standalone.js', 'utf8'), {
   window, document, localStorage, AbortController, Date: {now: () => now},
   navigator: {userAgent: 'desktop'}, clearTimeout, setTimeout
@@ -108,6 +113,22 @@ function locked() {
   assert.deepEqual(mounts, ['a']);
   assert.equal(host.innerHTML, 'private draft');
   assert.equal(activeStep, 'private step');
+
+  const menuState = programReviewTabs => ({data: {feature_flags: {programReviewTabs}}});
+  const tabLocked = menuState({'doc_bc405-05_l3': false});
+  for (let i = 0; i < 2; i++) {
+    nextTimer();
+    await reply(take('cw_client_sync', 'session-a'), tabLocked);
+    assert.equal(window.CodeWikiTelemetry.isMenuEnabled('bc405-05', 'l3'), false);
+    assert.equal(window.CodeWikiTelemetry.isMenuEnabled('bc405-05', 'l4'), true);
+  }
+  assert.equal(menuRefreshes, 1, 'unchanged menu state must not redraw an active search');
+  assert.equal(activeStep, 'private step');
+  assert.deepEqual(mounts, ['a']);
+  nextTimer();
+  await reply(take('cw_client_sync', 'session-a'), menuState({}));
+  assert.equal(menuRefreshes, 2);
+  assert.equal(window.CodeWikiTelemetry.isMenuEnabled('bc405-05', 'l3'), true);
 
   nextTimer();
   await reply(take('cw_client_sync', 'session-a'), {error: {code:'NETWORK_ERROR'}});
@@ -180,6 +201,12 @@ function locked() {
   assert.match(gate.innerHTML, /점검 중 &lt;안내&gt;/);
   assert.match(gate.innerHTML, /cpGateRetry/);
   assert.equal(storage.get(tokenKey), 'session-e', 'maintenance does not invalidate credentials');
+  changeSession('session-f');
+  await reply(take('cw_me', 'session-f'), approved('f'));
+  await reply(take('cw_client_sync', 'session-f'), menuState({page_planner: false}));
+  locked();
+  assert.match(gate.innerHTML, /코드플래너가 잠겨/);
+  assert.equal(storage.get(tokenKey), 'session-f');
   assert.equal(timers.size, 0);
   assert.equal(requests.length, 0);
   console.log('PASS: standalone planner revalidation, user switching, step and draft retention, retry, forced logout and maintenance');

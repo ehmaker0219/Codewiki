@@ -527,7 +527,7 @@
 
   function renderEditorCode(raw, abap = true, numbered = true) {
     const escape = value => value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    const keywords = renderEditorCode._kw || (renderEditorCode._kw = new Set(('REPORT PROGRAM MESSAGE-ID DATA TYPES TYPE TYPE-POOLS LIKE VALUE CONSTANTS CLEAR WRITE COLOR COL_TOTAL RIGHT-JUSTIFIED EDIT MASK PARAMETERS MATCHCODE LISTBOX VISIBLE SELECT-OPTIONS OBLIGATORY MEMORY LOWER CHECK CHECKBOX RADIOBUTTON MODIF SIGN OPTION NO-EXTENSION NO INTERVALS BLOCK FRAME TITLE COMMENT PUSHBUTTON TABBED LINES TAB USER-COMMAND HELP-REQUEST VALUE-REQUEST RANGE FOR IN INITIALIZATION TABLES START-OF-SELECTION END-OF-SELECTION LOAD-OF-PROGRAM AT SELECTION-SCREEN OUTPUT INPUT PROCESS BEFORE AFTER MODULE ENDMODULE SCREEN SET GET PARAMETER ID CURSOR STARTING ENDING EXIT-COMMAND PF-STATUS EXCLUDING TITLEBAR LEAVE CASE WHEN OTHERS ENDCASE CHAIN ENDCHAIN FIELD REQUEST CHAIN-INPUT CHAIN-REQUEST CONTROLS TABSTRIP SUBSCREEN INCLUDING BEGIN OF END INCLUDE TABLE LINE STANDARD SORTED HASHED KEY UNIQUE NON-UNIQUE APPEND INSERT READ MODIFY TRANSPORTING ASSIGNING FIELD-SYMBOL DELETE SORT ASCENDING DESCENDING CORRESPONDING FIELDS GROUP AS COUNT SUM AVG MIN MAX ORDER HAVING JOIN LEFT OUTER INNER ON IF ELSE ELSEIF ENDIF DO TIMES ENDDO WHILE ENDWHILE LOOP AT ENDLOOP EXIT CONTINUE RETURN MOD DIV IS NOT INITIAL AND OR BETWEEN CA CS NE EQ CONCATENATE INTO SEPARATED BY FORM ENDFORM PERFORM USING CHANGING SELECT SINGLE BYPASSING BUFFER FROM WHERE ENDSELECT CALL FUNCTION METHOD CLASS DEFINITION IMPLEMENTATION PUBLIC PRIVATE PROTECTED SECTION METHODS CLASS-METHODS EVENT EVENTS CLASS-EVENTS RAISE HANDLER ACTIVATION ALL INSTANCES ENDMETHOD ENDCLASS CREATE OBJECT REF TO IMPORTING EXPORTING RETURNING EXCEPTIONS TRY CATCH ENDTRY MESSAGE WITH LENGTH DECIMALS DEFAULT MOVE TRANSLATE CONDENSE ULINE UP ROWS PRIMARY').split(' ')));
+    const keywords = renderEditorCode._kw || (renderEditorCode._kw = new Set(('REPORT PROGRAM MESSAGE-ID DATA TYPES TYPE TYPE-POOLS LIKE VALUE CONSTANTS CLEAR WRITE COLOR COL_TOTAL RIGHT-JUSTIFIED EDIT MASK PARAMETERS MATCHCODE LISTBOX VISIBLE SELECT-OPTIONS OBLIGATORY MEMORY LOWER CHECK CHECKBOX RADIOBUTTON MODIF SIGN OPTION NO-EXTENSION NO INTERVALS BLOCK FRAME TITLE COMMENT PUSHBUTTON TABBED LINES TAB USER-COMMAND HELP-REQUEST VALUE-REQUEST RANGE FOR IN INITIALIZATION TABLES START-OF-SELECTION END-OF-SELECTION LOAD-OF-PROGRAM AT SELECTION-SCREEN OUTPUT INPUT PROCESS BEFORE AFTER MODULE ENDMODULE SCREEN SET GET PARAMETER ID CURSOR STARTING ENDING EXIT-COMMAND PF-STATUS EXCLUDING TITLEBAR LEAVE CASE WHEN OTHERS ENDCASE CHAIN ENDCHAIN FIELD REQUEST CHAIN-INPUT CHAIN-REQUEST CONTROLS TABSTRIP SUBSCREEN INCLUDING BEGIN OF END INCLUDE TABLE LINE STANDARD SORTED HASHED KEY UNIQUE NON-UNIQUE APPEND INSERT READ MODIFY TRANSPORTING ASSIGNING FIELD-SYMBOL DELETE ADJACENT DUPLICATES COMPARING SORT ASCENDING DESCENDING CORRESPONDING FIELDS GROUP AS COUNT SUM AVG MIN MAX ORDER HAVING JOIN LEFT OUTER INNER ON IF ELSE ELSEIF ENDIF DO TIMES ENDDO WHILE ENDWHILE LOOP AT ENDLOOP EXIT CONTINUE RETURN MOD DIV IS NOT INITIAL AND OR BETWEEN CA CS NE EQ CONCATENATE INTO SEPARATED BY FORM ENDFORM PERFORM USING CHANGING SELECT SINGLE BYPASSING BUFFER FROM WHERE ENDSELECT CALL FUNCTION METHOD CLASS DEFINITION IMPLEMENTATION PUBLIC PRIVATE PROTECTED SECTION METHODS CLASS-METHODS EVENT EVENTS CLASS-EVENTS RAISE HANDLER ACTIVATION ALL ENTRIES INSTANCES ENDMETHOD ENDCLASS CREATE OBJECT REF TO IMPORTING EXPORTING RETURNING EXCEPTIONS TRY CATCH ENDTRY MESSAGE WITH LENGTH DECIMALS DEFAULT MOVE TRANSLATE CONDENSE ULINE UP ROWS PRIMARY').split(' ')));
     const tokens = /'(?:''|[^'])*'|`[^`]*`|\|[^|]*\||".*$|[a-zA-Z_][a-zA-Z0-9_-]*|[^a-zA-Z_'`|"&<>]+|[&<>]/g;
     const isString = token => ["'", '`', '|'].includes(token[0]);
     const comment = (text, note = false) =>
@@ -1094,6 +1094,7 @@
       };
 
       const applyDocView = (nextTabId, nextModeId, focusEl = null, push = false) => {
+        closeWikiPreview();
         let activeModeMeta = null;
         const requestedTab = (allowAllTab && nextTabId === "all") || tabMap.has(nextTabId) ? nextTabId : defaultTabId;
         if (hasSyntaxModes) {
@@ -1439,6 +1440,7 @@
     if (pageFor(window.location.hash) === sync) currentPage = sync;
   }
   function activateRoute() {
+    closeWikiPreview();
     const next = pageFor(window.location.hash);
     if (currentPage !== next) {
       const previous = currentPage;
@@ -1695,6 +1697,7 @@
       if (group) group.toggleAttribute('data-menu-locked', !group.querySelector('a.sb-menu-item:not([data-menu-locked]):not([hidden])'));
     }
     if (changed) {
+      closeWikiPreview();
       closeGuideLightbox(false);
       document.getElementById('searchDropdown')?.classList.add('hidden');
       if (isDocumentViewHidden()) articleContainer._refreshMenu = true;
@@ -1834,33 +1837,8 @@
       const link = e.target.closest?.('[data-doc], [data-missing-doc]');
       if (!link) return;
       e.preventDefault();
-      hoverPreviewCard.classList.add('hidden');
       if (link.hasAttribute('data-missing-doc')) window.CodeWikiBoard?.openWriteModal('', link.getAttribute('data-missing-doc') || '');
       else openDocLink(link);
-    });
-    document.addEventListener('mouseover', e => {
-      const link = e.target.closest?.('.wiki-link[data-doc]');
-      if (!link || link.contains(e.relatedTarget)) return;
-      const targetDoc = window.WIKI_DOCS[link.getAttribute('data-doc')];
-      if (!targetDoc || !isDocAccessible(targetDoc)) return;
-      const esc = window.CodeWikiLearning.escape;
-      const catLabel = getCategoryName(targetDoc.categoryId);
-      const summaryText = window.CodeWikiLearning.plain(targetDoc.summary || '');
-      hoverPreviewCard.innerHTML = `
-        ${catLabel ? `<span class="preview-cat-badge">${esc(catLabel)}</span>` : ''}
-        <div class="preview-doc-title">${esc(targetDoc.title)}</div>
-        <div class="preview-doc-summary">${esc(summaryText)}</div>
-      `;
-      hoverPreviewCard.classList.remove('hidden');
-      movePreviewCard(e);
-    });
-    document.addEventListener('mousemove', e => {
-      if (hoverPreviewCard.classList.contains('hidden')) return;
-      if (e.target.closest?.('.wiki-link[data-doc]')) movePreviewCard(e);
-    });
-    document.addEventListener('mouseout', e => {
-      const link = e.target.closest?.('.wiki-link[data-doc]');
-      if (link && !link.contains(e.relatedTarget)) hoverPreviewCard.classList.add('hidden');
     });
   }
 
@@ -1893,6 +1871,82 @@
     y = Math.max(8, Math.min(y, Math.max(8, window.innerHeight - height - 8)));
     hoverPreviewCard.style.left = `${x}px`;
     hoverPreviewCard.style.top = `${y}px`;
+  }
+
+  function initWikiPreview() {
+    const card = hoverPreviewCard;
+    const linkAt = node => node?.closest?.('.wiki-link[data-doc]');
+    const visible = link => link.isConnected && !link.closest('[hidden], [inert], [aria-hidden="true"]') &&
+      link.getClientRects().length && link.checkVisibility?.({ visibilityProperty: true }) !== false;
+    let active = null;
+
+    // Removing or hiding the link can skip mouseout/focusout entirely. Watch just
+    // its ancestor chain while open, never the whole document or the moving card.
+    const observer = new MutationObserver(() => {
+      if (active && (!visible(active.link) || active.link.getAttribute('data-doc') !== active.docId)) close();
+    });
+    function close() {
+      if (!active) return;
+      observer.disconnect();
+      const { link, described } = active;
+      active = null;
+      if (described && link.getAttribute('aria-describedby') === card.id) link.removeAttribute('aria-describedby');
+      card.classList.add('hidden');
+      card.textContent = '';
+      card.style.left = card.style.top = '';
+    }
+    function enter(e) {
+      const focus = e.type === 'focusin';
+      const link = linkAt(e.target);
+      if (!link) {
+        if (focus || !active?.focus) close();
+        return;
+      }
+      if (link === linkAt(e.relatedTarget)) return;
+      close();
+      const docId = link.getAttribute('data-doc');
+      const doc = window.WIKI_DOCS[docId];
+      if (!doc || !isDocAccessible(doc) || document.hidden || !visible(link)) return;
+
+      const esc = window.CodeWikiLearning.escape;
+      const cat = getCategoryName(doc.categoryId);
+      card.innerHTML = `
+        ${cat ? `<span class="preview-cat-badge">${esc(cat)}</span>` : ''}
+        <div class="preview-doc-title">${esc(doc.title)}</div>
+        <div class="preview-doc-summary">${esc(window.CodeWikiLearning.plain(doc.summary || ''))}</div>
+      `;
+      active = { link, docId, focus, described: !link.hasAttribute('aria-describedby') };
+      if (active.described) link.setAttribute('aria-describedby', card.id);
+      card.classList.remove('hidden');
+      if (focus) {
+        const rect = link.getBoundingClientRect();
+        movePreviewCard({ clientX: rect.left, clientY: rect.bottom });
+      } else movePreviewCard(e);
+      for (let node = link; node; node = node.parentElement) {
+        observer.observe(node, { childList: true, attributeFilter: ['hidden', 'inert', 'aria-hidden', 'class', 'style', 'open', 'data-doc'] });
+      }
+    }
+    function leave(e) {
+      if (!active || active.focus !== (e.type === 'focusout')) return;
+      if (linkAt(e.target) === active.link && linkAt(e.relatedTarget) !== active.link) close();
+    }
+    document.addEventListener('mouseover', enter, true);
+    document.addEventListener('mouseout', leave, true);
+    document.addEventListener('focusin', enter, true);
+    document.addEventListener('focusout', leave, true);
+    document.addEventListener('mousemove', e => {
+      if (!active || active.focus) return;
+      if (linkAt(e.target) === active.link) movePreviewCard(e);
+      else close();
+    }, true);
+    // Capture also sees nested scrollers and controls that handle their own clicks.
+    window.addEventListener('scroll', close, { capture: true, passive: true });
+    for (const event of ['pointerdown', 'click', 'hashchange', 'popstate', 'pagehide', 'resize', 'blur']) {
+      window.addEventListener(event, close, event === 'pointerdown' || event === 'click');
+    }
+    window.addEventListener('keydown', e => { if (e.key === 'Escape') close(); }, true);
+    document.addEventListener('visibilitychange', close);
+    return close;
   }
 
   function initSearch() {
@@ -2230,6 +2284,7 @@
   }
 
   const sidebarPrefs = initSidebarPreferences();
+  const closeWikiPreview = initWikiPreview();
 
   function init() {
     initWikiLinks();

@@ -268,6 +268,11 @@ for (const scenario of data.scenarios) {
 for (const scenario of insertionData.scenarios) {
   const slot = renderScenario(insertionTree, insertionData, scenario);
   assertCommandDestinations(slot.querySelector('.dtree-example').innerHTML);
+  if (scenario.id === 'join') {
+    const target = 'FOR ALL ENTRIES · GT_SPFLI로 SFLIGHT 조회하기';
+    assert.ok(slot.querySelector('.dtree-example').innerHTML.includes('data-doc="bc405-07" data-doc-term="' + target + '"'));
+    assert.equal(learning.resolveLinkTarget(index, 'bc405-07', target).tabId, 'l1');
+  }
   assert.doesNotMatch(slot.innerHTML + slot.querySelector('.dtree-example').innerHTML + slot.querySelector('.dtree-detail').innerHTML, /Work\s*Area|\bgs_/i);
   assert.match(slot.innerHTML, /DB Table/);
   assert.match(slot.innerHTML, /#doc\/abap-thinking-flow\/data-calculation/, 'missing DB values lead to the calculation view');
@@ -357,7 +362,7 @@ const nav = {
     if(tab) nav.activeDocTabs.set(doc.id,tab);
   }},
   renderDocument:id=>rendered.push(id),
-  closeGuideLightbox(){},
+  closeGuideLightbox(){}, closeWikiPreview(){},
   history:{replaceState(_a,_b,hash){nav.window.location.hash=hash;}},
   getHomeDocId:()=> 'welcome-abap',
   document:{getElementById:()=>null,querySelectorAll:()=>[]}

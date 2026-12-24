@@ -37,7 +37,7 @@ function boot(store = localStorage) {
   let user;
   const ctx = vm.createContext({
     localStorage: store, categoryNav, currentTrack: 'abap', currentDocId: 'unit', renderedAdminRole: false,
-    renderDateNavigation: () => 'dates', renderTextbookNavLabel: () => '', syncMenuLocks() {}, closeGuideLightbox() {}, isDocumentPending: () => false,
+    renderDateNavigation: () => 'dates', renderTextbookNavLabel: () => '', syncMenuLocks() {}, closeGuideLightbox() {}, closeWikiPreview() {}, isDocumentPending: () => false,
     window: {
       matchMedia: () => media, CodeWikiAuth: { getCurrentUser: () => user }, location: { hash: '#doc/unit' },
       CodeWikiLearning: { escape: String }, WIKI_CATEGORIES: [{ id: 'abap-bc405' }],

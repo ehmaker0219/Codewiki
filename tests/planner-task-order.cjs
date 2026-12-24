@@ -27,9 +27,17 @@ for (const t of [listButton, toolbar, clickEvents]) {
   assert.ok(rows.every(r => r.where === guide.taskHint(t, r).where));
   assert.equal(rows[0].part, 'gridCheck');
   assert.equal(eventTasks[rows[0].before].goal.topic, 'screen-grid');
+  const methods = rows.filter(r => (r.part === 'gridToolbar' || r.part === 'gridClick') && !r.where.includes('SET_FIELDCATALOG'));
+  assert.match(methods[0].where, /^C01 .*DEFINITION .*PUBLIC SECTION/);
+  assert.match(methods[1].where, /^C01 .*IMPLEMENTATION/);
+  assert.ok(methods.every(r => r.where.startsWith('C01 ')));
   assert.equal(rows.at(-2).part, 'gridBind');
+  assert.match(rows.at(-2).where, /^O01 .*INIT_ALV/);
   assert.equal(rows.at(-1).part, 'gridVerify');
 }
+assert.match(ordered(clickEvents.id)[3].where, /^F01 .*SET_FIELDCATALOG/);
+const nameClick = guide.suggest('HOTSPOT_CLICK', 'report').tasks[0];
+assert.match(guide.taskHint(nameClick, { key: 's2' }).where, /^C01 .*DEFINITION.*IMPLEMENTATION/);
 const listSteps = ordered(listButton.id);
 assert.deepEqual(Array.from(listSteps, r => r.part), [
   'gridCheck', ...Array(5).fill('gridRows'), ...Array(3).fill('gridDisplay'),
@@ -41,6 +49,18 @@ assert.match(listSteps[10].where, /Layout → F6/);
 assert.match(listSteps[15].where, /Grid 생성 성공 후 최초 표시 직전/);
 assert.match(listSteps[15].when, /ON_BUTTON_CLICK/);
 assert.match(ordered(toolbar.id).at(-2).when, /ON_TOOLBAR.*ON_USER_COMMAND/);
+const contextMenu = guide.suggest('우클릭', 'screen').tasks[0];
+const menuSteps = ordered(contextMenu.id);
+assert.deepEqual(Array.from(menuSteps, step => step.where.split(' · ')[0]), ['C01', 'C01', 'O01', 'Menu Painter', 'C01']);
+assert.ok(menuSteps.every(row => row.part === 'gridContext'));
+assert.match(menuSteps.at(-1).when, /MENU에 E_OBJECT/);
+for (const scope of ['report', 'screen']) {
+  const topic = guide.suggest('FOR ALL ENTRIES', scope).tasks[0];
+  const rows = window.CodeWikiPlanner.orderedTasks([goals.get(topic.id)], scope);
+  assert.deepEqual(Array.from(rows, row => row.key), ['s1', 's2', 's3']);
+  assert.ok(rows.every(row => row.part === (scope === 'report' ? 'start' : 'pai')));
+  assert.match(guide.taskHint(topic, rows[1]).instruction, /WHERE 전체/);
+}
 assert.doesNotMatch(eventTasks.map(r => [r.title, r.when, r.where].join(' ')).join('\n'), /중복 표시|이전 설정만 지우고|정렬 후 두 행/);
 const pov = guide.suggest('POV', 'screen').tasks[0];
 const pushbutton = guide.suggest('SSCRFIELDS-UCOMM', 'report').tasks[0];

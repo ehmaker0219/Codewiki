@@ -14,10 +14,14 @@ for(const [name,answer] of [['F4IF_INT_TABLE_VALUE_REQUEST','functionModule'],['
   ['gt_fcat','tableVariable'],['LVC_FIELDCATALOG_MERGE','functionModule'],
   ['LVC_S_STYL','structure'],['LVC_T_STYL','tableType'],['CL_GUI_ALV_GRID=>MC_STYLE_BUTTON','constant'],
   ['GS_LAYOUT-STYLEFNAME','component'],['LCL_EVENT_HANDLER','class'],['ls_button','structureVariable'],
-  ['CL_GUI_CUSTOM_CONTAINER','class'],['go_alv_grid','referenceVariable'],['gt_books','tableVariable']]){
+  ['CL_GUI_CUSTOM_CONTAINER','class'],['go_alv_grid','referenceVariable'],['gt_books','tableVariable'],['CL_CTMENU','class']]){
   assert.equal(bank.questions.find(q=>q.name===name)?.answer,answer,name);
 }
 assert.match(bank.questions.find(q=>q.name==='LVC_T_STYL').prompt,/btn_text TYPE c LENGTH 20,/);
+assert.match(bank.questions.find(q=>q.name==='CL_CTMENU').prompt,/cl_ctmenu=>load_gui_status[\s\S]*menu\s*= e_object/);
+const entries=bank.questions.find(q=>q.name==='gt_spfli' && q.prompt);
+assert.equal(entries.answer,'tableVariable');
+assert.match(entries.prompt,/IF gt_spfli IS NOT INITIAL\.[\s\S]*FOR ALL ENTRIES IN gt_spfli[\s\S]*carrid = gt_spfli-carrid[\s\S]*connid = gt_spfli-connid/);
 const toolbarGrid=bank.questions.find(q=>q.name==='go_alv');
 assert.equal(toolbarGrid.answer,'referenceVariable');
 assert.match(toolbarGrid.prompt,/on_toolbar FOR go_alv,[\s\S]*on_user_command FOR go_alv\./);

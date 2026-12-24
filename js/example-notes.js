@@ -152,19 +152,26 @@
       expected: '기존 CARRID 열 제목이 Airline으로 바뀌고 항공편 건수는 그대로입니다.',
       requirements: '활성화된 BC400_S_FLIGHT와 GT_FCAT이 필요합니다. 최초 표시의 IT_FIELDCATALOG에 GT_FCAT을 전달하세요.'
     },
-    'TOP과 F01 · HOTSPOT_CLICK으로 고객 이름 확인': {
+    'C01 Include · HOTSPOT_CLICK으로 고객 이름 확인': {
       kind: 'Local Class · 보충 실습',
-      placement: 'DEFINITION은 TOP의 GT_DATA 선언 아래, IMPLEMENTATION은 F01의 FORM 바깥에 작성합니다. O01에서 Grid 생성 직후 SET HANDLER를 실행합니다.',
+      placement: 'TOP에서 GT_DATA를 선언한 뒤 C01 Include에 DEFINITION과 IMPLEMENTATION을 함께 작성합니다. O01에서 Grid 생성 직후 SET HANDLER를 실행합니다.',
       input: 'Booking Lists의 NAME 열에서 서로 다른 두 고객을 차례로 클릭합니다.',
       expected: '클릭한 고객의 이름이 Status Bar에 표시됩니다. TELNO를 클릭하면 이 처리가 실행되지 않습니다.',
       requirements: 'GT_DATA에 NAME 값이 있어야 합니다. NAME의 HOTSPOT과 Grid의 Event Handler 등록을 모두 확인하세요.'
     },
-    'TOP · F01 · O01에서 두 Click Event 연결': {
-      kind: 'ALV Grid · Local Class와 Event 등록',
-      placement: 'CLASS의 DEFINITION은 TOP, IMPLEMENTATION은 F01의 FORM 바깥에 둡니다. O01에서 Grid 생성이 성공한 뒤 최초 표시 전에 SET HANDLER를 실행합니다.',
+    'C01 Include · 두 Click Event의 Local Class 선언과 구현': {
+      kind: 'ALV Grid · Local Class',
+      placement: 'Main Program의 TOP 다음, O01 앞에 C01 Include를 추가합니다. 아래 코드는 C01에 넣습니다.',
+      input: 'DOUBLE_CLICK은 E_COLUMN, HOTSPOT_CLICK은 E_COLUMN_ID로 열 정보를 받습니다.',
+      expected: 'O01에서 등록한 뒤 클릭하면 각 Method에서 행 번호와 열 이름을 표시합니다.',
+      requirements: 'CL_GUI_ALV_GRID와 BC405_408의 Message 016을 사용합니다. Grid 등록 코드는 다음 O01 예제를 참고하세요.'
+    },
+    'O01 Include · INIT_ALV에서 두 Click Event 등록': {
+      kind: 'ALV Grid · Event 등록',
+      placement: 'O01의 INIT_ALV에서 GO_ALV_GRID 생성 성공 후 SET_TABLE_FOR_FIRST_DISPLAY 호출 전에 작성합니다.',
       input: '일반 열 CARRID를 두 번 누르고 HOTSPOT을 지정한 NAME을 한 번 누릅니다.',
       expected: '각각 ON_DOUBLE_CLICK과 ON_HOTSPOT에서 클릭한 행의 번호와 열 이름을 확인할 수 있습니다.',
-      requirements: '활성화한 Grid와 NAME 열, BC405_408의 Message 016이 필요합니다.'
+      requirements: 'C01에 두 Method를 작성하고 F01의 SET_FIELDCATALOG에서 NAME 열의 HOTSPOT을 켜세요.'
     },
     'TOP · F01에서 예약마다 Invoice Detail 표시': {
       kind: 'ALV List · 행마다 Button Style 준비',
@@ -180,26 +187,61 @@
       expected: 'Invoice Button 열에 예약마다 Invoice Detail 버튼이 보입니다. ITAB_BTN은 별도 열로 나타나지 않습니다.',
       requirements: 'GO_ALV_GRID를 먼저 생성합니다. BTN_TEXT의 길이는 20, 열 위치인 COL_POS는 14로 둡니다.'
     },
-    'BUTTON_CLICK · 클릭한 예약으로 Screen 0110 열기': {
+    'C01 Include · BUTTON_CLICK으로 Screen 0110 열기': {
       kind: 'ALV List · BUTTON_CLICK과 상세 화면',
-      placement: 'TOP의 PUBLIC SECTION에 Method를 선언하고 F01의 IMPLEMENTATION에 본문을 작성합니다. O01의 INIT_ALV에서 Grid 생성 후 첫 표시 전에 ON_BUTTON_CLICK을 해당 Grid에 등록합니다.',
+      placement: 'C01의 PUBLIC SECTION에 Method를 선언하고 같은 Class의 IMPLEMENTATION에 본문을 작성합니다.',
       input: '목록에서 Invoice Detail을 누릅니다.',
       expected: '클릭한 행의 BOOKID가 Screen 0110에 표시됩니다.',
       requirements: 'LCL_EVENT_HANDLER를 먼저 선언합니다. 같은 Program의 Screen 0110에 GS_DATA-BOOKID를 배치하고 활성화하세요.'
     },
-    'TOOLBAR · STB_BUTTON으로 FC1과 FC2 추가': {
+    'O01 Include · INIT_ALV에서 BUTTON_CLICK 등록': {
+      kind: 'ALV List · Event 등록',
+      placement: 'O01의 INIT_ALV에서 Grid 생성 후 SET_TABLE_FOR_FIRST_DISPLAY 호출 전에 작성합니다.',
+      input: 'Screen 0100에서 Invoice Detail을 누릅니다.',
+      expected: '해당 Grid에서 C01의 ON_BUTTON_CLICK이 실행됩니다.',
+      requirements: 'C01에 ON_BUTTON_CLICK을 선언하고 구현하세요. FOR 뒤에는 Button을 표시한 Grid를 지정합니다.'
+    },
+    'C01 Include · TOOLBAR에서 STB_BUTTON으로 FC1과 FC2 추가': {
       kind: 'ALV Toolbar · 사용자 Button 표시',
-      placement: 'TOP의 PUBLIC SECTION에 두 Method를 선언합니다. F01의 IMPLEMENTATION에 ON_TOOLBAR를 작성합니다.',
-      input: '다음 예제의 ON_USER_COMMAND와 SET HANDLER를 함께 넣고 Screen 0100을 엽니다.',
+      placement: 'C01의 PUBLIC SECTION에 두 Method를 선언하고 같은 Class의 IMPLEMENTATION에 ON_TOOLBAR를 작성합니다.',
+      input: 'ON_USER_COMMAND를 구현하고 O01에서 두 Method를 등록한 뒤 Screen 0100을 엽니다.',
       expected: 'Grid Toolbar에 구분선, Button 1, 아이콘이 순서대로 보입니다. 아이콘 위에 마우스를 놓으면 Button 2가 표시됩니다.',
       requirements: 'E_OBJECT의 MT_TOOLBAR에 구분선과 두 Button을 추가합니다.'
     },
-    'USER_COMMAND · Function Code에 따라 실행할 동작 연결': {
+    'C01 Include · USER_COMMAND에서 Function Code별 동작 연결': {
       kind: 'ALV Toolbar · 버튼별 동작 처리',
-      placement: 'F01에 ON_USER_COMMAND를 구현합니다. O01의 INIT_ALV에서 Grid 생성 후 첫 표시 전에 ON_TOOLBAR와 ON_USER_COMMAND를 등록합니다. 두 줄의 FOR 뒤에는 같은 Grid 이름을 씁니다.',
+      placement: 'C01의 IMPLEMENTATION에서 ON_TOOLBAR의 ENDMETHOD 다음에 ON_USER_COMMAND를 작성합니다.',
       input: 'Grid 위의 Button 1과 아이콘을 각각 한 번 누르고 E_UCOMM에 전달된 값을 확인합니다.',
       expected: 'FC1이면 Button 1 Clicked, FC2이면 Button 2 Clicked가 한 번씩 표시됩니다.',
       requirements: '앞 예제에서 지정한 FUNCTION과 WHEN의 값이 같아야 합니다.'
+    },
+    'O01 Include · INIT_ALV에서 Toolbar Event 등록': {
+      kind: 'ALV Toolbar · Event 등록',
+      placement: 'O01의 INIT_ALV에서 Grid 생성 후 SET_TABLE_FOR_FIRST_DISPLAY 호출 전에 작성합니다.',
+      input: 'Screen 0100을 열고 Toolbar의 두 Button을 각각 누릅니다.',
+      expected: 'ON_TOOLBAR에서 Button을 만들고 클릭하면 ON_USER_COMMAND가 실행됩니다.',
+      requirements: 'C01에 두 Method를 선언하고 구현하세요. 두 줄의 FOR 뒤에는 같은 Grid 이름을 씁니다.'
+    },
+    'C01 Include · Context Menu 불러오기': {
+      kind: 'ALV Grid · Context Menu',
+      placement: 'C01의 LCL_EVENT_HANDLER에서 CLASS-METHODS는 PUBLIC SECTION에, METHOD 본문은 IMPLEMENTATION에 작성합니다.',
+      input: '다음 O01 코드로 등록한 뒤 Grid의 Cell에서 마우스 오른쪽 버튼을 누릅니다.',
+      expected: 'E_OBJECT에 SE41에서 만든 메뉴 항목이 추가됩니다.',
+      requirements: '현재 Program의 Context Menu를 Activate하고 ZMENU를 실제 GUI Status 이름에 맞춥니다.'
+    },
+    'O01 Include · INIT_ALV에서 CONTEXT_MENU_REQUEST 등록': {
+      kind: 'ALV Grid · Event 등록',
+      placement: 'O01의 INIT_ALV에서 GO_ALV_GRID를 생성한 직후 최초 표시 전에 작성합니다.',
+      input: 'Grid에서 마우스 오른쪽 버튼을 누릅니다.',
+      expected: 'C01의 ON_CONTEXT_MENU_REQUEST가 실행됩니다.',
+      requirements: 'C01에 선언한 Static Method와 실제 Grid 이름을 확인합니다.'
+    },
+    '노선 목록으로 SFLIGHT 조회 · FOR ALL ENTRIES': {
+      kind: 'Open SQL · 노선별 항공편 조회',
+      placement: 'DATA는 선언부에, SORT부터 ENDIF까지는 GT_SPFLI에 조회할 노선을 담은 뒤 작성합니다.',
+      input: 'GT_SPFLI에 LH/0400과 LH/0402를 담아 실행한 뒤, 빈 목록으로 다시 실행합니다.',
+      expected: '첫 실행에서는 두 노선에 해당하는 항공편만 담깁니다. 빈 목록에서는 SELECT를 건너뛰고 GT_FLIGHTS에 이전 결과도 남지 않습니다.',
+      requirements: 'GT_SPFLI는 조회 조건으로 쓸 목록입니다. 이미 선언한 변수는 다시 선언하지 마세요.'
     },
     'PUSHBUTTON · HID로 PA_CON 숨기기': {
       input: 'F8로 실행하고 항공편 번호를 입력한 후 숨기기 버튼을 누릅니다. 이어서 Enter를 누릅니다.',

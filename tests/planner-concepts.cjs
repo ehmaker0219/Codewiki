@@ -114,8 +114,9 @@ assert.equal(topicsFor(), topics);
 assert.equal(topicsFor('all'), topics);
 for (const topic of topics) {
   // A Grid on a Dynpro can belong to a Report or to a Module Pool.
-  const shared = topic.course === 'BC430' || ['structure', 'view'].includes(topic.id) ||
-    (topic.docId === 'bc405-05' && ['l1', 'l2', 'l3'].includes(topic.links[0].tab));
+  const shared = topic.course === 'BC430' || ['structure', 'view', 'domain'].includes(topic.id) ||
+    (topic.docId === 'bc405-05' && ['l1', 'l2', 'l3', 'l4'].includes(topic.links[0].tab)) ||
+    (topic.docId === 'bc405-07' && topic.links[0].tab === 'l1' && topic.label.includes('FOR ALL ENTRIES'));
   const isScreen = topic.id.startsWith('screen') || topic.course === 'BC410';
   for (const scope of ['report', 'screen']) {
     const allowed = topicsFor(scope);
@@ -130,6 +131,20 @@ for (const topic of topics) {
 for (const scope of ['report', 'screen']) {
   assert.ok(matchAll('Search Help', scope).some(hit => hit.course === 'BC430'));
   assert.ok(ids('Structure', scope).includes('structure'));
+  for (const term of ['도메인에 있는 Fixed Value를 옆 행에 표시하고 싶어', '코드 옆에 설명 표시하기',
+    'Fixed Values', 'GET_DOMAIN_VALUES', 'DDTEXT', 'DOMVALUE_L', 'Domain 고정값']) {
+    assert.equal(ids(term, scope)[0], 'domain', term);
+  }
+  const guide = model.window.CodeWikiExamGuidance;
+  const topic = guide.topicFor('domain', scope);
+  const tasks = guide.work({planner: true}, topic).tasks;
+  const hints = tasks.map(t => guide.taskHint(topic, t, undefined, {program: scope}));
+  assert.ok(hints.every(h => h.title && h.where && h.instruction));
+  const locations = hints.map(h => h.where).join(' ');
+  if (scope === 'screen') {
+    assert.match(locations, /SE11.*TOP Include.*GET_DATA.*SET_FIELDCATALOG.*INIT_ALV/);
+    assert.doesNotMatch(locations, /REPORT|INITIALIZATION|START-OF-SELECTION/i);
+  } else assert.match(locations, /SE11.*INITIALIZATION.*LOOP/);
 }
 for (const [query, recipe] of [
   ['날짜를 입력받고 싶어', 'options'], ['시작일과 종료일 입력', 'options'],

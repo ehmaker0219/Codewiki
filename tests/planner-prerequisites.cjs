@@ -566,6 +566,8 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
     elements.get('examText').value = value;
     elements.get('examAdd').onsubmit({ preventDefault() {} });
   };
+  assert.match(slot.innerHTML, /cp-program-picker/);
+  await click({scope: 'report'});
   assert.equal(api.plan().program, 'report');
   assert.doesNotMatch(slot.innerHTML, /data-sample=/);
   assert.match(slot.innerHTML, /data-action="browse">직접 찾기/);
@@ -704,10 +706,8 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   for (const scope of ['report', 'screen']) {
     api.setUser(null);
     api.setUser({ ...student, id: 'shared-structure-' + scope });
-    if (scope === 'screen') {
-      await click({action: 'change-program'});
-      await click({scope});
-    }
+    assert.match(slot.innerHTML, /cp-program-picker/);
+    await click({scope});
     await click({sample: 'Structure'});
     const badge = slot.innerHTML.match(/data-add-topic="structure"[^>]*>\s*<span[^>]*>([^<]+)<\/span>/);
     assert.equal(badge?.[1], scope === 'screen' ? 'Screen' : 'Report');
@@ -765,6 +765,10 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(api.isRestoring(), false);
     assert.equal(api.plan().warning, '');
+    if (!api.plan().program && !api.plan().items.length && !slot.innerHTML.includes('data-action="cancel-wiki"')) {
+      assert.match(slot.innerHTML, /cp-program-picker/);
+      await click({scope: 'report'});
+    }
   };
   await login('legacy');
   assert.doesNotMatch(slot.innerHTML, /cp-program-picker/);
@@ -957,6 +961,10 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
     elements.get('examDelete').onclick();
     assert.equal(api.plan().active, 0);
     assert.doesNotMatch(slot.innerHTML, /삭제 전 검색어|data-action="cancel-wiki"/);
+    if (!program) {
+      assert.match(slot.innerHTML, /cp-program-picker/);
+      await click({scope: 'report'});
+    }
     assert.match(slot.innerHTML, /dp-search-input" value=""/);
     assert.equal(api.plan().items.length, 0);
     if (program) {
@@ -994,6 +1002,8 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   window.location.hash = '';
   window.CODEWIKI_PLANNER_STANDALONE = true;
   window.CodeWikiPlanner.mountStandalone(slot, wikiFirst);
+  assert.match(slot.innerHTML, /cp-program-picker/);
+  await click({scope: 'report'});
   assert.equal(api.plan().program, 'report');
   await click({sample: 'Structure'});
   const checkPosition = (completed = 1) => {

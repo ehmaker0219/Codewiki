@@ -45,6 +45,13 @@ for (const prob of bank.problems) {
 }
 
 // 2. Verify key semantic edge cases in expected datasets.
+const exp11 = engine.getExpectedResult(byId('sql-11'), bank.tables);
+assert.deepEqual(Array.from(exp11.rows, r => [r[0], r[1], r[2]]), [
+  ['LH', '0402', '20261120'], ['LH', '0400', '20261118']
+], 'sql-11 must filter both route pairs before taking the two latest flights');
+const allLh = "SELECT carrid connid fldate price FROM sflight INTO TABLE gt_top2 UP TO 2 ROWS WHERE carrid = 'LH' ORDER BY fldate DESCENDING.";
+assert.equal(engine.grade(byId('sql-11'), allLh, bank).status, 'mismatch', 'sql-11 must exclude LH/2402');
+
 const exp16 = engine.getExpectedResult(byId('sql-16'), bank.tables);
 assert.ok(exp16.rows.some(r => r[0] === 'AZ' && r[2] === ''), 'sql-16 LEFT OUTER JOIN must keep AZ with empty CONNID');
 

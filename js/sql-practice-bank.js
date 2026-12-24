@@ -357,20 +357,21 @@
     {
       id: 'sql-11', num: '11', category: 'flight-adv', categoryLabel: '운항 · 예약', level: '응용', syntax: 'either',
       requireOrder: true,
-      prompt: 'SFLIGHT 테이블에서 **`carrid = \'LH\'`인 운항 중 운임(`price`)이 가장 저렴한 상위 2건**의 `carrid`, `connid`, `fldate`, `price`를 `gt_top2`에 담으세요.',
-      note: '정렬 기준 상위 N건은 `ORDER BY`와 `UP TO 2 ROWS`를 함께 사용합니다.',
+      prompt: '`gt_spfli`에 **`LH/0400`과 `LH/0402`** 두 노선이 있어요. SFLIGHT에서 두 노선을 합쳐 **운항일이 가장 늦은 2건**의 `carrid`, `connid`, `fldate`, `price`를 운항일 내림차순으로 `gt_top2`에 담으세요.',
+      note: '여기서는 `FOR ALL ENTRIES IN gt_spfli`의 조회 조건을 `AND`와 `OR`로 직접 풀어 쓰세요. 이 연습에서는 `SELECT` 한 문장만 실행해요.',
       tables: ['SFLIGHT'],
       declarations: 'TYPES: BEGIN OF ts_top,\n         carrid TYPE sflight-carrid,\n         connid TYPE sflight-connid,\n         fldate TYPE sflight-fldate,\n         price  TYPE sflight-price,\n       END OF ts_top.\nDATA gt_top2 TYPE TABLE OF ts_top.',
       target: { name: 'gt_top2', kind: 'table', label: 'Internal Table gt_top2', fields: [
         { name: 'CARRID', label: '항공사' }, { name: 'CONNID', label: '노선 번호' }, { name: 'FLDATE', label: '운항일' }, { name: 'PRICE', label: '운임' }
       ] },
       hints: [
-        '`WHERE carrid = \'LH\'`와 `ORDER BY price ASCENDING`으로 저렴한 순서를 먼저 맞춥니다.',
-        '구문법은 `INTO TABLE gt_top2 UP TO 2 ROWS`, 신문법은 `INTO TABLE @gt_top2 UP TO 2 ROWS.`로 최대 2건만 추출합니다.'
+        '한 노선의 `carrid`와 `connid`는 `AND`로 묶고, 두 노선은 `OR`로 연결해요. `LH`만 검사하면 `LH/2402`도 포함돼요.',
+        '세 운항 중 `ORDER BY fldate DESCENDING`과 `UP TO 2 ROWS`로 두 건만 남겨요.',
+        'SAP에서는 `IF gt_spfli IS NOT INITIAL.` 안에서 `FOR ALL ENTRIES`를 사용해요. 기준 목록이 비면 `WHERE` 전체가 무시돼요. 같은 노선이 반복되면 조회 전에 `SORT gt_spfli BY carrid connid.` 후 `DELETE ADJACENT DUPLICATES FROM gt_spfli COMPARING carrid connid.`로 정리해요.'
       ],
       answers: {
-        classic: "SELECT carrid connid fldate price\n  FROM sflight\n  INTO TABLE gt_top2\n  UP TO 2 ROWS\n  WHERE carrid = 'LH'\n  ORDER BY price ASCENDING.",
-        new: "SELECT carrid, connid, fldate, price\n  FROM sflight\n  WHERE carrid = 'LH'\n  ORDER BY price ASCENDING\n  INTO TABLE @gt_top2\n  UP TO 2 ROWS."
+        classic: "SELECT carrid connid fldate price\n  FROM sflight\n  INTO TABLE gt_top2\n  UP TO 2 ROWS\n  WHERE ( carrid = 'LH' AND connid = '0400' )\n     OR ( carrid = 'LH' AND connid = '0402' )\n  ORDER BY fldate DESCENDING.",
+        new: "SELECT carrid, connid, fldate, price\n  FROM sflight\n  WHERE ( carrid = 'LH' AND connid = '0400' )\n     OR ( carrid = 'LH' AND connid = '0402' )\n  ORDER BY fldate DESCENDING\n  INTO TABLE @gt_top2\n  UP TO 2 ROWS."
       }
     },
     {

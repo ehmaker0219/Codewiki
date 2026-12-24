@@ -286,14 +286,15 @@ START-OF-SELECTION.
         steps(
           ['List에 열이 없으면 F01의 SET_FIELDCATALOG를 봐요', 'GT_FCAT에 FIELDNAME이 BTN_TEXT인 행이 있는지, O01의 최초 표시 호출에 IT_FIELDCATALOG = gt_fcat을 넘겼는지 확인해요.'],
           ['글자만 보이면 GET_DATA와 SET_LAYOUT을 대조해요', 'GT_DATA 한 행에서 ITAB_BTN에 FIELDNAME = BTN_TEXT, STYLE = CL_GUI_ALV_GRID=>MC_STYLE_BUTTON인 행이 있어야 해요. GS_LAYOUT-STYLEFNAME에는 ITAB_BTN을 지정하고 IS_LAYOUT으로 넘기세요.'],
-          ['List의 Button을 눌러도 반응이 없으면 ON_BUTTON_CLICK을 봐요', 'F01의 ON_BUTTON_CLICK에 Breakpoint를 거세요. 멈추지 않으면 O01에서 이 Method를 등록했는지, 멈추면 ES_COL_ID-FIELDNAME이 BTN_TEXT인지 확인하세요.'],
+          ['List의 Button을 눌러도 반응이 없으면 ON_BUTTON_CLICK을 봐요', 'C01의 ON_BUTTON_CLICK에 Breakpoint를 거세요. 멈추지 않으면 O01에서 이 Method를 등록했는지, 멈추면 ES_COL_ID-FIELDNAME이 BTN_TEXT인지 확인하세요.'],
           ['다른 예약이 열리면 클릭한 행을 다시 읽어요', 'ES_ROW_NO-ROW_ID로 GT_DATA를 읽고 sy-subrc가 0일 때 GS_DATA의 예약 번호를 확인한 뒤 Screen 0110을 여세요.'],
-          ['Toolbar에 Button이 없으면 ON_TOOLBAR를 봐요', 'NO_TOOLBAR를 비우고 첫 표시 전에 ON_TOOLBAR를 등록했는지 확인하세요. 이 Method에서 E_OBJECT->MT_TOOLBAR에 Button을 추가해야 해요.'],
-          ['Toolbar Button을 눌러도 반응이 없으면 ON_USER_COMMAND를 봐요', '같은 Grid에 ON_USER_COMMAND도 등록했는지 확인하세요. 이 Method에 들어오면 E_UCOMM과 Button의 FUNCTION이 같은지 비교해요.'],
+          ['Toolbar에 Button이 없으면 ON_TOOLBAR를 봐요', 'NO_TOOLBAR를 비우고 첫 표시 전에 ON_TOOLBAR를 등록했는지 확인하세요. C01의 ON_TOOLBAR에서 E_OBJECT->MT_TOOLBAR에 Button을 추가해야 해요.'],
+          ['Toolbar Button을 눌러도 반응이 없으면 ON_USER_COMMAND를 봐요', '같은 Grid에 ON_USER_COMMAND도 등록했는지 확인하세요. C01의 ON_USER_COMMAND에서 E_UCOMM과 Button의 FUNCTION이 같은지 비교해요.'],
+          ['마우스 오른쪽 버튼을 눌러도 만든 메뉴가 안 보이면 ON_CONTEXT_MENU_REQUEST를 봐요', 'C01의 Method에 Breakpoint를 거세요. 멈추지 않으면 O01의 SET HANDLER를 확인하세요. 멈추면 CL_CTMENU=>LOAD_GUI_STATUS의 PROGRAM과 STATUS가 SE41에 만든 값과 같은지, MENU에 E_OBJECT를 넘겼는지 확인하세요.'],
           ['일반 Cell을 클릭했다면 Event를 구분해요', '한 번 클릭할 열은 Field Catalog의 HOTSPOT을 켜고 HOTSPOT_CLICK에서 E_COLUMN_ID를 봐요. 더블클릭은 DOUBLE_CLICK에서 E_COLUMN을 확인해요.']
         ),
-        text('[[bc405-05|ALV List에 Button 넣기]] · [[bc405-05|ALV Toolbar에 Button 추가하기]] · [[bc405-05|ALV Event Handler로 DOUBLE_CLICK과 HOTSPOT_CLICK 처리하기]]')),
-        aliases: ['ALV Button 오류', 'ALV 버튼 안 보임', 'ALV 클릭 안 됨'] },
+        text('[[bc405-05|ALV List에 Button 넣기]] · [[bc405-05|ALV Toolbar에 Button 추가하기]] · [[bc405-05|ALV Event Handler로 DOUBLE_CLICK과 HOTSPOT_CLICK 처리하기]] · [[bc405-05|Context Menu · 마우스 오른쪽 버튼으로 메뉴 열기]]')),
+        aliases: ['ALV Button 오류', 'ALV 버튼 안 보임', 'ALV 클릭 안 됨', 'ALV Context Menu 안 보임'] },
 
       { ...section('editor', 'Editor · 관련 문서와 공식 참고',
         text('[[unit-02|ABAP Workbench]] · [[unit-03|ABAP 기본 언어 요소]] · [[unit-05|복합 데이터 객체]] · [[bc430-02|ABAP Dictionary Data Types]] · [[abap-sql-guide|ABAP SQL 가이드]] · [[sap-gui-programs|SAP GUI 프로그램 정리표]] · [[sap-gui-shortcuts|단축키 모음]]', refs.syntax + ' · ' + refs.activation,
@@ -585,6 +586,7 @@ ENDCASE.`),
     ['bc405-05', 'ALV Event Handler로 DOUBLE_CLICK과 HOTSPOT_CLICK 처리하기', 'ALV 클릭 안 됨'],
     ['bc405-05', 'ALV List에 Button 넣기', 'ALV Button 오류'],
     ['bc405-05', 'ALV Toolbar에 Button 추가하기', 'ALV 버튼 안 보임'],
+    ['bc405-05', 'Context Menu · 마우스 오른쪽 버튼으로 메뉴 열기', 'ALV Context Menu 안 보임'],
     ['screen-program-structure', null, 'Screen Program 오류']
   ];
   for (const [id, title, label] of connections) {

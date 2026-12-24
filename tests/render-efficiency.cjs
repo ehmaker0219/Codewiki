@@ -29,7 +29,8 @@ const selected = ['new-review', 'sql-classic'].map(id => ({ id, active:true, cur
   removeAttribute(name){assert.equal(name,'aria-current');this.current=null;}
 }));
 const window = {location:{hash:"#doc/welcome-abap"}};
-const featureNav = {document:{querySelectorAll(selector){
+let previewClosures = 0;
+const featureNav = {closeWikiPreview(){ previewClosures++; }, document:{querySelectorAll(selector){
   assert.ok(selector.split(',').every(part=>part.trim().startsWith('.docked-sidebar ')), 'feature controls/content must not be reset');
   return selected;
 }}, window};
@@ -41,7 +42,9 @@ const eventsSeen = [];
 for (const name of ['study', 'mentoring', 'foundation', 'fi', 'planner', 'admin', 'board', 'map', 'screen-map', 'data-game', 'alv']) {
   featureNav.registerPage(name, () => eventsSeen.push(name));
   window.location.hash = name === 'admin' ? '#admin/students' : '#' + name;
+  const before = previewClosures;
   featureNav.activateRoute()();
+  assert.ok(previewClosures > before, 'clear the wiki preview before entering ' + name);
   assert.equal(featureNav.isDocumentViewHidden(), true);
   window.location.hash = '#doc/welcome-abap';
   assert.equal(featureNav.activateRoute(), null);

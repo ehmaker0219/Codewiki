@@ -233,11 +233,18 @@
       from('bc405-04', 'NAME 클릭 처리하기')
     ]},
     {date: '2026-12-22', source: '261222 화요일.md',
-     scheduleSummary: 'BC405 Unit 5 · ALV Event Handler · SET HANDLER · DOUBLE_CLICK · HOTSPOT_CLICK · Toolbar Button (TOOLBAR · USER_COMMAND) · List Button (BUTTON_CLICK)',
+     scheduleSummary: 'BC405 Unit 5 · ALV Event Handler (C01 Include) · SET HANDLER (O01) · DOUBLE_CLICK · HOTSPOT_CLICK · Toolbar Button (TOOLBAR · USER_COMMAND) · List Button (BUTTON_CLICK)',
      sections: [
       from('bc405-05', 'ALV Event Handler로 DOUBLE_CLICK과 HOTSPOT_CLICK 처리하기'),
       from('bc405-05', 'ALV Toolbar에 Button 추가하기'),
       from('bc405-05', 'ALV List에 Button 넣기')
+    ]},
+    {date: '2026-12-23', source: '261223 수요일.md',
+     scheduleSummary: 'BC405 Unit 5 · ALV Grid Method · Context Menu (C01 · O01 · SE41) · Unit 7 · FOR ALL ENTRIES · SORT · DELETE ADJACENT DUPLICATES',
+     sections: [
+      from('bc405-05', 'ALV Grid Method · 현재 Cell과 선택한 Cell·행 구분하기'),
+      from('bc405-05', 'Context Menu · 마우스 오른쪽 버튼으로 메뉴 열기'),
+      from('bc405-07', 'FOR ALL ENTRIES · GT_SPFLI로 SFLIGHT 조회하기')
     ]}
   ];
   // Dates are rebuilt from explicit source associations, including split topics.

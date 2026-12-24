@@ -145,7 +145,7 @@
     if (/background|sm36|sm37|submit\b|export\s+to\s+memory/i.test(bag)) {
       return { phase: 'display', stage: 15, groupPrefix: '실행 · 연동' };
     }
-    if (/select|join|group\s*by|having|logical\s*database|get\s+late/i.test(head)) {
+    if (/select|join|for\s+all\s+entries|group\s*by|having|logical\s*database|get\s+late/i.test(head)) {
       return { phase: 'query', stage: 6, groupPrefix: '데이터 조회' };
     }
     if (/^bc410-/.test(doc.id) || doc.id === 'screen-program-structure') {
@@ -690,7 +690,7 @@
   ], [[2], [13], [13], [13]]);
   examGuide('wiki-bc405-04-ze8dfn', 'HOTSPOT_CLICK으로 열 클릭 처리하기', [
     ['클릭할 열에 HOTSPOT 설정하기', 'F01 · FORM set_fieldcatalog', '클릭할 열의 FIELDNAME을 확인하고 HOTSPOT을 켜세요.', "…-HOTSPOT = 'X'"],
-    ['HOTSPOT_CLICK 처리 Method 작성', 'TOP · Local Class 선언 / F01 · FORM 바깥', '이벤트를 받을 Method를 선언하고 클릭한 열과 행에 따라 동작을 구현하세요.', 'FOR EVENT hotspot_click OF …'],
+    ['HOTSPOT_CLICK 처리 Method 작성', 'C01 · DEFINITION → IMPLEMENTATION', '클릭을 받을 Method를 선언하고 같은 Include에서 클릭한 열과 행에 따라 동작을 구현하세요.', 'FOR EVENT hotspot_click OF …'],
     ['Grid에 이벤트 연결하기', 'O01 · PBO · Grid 생성 직후', 'Grid를 처음 만들 때 SET HANDLER로 등록하고 지정한 열을 클릭해 확인하세요.', 'SET HANDLER … FOR …']
   ], [[13], [2], [13]]);
 
@@ -699,16 +699,16 @@
     const id = 'wiki-bc405-05-' + hashKey(title);
     examGuide(id, label, rows.map(row => row.slice(2)),
       rows.map(([part, snippet]) => [13, part, snippet && 'planner-alv-' + snippet]));
-    Object.assign(examGuides.get(id), { keywords: [label, ...keywords, 'SET HANDLER'], pattern });
+    Object.assign(examGuides.get(id), { keywords: [label, ...keywords, 'SET HANDLER', 'C01 Include', 'LCL_EVENT_HANDLER'], pattern });
   }
-  const handlerDef = 'TOP · Local Class의 PUBLIC SECTION';
+  const handlerDef = 'C01 · DEFINITION → PUBLIC SECTION';
   const handlerBind = 'O01 · INIT_ALV · Grid 생성 성공 후 최초 표시 직전';
   gridGuide('ALV Event Handler로 DOUBLE_CLICK과 HOTSPOT_CLICK 처리하기', 'ALV 더블클릭과 한 번 클릭 구분하기',
     ['DOUBLE_CLICK', 'ON_DOUBLE_CLICK', '더블클릭', 'ON_HOTSPOT', 'Event Handler', 'ES_ROW_NO', 'E_COLUMN_ID'],
     /double_?click|더블클릭|두번클릭|on_hotspot|sethandler|eventhandler|es_row_no|e_column_id/i, [
       ['gridCheck', 'init', '클릭할 Grid와 열 확인', 'O01 · INIT_ALV / F01 · Field Catalog', '출력 중인 Grid와 한 번 클릭으로 반응할 열 이름을 확인하세요.'],
       ['gridClick', 'double-click', '두 Event를 받을 Method 선언', handlerDef, '두 Method에 ES_ROW_NO와 각 Event의 열 정보를 선언하세요.', 'CLASS-METHODS … FOR EVENT … OF …'],
-      ['gridClick', 'double-click', '클릭한 행과 열 구분', 'F01 · Local Class IMPLEMENTATION', '더블클릭은 E_COLUMN으로, 한 번 클릭은 E_COLUMN_ID로 열 이름을 읽으세요.', '…-FIELDNAME'],
+      ['gridClick', 'double-click', '클릭한 행과 열 구분', 'C01 · LCL_EVENT_HANDLER IMPLEMENTATION', '더블클릭은 E_COLUMN으로, 한 번 클릭은 E_COLUMN_ID로 열 이름을 읽으세요.', '…-FIELDNAME'],
       ['gridClick', 'hotspot', '한 번 클릭할 열만 HOTSPOT 켜기', 'F01 · SET_FIELDCATALOG의 APPEND 전', '한 번 클릭할 열의 FIELDNAME을 지정한 뒤 HOTSPOT을 켜세요.', "…-HOTSPOT = 'X'"],
       ['gridBind', 'hotspot', '두 Method를 같은 Grid에 등록', handlerBind, 'ON_DOUBLE_CLICK과 ON_HOTSPOT을 같은 Grid에 각각 등록하세요.', 'SET HANDLER … FOR …'],
       ['gridVerify', null, '클릭 방식과 행 번호 확인', 'F8 · ALV Grid', '일반 열을 두 번, HOTSPOT 열을 한 번 눌러 행과 열이 맞는지 확인하세요.']
@@ -730,8 +730,8 @@
       ['gridPopup', 'button-click', '선택한 행의 상세 필드 배치', '상세 Screen · Layout → F6', 'TOP을 활성화한 뒤 Get from Program에서 출력 Work Area의 필드를 가져오세요.'],
       ['gridPopup', 'button-click', '상세 Screen 활성화 확인', 'Screen Painter · 상세 Screen', 'CALL SCREEN으로 열 상세 Screen이 Active 상태인지 확인하세요.'],
       ['gridClick', 'button-click', 'BUTTON_CLICK 받을 Method 선언', handlerDef, '기존 Local Class를 확인하고 ES_COL_ID와 ES_ROW_NO를 받도록 선언하세요.', 'FOR EVENT button_click OF …'],
-      ['gridClick', 'button-click', 'Button 열인지 확인하고 해당 행 읽기', 'F01 · METHOD ON_BUTTON_CLICK 안', '버튼 열이면 ES_ROW_NO-ROW_ID로 출력 Table에서 해당 행을 읽으세요.', 'READ TABLE … INDEX es_row_no-row_id'],
-      ['gridClick', 'button-click', '행을 찾았을 때만 상세 Screen 열기', 'F01 · READ TABLE 직후', '행을 읽는 데 성공하면 CALL SCREEN으로 상세 화면을 여세요.', 'CALL SCREEN … STARTING AT …'],
+      ['gridClick', 'button-click', 'Button 열인지 확인하고 해당 행 읽기', 'C01 · IMPLEMENTATION → ON_BUTTON_CLICK', '버튼 열이면 ES_ROW_NO-ROW_ID로 출력 Table에서 해당 행을 읽으세요.', 'READ TABLE … INDEX es_row_no-row_id'],
+      ['gridClick', 'button-click', '행을 찾았을 때만 상세 Screen 열기', 'C01 · ON_BUTTON_CLICK의 READ TABLE 직후', '행을 읽는 데 성공하면 CALL SCREEN으로 상세 화면을 여세요.', 'CALL SCREEN … STARTING AT …'],
       ['gridBind', 'button-click', 'List Button · SET HANDLER 등록', handlerBind, 'ON_BUTTON_CLICK을 등록하고 FOR 뒤에 Button을 표시하는 Grid를 지정하세요.', 'SET HANDLER …=>on_button_click FOR …'],
       ['gridVerify', null, 'List Button 클릭 확인', 'F8 · 목록 → 상세 화면', 'Button을 눌러 클릭한 행의 값이 상세 화면에 표시되는지 확인하세요.']
     ]);
@@ -741,12 +741,34 @@
     /(?<!application)(?:toolbar|툴바|도구모음|상단).{0,9}(?:button|버튼)(?!.*(?:삭제|없애|숨기|제거))|stb_button|mt_toolbar|butn_type|on_toolbar|on_user_command|e_ucomm/i, [
       ['gridCheck', 'init', 'Grid 위에 Toolbar가 보이나요?', 'F01 · SET_LAYOUT / O01 · INIT_ALV', 'Grid의 NO_TOOLBAR 설정을 확인하고 Toolbar가 보이게 하세요.'],
       ['gridToolbar', 'toolbar', '모양과 동작을 맡을 Method 선언', handlerDef, 'TOOLBAR는 E_OBJECT를 받고 USER_COMMAND는 E_UCOMM을 받도록 선언하세요.', 'CLASS-METHODS … FOR EVENT … OF …'],
-      ['gridToolbar', 'toolbar', '기본 기능 뒤에 구분선 추가', 'F01 · METHOD ON_TOOLBAR 시작', 'STB_BUTTON의 BUTN_TYPE을 구분선으로 설정하고 MT_TOOLBAR에 넣으세요.', '…-BUTN_TYPE = 3'],
-      ['gridToolbar', 'toolbar', '글자와 Icon Button 각각 추가', 'F01 · ON_TOOLBAR에서 구분선 추가 후', '매번 CLEAR한 뒤 서로 다른 Function Code와 글자 또는 Icon을 넣고 추가하세요.', 'APPEND … TO e_object->mt_toolbar'],
-      ['gridToolbar', 'toolbar', 'Function Code마다 동작 지정', 'F01 · METHOD ON_USER_COMMAND 안', '각 Button의 FUNCTION과 일치하는 WHEN에 누를 때 할 일을 작성하세요.', 'CASE e_ucomm → WHEN …'],
+      ['gridToolbar', 'toolbar', '기본 기능 뒤에 구분선 추가', 'C01 · IMPLEMENTATION → ON_TOOLBAR', 'STB_BUTTON의 BUTN_TYPE을 구분선으로 설정하고 MT_TOOLBAR에 넣으세요.', '…-BUTN_TYPE = 3'],
+      ['gridToolbar', 'toolbar', '글자와 Icon Button 각각 추가', 'C01 · ON_TOOLBAR에서 구분선 추가 후', '매번 CLEAR한 뒤 서로 다른 Function Code와 글자 또는 Icon을 넣고 추가하세요.', 'APPEND … TO e_object->mt_toolbar'],
+      ['gridToolbar', 'toolbar', 'Function Code마다 동작 지정', 'C01 · IMPLEMENTATION → ON_USER_COMMAND', '각 Button의 FUNCTION과 일치하는 WHEN에 누를 때 할 일을 작성하세요.', 'CASE e_ucomm → WHEN …'],
       ['gridBind', 'toolbar', 'Toolbar · SET HANDLER 2개 등록', handlerBind, '표시용 ON_TOOLBAR와 클릭용 ON_USER_COMMAND를 같은 Grid에 각각 등록하세요.', 'SET HANDLER … FOR …'],
       ['gridVerify', null, '두 Button의 동작 확인', 'F8 · Grid Toolbar', '글자 Button과 Icon을 눌러 각각 지정한 Message가 표시되는지 확인하세요.']
     ]);
+
+  gridGuide('ALV Grid에 Context Menu 추가하기', 'ALV Grid에 Context Menu 추가하기',
+    ['Context Menu', 'CONTEXT_MENU_REQUEST', 'ON_CONTEXT_MENU_REQUEST', 'CL_CTMENU', 'LOAD_GUI_STATUS', '우클릭', '마우스 오른쪽 버튼'],
+    /context_?menu|cl_ctmenu|load_gui_status|우클릭|오른쪽(?:버튼|클릭)/i, [
+      ['gridContext', 'context-menu', '마우스 오른쪽 버튼을 받을 Method 선언', handlerDef, 'CONTEXT_MENU_REQUEST에서 E_OBJECT를 받도록 선언하세요.', 'FOR EVENT context_menu_request OF …'],
+      ['gridContext', 'context-menu', 'Event Handler 구현 위치 만들기', 'C01 · IMPLEMENTATION', '선언한 Method 이름으로 METHOD와 ENDMETHOD를 작성하세요.', 'METHOD … → ENDMETHOD'],
+      ['gridContext', 'context-menu', 'Grid에 Event 연결', handlerBind, 'ON_CONTEXT_MENU_REQUEST를 화면에 표시할 Grid에 등록하세요.', 'SET HANDLER … FOR …'],
+      ['gridContext', null, 'Context Menu 만들기', 'Menu Painter · 현재 Program', 'Status 유형을 Context Menu로 선택하고 메뉴 항목을 넣은 뒤 Activate하세요.'],
+      ['gridContext', 'context-menu', '만든 메뉴 불러오기', 'C01 · ON_CONTEXT_MENU_REQUEST', 'PROGRAM에 SY-CPROG, STATUS에 만든 이름, MENU에 E_OBJECT를 넘기세요.', 'cl_ctmenu=>load_gui_status …']
+    ]);
+
+  const entriesId = 'wiki-bc405-07-' + hashKey('FOR ALL ENTRIES로 항공편 조회하기');
+  examGuide(entriesId, 'FOR ALL ENTRIES로 목록의 키를 한 번에 조회하기', [
+    ['조회 기준의 중복 제거', '기준 목록을 채운 직후', '같은 필드 순서로 정렬하고 인접한 중복 행을 지우세요.', 'SORT … → DELETE ADJACENT DUPLICATES …'],
+    ['빈 목록 검사', '두 번째 SELECT 직전', 'WHERE 전체가 무시되지 않도록 결과를 비우고 기준 목록에 행이 있을 때만 조회하세요.', 'CLEAR … → IF … IS NOT INITIAL'],
+    ['연결 필드로 조회', 'IF 안 · 두 번째 SELECT', 'FOR ALL ENTRIES IN에 기준 목록을 넣고 WHERE에서 연결할 필드들을 각각 비교하세요.', 'FOR ALL ENTRIES IN … WHERE … = …-…']
+  ], [[6], [6], [6]]);
+  Object.assign(examGuides.get(entriesId), {
+    scope: 'both', replacesAction: 'for-all-entries',
+    keywords: ['FOR ALL ENTRIES', 'FAE', '목록의 키로 조회', '반복 조회 줄이기', '기준 목록의 키로 한 번에 조회하기', 'DELETE ADJACENT DUPLICATES'],
+    pattern: /forallentries|^fae$|목록의키로|반복조회줄이기/i
+  });
 
   // Screen Program
   const pbo = 'Flow Logic · PBO';
@@ -1158,6 +1180,8 @@
           autoTopics.push({
             id,
             source: 'wiki-auto',
+            scope: exam?.scope,
+            replacesAction: exam?.replacesAction,
             exactTerms,
             course: course.code,
             courseLabel: course.label,

@@ -35,9 +35,9 @@
     ...window.CodeWikiPlannerTopics,
     window.CodeWikiExamWorkflows.screenRadio,
     {
-      id: 'domain', phase: 'init', label: '코드에 맞는 설명 표시',
+      id: 'domain', phase: 'init', scope: 'both', label: 'Domain Fixed Value · 코드 옆 열에 설명 표시하기',
       pattern: /get_domain_values|성별.*(문자|텍스트|표시|text|변환)|domain.*(설명|text|고정값)|도메인.*(설명|텍스트|고정값)/,
-      keywords: ['GET_DOMAIN_VALUES', 'READ TABLE', 'DDTEXT'],
+      keywords: ['Fixed Value', 'GET_DOMAIN_VALUES', 'DD07V', 'DOMVALUE_L', 'DDTEXT', 'READ TABLE'],
       steps: ['SE11에서 성별 코드에 연결된 Domain 이름을 확인해요.', '공통 목록은 LOOP 전에 한 번만 받아요.', 'LOOP 안에서는 현재 사람의 코드와 일치하는 행을 찾아 설명을 넣어요.'],
       note: '성별 예시예요. Domain 이름과 필드명은 실습 환경에 맞추세요.',
       code: `DATA: gt_gentext TYPE TABLE OF dd07v,
@@ -59,7 +59,8 @@ INITIALIZATION.
   IF sy-subrc = 0.
     gs_output-gestx = gs_gentext-ddtext.
   ENDIF.`,
-      links: [timing, first('한 사람씩 출력 행을 완성한다')]
+      links: [link('bc430-05', 'Creating Fixed Values — Domain Value Range 입력 제한', 'Domain · Fixed Values', 'l1'),
+        timing, first('한 사람씩 출력 행을 완성한다'), link('unit-05', 'READ TABLE', 'READ TABLE', 'l2')]
     },
     {
       id: 'length', phase: 'check', label: '입력 길이 검사',
@@ -227,7 +228,7 @@ ENDMODULE.`,
   for (const autoTopic of wikiSync.topics) topics.push(autoTopic);
   const rank = new Map(phases.map(([id], index) => [id, index]));
   const compact = text => text.toLowerCase().replace(/\s+/g, '');
-  const shared = t => t.course === 'BC430' || t.docId === 'bc405-05' || t.id === 'structure' || t.id === 'view';
+  const shared = t => t.course === 'BC430' || t.docId === 'bc405-05' || t.scope === 'both' || ['structure', 'view'].includes(t.id);
   const screenTask = t => t.id.startsWith('screen') || t.course === 'BC410';
   const programTopics = {
     report: topics.filter(t => t.id !== 'screen-start'),
@@ -248,7 +249,9 @@ ENDMODULE.`,
     // free-text tasks or treating a specific Screen number as a requirement.
     const request = compact(search);
     const numberedScreen = /^(?:(?:call)?(?:screen|dynpro|스크린|화면)\d{1,4}(?:번)?|\d{1,4}번?(?:화면|스크린|screen))(?:을|를)?(?:만들기?|생성|추가|호출)?\.?$/;
-    const primary = handlers?.length ? handlers :
+    // GET_SELECTED_* is an ALV Grid Method, not a database SELECT.
+    const primary = /^get_?selected_?(?:rows|cells(?:_?id)?)$/.test(request) ? [] :
+      handlers?.length ? handlers :
       scope === 'report' && numberedScreen.test(request) ? [byId.get('screen-report')] :
       matchAll(search, scope, Boolean(wikiIndex));
     if (scope === 'report' && request === 'alv') primary.sort((a,b) => Number(b.id === 'screen-grid') - Number(a.id === 'screen-grid'));
@@ -276,6 +279,7 @@ ENDMODULE.`,
   }
   // Students often describe the result before they know the SAP keyword.
   const actions = {
+    domain: /fixed[_-]?values?|get[_-]?domain[_-]?values|dd07v|ddtext|domvalue_?l|custtype_?txt|코드옆.*(?:설명|텍스트)|(?:domain|도메인).*(?:텍스트|text|옆열|옆행)/,
     options: /(?:날짜|기간)(?:를|을)?(?:입력|받|선택)|기간에맞|시작일.*종료일.*(?:입력|받|선택)/,
     salv: /표(?:로|형태로)(?:보|출력|표시)|목록으로보여/,
     parameter: /(?:값|항공사코드)(?:을|를)?(?:한개|하나)(?:만)?(?:입력|받)|입력칸(?:을)?(?:하나|한개)/,
@@ -293,6 +297,7 @@ ENDMODULE.`,
     { id: 'options', aliases: ['셀렉트 옵션', '기간 입력', 'SELECT-OPTIONS'] },
     { id: 'radio', aliases: ['라디오 버튼', 'Radio Button'] },
     { id: 'screen-radio', aliases: ['라디오 버튼'] },
+    { id: 'domain', aliases: ['Fixed Value', 'Domain Fixed Values', '도메인 고정값', 'GET_DOMAIN_VALUES', 'DDTEXT', '코드 옆에 설명 표시하기'] },
     { id: 'screen-tabs', aliases: ['탭스트립', '탭 전환'] },
     { id: 'screen-toggle', aliases: ['체크박스'] },
     { id: 'screen-fields', aliases: ['입력칸 배치'] },
@@ -336,15 +341,24 @@ ENDMODULE.`,
   // when a Dynpro is called from an Executable Program.
   const reportScreen = byId.get('screen-report');
   const setupKeys = new Set(reportScreen.groups.flatMap(g => Object.keys(g.checks)));
+  const screenSetupKey = key => setupKeys.has(key) || ['pool', 'transaction', 'active'].includes(key);
+  const isSharedSetup = (topic, key) => (screenTask(topic) || topic.dynpro) &&
+    !['screen-start', 'screen-report'].includes(topic.id) && screenSetupKey(key);
   const reportVariants = new Map();
+  const screenDomain = {
+    ...byId.get('domain'), phase: 'calc',
+    ...window.CodeWikiExamWorkflows.screenDomain,
+    links: byId.get('domain').links.filter(ref => ref.docId !== 'unit-02')
+  };
   function topicFor(id, scope) {
+    if (scope === 'screen' && id === 'domain') return screenDomain;
     const topic = byId.get(id);
     if (scope !== 'report' || !topic || id === 'screen-start' || id === 'screen-report' ||
         !(screenTask(topic) || topic.dynpro)) return topic;
     if (!reportVariants.has(id)) {
       const groups = topic.groups.map(group => ({
         ...group, checks: Object.fromEntries(Object.entries(group.checks).filter(([key]) =>
-          !setupKeys.has(key) && !['pool', 'transaction', 'active'].includes(key)))
+          !screenSetupKey(key)))
       })).filter(group => Object.keys(group.checks).length);
       reportVariants.set(id, { ...topic, dynproSetup: true, groups: [...reportScreen.groups, ...groups],
         links: [...topic.links.filter(ref => ref.term !== 'Screen Program 생성 절차 (10단계)'), ...reportScreen.links] });
@@ -579,6 +593,7 @@ ENDMODULE.`,
       if (info && !(plan.ids?.has('screen-back') && ['backNormal', 'clear'].includes(task.key))) return info;
     }
     if (topic.source === 'wiki-search') return topic.hint;
+    if (topic.hints?.[task.key]) return topic.hints[task.key];
     const workflows = window.CodeWikiExamWorkflows;
     const getHint = topic.source === 'wiki-auto' ? window.CodeWikiPlannerWikiSync.wikiHint
       : topic.id.startsWith('screen') ? workflows.screenHint : workflows.reportHint;
@@ -649,5 +664,5 @@ ENDMODULE.`,
       <div class="exam-links">${topic.links.map(documentLink).join('')}</div>`}`;
   }
 
-  window.CodeWikiExamGuidance = { phases, topics, topicsFor, topicFor, checkTopic, byId, wikiSync, resolve, matchAll, suggest, starterGoals, order, summary, hint, taskHint, work, updateWork, documentLink };
+  window.CodeWikiExamGuidance = { phases, topics, topicsFor, topicFor, checkTopic, isSharedSetup, byId, wikiSync, resolve, matchAll, suggest, starterGoals, order, summary, hint, taskHint, work, updateWork, documentLink };
 })();

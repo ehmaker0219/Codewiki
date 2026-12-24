@@ -182,8 +182,13 @@
       );
     if (adminPreviewStudent) {
       const fresh = adminPreviewRoster.find(s => s.id === adminPreviewStudent.id);
+      const foundationChanged = fresh?.tools?.foundation !== adminPreviewStudent.tools?.foundation || !fresh;
       adminPreviewStudent = fresh || null;
       if (adminPreviewMode && activeUserCache?.role === "admin") {
+        if (foundationChanged) {
+          window.CodeWikiFoundation?.setUser?.(activeUserCache);
+          window.CodeWikiPlanner?.refreshMenu?.();
+        }
         window.CodeWikiFiStudy?.setUser?.(activeUserCache);
       }
     }
@@ -443,6 +448,7 @@
       activeUserCache = { ...activeUserCache, tools: next };
       window.CodeWikiMentoring?.setUser?.(activeUserCache);
       window.CodeWikiFoundation?.setUser?.(activeUserCache);
+      if (changed.includes("foundation")) window.CodeWikiPlanner?.refreshMenu?.();
       window.CodeWikiFiStudy?.setUser?.(activeUserCache);
       if (prevHash !== window.location.hash && window.location.hash.startsWith("#doc/")) {
         window.CodeWikiApp?.openDoc?.("welcome-abap");

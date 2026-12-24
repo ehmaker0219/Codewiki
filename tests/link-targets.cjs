@@ -74,15 +74,21 @@ for (const [tcode, term, destination] of [
   assert.ok(section('sap-tcode-reference', source).blocks[source.blockIndex].rows[source.rowIndex].join(' ').includes(`[[bc405-04|${term}]]`));
   assert.equal(section('bc405-04', resolve('bc405-04', term)).title, destination);
 }
+for (const [tcode, term] of [['SE24', 'CONTEXT_MENU_REQUEST'], ['SE41', 'Context Menu']]) {
+  const source = assertRow('sap-tcode-reference', tcode, 'Program과 화면 개발', term);
+  assert.ok(section('sap-tcode-reference', source).blocks[source.blockIndex].rows[source.rowIndex].join(' ').includes(`[[bc405-05|${term}]]`));
+  assert.equal(resolve('bc405-05', term).tabId, 'l4');
+}
 const gridProblem = section('abap-error-guide', resolve('abap-error-guide', 'ALV Grid 표시 오류'));
 const gridCatalog = section('bc405-04', resolve('bc405-04', 'Field Catalog 직접 만들기'));
 assert.match(JSON.stringify(gridProblem), /\[\[bc405-04\|Field Catalog 직접 만들기\]\]/);
 assert.match(JSON.stringify(gridCatalog), /\[\[abap-error-guide\|ALV Grid 표시 오류\]\]/);
-for (const [tab, alias] of [['l1','ALV 클릭 안 됨'],['l2','ALV Button 오류'],['l3','ALV 버튼 안 보임']]) {
+for (const [tab, alias] of [['l1','ALV 클릭 안 됨'],['l2','ALV Button 오류'],['l3','ALV 버튼 안 보임'],['l4','ALV Context Menu 안 보임']]) {
   const diagnostic = resolve('abap-error-guide', alias);
   assert.equal(diagnostic.tabId, 'editor');
   const help = JSON.stringify(section('abap-error-guide', diagnostic));
   assert.match(help, /BUTTON_CLICK.*STYLEFNAME.*ON_BUTTON_CLICK.*ES_ROW_NO-ROW_ID.*ON_USER_COMMAND/);
+  if (tab === 'l4') assert.match(help, /ON_CONTEXT_MENU_REQUEST.*CL_CTMENU=>LOAD_GUI_STATUS.*SE41.*E_OBJECT/);
   const lesson = context.window.WIKI_DOCS['bc405-05'].sections.find(s => s.tab === tab);
   assert.ok(help.includes('[[bc405-05|' + lesson.title + ']]'));
   assert.equal(resolve('bc405-05', lesson.title).tabId, tab);

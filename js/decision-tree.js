@@ -42,6 +42,7 @@
     ['SELECT', ['unit-06', 'SELECT']],
     ['JOIN', ['unit-06', 'JOIN']],
     ['INNER JOIN', ['unit-06', 'JOIN']],
+    ['FOR ALL ENTRIES', ['bc405-07', 'FOR ALL ENTRIES · GT_SPFLI로 SFLIGHT 조회하기']],
     ['WHERE', ['unit-06', 'WHERE']],
     ['IN', ['unit-07', 'SELECT-OPTIONS']],
     ['ADD', ['unit-03', '산술 연산']],

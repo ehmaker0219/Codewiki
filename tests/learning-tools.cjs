@@ -596,10 +596,10 @@ assert.deepEqual(Array.from(dec22.sourceTopics), [alvEvents.id]);
 assert.ok(alvEvents.lessonDates.includes('2026-12-22'));
 assert.doesNotMatch(JSON.stringify(dec22), /codewiki-rich-v1|codewiki-table-v1|studyImage/);
 const eventPages = alvEvents.textbookParts.find(part => part.course === 'BC405' && part.unit === 5).entries;
-assert.deepEqual(Array.from(eventPages.filter(entry => entry.status !== '준비 중'), e => e.page), [200, 216, 231]);
+assert.deepEqual(Array.from(eventPages.filter(entry => entry.status !== '준비 중'), e => e.page), [200, 216, 231, 243]);
 // The lesson follows the note order. Each item still opens its own textbook tab.
 for (const [i, tab, steps, handlers, ...terms] of [
-  [0, 'l1', 6, ['on_double_click', 'on_hotspot'], 'DOUBLE_CLICK', 'HOTSPOT_CLICK', 'SET HANDLER'],
+  [0, 'l1', 6, ['on_double_click', 'on_hotspot'], 'C01 Include', 'DOUBLE_CLICK', 'HOTSPOT_CLICK', 'SET HANDLER'],
   [1, 'l3', 7, ['on_toolbar', 'on_user_command'], 'MT_TOOLBAR', 'E_UCOMM'],
   [2, 'l2', 17, ['on_button_click'], 'MC_STYLE_BUTTON', 'BUTTON_CLICK']
 ]) {
@@ -609,14 +609,24 @@ for (const [i, tab, steps, handlers, ...terms] of [
   const practice = section.blocks.find(b => b.type === 'practice');
   assert.ok(practice?.steps.length && practice.steps.every(step => step.action && step.where && step.detail), section.title);
   assert.equal(practice.steps.length, steps);
+  const locations = practice.steps.map(step => step.where);
+  const classSteps = locations.filter(where => where.startsWith('C01'));
+  assert.ok(classSteps.some(where => where.includes('PUBLIC SECTION')), section.title);
+  assert.ok(classSteps.some(where => /IMPLEMENTATION|METHOD ON_/.test(where)), section.title);
+  assert.doesNotMatch(locations.join('\n'), /(?:TOP|F01)[^\n]*(?:LCL_EVENT_HANDLER|METHOD ON_|IMPLEMENTATION|DEFINITION)/);
   const register = practice.steps.at(-2);
   assert.match(register.where, /O01.*INIT_ALV/);
-  const codeText = section.blocks.filter(b => b.type === 'code').map(b => b.code).join('\n').toLowerCase();
+  const snippets = section.blocks.filter(b => b.type === 'code');
+  const classCode = snippets.filter(b => b.label.startsWith('C01 Include')).map(b => b.code).join('\n').toLowerCase();
+  const binding = snippets.find(b => /^O01 Include.*INIT_ALV/.test(b.label));
+  assert.match(binding.code, /^SET HANDLER\b/);
+  assert.doesNotMatch(classCode, /top include|f01 include|set handler/);
+  const codeText = binding.code.toLowerCase();
   const registrations = codeText.match(/\bset handler\b[^.]+\./g)?.join('\n') || '';
   assert.deepEqual(Array.from(registrations.matchAll(/lcl_event_handler=>(\w+)\s+for go_alv_grid\b/g), m => m[1]), handlers);
   for (const handler of handlers) {
     assert.ok(register.detail.toLowerCase().includes(handler), handler);
-    assert.ok(codeText.includes(handler + ' for event ') && codeText.includes('method ' + handler + '.'), handler);
+    assert.ok(classCode.includes(handler + ' for event ') && classCode.includes('method ' + handler + '.'), handler);
   }
   for (const term of terms) {
     assert.equal(tools.resolveLinkTarget(index, alvEvents.id, term)?.tabId, tab, term);
@@ -631,6 +641,48 @@ for (const [i, tab, steps, handlers, ...terms] of [
 for (const term of ['ALV List에 Button 넣기', 'ALV Toolbar에 Button 추가하기']) {
   assert.ok(JSON.stringify(docs['welcome-abap']).includes('[[bc405-05|' + term + ']]'));
   assert.equal(tools.resolveLinkTarget(index, alvEvents.id, term)?.tabId, alvEvents.sections.find(s => s.title === term).tab, term);
+}
+const dec23 = docs['lesson-2026-12-23'];
+const retrieval = docs['bc405-07'];
+assert.equal(dec23.title, '2026-12-23 (수)');
+assert.equal(dec23.sourceFile, '261223 수요일.md');
+assert.deepEqual(Array.from(dec23.sourceTopics), [alvEvents.id, retrieval.id]);
+assert.deepEqual(Array.from(alvEvents.lessonDates), ['2026-12-22', '2026-12-23']);
+assert.deepEqual(Array.from(retrieval.lessonDates), ['2026-12-23']);
+assert.doesNotMatch(JSON.stringify(dec23), /codewiki-rich-v1|codewiki-table-v1|studyImage|ADD_FUNTION|ADD_SEPERATOR|ENABLE_FUNTIONS/);
+const retrievalPages = retrieval.textbookParts.find(part => part.course === 'BC405' && part.unit === 7).entries;
+assert.deepEqual(Array.from(retrievalPages.filter(entry => entry.status !== '준비 중'), e => e.page), [302]);
+const [methods, contextMenu, flights] = dec23.sections;
+for (const [section, doc, tab, ...terms] of [
+  [methods, alvEvents, 'l3', 'GET_CURRENT_CELL', 'GET_SELECTED_CELLS', 'GET_SELECTED_CELLS_ID', 'GET_SELECTED_ROWS', 'GET_SUBTOTALS', 'SET_TOOLBAR_INTERACTIVE', 'SET_USER_COMMAND'],
+  [contextMenu, alvEvents, 'l4', 'Context Menu', 'CONTEXT_MENU_REQUEST', 'LOAD_GUI_STATUS', 'ADD_FUNCTION', 'ADD_SEPARATOR', 'HIDE_FUNCTIONS', 'SHOW_FUNCTIONS', 'DISABLE_FUNCTIONS', 'ENABLE_FUNCTIONS'],
+  [flights, retrieval, 'l1', 'FOR ALL ENTRIES', 'DELETE ADJACENT DUPLICATES']
+]) {
+  assert.equal(section.tab, tab);
+  assert.ok(doc.sectionTabs.some(t => t.id === tab && !t.pending));
+  for (const term of terms) {
+    assert.equal(tools.resolveLinkTarget(index, doc.id, term)?.tabId, tab, term);
+    const hits = tools.search(index, term);
+    for (const target of [doc, dec23]) {
+      assert.equal(hits.find(hit => hit.doc.id === target.id)?.sectionTitle, section.title, term + ' in ' + target.id);
+    }
+  }
+}
+assert.deepEqual(Array.from(contextMenu.blocks.find(b => b.type === 'practice').steps, s => s.where.split(' · ')[0]), ['C01', 'C01', 'O01', 'SE41', 'C01']);
+const [menuClass, menuRegistration] = contextMenu.blocks.filter(b => b.type === 'code');
+assert.match(menuClass.code, /FOR EVENT context_menu_request OF cl_gui_alv_grid\s+IMPORTING e_object\./i);
+assert.match(menuClass.code, /cl_ctmenu=>load_gui_status\s+EXPORTING\s+program = sy-cprog\s+status\s+= 'ZMENU'\s+menu\s+= e_object\./i);
+assert.match(menuRegistration.code, /SET HANDLER lcl_event_handler=>on_context_menu_request FOR go_alv_grid\./i);
+assert.equal(flights.blocks.find(b => b.type === 'practice').steps.length, 3);
+const flightSelect = flights.blocks.find(b => b.type === 'code').code;
+assert.match(flightSelect, /SORT gt_spfli BY carrid connid\.\s+DELETE ADJACENT DUPLICATES FROM gt_spfli COMPARING carrid connid\./i);
+assert.match(flightSelect, /CLEAR gt_flights\.\s+IF gt_spfli IS NOT INITIAL\.\s+SELECT \*\s+INTO TABLE gt_flights\s+FROM sflight\s+FOR ALL ENTRIES IN gt_spfli\s+WHERE carrid = gt_spfli-carrid\s+AND connid = gt_spfli-connid\.\s+ENDIF\./i);
+// C01 and O01 have separate copy buttons, including on the daily lesson.
+for (const doc of [alvEvents, dec22]) {
+  const examples = doc.sections.find(s => s.tab === 'l1').blocks.filter(b => b.type === 'code');
+  assert.equal(examples.length, 2);
+  const [localClass] = examples;
+  assert.match(localClass.code, /CLASS lcl_event_handler DEFINITION\.[\s\S]*ENDCLASS\.\s+CLASS lcl_event_handler IMPLEMENTATION\.[\s\S]*ENDCLASS\.$/);
 }
 const cellButtonCode = dec22.sections[2].blocks.filter(b => b.type === 'code').map(b => b.code).join('\n');
 assert.match(cellButtonCode, /btn_text TYPE c LENGTH 20,/i);

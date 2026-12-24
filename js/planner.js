@@ -67,11 +67,11 @@
         goal('api', '단위 변환하기', 'Function Module'),
         goal('condition', '합계에 따라 등급 정하기', 'IF · ELSEIF · MODIFY'),
         goal('lookup', '다른 목록에서 한 건 찾기', 'READ TABLE · WITH KEY'),
-        goal('domain', '코드 대신 설명 표시하기', 'GET_DOMAIN_VALUES')
+        goal('domain', '코드 옆 열에 설명 표시하기', 'Domain Fixed Value · GET_DOMAIN_VALUES')
       ]),
       goal('salv', '결과를 표로 출력하기', 'CL_SALV_TABLE · 열 너비 조정')
     ]),
-    ask('dynpro', 'Module Pool Program', '첫 Screen에서 시작해 버튼과 입력에 따라 화면을 전환해요.', '화면에서 무엇을 하고 싶나요?', [
+    ask('dynpro', 'Screen Program', 'Module Pool · TOP, PBO, PAI에서 화면과 입력을 처리해요.', '화면에서 무엇을 하고 싶나요?', [
       goal('screen-start', 'Program과 첫 화면 만들기', 'Module Pool · Screen'),
       goal('screen-grid', 'Screen에 ALV Grid 표시하기', 'Custom Control · CL_GUI_ALV_GRID'),
       ask('screen-elements', '입력칸 · 결과 · 아이콘 배치하기', 'Get from Dictionary → TOP → Get from Program · Status Icon', '어떤 화면 요소를 배치할까요?', [
@@ -103,7 +103,7 @@
     ]),
     ...(wikiRootBranch ? [wikiRootBranch] : [])
   ]);
-  const scopeLabels = { report: 'Report Program', screen: 'Module Pool Program' };
+  const scopeLabels = { report: 'Report Program', screen: 'Screen Program' };
   // The catalog and its breadcrumbs use the same topic set as live search.
   // Include the shared Dictionary tasks on the Screen side as well.
   function catalogFor(program) {
@@ -123,8 +123,8 @@
     if (program === 'screen') {
       const common = root.children.find(n => n.id === 'report')?.children.flatMap(n => n.children) || [];
       root.children = root.children.filter(n => n.id !== 'report');
-      if (common.length) root.children[0].children.push(ask('dictionary', 'ABAP Dictionary', 'Structure · View',
-        '어떤 객체를 준비할까요?', common));
+      if (common.length) root.children[0].children.push(ask('dictionary', 'ABAP Dictionary', 'Structure · View · Domain',
+        '어떤 작업을 할까요?', common));
     } else if (program === 'report') {
       const dynpro = root.children.find(n => n.id === 'dynpro');
       root.children = root.children.filter(n => n !== dynpro);
@@ -134,7 +134,7 @@
     if (program !== 'all') {
       const [branch, wiki] = root.children;
       const events = guide.topicsFor(program).filter(t => t.docId === 'bc405-05' && t.source === 'wiki-auto');
-      if (events.length) branch.children.push(ask('grid-events', 'ALV에 클릭 동작 추가', 'List Button · Toolbar · 더블클릭',
+      if (events.length) branch.children.push(ask('grid-events', 'ALV에 클릭 동작 추가', 'List Button · Toolbar · 더블클릭 · Context Menu',
         '이미 표시된 ALV에서 어디를 누를까요?', events.map(t => goal(t.id, t.displayLabel))));
       if (wiki) {
         const count = guide.topicsFor(program).filter(t => t.source === 'wiki-auto').length;
@@ -377,8 +377,9 @@
     gridRows:   { rank: 14.52, title: '행마다 Button 넣기', caption: 'TOP → F01 · GET_DATA', tone: 'top' },
     gridDisplay:{ rank: 14.53, title: 'Button 열 표시', caption: 'F01 → O01 · 최초 표시', tone: 'pbo' },
     gridPopup:  { rank: 14.54, title: '상세 Screen 준비', caption: 'Screen Painter', tone: 'screen' },
-    gridClick:  { rank: 14.55, title: '클릭한 행과 열 처리', caption: 'TOP → F01 · Event Handler', tone: 'flow' },
-    gridToolbar:{ rank: 14.56, title: 'Toolbar 모양과 동작', caption: 'TOP → F01 · Event Handler', tone: 'flow' },
+    gridClick:  { rank: 14.55, title: '클릭한 행과 열 처리', caption: 'C01 · Event Handler', tone: 'flow' },
+    gridToolbar:{ rank: 14.56, title: 'Toolbar 모양과 동작', caption: 'C01 · Event Handler', tone: 'flow' },
+    gridContext:{ rank: 14.565, title: '마우스 오른쪽 버튼으로 메뉴 열기', caption: 'C01 · O01 · SE41', tone: 'flow' },
     gridBind:   { rank: 14.57, title: 'Grid에 Event 연결', caption: 'O01 · INIT_ALV', tone: 'pbo' },
     gridVerify: { rank: 14.58, title: '클릭 결과 확인', caption: 'F8 · 실행 후', tone: 'check' }
   };
@@ -556,6 +557,8 @@
   const programHint = () => mapScope || (['#report', '#screen'].includes(window.location?.hash) ? window.location.hash.slice(1) : 'all');
   const switchingScope = program => !!program && programHint() !== 'all' && programHint() !== program;
   let matches = [], concepts = [], related = [], scope = 'all';
+  const quickGuide = window.CodeWikiPlannerQuickGuide;
+  let quick = null;
   function changeQuery(value, nextScope = scope, refresh = false) {
     if (!refresh && query === value && nextScope === scope) return;
     query = value;
@@ -572,10 +575,22 @@
       return true;
     });
     matches = results.tasks;
+    quick = term && quickGuide && scope !== 'all'
+      ? quickGuide.lookup(term, scope) || quickGuide.fromTopic(matches[0], scope, orderedTasks)
+      : null;
+    if (['screen-options', 'screen-customer-range', 'customer-range'].includes(quick?.id)) {
+      // "Range" also matches DDIC Value Range, which is unrelated to these inputs.
+      matches = matches.filter(t => t.id === 'ranges');
+      related = [];
+      const link = byId.get('ranges')?.links[0];
+      concepts = link && guide.documentLink(link) ? [{ id: 'range-condition', scope, step: 'WHERE', label: link.term, link }] : [];
+    }
     if (!refresh) searches?.reset();
   }
   function recordSearch(added) {
-    searches?.record(query, [...matches, ...concepts], added);
+    const hits = [...matches, ...concepts];
+    if (!hits.length && quick) hits.push(quick);
+    searches?.record(query, hits, added);
   }
   function resetPlanner() {
     current = 'root';
@@ -590,11 +605,14 @@
   // Keep long lists at the same item, but only for the same query and program.
   function resultPosition(slot) {
     if (!slot.querySelectorAll || !query) return null;
-    return {query, scope, offsets: Array.from(slot.querySelectorAll('.dp-matches details'), el =>
+    return {query, scope, expanded: slot.querySelector?.('.cp-alternates')?.open,
+      offsets: Array.from(slot.querySelectorAll('.dp-matches details'), el =>
       el.open ? el.querySelector('.cp-result-list').scrollTop : null)};
   }
   function restoreResults(slot, view) {
     if (!view || view.query !== query || view.scope !== scope) return;
+    const alternatives = slot.querySelector?.('.cp-alternates');
+    if (alternatives && view.expanded) alternatives.open = true;
     slot.querySelectorAll('.dp-matches details').forEach((el, i) => {
       if (view.offsets[i] == null) return;
       el.open = true;
@@ -627,8 +645,7 @@
     if (!view || view.active !== plan.active || view.program !== plan.program ||
         view.listGeneration !== plan.listGeneration) return;
     if (!plan.program && byId.get(view.pendingTopic)?.source === 'wiki-auto') pendingWiki = byId.get(view.pendingTopic);
-    // Old sessions paused at the mandatory Program step. Only restore the
-    // picker for an explicit change or an unfinished wiki selection.
+    // Restore unfinished selections before applying an explicit entry request.
     programPickerMode = pendingWiki ? 'start' : view.programPickerMode === 'change' ? 'change' : null;
     if (plan.program && typeof view.query === 'string') changeQuery(view.query, plan.program);
     if (view.catalogOpen && catalogs[scope]?.paths.has(view.current)) {
@@ -683,6 +700,7 @@
     const open = isPageOpen();
     const entering = open && pageEl.hidden;
     const leaving = !open && !pageEl.hidden;
+    if (entering && !mapScope && !savedResults) pickerRequested = 'entry';
     if (entering && event?.oldURL) wikiTab = captureWiki(event.oldURL);
     if (leaving) {
       plannerScroll = window.scrollY || 0;
@@ -819,7 +837,7 @@
     }
     if (isPageOpen() && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
       event.preventDefault?.();
-      focusOn(pageEl, '.dp-search-input, .dp-node h2');
+      changeProgram();
     }
   });
   if (window.CodeWikiApp?.registerPage) window.CodeWikiApp.registerPage('planner', routePage);
@@ -848,7 +866,7 @@
     resumeDocument, isActive: () => !!standaloneHost || isPageOpen(),
     refreshMenu() {
       if (query) changeQuery(query, scope, true);
-      if (pageMounted && isPageOpen() && !programPickerMode) refreshPlan();
+      if (!programPickerMode && ((standaloneHost && !standaloneHost.hidden) || (pageMounted && isPageOpen()))) refreshPlan();
     }
   };
   const art = {
@@ -1117,14 +1135,12 @@
 
   function programPicker(plan) {
     const hint = programHint();
-    const cards = tree.children.map(child => {
+    const cards = tree.children.filter(child => child !== wikiRootBranch).map(child => {
       const program = child.id === 'dynpro' ? 'screen' : child.id;
-      const wiki = child === wikiRootBranch;
-      if (wiki && (pendingWiki || plan?.program)) return '';
       const disabled = pendingWiki && !catalogs[program]?.paths.has(pendingWiki.id);
       const fresh = plan?.newListFor?.includes(program);
       const selected = plan?.program === program;
-      const action = wiki ? 'data-go="wiki-sync"' : `data-scope="${program}"`;
+      const action = `data-scope="${program}"`;
       return `<button type="button" class="dp-option dp-${child.id}" ${action}
         ${disabled ? 'disabled' : ''} ${selected ? 'aria-current="true"' : ''}>
         ${illustration(child.id)}
@@ -1167,7 +1183,40 @@
     </section>`;
   }
 
-  function renderMatches(plan) {
+  function quickStep({ where, instruction, snippet, syntax, note }, index) {
+    const code = snippet && window.CodeWikiFoundation?.plannerCode?.(snippet);
+    const hint = code ? note : instruction;
+    const example = code
+      ? `<div class="cp-quick-code"><button type="button" aria-label="${esc(where)} 코드 복사" data-quick-copy="${esc(snippet)}">복사</button>
+         <div class="block-code-wrap foundation-snippet-code"><pre><code>${code}</code></pre></div></div>`
+      : syntax ? `<pre class="cp-quick-syntax"><code>${esc(syntax)}</code></pre>` : '';
+    return `<li><span class="cp-quick-number" aria-hidden="true">${index + 1}</span>
+      <strong>${esc(where)}</strong>
+      ${hint ? `<p>${esc(hint)}</p>` : ''}
+      ${example}
+    </li>`;
+  }
+
+  function renderMatches(plan, compare = false) {
+    if (!quick) return renderSuggestions(plan);
+    const other = quickGuide.compare(quick.id, scope, query);
+    const showing = compare && other ? other : quick;
+    const alternate = scope === 'screen' ? 'Report Program' : 'Screen Program';
+    const rows = showing.steps.map(quickStep);
+    const limit = showing.steps.some(s => s.snippet) ? rows.length : 5;
+    const hasRelated = matches.length || concepts.length || related.length;
+    return `<section class="cp-quick" aria-label="작업 순서">
+      <header><h3 tabindex="-1">${compare ? alternate + ' · ' : ''}${esc(showing.title)}</h3>
+        ${other ? `<button type="button" class="cp-compare" data-action="${compare ? 'original-code' : 'compare-code'}">${compare ? '← 원래 코드로' : alternate + ' 코드 보기 →'}</button>` : ''}
+      </header>
+      <ol>${rows.slice(0, limit).join('')}</ol>
+      ${rows.length > limit ? `<details class="cp-quick-rest"><summary>나머지 ${rows.length - limit}단계 보기</summary>
+        <ol start="${limit + 1}">${rows.slice(limit).join('')}</ol></details>` : ''}
+    </section>
+    ${!compare && hasRelated ? `<details class="cp-alternates"><summary>관련 할 일과 문서 보기</summary>${renderSuggestions(plan)}</details>` : ''}`;
+  }
+
+  function renderSuggestions(plan) {
     if (!query.trim()) return `<button type="button" data-action="browse">직접 찾기 ${icon('right')}</button>`;
     const chip = term => `<button type="button" data-sample="${esc(term)}">${esc(term)}</button>`;
     const suggestions = related.length ? `<div class="cp-related">
@@ -1193,10 +1242,15 @@
     function result(t) {
       const kind = t.source === 'wiki-auto' || t.source === 'wiki-search' ? 'wiki' : scope === 'screen' ? 'screen' : 'report';
       const count = added.get(t.id) || 0;
-      return `<button type="button" class="dp-match-card" data-add-topic="${esc(t.id)}" ${!plan ? 'disabled' : ''}>
+      const preview = quickGuide && scope !== 'all' && !t.id.startsWith('ref-') && quick?.id !== t.id &&
+        !(quick?.id === 'process-init' && t.id === 'screen-grid') &&
+        !(quick?.id === 'process-context-menu' && t.exactTerms?.includes('CONTEXT_MENU_REQUEST')) &&
+        !(['flight-entries', 'screen-flight-entries'].includes(quick?.id) && t.exactTerms?.includes('FOR ALL ENTRIES')) &&
+        !(quick?.id === 'process-list-button' && t.docId === 'bc405-05' && t.label.includes('List에 Button'));
+      return `<div class="cp-match-row"><button type="button" class="dp-match-card" data-add-topic="${esc(t.id)}" ${!plan ? 'disabled' : ''}>
         <span class="dp-match-kind dp-kind-${kind}">${esc(t.course || (kind === 'wiki' ? '코드위키' : kind === 'screen' ? 'Screen' : 'Report'))}</span>
         <strong>${esc(t.displayLabel || t.label)}</strong><span class="dp-match-add">${count ? count + '개 담김 · ＋' : '+ 담기'}</span>
-      </button>`;
+      </button>${preview ? `<button type="button" class="cp-browse-link" data-quick-topic="${esc(t.id)}" aria-label="${esc(t.displayLabel || t.label)} 순서 보기">순서 보기</button>` : ''}</div>`;
     }
     return `<div class="dp-matches">
       ${suggestions}
@@ -1213,14 +1267,14 @@
     return `<form class="cp-search-bar dp-search" role="search" aria-label="할 일 검색">
       <div class="cp-lead">
         <button type="button" class="cp-program-switch" data-action="change-program"
-          aria-label="${scopeLabels[scope]} · Program 변경" title="Program 변경">
+          aria-label="${scopeLabels[scope]} · Program 변경" title="${scope === 'screen' ? 'Module Pool Program · ' : ''}Program 변경">
           <strong>${scopeLabels[scope]}</strong>${icon('right')}</button>
-        <p class="cp-intro">할 일을 모두 담은 뒤 체크리스트를 시작하세요.</p>
+        <p class="cp-intro">키워드를 입력하면 코드를 넣을 위치부터 보여줘요.</p>
       </div>
       <div class="cp-pill">
         <button type="button" data-action="find" aria-label="추천 검색" title="추천 검색">${icon('search')}</button>
         <input type="search" class="dp-search-input" value="${esc(query)}"
-          placeholder="${scope === 'screen' ? '예) 버튼을 눌러 다른 화면을 열고 싶어요' : '예) Screen 0100에 ALV Grid 표시'}"
+          placeholder="${scope === 'screen' ? '예) Range Table, 라디오 버튼, 더블클릭' : '예) Range Table, List Button, COLLECT'}"
           aria-label="할 일 입력 · Enter로 그대로 담기" enterkeyhint="done" autocomplete="off" />
         <button type="button" class="dp-search-clear" data-action="clear-query" aria-label="입력 지우기" ${query ? '' : 'hidden'}>${icon('close')}</button>
         <button type="submit" class="cp-go-btn" aria-label="입력한 그대로 담기" title="입력한 그대로 담기 (Enter)">${icon('plus')}</button>
@@ -1272,17 +1326,16 @@
       resumePending = false;
       panel = readScreen(plan);
     }
+    const entry = pickerRequested === 'entry';
     const showPicker = pickerRequested && (slot !== pageEl || isPageOpen());
     if (showPicker) {
       pickerRequested = false;
       catalogOpen = false;
-      programPickerMode = 'change';
-      pendingWiki = null;
+      if (!pendingWiki) programPickerMode = 'change';
     }
-    // Restore first, then initialize an unassigned list once. Leave an
-    // incompatible legacy list for the learner to choose how to continue.
-    if (plan && !plan.program && !plan.warning && !catalogOpen && !programPickerMode) {
-      const program = programHint() === 'screen' ? 'screen' : 'report';
+    // Only an explicit deep link may choose a Program without a click.
+    if (plan && !plan.program && !plan.warning && !catalogOpen && !programPickerMode && programHint() !== 'all') {
+      const program = programHint();
       if (!plan.newListFor?.includes(program) && updatePlan(() => lists.chooseProgram(program))) {
         mapScope = null;
         plan = lists.plan();
@@ -1320,7 +1373,7 @@
     }
     if (showPicker) {
       focusOn(slot, '.dp-node h2');
-      remember();
+      if (!entry) remember();
     } else if (panel) {
       restoringScreen = true;
       try { lists.restorePanel(panel); }
@@ -1356,6 +1409,7 @@
     }
     function enterProgram(program) {
       if (pendingWiki && !catalogs[program].paths.has(pendingWiki.id)) return false;
+      const keepQuery = !pendingWiki && !lists.plan()?.items.length && query;
       const ready = updatePlan(() => {
         if (!lists.chooseProgram(program)) return false;
         if (pendingWiki) lists.addGoal(pendingWiki.id, pendingWiki.displayLabel || pendingWiki.label);
@@ -1365,7 +1419,8 @@
       mapScope = pendingWiki = programPickerMode = null;
       catalogOpen = false;
       if (program !== scope) {
-        activeList = undefined;
+        activeList = planKey(lists.plan());
+        changeQuery(keepQuery || '', program);
         restoreStep(null);
       }
       if (standaloneHost && window.history?.replaceState) window.history.replaceState(null, '', '#' + program);
@@ -1404,12 +1459,39 @@
       const button = event.target.closest('button');
       if (!button || button.disabled || !slot.contains(button)) return;
       const { go, action, remove, show, editGoal, sample, addTopic, scope: selectedScope } = button.dataset;
+      if (action === 'compare-code' || action === 'original-code') {
+        const box = slot.querySelector('.dp-search-results');
+        box.innerHTML = renderMatches(lists.plan(), action === 'compare-code');
+        box.querySelector('.cp-quick h3')?.focus?.();
+        return;
+      }
+      if (button.dataset.quickCopy) {
+        const id = button.dataset.quickCopy;
+        button.disabled = true;
+        const finish = ok => {
+          button.textContent = ok ? '복사됨' : '복사 실패';
+          setTimeout(() => { button.textContent = '복사'; button.disabled = false; }, 1300);
+        };
+        window.CodeWikiFoundation.copyPlannerCode(id).then(finish, () => finish(false));
+        return;
+      }
+      if (button.dataset.quickTopic) {
+        const match = matches.find(t => t.id === button.dataset.quickTopic);
+        const preview = quickGuide.fromTopic(match, scope, orderedTasks);
+        if (preview) {
+          quick = preview;
+          const box = slot.querySelector('.dp-search-results');
+          box.innerHTML = renderMatches(lists.plan());
+          box.querySelector('.cp-quick h3').focus();
+        }
+        return;
+      }
       if (show !== undefined) return lists.showGoal(Number(show));
       if (editGoal !== undefined) return lists.editGoal(Number(editGoal));
       if (action === 'find') {
         recordSearch();
         const results = slot.querySelector('.dp-search-results');
-        results?.querySelector?.('[data-add-topic]:not(:disabled), a, [data-action="browse"]')?.focus?.();
+        results?.querySelector?.('.cp-quick h3, [data-add-topic]:not(:disabled), a, [data-action="browse"]')?.focus?.();
       } else if (action === 'start') {
         if (catalogOpen) {
           catalogOpen = false;

@@ -36,6 +36,7 @@ function mount(id) {
     : sel.startsWith('.doc-syntax-btn') ? modes : sel.startsWith('.doc-mode-widget-panel') ? panels : sections;
   article.querySelector = () => node({});
   const ctx = {
+    closeWikiPreview() { ctx.previewClosed = true; },
     doc, articleContainer: article, sections: doc.sections || [],
     hasSectionTabs: Boolean(doc.sectionTabs?.length), hasSyntaxModes: Boolean(doc.syntaxModes?.length),
     initialMode: doc.defaultSyntaxMode || null, syntaxModeMap: new Map((doc.syntaxModes || []).map(m => [m.id, m])),
@@ -48,6 +49,7 @@ function mount(id) {
     history: { pushState(_state, _title, hash) { ctx.window.location.hash = hash; }, replaceState(_state, _title, hash) { ctx.window.location.hash = hash; } }
   };
   vm.runInNewContext(app.slice(app.indexOf('  function documentPath('), app.indexOf('  const pageRoutes')) + app.slice(start, end), ctx);
+  ctx.previewClosed = false;
   return { calls, tabs, modes, article, panels, sections, ctx, tocCard, defaultTocSlot, tocLinks };
 }
 
@@ -56,6 +58,7 @@ const editorIntro = errorGuide.sections.find(section => section.tocSlot && secti
 const dumpIntro = errorGuide.sections.find(section => section.tocSlot && section.dataset.sectionTab === 'dump');
 assert.equal(errorGuide.tocCard.parentElement, editorIntro.tocSlot, 'Editor TOC follows its screenshots and reading steps');
 errorGuide.article._applyDocView('dump');
+assert.ok(errorGuide.ctx.previewClosed, 'a tab switch dismisses previews even without a hashchange');
 assert.equal(errorGuide.tocCard.parentElement, dumpIntro.tocSlot, 'Short Dump TOC follows its reading guide');
 errorGuide.tocLinks.forEach((link, i) => assert.equal(link.hidden, errorGuide.sections[i].dataset.sectionTab !== 'dump'));
 errorGuide.article._applyDocView('message');

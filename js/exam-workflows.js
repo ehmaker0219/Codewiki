@@ -888,6 +888,32 @@ DATA: ok_code TYPE sy-ucomm,
   const filterHint = hintAt('SELECT · WHERE 조건');
   const validation = hintAt('AT SELECTION-SCREEN · 입력 검사');
   const checkRun = hintAt('Activate 후 F8 · 실행 결과');
+  // The Screen version works with the Grid's existing output table.
+  const screenDomain = {
+    groups: [
+      { title: 'SE11 · Domain 확인', checks: { domainName: 'Value Range에서 코드와 설명을 확인했나요?' } },
+      { title: '선언부 · TOP', checks: { domainFields: '코드 옆에 설명을 담을 필드와 DD07V 목록을 선언했나요?' } },
+      { title: 'F01 · GET_DATA', checks: {
+        domainValues: 'LOOP 전에 설명 목록을 한 번 받았나요?',
+        domainLookup: '각 코드에 맞는 설명만 GT_DATA에 반영했나요?'
+      } },
+      { title: 'ALV Grid · 열 표시', checks: {
+        domainCatalog: '코드와 설명 열의 위치를 지정했나요?',
+        domainDisplay: '최초 표시할 때 GT_FCAT을 전달했나요?'
+      } },
+      { title: '실행 · 결과 확인', checks: { domainCheck: '코드가 유지되고 바로 옆에 설명이 보이나요?' } }
+    ],
+    wikiPlacement: { domainCatalog: { stage: 13 }, domainDisplay: { stage: 13 } },
+    hints: {
+      domainName: hint('Domain 이름 확인', 'SE11 · Table → Data Element → Domain', 'Value Range에서 표시할 코드와 설명을 확인하세요.'),
+      domainFields: hint('설명 열과 목록 선언', 'TOP Include · 선언부', '코드 옆에 설명 열을 추가하고 설명 목록과 Work Area를 선언하세요.'),
+      domainValues: hint('Fixed Values 읽기', 'F01 · GET_DATA · LOOP 전', 'Domain 이름을 넘기고 설명 목록과 SY-SUBRC를 확인하세요.'),
+      domainLookup: hint('현재 코드의 설명 채우기', 'F01 · GET_DATA · LOOP 안', '설명을 비운 뒤 현재 코드로 찾은 설명만 MODIFY로 반영하세요.'),
+      domainCatalog: hint('코드와 설명 나란히 배치', 'F01 · SET_FIELDCATALOG', '두 열의 FIELDNAME을 출력 필드에 맞추고 COL_POS를 연속으로 지정하세요.'),
+      domainDisplay: hint('Field Catalog 연결', 'O01 · INIT_ALV', '최초 표시 전에 Field Catalog를 채우고 IT_FIELDCATALOG에 넘기세요.'),
+      domainCheck: hint('코드와 설명 확인', '조회 후 · ALV Grid', '코드가 다른 두 행을 비교하고 일치하는 값이 없는 행의 설명은 비었는지 확인하세요.')
+    }
+  };
   const checkInput = hintAt('F8 · Selection Screen');
   const fieldType = 'DATA <변수> TYPE <Table>-<필드>.';
   const rangeSyntax = 'SELECT-OPTIONS <조건> FOR <참조 변수>.';
@@ -1037,12 +1063,12 @@ DATA: ok_code TYPE sy-ucomm,
       hint('SY-SUBRC 확인 후 값 대입', 'READ TABLE 직후 · 결과 행을 넣기 전', 'SY-SUBRC로 읽기 성공을 확인한 경우에만 필요한 값을 옮기세요.')
     ],
     domain: [
-      declaration('Domain 확인', '원본 Table을 더블클릭한 뒤 대상 필드의 Data Element에서 Domain을 여세요.', fieldType),
-      declaration('Domain 설명용 Internal Table 선언', 'Domain의 코드와 설명을 받을 Internal Table과 Work Area를 선언하세요.', tableSyntax + '\n' + workSyntax),
+      hint('Domain 확인', 'SE11 · Table → Data Element → Domain', 'Value Range에서 표시할 코드와 설명을 확인하세요.'),
+      declaration('코드 옆에 설명 열 추가', '코드 옆에 설명 열을 추가하고 설명 목록과 Work Area를 선언하세요.', tableSyntax + '\n' + workSyntax),
       hint('Domain Fixed Values 조회', 'INITIALIZATION · CALL FUNCTION', 'Domain의 고정값을 읽는 Function Module에 앞에서 확인한 Domain 이름을 넘기세요.'),
       hint('Function Module 반환값 확인', 'INITIALIZATION · CALL FUNCTION 직후', '설명 목록이 연결됐는지 확인하고 SY-SUBRC로 호출 실패를 처리하세요.'),
       hint('CLEAR로 이전 설명 지우기', '결과 LOOP 안 · 코드 대입 직후', '이전 행의 설명이 남지 않도록 설명을 받을 칸을 CLEAR하세요.'),
-      hint('READ TABLE로 코드 설명 찾기', '결과 LOOP 안 · 설명을 지운 뒤', '현재 코드로 설명 목록을 읽고 일치하는 행이 있을 때만 설명을 옮기세요.')
+      hint('READ TABLE로 코드 설명 찾기', '결과 LOOP 안 · 설명을 지운 뒤', '현재 코드와 일치하는 행을 찾았을 때만 코드 옆 열에 설명을 넣으세요.')
     ],
     sum: [
       declaration('GROUP BY 기준 정하기', '요구사항에서 결과 한 행을 구분하는 필드를 찾으세요.'),
@@ -1196,5 +1222,5 @@ DATA: ok_code TYPE sy-ucomm,
     }
     return detail;
   }
-  window.CodeWikiExamWorkflows = { screenRadio, screenSetup, screenChecks, commandTop, groupsFor, reportPlan, reportTaskID, reportStep, reportHint };
+  window.CodeWikiExamWorkflows = { screenRadio, screenDomain, screenSetup, screenChecks, commandTop, groupsFor, reportPlan, reportTaskID, reportStep, reportHint };
 })();
