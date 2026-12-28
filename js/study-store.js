@@ -152,7 +152,7 @@
       emit();
       return true;
     }
-    function edit(title,body) {if(!alive||!current||(current.title===title&&current.body===body&&current.revision>0))return;current={...current,title,body};sequence++;dirty=true;status=conflicted?conflictMessage:'저장 대기';persist();emit();}
+    function edit(title,body) {if(!alive||!current||(current.title===title&&current.body===body&&current.revision>0))return;current={...current,title,body};sequence++;dirty=true;status=conflicted?conflictMessage:'';persist();emit();}
     function select(note) {if(saving)return false;current=note?{...note}:null;dirty=false;conflicted=false;conflictRevision=null;sequence++;status='';persist();emit();return true;}
     async function drain(overrideRevision=null) {
       let nextOverride=overrideRevision;
@@ -164,7 +164,7 @@
           const resolving=nextOverride!==null;
           nextOverride=null;
           inFlightSeq=seq;
-          status='저장 중…';emit();
+          status='';emit();
           try {
             const title=snapshot.title.trim()||'제목 없는 노트';
             let data;
@@ -183,8 +183,8 @@
             if(!data||!Number.isInteger(data.revision)||data.revision<=baseRevision)throw Object.assign(new Error('invalid-save-response'),{code:'INVALID_RESPONSE'});
             conflicted=false;conflictRevision=null;
             current={...current,revision:data.revision,updated_at:data.updated_at||current.updated_at};
-            if(sequence===seq){current.title=data.title;dirty=false;status='저장됨';}
-            else status='저장 대기';
+            if(sequence===seq){current.title=data.title;dirty=false;}
+            status='';
             persist();emit();
           } catch(error) {
             if(alive){

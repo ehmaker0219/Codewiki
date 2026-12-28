@@ -1676,7 +1676,7 @@
   }
 
   const menuTriggers = {
-    examAlvToggle: 'alv', openPlannerBtn: 'planner', openKnowledgeMapBtn: 'map', openScreenMapBtn: 'screen-map',
+    openPlannerBtn: 'planner', openKnowledgeMapBtn: 'map', openScreenMapBtn: 'screen-map',
     openBoardBtn: 'board', suggestDocEditBtn: 'board', openObjectGameBtn: 'data-game', openStudyBtn: 'study',
     openMentoringBtn: 'mentoring', openFoundationBtn: 'foundation', openFiStudyBtn: 'fi'
   };

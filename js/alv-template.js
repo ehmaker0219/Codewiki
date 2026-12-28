@@ -3,26 +3,18 @@
 window.CodeWikiAlvTemplate = (() => {
   const comment = code => code.split('\n').map(line => '*' + line).join('\n');
 
-  function events(defaults) {
-    const fields = ['so_car', 'so_con', 'so_fdt'];
-    const rows = fields.map((field, index) => {
-      const end = index === fields.length - 1 ? '.' : ',';
-      const options = defaults ? ` NO-EXTENSION NO INTERVALS${end} " DEFAULT '${defaults[index]}'` : end;
-      return `  ${field} FOR gs_data-<FIELD_${index + 1}>${options}`;
-    });
-    if (!defaults) rows.push('* "입력칸을 하나만 보이려면 쉼표나 마침표 앞에 NO-EXTENSION NO INTERVALS를 넣으세요.');
-    const prefix = defaults ? '' : '* ';
-    return `SELECT-OPTIONS :
-${rows.join('\n')}
+  const reportStart = `  PERFORM get_data.
+  CALL SCREEN 100.`;
+  const executionEvent = 'START-OF-SELECTION.';
+  const screenFlow = (grid = false) => `PROCESS BEFORE OUTPUT.
+  MODULE status_0100.
+  MODULE clear_ok_code.${grid ? '\n  MODULE init_alv.' : ''}
 
-${prefix}INITIALIZATION.
-
-${prefix}AT SELECTION-SCREEN OUTPUT.
-
-${prefix}AT SELECTION-SCREEN.
-
-START-OF-SELECTION.`;
-  }
+PROCESS AFTER INPUT.
+  MODULE user_command_0100.`;
+  const selectBase = `  SELECT *
+    FROM <DB_TABLE>
+    INTO CORRESPONDING FIELDS OF TABLE gt_data`;
 
   function light(high, low) {
     return `    IF gs_data-<VALUE_FIELD> >= ${high}.
@@ -78,7 +70,6 @@ ${edit(`  READ TABLE gt_fcat INTO ls_fcat WITH KEY fieldname = '${field}'.
 
   return Object.freeze({
     foundation: Object.freeze({
-      events: events(),
       merge: merge('<DDIC_TYPE>', '<FIELD>', '<COLUMN_TEXT>', true),
       displayLoop: comment(`  LOOP AT gt_data INTO gs_data.
 ${light('<HIGH_LIMIT>', '<LOW_LIMIT>')}
@@ -89,12 +80,40 @@ ${cellColor('<CELL_VALUE>', '<COLOR>', '<INTENSIFIED>', '<INVERSE>')}
     MODIFY gt_data FROM gs_data.
   ENDLOOP.`)
     }),
-    includes: `INCLUDE : zbc405_process_top,
-          zbc405_process_o01,
-          zbc405_process_i01,
-          zbc405_process_f01,
-          zbc405_process_e01.`,
-    events: events(['AA', '0017', '20260528']),
+    includes: `INCLUDE : <PROGRAM_NAME>_top,
+*         <PROGRAM_NAME>_s01, "Selection Screen
+*         <PROGRAM_NAME>_c01, "Class
+          <PROGRAM_NAME>_o01,
+          <PROGRAM_NAME>_i01,
+          <PROGRAM_NAME>_f01.`,
+    reportStart, executionEvent,
+    selection: `SELECT-OPTIONS :
+  so_car FOR gs_data-<FIELD_1>,
+  so_con FOR gs_data-<FIELD_2>,
+  so_fdt FOR gs_data-<FIELD_3>.
+* "입력칸을 하나만 보이려면 쉼표나 마침표 앞에 NO-EXTENSION NO INTERVALS를 넣으세요.`,
+    events: `* INITIALIZATION.
+
+* AT SELECTION-SCREEN OUTPUT.
+
+* AT SELECTION-SCREEN.
+
+${executionEvent}
+${reportStart}`,
+    screen: Object.freeze({
+      flow: screenFlow(),
+      alvFlow: screenFlow(true),
+      command: 'DATA ok_code LIKE sy-ucomm.',
+      status: `  SET PF-STATUS 'S100'.
+  SET TITLEBAR 'T100'.`,
+      clear: '  CLEAR ok_code.',
+      buttons: `  CASE ok_code.
+    WHEN 'BACK' OR 'CANCEL'.
+      LEAVE TO SCREEN 0.
+    WHEN 'EXIT'.
+      LEAVE PROGRAM.
+  ENDCASE.`
+    }),
     refs: `*화면 생성용
 DATA:
   go_container TYPE REF TO cl_gui_custom_container, "container 변수
@@ -105,22 +124,22 @@ DATA:
 *    PERFORM set_fieldcatalog.`,
     rowType: `TYPES: BEGIN OF ts_data.
          INCLUDE TYPE <DDIC_TYPE>.
-TYPES:   light    TYPE char1,
-         color    TYPE char4,
-         itab_col TYPE lvc_t_scol,
+TYPES:
+*        light    TYPE char1,
+*        color    TYPE char4,
+*        itab_col TYPE lvc_t_scol,
        END OF ts_data.`,
     table: `DATA: gt_data TYPE TABLE OF ts_data,
       gs_data LIKE LINE OF gt_data.`,
-    select: `  SELECT *
-    FROM <DB_TABLE>
-    INTO CORRESPONDING FIELDS OF TABLE gt_data
+    screenSelect: selectBase + '.',
+    select: `${selectBase}
     WHERE <FIELD_1> IN so_car
       AND <FIELD_2> IN so_con
       AND <FIELD_3> IN so_fdt.`,
-    displayFields: `  gs_layout-excp_fname = 'LIGHT'.    "신호등 값이 있는 필드
+    displayFields: comment(`  gs_layout-excp_fname = 'LIGHT'.    "신호등 값이 있는 필드
   gs_layout-excp_led = 'X'.          "신호등을 LED로 표시
   gs_layout-info_fname = 'COLOR'.    "행 전체 색상
-  gs_layout-ctab_fname = 'ITAB_COL'. "개별 Cell 색상`,
+  gs_layout-ctab_fname = 'ITAB_COL'. "개별 Cell 색상`),
     sort: `  DATA ls_sort TYPE lvc_s_sort.
 
   CLEAR gt_sort.

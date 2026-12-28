@@ -1,4 +1,4 @@
-/* CodePlanner (#planner & standalone planner.html): minimal single-input + single-checklist workspace,
+/* CodePlanner (#planner & standalone planner.html): action catalog and checklist,
  * focused on WHAT · WHEN · WHERE across SAP GUI parts.
  */
 #plannerPage[hidden],
@@ -583,7 +583,7 @@
 .cp-quick li:has(.cp-quick-code) strong { padding-right: 65px; }
 .cp-quick li p { margin: 0; color: var(--text-sub); font-size: 14px; line-height: 1.6; word-break: keep-all; }
 .cp-quick-code { grid-column: 2; min-width: 0; margin-top: 6px; }
-.dp-wrap .cp-quick-code button {
+.dp-wrap .cp-quick-code button:not(.foundation-line-copy) {
   position: absolute;
   top: 12px;
   right: 0;
@@ -595,7 +595,7 @@
   font-size: 12px;
   line-height: 18px;
 }
-.dp-wrap .cp-quick-code button:hover { background: var(--toss-blue); color: var(--on-accent, white); }
+.dp-wrap .cp-quick-code button:not(.foundation-line-copy):hover { background: var(--toss-blue); color: var(--on-accent, white); }
 .cp-quick-code pre { max-height: min(45dvh, 400px); overflow: auto; }
 .cp-quick-rest > summary {
   padding: 12px 4px;
@@ -830,7 +830,7 @@
 .cp-step-detail p { margin: 5px 0 0; }
 .cp-syntax { margin-top: 8px; font-size: 13px; }
 .cp-syntax summary { width: fit-content; color: var(--part-ink); font-weight: 600; }
-.cp-syntax code {
+.cp-syntax > code {
   display: block;
   margin-top: 6px;
   background: var(--bg-card);
@@ -981,4 +981,199 @@
   .dp-choices { grid-template-columns: minmax(0, 1fr); }
   .dp-start .dp-option, .dp-start .dp-wiki-sync { flex-direction: row; text-align: left; padding: 13px 11px; }
   .dp-art, .dp-start .dp-wiki-sync .dp-art { width: 64px; }
+}
+
+/* Pick a task first. Only the expanded step renders a code block. */
+.cp-road { scroll-margin-top: calc(var(--cp-topbar, 58px) + 20px); }
+.cp-road-tools, .cp-road-tools > div, .cp-road-detail > header, .cp-road-status,
+.cp-detail-source, .cp-detail-source p, .cp-road-line, .cp-action-copy {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cp-road-tools, .cp-road-detail > header, .cp-detail-source, .cp-action-copy { justify-content: space-between; flex-wrap: wrap; }
+.cp-road-tools { margin-bottom: 22px; }
+.cp-road-tools > div { flex-wrap: wrap; gap: 6px; }
+.cp-road-tools > div > button:not(.cp-primary), .cp-road-tools .cp-program-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 13px;
+  border-radius: 9px;
+  padding: 8px 10px;
+}
+.cp-road-tools .cp-program-switch { background: var(--bg-card); border: 1px solid var(--border-hairline); }
+.cp-road-tools .cp-program-switch strong { font-size: 15px; }
+.cp-road-tools > div > button:not(.cp-primary):hover { color: var(--toss-blue); background: var(--bg-card); }
+.cp-road-tools .cp-primary { font-size: 13px; min-height: 38px; }
+.cp-road .cp-basket { margin: 0 0 20px; }
+.cp-road-tools h2, .cp-road-detail h2, .cp-prep-card h2 { font-size: 23px; letter-spacing: -.04em; line-height: 1.4; margin: 0; }
+.cp-phases, .cp-phases button, .cp-prep-card footer, .cp-road .cp-skip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cp-phases, .cp-prep nav { font-size: 14px; font-weight: 650; }
+.cp-phases button, .cp-prep nav button { border-radius: 11px; padding: 8px 12px; }
+.cp-phases button:hover, .cp-prep nav button:hover { background: var(--bg-card); }
+.cp-phases b, .cp-prep nav b {
+  display: grid;
+  place-items: center;
+  color: var(--text-sub);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 50%;
+  width: 25px;
+  height: 25px;
+  font-size: 12px;
+}
+.cp-phases small, .cp-prep nav small { font-size: 12px; font-variant-numeric: tabular-nums; }
+.cp-phases button[aria-current], .cp-prep nav button[aria-current] { color: var(--toss-blue); background: var(--toss-blue-soft); }
+.cp-phases [aria-current] b, .cp-prep [aria-current] b { background: var(--toss-blue); color: var(--on-accent, white); border-color: transparent; }
+.cp-prep { display: grid; grid-template-columns: 228px minmax(0, 1fr); gap: 22px; align-items: start; }
+.cp-prep nav { display: grid; gap: 4px; }
+.cp-prep nav button { display: grid; align-items: center; gap: 10px; grid-template-columns: auto 1fr auto; min-height: 50px; }
+.cp-prep-card {
+  padding: clamp(18px, 3vw, 32px);
+  border-radius: 18px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+}
+.cp-prep-card .cp-road-status { margin: 0 0 24px; }
+.cp-prep-card h2 span { color: var(--toss-blue); margin-right: 6px; }
+.cp-prep-location {
+  margin: 14px 0 10px;
+  color: var(--toss-blue);
+  font-size: 14px;
+  font-weight: 650;
+}
+.cp-prep-card p { margin: 0; color: var(--text-strong); font-size: 15px; line-height: 1.8; }
+.cp-prep-card .cp-quick-code, .cp-prep-card .cp-concept { margin-top: 16px; }
+.cp-prep-card .cp-concept { display: inline-block; }
+.cp-prep-card .cp-road-status progress { appearance: none; overflow: hidden; border: none; border-radius: 4px; background: var(--bg-subtle); }
+.cp-prep-card progress::-webkit-progress-bar { background: var(--bg-subtle); }
+.cp-prep-card progress::-webkit-progress-value { background: var(--toss-blue); border-radius: 4px; }
+.cp-prep-card .block-code-wrap, .cp-syntax .block-code-wrap { margin: 0; }
+.cp-prep-card footer { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border-hairline); flex-wrap: wrap; }
+.cp-prep-card footer .cp-primary { margin-left: auto; }
+.cp-prep-card footer [data-prep=undo] { font-size: 13px; }
+.cp-road .cp-skip { margin: 16px 0 0 auto; font-size: 13px; padding: 8px 0; font-weight: 600; }
+.cp-road .cp-skip:hover, .cp-prep-card footer [data-prep=undo]:hover { color: var(--toss-blue); }
+@container (max-width: 770px) {
+  .cp-prep { grid-template-columns: minmax(0,1fr); gap: 14px; }
+  .cp-prep nav { display: flex; flex-wrap: wrap; }
+  .cp-prep nav button { padding: 5px 8px; min-height: 36px; font-size: 12px; gap: 5px; grid-template-columns: auto 1fr; }
+  .cp-prep nav small { display: none; }
+  .cp-phases { gap: 4px; font-size: 13px; }
+  .cp-phases button { padding: 6px 8px; gap: 6px; }
+  .cp-prep-card footer { gap: 5px; }
+}
+.cp-road-map { display: grid; grid-template-columns: 156px minmax(0, 1fr); gap: 24px; margin-top: 18px; }
+.cp-road-map nav {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-self: start;
+  position: sticky;
+  top: calc(var(--cp-topbar, 58px) + 16px);
+  max-height: calc(100dvh - var(--cp-topbar, 58px) - 32px);
+  overflow: auto;
+}
+.cp-road-map nav button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-weight: 600;
+}
+.cp-road-map nav button span { font-size: 12px; font-variant-numeric: tabular-nums; }
+.cp-road-map nav button:hover { background: var(--bg-card); color: var(--toss-blue); }
+.cp-road-map nav [aria-pressed=true] { background: var(--toss-blue); color: var(--on-accent, #fff); }
+.cp-road-list section + section { margin-top: 24px; }
+.cp-road-list h3 { font-size: 15px; letter-spacing: -.03em; margin: 0 0 8px 2px; }
+.cp-road-list section > div { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; }
+.cp-road-list button, .cp-road button.cp-road-guide {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 13px 15px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: 12px;
+}
+.cp-road-list strong { display: block; font-size: 14px; line-height: 1.5; letter-spacing: -.02em; }
+.cp-road-list small { display: block; margin-top: 4px; font-size: 12px; color: var(--text-sub); }
+.cp-road-list .dp-icon { color: var(--text-muted); }
+.cp-road-list button:hover, .cp-road button.cp-road-guide:hover { border-color: var(--toss-blue); box-shadow: var(--shadow-card); }
+.cp-road-list button:hover :is(strong,.dp-icon), .cp-road button.cp-road-guide { color: var(--toss-blue); }
+.cp-road-added { flex: none; color: var(--toss-blue); font-weight: 700; font-size: 12px; }
+.cp-road button.cp-road-guide { width: 100%; font-weight: 650; margin: 14px 0; }
+.cp-road-detail header { margin: 14px 0; }
+.cp-road-detail header .cp-card-add { padding: 8px 13px; font-size: 14px; }
+.cp-detail-source { background: var(--bg-card); padding: 14px 18px; border: 1px solid var(--border-hairline); border-radius: 14px; }
+.cp-detail-source > div { display: flex; padding: 3px; background: var(--bg-subtle); border-radius: 9px; }
+.cp-detail-source button { padding: 6px 10px; font-size: 13px; font-weight: 650; border-radius: 7px; }
+.cp-detail-source [aria-pressed="true"] { background: var(--toss-blue); color: var(--on-accent, white); }
+.cp-detail-source p { width: 100%; margin: 0; flex-wrap: wrap; gap: 7px; font-size: 13px; }
+.cp-road-status { margin: 22px 0 10px; font-size: 13px; }
+.cp-road-status progress { width: 0; flex: 1; height: 8px; accent-color: var(--toss-blue); }
+.cp-road-detail ol { padding: 0; margin: 0; list-style: none; }
+.cp-road-step { margin-bottom: 8px; background: var(--bg-card); border-radius: 12px; border: 1px solid var(--border-hairline); padding: 0 18px; }
+.cp-road-step.is-open { border-color: var(--toss-blue); }
+.cp-road-line input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--toss-blue); cursor: pointer; }
+.cp-road-line button {
+  flex: 1;
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(120px, 26%) 1fr 18px;
+  gap: 12px;
+  padding: 15px 0;
+  scroll-margin-top: calc(var(--cp-topbar, 58px) + 18px);
+}
+.cp-road-line button span { font-weight: 650; font-size: 13px; color: var(--toss-blue); }
+.cp-road-step.is-done .cp-road-line strong { color: var(--text-sub); }
+.cp-road-step.is-open .cp-road-line .dp-icon { transform: rotate(90deg); }
+.cp-road-step .cp-primary { margin: 0 0 16px 30px; padding: 7px 13px; min-height: 35px; font-size: 13px; }
+.cp-road-step .cp-action-body { margin-left: 30px; }
+.cp-action-body { margin-bottom: 14px; min-width: 0; }
+.cp-action-body p { font-size: 13px; line-height: 1.7; margin: 0 0 10px; }
+.cp-action-body .cp-concept { display: inline-block; margin-top: 10px; font-size: 12px; }
+.cp-action-copy { color: var(--text-sub); font-size: 12px; font-weight: 650; margin: 5px 0; }
+.cp-action-copy > span { flex: 1; }
+.dp-wrap .cp-quick-code .cp-action-copy button { position: static; }
+.cp-action-body .block-code-wrap { margin: 0; }
+.cp-action-body pre { max-width: 100%; }
+/* Long examples should be readable next to their own line number, even when
+   the finished example and the template together are wider than the editor. */
+.cp-action-body .sap-code-line:has(mark ~ mark) > .foundation-example {
+  display: block;
+  width: fit-content;
+  margin: 1px 0 4px 56px;
+  white-space: normal;
+}
+@container (max-width: 740px) {
+  .cp-road-map { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .cp-road-map nav { position: static; flex-direction: row; flex-wrap: wrap; overflow: visible; max-height: none; gap: 5px; }
+  .cp-road-map nav button { padding: 6px 9px; background: var(--bg-card); font-size: 13px; }
+  .cp-road-map nav button span { display: none; }
+}
+@container (max-width: 540px) {
+  .cp-action-body .sap-code-line > .foundation-example { display: block; width: fit-content; max-width: 65cqi; white-space: normal; margin: 1px 0 4px 56px; }
+  .cp-road-tools, .cp-road-tools > div { gap: 6px; }
+  .cp-road-tools > div > button:not(.cp-primary) { padding-inline: 5px; }
+  .cp-road-tools .cp-primary { padding-inline: 9px; }
+  .cp-road-list section > div { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .cp-road-list button { padding: 11px 13px; }
+  .cp-road-tools h2, .cp-road-detail h2, .cp-prep-card h2 { font-size: 20px; }
+  .cp-road-line button { grid-template-columns: 1fr 18px; gap: 2px 6px; padding: 11px 0; }
+  .cp-road-line button svg { grid-row: 1 / 3; grid-column: 2; }
+  .cp-road-step { padding: 0 11px; }
+  .cp-road-step .cp-action-body, .cp-road-step .cp-primary { margin-left: 0; }
+  .cp-detail-source { padding: 12px; }
 }

@@ -132,6 +132,8 @@ function mount({resume, sync, hash} = {}) {
       querySelector(selector) { return selector === '.exam-help' ? this.help : this.label; }
     };
   }
+  nodes.alvPanel = node();
+  nodes.alvPanel.hidden = true;
   const document = {
     body: node(), createElement: node, addEventListener() {},
     getElementById(id) {
@@ -410,6 +412,41 @@ function mount({resume, sync, hash} = {}) {
   storage.clear();
 }
 
+{
+  const { api, events, nodes } = mount({ hash: '#planner' });
+  api.chooseProgram('screen');
+  const title = 'Radio Button으로 전체 예약과 취소 예약 전환하기';
+  const first = {key:'extra-fa-screen-radio--0', text:'TOP · Radio Button 변수 선언', done:true};
+  const last = {key:'extra-fa-screen-radio--1', text:'PAI · 선택한 값으로 조회', done:false};
+  const before = events.length;
+  assert.ok(!api.addAction(title, []) && !api.addAction('', [first]));
+  assert.ok(!api.addAction(title, [first, first]));
+  assert.ok(!api.addAction(title, [first, {...last, key:'direct'}]));
+  assert.ok(api.addAction(title, [first, last]));
+  assert.ok(!api.addAction('다른 제목', [first, last]), 'duplicates follow task keys, not titles');
+  assert.equal(events.length, before + 1);
+  assert.ok(nodes.examItems.children[0].firstElementChild.indeterminate);
+  const restored = mount().api;
+  const [goal] = restored.plan().items;
+  assert.equal(goal.topic, 'direct-0');
+  assert.equal(goal.text, title);
+  assert.equal(goal.done, false);
+  assert.deepEqual(Array.from(goal.tasks, ({key, text, done}) => ({key, text, done})), [first, last]);
+  assert.ok(restored.setGoalTask(0, last.key, true));
+  const finished = mount().api;
+  assert.ok(finished.plan().items[0].done);
+  assert.ok(finished.setTaskGroup([{index:0, key:first.key}], false));
+  const reopened = mount().api;
+  assert.deepEqual(Array.from(reopened.plan().items[0].tasks, t => t.done), [false, true]);
+  assert.ok(!reopened.addAction(title, [first, last]), 're-adding cannot reset saved progress');
+  assert.ok(reopened.removeGoal(0));
+  assert.ok(reopened.addAction(title, [first, {...last, done:true}]));
+  assert.ok(mount().api.plan().items[0].done);
+  reopened.setUser(null);
+  assert.ok(!reopened.addAction(title, [first]));
+  storage.clear();
+}
+
 for (const finishBoth of [false, true]) {
   const { api, nodes: n, submit } = mount();
   assert.ok(api.addText('JOIN'));
@@ -662,7 +699,9 @@ function checkPopup() {
   window.screen = {availWidth:1400, availHeight:950};
   window.MutationObserver = class { observe() {} disconnect() {} };
   let focusedGoal;
-  window.CodeWikiPlanner = {renderPanel: (_, plan, pending, index) => {
+  const renders = new Map();
+  window.CodeWikiPlanner = {renderPanel: (slot, plan, pending, index, cursor) => {
+    renders.set(slot, { pending, cursor });
     focusedGoal = index;
     return plan.items;
   }};
@@ -684,12 +723,12 @@ function checkPopup() {
     windows.push(child);
     return child;
   };
-  assert.ok(!n.examAlvToggle.hidden, 'only ALV is offered on wiki login');
+  assert.ok(n.alvPanel.hidden, 'wiki login does not open the ALV guide');
   window.CodeWikiTelemetry = {isMenuEnabled: key => key !== 'page:planner'};
   api.startAlv();
   api.startAlv();
   api.switchWorkspace(true);
-  assert.ok(n.examAlvToggle.hidden, 'only checklist is offered in the planner');
+  assert.ok(n.alvPanel.hidden, 'the locked planner cannot open ALV');
   api.chooseProgram('report');
   assert.ok(api.addGoal('parameter'));
   const goalIndex = api.plan().items.find(item => item.topic === 'parameter').index;
@@ -722,7 +761,6 @@ function checkPopup() {
   assert.equal(windows.length, 1);
   assert.equal(n.examPlan.hidden, false);
   api.switchWorkspace(false);
-  assert.ok(!n.examAlvToggle.hidden);
   api.startAlv();
   assert.ok(!n.alvPanel.hidden && !child.closed);
   assert.equal(child.document.title, '체크리스트 · 코드플래너');
@@ -735,7 +773,7 @@ function checkPopup() {
   api.startAlv();
   assert.deepEqual(Array.from(api.plan().items, item => item.topic), ['parameter']);
   api.switchWorkspace(true);
-  assert.ok(n.examAlvToggle.hidden && !child.closed);
+  assert.ok(n.alvPanel.hidden && !child.closed);
   api.startChecklist();
   assert.equal(n.examHeading.textContent, '체크리스트');
   assert.equal(child.document.title, '체크리스트 · 코드플래너');
@@ -798,18 +836,26 @@ function checkPopup() {
     target: {closest: selector => selector === 'a[data-snippet]' ? {dataset: {snippet: 'planner-alv-init'}} : null}
   };
   for (const fields of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { button: 1 }]) {
-    n.examAlvToggle.onclick({...fields, preventDefault: assert.fail});
     n.alvPanel.onclick({...snippet, ...fields});
   }
   assert.equal(wikiFocused, 0, 'native opens leave the current popup and wiki alone');
   n.alvPanel.onclick(snippet);
   assert.equal(wikiFocused, 1, 'a normal Foundation link focuses the main wiki and keeps the popup open');
   assert.ok(!windows[7].closed);
-  n.examAlvToggle.onclick({preventDefault() {}});
+  assert.ok(api.startAlv(), 'reopening ALV focuses the existing guide popup');
   assert.equal(windows[7].focusCount, 2);
   api.switchWorkspace(true);
   api.startChecklist();
   n.examPopup.onclick();
+  assert.ok(!windows[7].closed && !windows[8].closed);
+  const cursor = renders.get(n.alvPlan).cursor;
+  n.examPending.checked = true;
+  renders.clear();
+  api.refreshAccess();
+  assert.equal(renders.get(n.examPlan).pending, true);
+  assert.equal(renders.get(n.alvPlan).cursor, cursor);
+  assert.equal(n.alvPanel.ownerDocument, windows[7].document);
+  assert.equal(n.examPanel.ownerDocument, windows[8].document);
   assert.ok(!windows[7].closed && !windows[8].closed);
   n.alvClose.onclick();
   assert.ok(windows[7].closed && !windows[8].closed);
@@ -834,20 +880,42 @@ function checkPopup() {
   api.closeForMenuLock();
   assert.ok(n.alvPanel.hidden && n.examPanel.hidden, 'a remote lock also closes the inline wiki guide');
   api.setUser(null);
-  assert.ok(n.examAlvToggle.hidden);
+  assert.ok(n.alvPanel.hidden);
   storage.clear();
 }
 
 (async () => {
   const standalone = fs.readFileSync('planner.html', 'utf8');
-  assert.equal(html.match(/id="examAlvToggle"/g)?.length, 1);
-  assert.match(html, /<span>홈<\/span>\s*<\/a>\s*<a href="#alv" id="examAlvToggle"[^>]+class="sb-menu-item"[^>]+aria-controls="alvPanel"[^>]*>[\s\S]*?<span>ALV 만들기<\/span>\s*<\/a>\s*<details[^>]+id="sbThinkingFlowItem"/);
-  assert.doesNotMatch(standalone, /id="examAlvToggle"/);
+  assert.match(html, /<span>홈<\/span>\s*<\/a>\s*<details[^>]+id="sbThinkingFlowItem"/);
+  assert.match(html, /<section id="alvPanel"[^>]* hidden>/);
   for (const page of [html, standalone]) {
+    assert.doesNotMatch(page, /id="examAlvToggle"/);
     assert.match(page, /id="examPanel"/);
     assert.match(page, /id="examPlan"/);
     assert.doesNotMatch(page, /id="exam(?:Edit|Program|Open|File\w*|Reader|Pdf|Replace|Resume|RemoveFile|Back)"/);
     assert.doesNotMatch(page, /js\/(?:exam-pdf|planner-files|planner-sync-files)\.js/);
+  }
+  {
+    const { nodes, window, document, api } = mount({ hash:'#planner' });
+    window.CodeWikiPlanner = {renderPanel: (_, plan) => plan.items};
+    const shell = new Set();
+    nodes.appShell.classList.toggle = (name, active) => active ? shell.add(name) : shell.delete(name);
+    let focused = false;
+    document.activeElement = { isConnected:true, focus() { focused = true; } };
+    api.switchWorkspace(true);
+    assert.ok(api.startAlv());
+    assert.ok(shell.has('alv-hidden'));
+    nodes.alvClose.onclick();
+    assert.ok(focused && nodes.alvPanel.hidden && !shell.has('alv-hidden'));
+    assert.equal(window.location.hash, '#planner');
+    assert.ok(api.startAlv());
+    api.switchWorkspace(false);
+    assert.ok(nodes.alvPanel.hidden && !shell.has('alv-hidden'), 'guide cannot cover wiki after leaving planner');
+    assert.ok(api.startAlv());
+    window.CodeWikiTelemetry = {isMenuEnabled: key => key !== 'page:alv'};
+    api.closeAlvForLock();
+    assert.ok(nodes.alvPanel.hidden && !api.startAlv());
+    api.setUser(null);
   }
   {
     const {nodes, window, emit, api} = mount({hash:'#alv'});
@@ -862,7 +930,7 @@ function checkPopup() {
     assert.equal(window.location.hash, '#doc/unit-02');
     emit('hashchange');
     // A feature visited after a document must replace that stale return URL.
-    for (const previous of ['#map', '#board', '#doc/abap-sql-guide/new/join']) {
+    for (const previous of ['#planner', '#map', '#board', '#doc/abap-sql-guide/new/join']) {
       window.location.hash = '#alv';
       emit('hashchange', {oldURL:'https://example.org/index.html' + previous});
       nodes.alvClose.onclick();
@@ -871,7 +939,7 @@ function checkPopup() {
       assert.ok(nodes.alvPanel.hidden);
     }
     window.location.hash = '#alv';
-    window.CodeWikiTelemetry = {isMenuEnabled: () => false};
+    window.CodeWikiTelemetry = {isMenuEnabled: key => key !== 'page:alv'};
     emit('hashchange');
     assert.ok(nodes.alvPanel.hidden);
     assert.equal(window.location.hash, '#doc/welcome-abap');

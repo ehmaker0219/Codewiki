@@ -249,6 +249,8 @@ const flush=async()=>{for(let i=0;i<6;i++)await new Promise(resolve=>setImmediat
   get('studySave').events.click();await flush();
   assert.equal(writes(),beforeUpload);
   assert.match(get('studyStatus').textContent,/이미지 삽입 후 저장 예정/);
+  assert.equal(get('studySaveLabel').textContent,'저장 대기');
+  assert.equal(get('studySave').disabled,true);
   finishUpload();await flush();
   assert.equal(get('studyNew').disabled,false);
   assert.equal(writes(),beforeUpload+1,'repeated save requests are coalesced');
@@ -266,13 +268,14 @@ const flush=async()=>{for(let i=0;i<6;i++)await new Promise(resolve=>setImmediat
   assert.equal(savedImages.size,beforeRejected);
   assert.equal(writes(),beforeUpload+1);
   assert.match(alerts.at(-1),/저장을 보류/);
-  assert.equal(get('studySave').disabled,false);
+  assert.equal(get('studySave').disabled,true,'rejection left no changes to save');
   assert.equal(anchors.size,0);
   rejectInsertion=false;
 
   // Later images follow the original drop, even if the user moves the cursor.
   const beforeBatch=body;
   editorOpts.onInsertImageFiles([screenshot,screenshot],2);await flush();
+  assert.equal(get('studySave').disabled,false,'a new upload can request a save');
   finishUpload();await flush();cursor=body.length;
   finishUpload();await flush();
   const batchIds=insertedImages.slice(-2).map(img=>img.imageId).join('');
