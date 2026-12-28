@@ -709,10 +709,28 @@ for (const [term, id] of [['SUBMIT','bc405-08'],['ABAP Memory','bc405-08'],['CAL
 const dbUpdates = docs['bc414-01'];
 assert.ok(!dbUpdates.sectionTabs.find(tab=>tab.id==='l1').pending);
 assert.ok(dbUpdates.sectionTabs.find(tab=>tab.id==='ex').pending);
-assert.deepEqual(Array.from(dbUpdates.unitMeta.contents, item=>item.status), ['실습 정리 · INSERT','준비 중','준비 중']);
+assert.deepEqual(Array.from(dbUpdates.unitMeta.contents, item=>item.status), ['실습 정리 · INSERT · UPDATE · MODIFY · DELETE','준비 중','준비 중']);
 assert.match(JSON.stringify(dec24), /SY-DBCNT/);
 assert.doesNotMatch(JSON.stringify(dec24), /_F22|수업 필기 준비 중/);
 assert.doesNotMatch(JSON.stringify(dec24), /codewiki-rich-v1|codewiki-table-v1|studyImage/);
+const dec28 = docs['lesson-2026-12-28'];
+assert.equal(dec28.title, '2026-12-28 (월)');
+assert.equal(dec28.sourceFile, '261228 월요일.md');
+assert.deepEqual(Array.from(dec28.sourceTopics), ['bc414-01']);
+assert.deepEqual(Array.from(dbUpdates.lessonDates), ['2026-12-24', '2026-12-28']);
+assert.deepEqual(Array.from(dec28.sections, s => s.title), [
+  'UPDATE로 DB Table의 기존 행 변경하기', 'MODIFY로 있는 행은 변경하고 없는 행은 추가하기',
+  'DELETE로 DB Table의 행 삭제하기', 'UPDATE · MODIFY · DELETE 실행 결과 확인하기'
+]);
+for (const [term, title] of [['DB UPDATE', dec28.sections[0].title], ['DB MODIFY', dec28.sections[1].title],
+  ['DB DELETE', dec28.sections[2].title], ['DB 변경 SY-DBCNT', dec28.sections[3].title]]) {
+  assert.equal(tools.resolveLinkTarget(index, dbUpdates.id, term)?.tabId, 'l1', term);
+  const hits = tools.search(index, term);
+  for (const target of [dbUpdates, dec28]) {
+    assert.equal(hits.find(hit => hit.doc.id === target.id)?.sectionTitle, title, term + ' in ' + target.id);
+  }
+}
+assert.doesNotMatch(JSON.stringify(dec28), /codewiki-rich-v1|codewiki-table-v1|studyImage|수업 필기 준비 중/);
 const retrieval = docs['bc405-07'];
 assert.equal(dec23.title, '2026-12-23 (수)');
 assert.equal(dec23.sourceFile, '261223 수요일.md');

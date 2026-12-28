@@ -1,4 +1,4 @@
-/** 2026-11-11 ~ 12-24 수업 필기와 교재 목차를 BC400 (Unit 1–7 · 13) · BC430 ABAP Dictionary (Unit 1–9) · BC410 Screen Program (Unit 1–6) · BC405 Programming ABAP Reports (Unit 1–5 · 7–8) · BC414 Programming Database Updates (Unit 1–10) 구조로 정리한 문서. */
+/** 2026-11-11 ~ 12-28 수업 필기와 교재 목차를 BC400 (Unit 1–7 · 13) · BC430 ABAP Dictionary (Unit 1–9) · BC410 Screen Program (Unit 1–6) · BC405 Programming ABAP Reports (Unit 1–5 · 7–8) · BC414 Programming Database Updates (Unit 1–10) 구조로 정리한 문서. */
 (function () {
   const docs = window.WIKI_DOCS;
   const raw = {};
@@ -1089,9 +1089,9 @@ START-OF-SELECTION.
     section('INSERT·UPDATE·MODIFY·DELETE', table(['DB 변경 문장', '의미', '확인할 점'], [
       ['INSERT dbtab FROM wa', '새 행 삽입', '기본 키·고유 인덱스 중복'],
       ['INSERT dbtab FROM TABLE itab', '여러 행 추가', '중복 Key 처리 · [[bc414-01|ACCEPTING DUPLICATE KEYS]]'],
-      ['UPDATE dbtab SET ... WHERE ...', '기존 행의 지정 열 변경', '조건과 실제 변경 행 수'],
-      ['MODIFY dbtab FROM wa', '기본 키가 있으면 덮어쓰고 없으면 삽입', '전달한 행의 초기값도 덮어쓸 수 있음'],
-      ['DELETE FROM dbtab WHERE ...', '조건에 맞는 행 삭제', 'WHERE 누락·과도한 범위 주의']
+      ['UPDATE dbtab SET ... WHERE ...', '기존 행의 지정 열 변경', '조건과 실제 변경 행 수 · [[bc414-01|UPDATE로 DB Table의 기존 행 변경하기]]'],
+      ['MODIFY dbtab FROM wa', '기본 키가 있으면 덮어쓰고 없으면 삽입', '전달한 행의 초기값도 덮어쓸 수 있음 · [[bc414-01|MODIFY로 있는 행은 변경하고 없는 행은 추가하기]]'],
+      ['DELETE FROM dbtab WHERE ...', '조건에 맞는 행 삭제', 'WHERE 누락·과도한 범위 주의 · [[bc414-01|DELETE로 DB Table의 행 삭제하기]]']
     ]), text('이 문장들은 DB 테이블을 대상으로 합니다. [[abap-data-report|Internal Table]]의 INSERT·MODIFY·DELETE와 문장이 비슷해도 저장 위치와 트랜잭션이 다릅니다. 일부 필드만 바꾸려면 완성되지 않은 Work Area로 MODIFY하기보다 UPDATE ... SET으로 의도를 드러내세요.',
       '변경 예제는 별도 Z 연습용 테이블을 정의한 뒤 실습해야 합니다. SCARR·SFLIGHT나 업무 표준 테이블을 실습용으로 직접 변경하지 마세요. 결과 코드는 문장·단일/일괄 처리별로 다르며 DB 오류는 예외로 발생할 수도 있습니다. sy-subrc와 sy-dbcnt를 바로 확인하고 예외 처리도 설계합니다.'),
       table(['문법 형태 — 그대로 실행하는 코드가 아님', '전제'], [
@@ -4942,7 +4942,7 @@ ENDIF.`),
      an Exercise. A page number alone does not imply a completed lesson. */
   const bc414Units = [
     [1, 1, 'Database Updates with ABAP Open SQL',
-      'DB Table에 한 행을 넣을 때는 INSERT … FROM, 여러 행을 넣을 때는 INSERT … FROM TABLE을 씁니다. 중복 Key가 있을 때 어떤 행이 추가되는지 확인하세요.', [
+      'DB Table의 행을 추가할 때는 INSERT, 변경할 때는 UPDATE, 삭제할 때는 DELETE를 씁니다. MODIFY는 기본 키가 있으면 변경하고 없으면 추가합니다.', [
         [2, 'Database Updates with ABAP Open SQL'],
         [15, 'Insert a Record', 1],
         [21, 'Change Multiple Data Records', 2]
@@ -4998,9 +4998,107 @@ ENDIF.`),
   const insertSkipDuplicates = `INSERT ztconnect_f## FROM TABLE gt_connect
   ACCEPTING DUPLICATE KEYS.`;
   const insertTitle = 'INSERT로 DB Table에 한 행 또는 여러 행 추가하기';
+  // The syntax tables keep the @ used in the 12/28 notes. Runnable examples stay
+  // Classic, like every other Unit.
+  const updateSet = `UPDATE zcarrier_##
+  SET carrname = gv_carrname
+  WHERE carrid = gv_carrid.`;
+  const updateRow = 'UPDATE zcarrier_## FROM gs_carrier.';
+  const updateRows = 'UPDATE zcarrier_## FROM TABLE gt_carrier.';
+  const modifyRow = 'MODIFY zcarrier_## FROM gs_carrier.';
+  const modifyRows = 'MODIFY zcarrier_## FROM TABLE gt_carrier.';
+  const deleteWhere = 'DELETE FROM zcarrier_## WHERE carrid = gv_carrid.';
+  const deleteRow = 'DELETE zcarrier_## FROM gs_carrier.';
+  const deleteRows = 'DELETE zcarrier_## FROM TABLE gt_carrier.';
+  const pickOne = (main, ...others) => [main, ...others.map(code => '* ' + code.replaceAll('\n', '\n* '))].join('\n');
+  const updateTitle = 'UPDATE로 DB Table의 기존 행 변경하기';
+  const modifyTitle = 'MODIFY로 있는 행은 변경하고 없는 행은 추가하기';
+  const deleteTitle = 'DELETE로 DB Table의 행 삭제하기';
+  const resultTitle = 'UPDATE · MODIFY · DELETE 실행 결과 확인하기';
+  const practiceTable = '본인 실습용 Table인지 확인하세요. ZCARRIER_##은 [[bc430-03|SE11에서 만든 연습용 Table]] 예시이며 ##는 본인 번호로 바꿉니다.';
+  const dbChangeNotes = [
+    {
+      title: updateTitle, aliases: ['DB UPDATE', 'UPDATE SET WHERE', 'UPDATE FROM TABLE', 'DB Table 행 변경'],
+      blocks: [
+        text('`UPDATE`는 **이미 있는 행만** 변경합니다. 일치하는 행이 없어도 새 행을 넣지 않습니다. 새 행은 [[bc414-01|' + insertTitle + ']]에서 확인하세요.'),
+        table(['변경하려는 내용', '문법', '바뀌는 범위'], [
+          ['지정한 필드만', '`UPDATE <DB테이블> SET <필드> = @<값> WHERE <조건>.`', '조건에 맞는 행의 SET 필드'],
+          ['Work Area 한 행', '`UPDATE <DB테이블> FROM @<WA>.`', '기본 키가 같은 행을 WA 내용으로 변경'],
+          ['Internal Table 여러 행', '`UPDATE <DB테이블> FROM TABLE @<ITAB>.`', '기본 키가 같은 행들을 ITAB 내용으로 변경']
+        ]),
+        { type: 'callout', style: 'warning', title: 'WHERE를 생략하면 전체 행이 대상이에요',
+          body: '`UPDATE … SET`을 실행하기 전에 같은 WHERE 조건으로 먼저 조회해 변경할 행을 확인하세요.' },
+        { type: 'practice', title: updateTitle, steps: [
+          { step: '1', where: 'UPDATE 작성 전 · DB Table', action: '변경할 행과 기본 키 확인', detail: practiceTable + ' 변경할 행이 이미 있는지 조회하세요.' },
+          { step: '2', where: 'Program · 변경할 값을 채운 뒤', action: '변경 방식 하나 선택', detail: '일부 필드만 바꾸면 SET을, 행 내용 전체를 바꾸면 FROM을 씁니다. 세 방식 중 하나만 실행하세요.',
+            code: pickOne(updateSet, updateRow, updateRows) },
+          { step: '3', where: 'UPDATE 바로 다음', action: '변경 결과 확인', detail: 'SY-SUBRC와 SY-DBCNT로 결과와 변경한 행 수를 확인하세요.' }
+        ] },
+        code('UPDATE SET · 지정한 필드만 변경', updateSet),
+        code('UPDATE FROM · Work Area와 Internal Table로 변경', pickOne(updateRow, updateRows))
+      ]
+    },
+    {
+      title: modifyTitle, aliases: ['DB MODIFY', 'MODIFY FROM TABLE', 'DB Table 변경 또는 추가'],
+      blocks: [
+        text('DB Table을 대상으로 한 `MODIFY`는 기본 키가 같은 행이 있으면 `UPDATE`, 없으면 `INSERT`합니다.'),
+        table(['처리할 데이터', '문법'], [
+          ['Work Area 한 행', '`MODIFY <DB테이블> FROM @<WA>.`'],
+          ['Internal Table 여러 행', '`MODIFY <DB테이블> FROM TABLE @<ITAB>.`']
+        ]),
+        { type: 'callout', style: 'warning', title: '비워 둔 필드도 초기값으로 바뀌어요',
+          body: '기존 행은 전달한 내용으로 바뀝니다. 일부 필드만 바꾸려면 [[bc414-01|' + updateTitle + ']]의 `UPDATE … SET`을 쓰세요.' },
+        { type: 'practice', title: modifyTitle, steps: [
+          { step: '1', where: 'MODIFY 작성 전 · DB Table', action: '기본 키와 전체 필드 값 확인', detail: practiceTable + ' 기존 행을 바꿀 때는 유지할 필드 값도 모두 채웠는지 확인하세요.' },
+          { step: '2', where: 'Program · 전달할 행을 채운 뒤', action: '한 행 또는 여러 행 처리', detail: 'Work Area는 FROM, Internal Table은 FROM TABLE을 씁니다. 둘 중 하나만 실행하세요.',
+            code: pickOne(modifyRow, modifyRows) },
+          { step: '3', where: 'MODIFY 바로 다음', action: '처리 결과 확인', detail: 'SY-SUBRC와 SY-DBCNT로 결과와 처리한 행 수를 확인하세요.' }
+        ] },
+        code('MODIFY · 있으면 변경하고 없으면 추가', pickOne(modifyRow, modifyRows)),
+        text('`MODIFY gt_carrier FROM gs_carrier …`처럼 Internal Table을 대상으로 쓰면 메모리의 행만 바뀝니다. [[unit-05|Internal Table]]과 구분하세요.')
+      ]
+    },
+    {
+      title: deleteTitle, aliases: ['DB DELETE', 'DELETE FROM WHERE', 'DB Table 행 삭제'],
+      blocks: [
+        table(['삭제할 행을 고르는 기준', '문법'], [
+          ['WHERE 조건', '`DELETE FROM <DB테이블> WHERE <조건>.`'],
+          ['Work Area의 기본 키', '`DELETE <DB테이블> FROM @<WA>.`'],
+          ['Internal Table 각 행의 기본 키', '`DELETE <DB테이블> FROM TABLE @<ITAB>.`']
+        ]),
+        text('`FROM @<WA>`와 `FROM TABLE @<ITAB>`은 기본 키로 대상을 찾습니다. 나머지 필드의 값은 사용하지 않습니다.'),
+        { type: 'callout', style: 'warning', title: 'WHERE를 생략하면 전체 행이 삭제될 수 있어요',
+          body: '`DELETE FROM` 뒤에는 WHERE 조건이 있는지 확인하고, 같은 조건으로 먼저 조회해 삭제할 행을 확인하세요.' },
+        { type: 'practice', title: deleteTitle, steps: [
+          { step: '1', where: 'DELETE 작성 전 · DB Table', action: '삭제할 행 조회', detail: practiceTable + ' 삭제할 조건이나 기본 키로 대상 행을 먼저 조회하세요.' },
+          { step: '2', where: 'Program · 삭제할 대상을 정한 뒤', action: '삭제 방식 하나 선택', detail: '조건으로 지우면 WHERE를, 기본 키로 지우면 FROM을 씁니다. 세 방식 중 하나만 실행하세요.',
+            code: pickOne(deleteWhere, deleteRow, deleteRows) },
+          { step: '3', where: 'DELETE 바로 다음', action: '삭제 결과 확인', detail: 'SY-SUBRC와 SY-DBCNT로 결과와 삭제한 행 수를 확인하세요.' }
+        ] },
+        code('DELETE FROM WHERE · 조건에 맞는 행 삭제', deleteWhere),
+        code('DELETE FROM · 기본 키로 삭제', pickOne(deleteRow, deleteRows))
+      ]
+    },
+    {
+      title: resultTitle, aliases: ['DB 변경 결과 확인', 'DB 변경 SY-DBCNT'],
+      blocks: [
+        text('실행 직후 `SY-SUBRC`(결과)와 `SY-DBCNT`(처리 행 수)를 확인합니다. `SY-SUBRC = 4`의 의미는 문법에 따라 다릅니다.'),
+        table(['문법', 'SY-SUBRC = 4일 때 (필기 보완)'], [
+          ['`UPDATE … SET … WHERE`', '변경한 행이 없습니다.'],
+          ['`UPDATE … FROM @<WA>`', '기본 키가 같은 행이 없습니다.'],
+          ['`UPDATE … FROM TABLE @<ITAB>`', '일부 행을 찾지 못했습니다. 찾은 행은 변경될 수 있습니다.'],
+          ['`MODIFY`', '처리하지 못한 행이 있습니다. Unique Secondary Index가 겹치는지 확인하세요.'],
+          ['`DELETE FROM … WHERE` · `DELETE … FROM @<WA>`', '삭제한 행이 없습니다.'],
+          ['`DELETE … FROM TABLE @<ITAB>`', '일부 행을 찾지 못했습니다. 찾은 행은 삭제될 수 있습니다.']
+        ]),
+        text('DB 변경은 커밋 전이라면 DB LUW에서 롤백할 수 있습니다. 여러 변경을 묶는 방법은 [[bc414-02|Database Change Bundling]]에서 이어집니다.',
+          '**표기 확인** · WA는 Work Area, ITAB은 Internal Table입니다. `@`는 ABAP 호스트 변수 표시이고 `<...>`는 실제 이름이나 조건으로 바꿔 씁니다. 문법 표는 필기대로 `@`를 붙였고, 실습 코드는 다른 Unit처럼 `@` 없는 구문법입니다. 두 표기는 [[abap-sql-guide|DB 변경 문법]]에서 비교하세요.')
+      ]
+    }
+  ];
   const bc414NotesByPage = {
     2: {
-      title: insertTitle, status: '실습 정리 · INSERT',
+      title: insertTitle, status: '실습 정리 · INSERT · UPDATE · MODIFY · DELETE', more: dbChangeNotes,
       aliases: ['INSERT FROM TABLE', 'ACCEPTING DUPLICATE KEYS', 'ZTCONNECT_F##', 'DB Table에 여러 행 추가'],
       blocks: [
         table(['DB Table에 넣을 데이터', '어디에 담겨 있나요?', '구문법'], [
@@ -5041,7 +5139,7 @@ ENDIF.`),
       const note = bc414NotesByPage[p];
       if (!exercise) {
         tabs.push({ id: tab, kind: 'lesson', badge: 'L' + lesson, page: 'p. ' + p,
-          pending: !note, label: name, desc: note?.title || 'BC414 · Unit ' + number + ' · p. ' + p });
+          pending: !note, label: name, desc: note?.more ? 'INSERT · UPDATE · MODIFY · DELETE' : note?.title || 'BC414 · Unit ' + number + ' · p. ' + p });
       }
       const entry = note ? { tab, badge, page: 'p. ' + p, title: note.title, blocks: note.blocks }
         : pendingSec(tab, badge, 'p. ' + p, name, '수업 필기 준비 중');
@@ -5050,15 +5148,18 @@ ENDIF.`),
       if (note) entry.aliases.push(name, ...note.aliases);
       if (exercise) entry.aliases.push('BC414 ' + badge);
       sections.push(entry);
+      for (const { title, aliases, blocks } of note?.more || []) {
+        sections.push({ tab, badge, page: 'p. ' + p, kind: entry.kind, title, aliases, blocks });
+      }
     }
     if (exercises.length) {
       const range = exercises[0][2] + (exercises.length > 1 ? '–' + exercises.at(-1)[2] : '');
       tabs.push({ id: 'ex', kind: 'exercise', badge: 'Ex ' + range, label: 'Exercise ' + range,
         page: 'p. ' + exercises.map(([p]) => p).join(' · '), pending: exercises.every(([p]) => !bc414NotesByPage[p]) });
     }
-    const aliases = number === 1 ? [title, 'BC414 Programming Database Updates', ...bc414NotesByPage[2].aliases] : [title];
+    const aliases = number === 1 ? [title, 'BC414 Programming Database Updates', ...[bc414NotesByPage[2], ...dbChangeNotes].flatMap(note => note.aliases)] : [title];
     putCourseUnit('BC414', 'bc414', 'abap-bc414', 'B', number, title, title, page,
-      summary, aliases, tabs, sections, number === 1 ? '12/24' : '');
+      summary, aliases, tabs, sections, number === 1 ? '12/24 · 12/28' : '');
     const doc = docs[bc414Id(number)];
     doc.subtitle = 'BC414 · Programming Database Updates';
     doc.unitMeta.contents = entries.map(([p, name, exercise]) => ({
@@ -5294,7 +5395,7 @@ SELECT-OPTIONS: so_id   FOR gs_output-id,
                 badge: 'START-OF-SELECTION',
                 title: '메인 처리 로직 (조회 → 집계 → 합치기)',
                 code: '핵심 처리',
-                desc: '다른 Report에 조건을 넘길 때는 [[bc405-08|SUBMIT]], 조회한 목록을 넘길 때는 [[bc405-08|ABAP Memory]]를 확인하세요. T-Code를 실행할 때는 [[bc405-08|CALL TRANSACTION]], DB Table에 새 행을 넣을 때는 [[bc414-01|INSERT FROM TABLE]]을 참고하세요.',
+                desc: '다른 Report에 조건을 넘길 때는 [[bc405-08|SUBMIT]], 조회한 목록을 넘길 때는 [[bc405-08|ABAP Memory]]를 확인하세요. T-Code를 실행할 때는 [[bc405-08|CALL TRANSACTION]], DB Table에 새 행을 넣을 때는 [[bc414-01|INSERT FROM TABLE]]을, 기존 행을 바꾸거나 지울 때는 [[bc414-01|DB UPDATE]]와 [[bc414-01|DB DELETE]]를 참고하세요.',
                 children: [
                   {
                     badge: 'SELECT 1',
@@ -7395,7 +7496,8 @@ ENDIF.`)
           ['`INSERT zcarrier_## FROM TABLE @gt_rows ACCEPTING DUPLICATE KEYS.`', '중복 Key를 건너뛰고 나머지 행 추가', '[[bc414-01|ACCEPTING DUPLICATE KEYS]]로 중복을 건너뛰면 `SY-SUBRC = 4`, `SY-DBCNT`는 추가한 행 수'],
           ['`UPDATE zcarrier_## SET carrname = @lv_name WHERE carrid = @lv_id.`', '조건에 맞는 행의 지정 컬럼만 변경', '실제 변경 행 수는 `sy-dbcnt`로 확인'],
           ['`MODIFY zcarrier_## FROM @gs_row.`', '키가 있으면 전체 덮어쓰기, 없으면 삽입', 'Work Area에 비어 있는 필드도 DB 값을 초기값으로 덮어쓸 수 있음'],
-          ['`DELETE FROM zcarrier_## WHERE carrid = @lv_id.`', '조건에 맞는 행 삭제', '`WHERE` 절 누락 주의! 삭제 전 대상·건수 먼저 조회 확인']
+          ['`DELETE FROM zcarrier_## WHERE carrid = @lv_id.`', '조건에 맞는 행 삭제', '`WHERE` 절 누락 주의! 삭제 전 대상·건수 먼저 조회 확인'],
+          ['`UPDATE` · `MODIFY` · `DELETE zcarrier_## FROM TABLE @gt_rows.`', '여러 행을 기본 키 기준으로 처리', '문법별 반환 코드는 [[bc414-01|UPDATE · MODIFY · DELETE 실행 결과 확인하기]]에서 확인']
         ])
       ),
       sqlSection('dml', 'classic', 'DB 변경 문법 — INSERT · UPDATE · MODIFY · DELETE',
@@ -7416,6 +7518,7 @@ ENDIF.`)
           ['`UPDATE zcarrier_## SET carrname = lv_name WHERE carrid = lv_id.`', '조건에 맞는 행의 지정 컬럼만 변경', '실제 변경 행 수는 `sy-dbcnt`로 확인'],
           ['`MODIFY zcarrier_## FROM gs_row.`', '키가 있으면 전체 덮어쓰기, 없으면 삽입', '채우지 않은 필드가 초기값으로 덮어쓰일 수 있어 부분 변경은 `UPDATE SET` 권장'],
           ['`DELETE FROM zcarrier_## WHERE carrid = lv_id.`', '조건에 맞는 행 삭제', '`WHERE` 절 누락 주의! 삭제 전 대상·건수 먼저 조회 확인'],
+          ['`UPDATE` · `MODIFY` · `DELETE zcarrier_## FROM TABLE gt_rows.`', '여러 행을 기본 키 기준으로 처리', '문법별 반환 코드는 [[bc414-01|UPDATE · MODIFY · DELETE 실행 결과 확인하기]]에서 확인'],
           ['`INSERT zcarrier_##.` / `MODIFY zcarrier_##.` (레거시)', '`TABLES` 선언 암묵적 Work Area 사용', '기존 코드 해석용으로만 알고 신규 작성에서는 `FROM gs_row` 명시']
         ])
       ),

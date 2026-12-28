@@ -239,6 +239,14 @@ for (const app of [primary, fallback]) {
     for (const phrase of ['INSERT FROM TABLE', 'ACCEPTING DUPLICATE KEYS', 'DB Table에 여러 행 추가']) {
       assert.equal(g.suggest(phrase, scope).tasks[0], insert, scope + ' ' + phrase);
     }
+    for (const [phrase, start, code] of [['DB UPDATE', 'UPDATE', /UPDATE zcarrier_##/], ['DB MODIFY', 'MODIFY', /MODIFY zcarrier_##/],
+      ['DB DELETE', 'DELETE', /DELETE FROM zcarrier_##/]]) {
+      const topic = g.suggest(phrase, scope).tasks[0];
+      assert.equal(topic?.docId, 'bc414-01', scope + ' ' + phrase);
+      assert.ok((topic.displayLabel || topic.label).startsWith(start), phrase);
+      assert.equal(g.work({}, topic).tasks.length, 3);
+      assert.match(topic.wikiSteps.s2.code, code);
+    }
     assert.equal(g.suggest('INSERT INTO TABLE', scope).tasks[0].id, 'action-insert');
     for (const [tab, length, phrases] of [
       ['l1', 6, ['DOUBLE_CLICK', '더블클릭', 'Event Handler']],

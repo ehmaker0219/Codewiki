@@ -306,7 +306,7 @@
     id: 'abap-textbook', track: 'abap', categoryId: '', stepNum: '',
     title: '교재 목차', subtitle: 'BC400 (Unit 1–7 · 13) / BC430 (Unit 1–9 · Ex 1–20) / BC410 (Unit 1–6 · Ex 1–8) / BC405 (Unit 1–5 · 7–8) / BC414 (Unit 1–10 · Ex 1–8)',
     aliases: ['교재 목차', 'BC400 교재 목차', 'BC430 교재 목차', 'BC410 교재 목차', 'BC405 교재 목차', 'BC414 교재 목차', '학습 로드맵', '전체 학습 목차'], tcodes: [],
-    specs: { 'BC400': 'Course Overview p. ix · Unit 1–7 · 13', 'BC430': 'Course Overview p. vii · Unit 1–9', 'BC410': 'Course Overview p. vii · Unit 1–6', 'BC405': 'Course Overview p. ix · Unit 1–5 · 7–8', 'BC414': 'Course Overview p. vii · Unit 1–10', '반영 범위': '2026-11-11 ~ 12-24' },
+    specs: { 'BC400': 'Course Overview p. ix · Unit 1–7 · 13', 'BC430': 'Course Overview p. vii · Unit 1–9', 'BC410': 'Course Overview p. vii · Unit 1–6', 'BC405': 'Course Overview p. ix · Unit 1–5 · 7–8', 'BC414': 'Course Overview p. vii · Unit 1–10', '반영 범위': '2026-11-11 ~ 12-28' },
     defaultTab: 'bc400',
     hideAllTab: true,
     tabsAboveToc: true,
@@ -333,7 +333,7 @@
   if (docs['welcome-abap']?.sections?.[0]) {
     docs['welcome-abap'].sections[0].blocks = [
       { type: 'text', paragraphs: [
-        '[[abap-textbook|BC414 한눈에 보기]]에서 Unit 10개와 Lesson 15개, Exercise 8개의 페이지를 확인하세요. 12/24 수업은 [[bc405-08|Program 호출과 데이터 전달]]에서 [[bc414-01|INSERT로 DB Table에 한 행 또는 여러 행 추가하기]]로 이어집니다.'
+        '[[abap-textbook|BC414 한눈에 보기]]에서 Unit 10개와 Lesson 15개, Exercise 8개의 페이지를 확인하세요. 12/24 수업은 [[bc405-08|Program 호출과 데이터 전달]]에서 [[bc414-01|INSERT로 DB Table에 한 행 또는 여러 행 추가하기]]로 이어집니다. 12/28에는 [[bc414-01|UPDATE로 DB Table의 기존 행 변경하기]]부터 MODIFY와 DELETE까지 배웠습니다.'
       ] },
       { type: 'text', paragraphs: ['**BC414 · Programming Database Updates · 12/24 시작**'] },
       {
