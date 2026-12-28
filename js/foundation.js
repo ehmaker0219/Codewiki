@@ -321,6 +321,12 @@ ENDTRY.`
   }
 ];
 
+  const alv = window.CodeWikiAlvTemplate;
+  const screenNotes = {
+    status: '자동 생성된 SET 문 두 줄을 아래 코드로 바꾸세요. S100과 T100을 각각 더블클릭해 만들고 T100은 All Titles에서 Activate하세요.',
+    clear: '화면을 다시 표시하기 전에 이전 Function Code를 비웁니다.',
+    buttons: 'S100의 Function Keys에 BACK, CANCEL, EXIT를 등록하세요. BACK과 CANCEL은 이전 화면으로 돌아가고 EXIT는 Program을 종료합니다.'
+  };
   const SCREEN_GROUPS = [
   {
     id: "screen-top-group",
@@ -335,9 +341,8 @@ ENDTRY.`
         term: "TOP Include",
         code: `TABLES: <SCREEN_STRUCTURE>.
 
-DATA: ok_code TYPE sy-ucomm,
-      save_ok TYPE sy-ucomm,
-      wa_data TYPE <DB_TABLE>.`
+${alv.screen.command}
+DATA wa_data TYPE <DB_TABLE>.`
       }
     ]
   },
@@ -359,9 +364,9 @@ DATA: ok_code TYPE sy-ucomm,
 * MODULE modify_screen.
 
 PROCESS AFTER INPUT.
-  MODULE exit_command_0100 AT EXIT-COMMAND.
+* MODULE exit_command_0100 AT EXIT-COMMAND.
   MODULE user_command_0100.
-  MODULE get_data.`
+* MODULE get_data.`
       }
     ]
   },
@@ -373,20 +378,19 @@ PROCESS AFTER INPUT.
       {
         id: "screen-status",
         title: "MODULE STATUS_0100 (GUI Status · GUI Title)",
-        note: "STATUS_0100과 TITLE_0100을 더블클릭해 SE41에서 생성하고, Title은 All Titles에서 Activate 하세요.",
+        note: screenNotes.status,
         doc: "bc410-02",
         term: "SET PF-STATUS",
-        code: `  SET PF-STATUS 'STATUS_0100'.
-  SET TITLEBAR  'TITLE_0100'.`
+        code: alv.screen.status
       },
       {
         id: "screen-clear-ok",
         title: "MODULE CLEAR_OK_CODE (PBO 초기화)",
         optional: true,
-        note: "이전 PAI에서 남은 OK_CODE를 화면 표시 직전에 한 번 더 안전하게 비울 때 사용하세요.",
+        note: screenNotes.clear,
         doc: "screen-program-structure",
         term: "OK_CODE",
-        code: `  CLEAR ok_code.`
+        code: alv.screen.clear
       },
       {
         id: "screen-cursor",
@@ -439,25 +443,17 @@ DATA: dynnr TYPE sy-dynnr.`,
     features: [
       {
         id: "screen-user-command",
-        title: "MODULE USER_COMMAND_0100 (OK_CODE 분기 + CLEAR)",
-        note: "Function Code 대소문자를 SE41/SE51과 일치시키고, 처리 전후로 반드시 CLEAR ok_code. 하세요.",
+        title: "MODULE USER_COMMAND_0100 (OK_CODE 분기)",
+        note: screenNotes.buttons,
         doc: "bc410-02",
         term: "GUI Status",
-        code: `  save_ok = ok_code.
-  CLEAR ok_code.
-
-  CASE save_ok.
-    WHEN 'BACK'.
-      LEAVE TO SCREEN 0.
-    WHEN 'EXIT' OR 'CANC'.
-      LEAVE PROGRAM.
-  ENDCASE.`
+        code: alv.screen.buttons
       },
       {
         id: "screen-exit-command",
         title: "MODULE EXIT_COMMAND_0100 (AT EXIT-COMMAND)",
         optional: true,
-        note: "SE41에서 Function Type을 'E' (Exit)로 지정한 버튼이 필수 입력 검증을 건너뛰고 즉시 빠져나갈 때 사용하세요.",
+        note: "BC410 실습에서 EXIT와 CANC를 SE41의 Function Type 'E'로 지정했을 때 사용하세요. Flow Logic에서 AT EXIT-COMMAND의 주석을 풀고 해당 버튼은 이 MODULE에서만 처리하세요.",
         doc: "bc410-02",
         term: "Function Type",
         code: `  CASE ok_code.
@@ -586,8 +582,11 @@ ENDIF.`
       ['pov-module', 'F4IF_INT_TABLE_VALUE_REQUEST · 출발 공항 ID 반환', 'F4_AIRPFROM의 MODULE과 ENDMODULE 사이에 붙여넣으세요. RETFIELD에는 목록에서 가져올 필드 이름을, DYNPROFIELD에는 값을 받을 Screen 필드 이름을 대문자로 쓰세요.']
     ]);
 
-  const alv = window.CodeWikiAlvTemplate;
   const base = alv.foundation;
+  const displayLoop = `* "LIGHT · 1 빨강, 2 노랑, 3 초록
+* "행 색상 Cxyz · x는 색상 번호, y는 강조, z는 반전
+* "Cell 색상 COL은 색상 번호, INT는 강조, INV는 반전 · 0 끄기, 1 켜기
+${base.displayLoop}`;
   // Used settings come first. Remaining components follow DDIC order.
   // The extra " keeps descriptions inert even if the user removes *.
   function componentList(variable, define) {
@@ -869,34 +868,32 @@ ENDIF.`
   };
   const PROCESS_SNIPPETS = [
     {
-      id: 'process-main', tabGroup: '기본 구성', tabLabel: 'Main · Include 5개',
-      title: 'Main Program · Include 5개',
-      note: 'REPORT 문 아래에 붙여넣고 Include 이름을 내 Program에 맞게 바꾸세요. 저장한 뒤 마지막 줄의 E01 이름을 먼저 더블클릭해 생성하세요.',
+      id: 'process-main', tabGroup: '기본 구성', tabLabel: 'Main · Include',
+      title: 'Main Program · 기본 Include 4개와 선택 Include 2개',
+      note: 'REPORT 문 아래에 붙여넣고 Program 이름을 바꾸세요. 저장한 뒤 TOP, O01, I01, F01을 각각 더블클릭해 만드세요. Selection Screen을 따로 작성할 때는 S01, Class를 만들 때는 C01 앞의 *를 지우세요.',
       doc: 'unit-01', tab: 'l1', term: 'Include Program',
-      code: alv.includes.replaceAll('zbc405_process', '<PROGRAM_NAME>')
+      code: alv.includes
     },
     {
-      id: 'process-e01', tabGroup: '기본 구성', tabLabel: 'E01 · Event',
-      title: 'E01 Include · Selection Screen과 Event Block',
-      note: '세 필드를 GET_DATA의 WHERE 조건과 맞추세요. 빈 ALV부터 확인하려면 PERFORM get_data. 줄을 주석 처리하세요. 저장 후 F3으로 돌아가 나머지 Include를 각각 더블클릭하세요.',
+      id: 'process-events', tabGroup: '기본 구성', tabLabel: 'Main · Event Block',
+      title: 'Main Program · Event Block',
+      note: 'Main Program의 INCLUDE 문 아래에 넣고 기존 START-OF-SELECTION은 한 번만 남기세요. 빈 ALV부터 확인하려면 PERFORM get_data. 줄을 주석 처리하세요.',
       doc: 'abap-thinking-flow', tab: 'flow', term: 'START-OF-SELECTION',
-      code: `${base.events}
-  PERFORM get_data.
-  CALL SCREEN 100.`
+      code: alv.events
     },
     {
-      id: 'process-top', tabGroup: '기본 구성', tabLabel: 'TOP · 선언',
-      title: 'TOP Include · 선언',
-      note: 'INCLUDE TYPE에는 출력용 DDIC Structure나 DB Table 이름을 넣으세요. 추가 기능은 여기서 변수를 선언한 뒤 INIT_ALV에서 같은 기능의 주석을 해제하세요.',
+      id: 'process-top', tabGroup: 'TOP', tabLabel: '변수 선언',
+      title: 'TOP Include · 변수 선언',
+      note: 'INCLUDE TYPE에는 출력용 DDIC Structure나 DB Table 이름을 넣으세요. 신호등은 LIGHT, 행 색상은 COLOR, Cell 색상은 ITAB_COL과 GS_ITCOL의 주석을 풀어 쓰세요.',
       doc: 'screen-program-structure', tab: 'structure', term: 'TOP Include',
-      code: `DATA ok_code LIKE sy-ucomm.
+      code: `${alv.screen.command}
 
 ${alv.refs}
 
 DATA gs_layout TYPE lvc_s_layo.     "SET_LAYOUT
-DATA gt_sort TYPE lvc_t_sort.       "SET_SORT
+* DATA gt_sort TYPE lvc_t_sort.     "SET_SORT
 * DATA gt_uifunc TYPE ui_functions. "SET_EXCLUDE_FUNTIONS
-DATA gt_fcat TYPE lvc_t_fcat.       "SET_FIELDCATALOG 또는 MERGE
+* DATA gt_fcat TYPE lvc_t_fcat.     "SET_FIELDCATALOG 또는 MERGE
 * DATA gs_itcol TYPE lvc_s_scol.    "Cell 색상
 * DATA gs_variant TYPE disvariant.  "Layout Variant
 
@@ -907,30 +904,37 @@ ${alv.table}
 * PARAMETERS pa_vari TYPE disvariant-variant.`
     },
     {
-      id: 'process-status', tabGroup: 'O01 · I01', tabLabel: 'STATUS_0100',
+      id: 'process-s01', tabGroup: 'S01', tabLabel: 'Selection Screen',
+      title: 'S01 Include · Selection Screen',
+      note: 'Main Program에서 S01 줄 앞의 *를 지우고 Include 이름을 더블클릭해 만드세요. TOP에서 선언한 GS_DATA의 필드를 쓰고, SELECT-OPTIONS 이름은 GET_DATA의 WHERE 조건과 맞추세요.',
+      doc: 'unit-07', term: 'SELECT-OPTIONS',
+      code: alv.selection
+    },
+    {
+      id: 'process-status', tabGroup: 'O01', tabLabel: 'STATUS_0100',
       title: 'O01 Include · MODULE STATUS_0100 OUTPUT',
-      note: '자동 생성된 SET 문 두 줄을 아래 코드로 바꾸고 S100과 T100을 각각 더블클릭해 만드세요.',
+      note: screenNotes.status,
       doc: 'bc410-02', tab: 'l2', term: 'SET PF-STATUS',
-      code: `  SET PF-STATUS 'S100'.
-  SET TITLEBAR 'T100'.`
+      code: alv.screen.status
     },
     {
-      id: 'process-clear', tabGroup: 'O01 · I01', tabLabel: 'CLEAR_OK_CODE',
+      id: 'process-clear', tabGroup: 'O01', tabLabel: 'CLEAR_OK_CODE',
       title: 'O01 Include · MODULE CLEAR_OK_CODE OUTPUT',
-      note: '화면을 다시 표시하기 전에 이전 Function Code를 비웁니다.',
+      note: screenNotes.clear,
       doc: 'screen-program-structure', tab: 'structure', term: 'OK_CODE',
-      code: `  CLEAR ok_code.`
+      code: alv.screen.clear
     },
     {
-      id: 'process-init', tabGroup: 'O01 · I01', tabLabel: 'INIT_ALV',
+      id: 'process-init', tabGroup: 'O01', tabLabel: 'INIT_ALV',
       title: 'O01 Include · MODULE INIT_ALV OUTPUT',
       note: 'CONTAINER_NAME에는 Screen 0100의 Custom Control 이름을, I_STRUCTURE_NAME에는 TOP의 INCLUDE TYPE 이름을 대문자로 넣으세요. 기본 표시만 할 때는 PERFORM 4줄을 주석으로 둡니다.',
       steps: [
         'SET_LAYOUT을 만든 뒤 PERFORM set_layout을 켜세요. IS_LAYOUT은 TOP의 GS_LAYOUT과 연결돼 있어요.',
         'Layout 저장은 TOP의 GS_VARIANT, GS_VARIANT-REPORT, IS_VARIANT, I_SAVE를 함께 켜세요. 이름을 입력받을 때만 PA_VARI도 선언하세요.',
-        '정렬은 PERFORM set_sort와 IT_SORT를, 표준 버튼 숨김은 PERFORM set_exclude_funtions와 IT_TOOLBAR_EXCLUDING을 함께 켜세요.',
+        '정렬하려면 TOP에서 GT_SORT, INIT_ALV에서 PERFORM set_sort와 IT_SORT의 주석을 푸세요.',
+        '표준 버튼을 숨기려면 TOP에서 GT_UIFUNC, INIT_ALV에서 PERFORM set_exclude_funtions와 IT_TOOLBAR_EXCLUDING의 주석을 푸세요.',
         '구현한 Event만 SET HANDLER의 주석을 해제하세요. 새 Toolbar Button은 ON_TOOLBAR와 ON_USER_COMMAND 둘 다, List 안의 Button은 ON_BUTTON_CLICK을 등록하세요.',
-        'Column을 바꿀 때는 PERFORM set_fieldcatalog와 IT_FIELDCATALOG를 함께 켜세요. 직접 입력과 MERGE 중 한 방식을 고르세요.'
+        'Column을 바꾸려면 TOP에서 GT_FCAT, INIT_ALV에서 PERFORM set_fieldcatalog와 IT_FIELDCATALOG의 주석을 푸세요. 직접 입력과 MERGE 중 한 방식을 고르세요.'
       ],
       doc: 'bc405-03', tab: 'l3', term: 'SET_TABLE_FOR_FIRST_DISPLAY',
       code: `  IF go_container IS INITIAL.
@@ -1028,16 +1032,11 @@ ${alv.prepares}
   ENDIF.`
     },
     {
-      id: 'process-buttons', tabGroup: 'O01 · I01', tabLabel: 'USER_COMMAND_0100',
+      id: 'process-buttons', tabGroup: 'I01', tabLabel: 'USER_COMMAND_0100',
       title: 'I01 Include · MODULE USER_COMMAND_0100 INPUT',
-      note: 'S100의 Function Keys에 BACK, CANCEL, EXIT를 등록하세요. BACK과 CANCEL은 이전 화면으로 돌아가고 EXIT는 Program을 종료합니다.',
+      note: screenNotes.buttons,
       doc: 'bc410-02', tab: 'l2', term: 'Function Code',
-      code: `  CASE ok_code.
-    WHEN 'BACK' OR 'CANCEL'.
-      LEAVE TO SCREEN 0.
-    WHEN 'EXIT'.
-      LEAVE PROGRAM.
-  ENDCASE.`
+      code: alv.screen.buttons
     },
     {
       ...customerRange,
@@ -1058,17 +1057,12 @@ ${alv.prepares}
       title: 'F01 Include · FORM GET_DATA',
       note: 'FROM에 조회할 DB Table이나 View를 넣으세요. 표시를 바꿀 때만 TOP의 해당 필드와 LOOP, 필요한 IF, MODIFY, ENDLOOP의 주석을 해제하세요. Cell 색상에는 GS_ITCOL도 필요해요.',
       doc: 'unit-06', term: 'INTO CORRESPONDING FIELDS OF TABLE',
-      code: `${alv.select}
-
-* "LIGHT · 1 빨강, 2 노랑, 3 초록
-* "행 색상 Cxyz · x는 색상 번호, y는 강조, z는 반전
-* "Cell 색상 COL은 색상 번호, INT는 강조, INV는 반전 · 0 끄기, 1 켜기
-${base.displayLoop}`
+      code: alv.select + '\n\n' + displayLoop
     },
     {
       id: 'process-layout', tabGroup: 'F01', tabLabel: 'SET_LAYOUT',
       title: 'F01 Include · FORM SET_LAYOUT · LVC_S_LAYO',
-      note: 'INIT_ALV에서 PERFORM set_layout을 켜세요. LIGHT, COLOR, ITAB_COL은 TOP에 선언된 필드예요. 추가 필드와 Data Element는 내 Program에서 쓸 수 있는 이름으로 바꾸세요. 개별 버튼은 SET_EXCLUDE_FUNTIONS에서 숨길 수 있어요.',
+      note: 'INIT_ALV에서 PERFORM set_layout을 켜세요. TOP에서 주석을 푼 필드에 맞춰 LIGHT는 EXCP_FNAME, COLOR는 INFO_FNAME, ITAB_COL은 CTAB_FNAME의 주석을 푸세요. 개별 버튼은 SET_EXCLUDE_FUNTIONS에서 숨길 수 있어요.',
       doc: 'bc405-04', tab: 'l2', term: 'IS_LAYOUT',
       structure: 'LVC_S_LAYO',
       code: `  gs_layout-grid_title = '<GRID_TITLE>'. "목록 제목 · 최대 70자
@@ -1093,17 +1087,11 @@ ${layoutComponents}`
       code: alv.exclude + '\n\n' + toolbarOptions
     },
     {
-      id: 'process-flow', tabGroup: '기본 구성', tabLabel: '0100 · Flow Logic',
+      id: 'process-flow', tabGroup: 'Screen', tabLabel: '0100 · Flow Logic',
       title: 'Screen 0100 · Flow Logic',
       note: 'PBO의 MODULE 3개는 O01에, PAI의 USER_COMMAND_0100은 I01에 연결하세요. 데이터 조회는 Screen 호출 전에 한 번만 실행합니다.',
       doc: 'screen-program-structure', tab: 'structure', term: 'Flow Logic',
-      code: `PROCESS BEFORE OUTPUT.
-  MODULE status_0100.
-  MODULE clear_ok_code.
-  MODULE init_alv.
-
-PROCESS AFTER INPUT.
-  MODULE user_command_0100.`
+      code: alv.screen.alvFlow
     }
   ];
 
@@ -1111,7 +1099,7 @@ PROCESS AFTER INPUT.
     {
       id: 'process-booking-fields', tabGroup: 'Field Catalog', tabLabel: 'TOP · 필드 추가',
       title: 'TOP Include · TS_DATA에 필드 추가',
-      note: 'INCLUDE TYPE 다음, END OF ts_data 앞에 넣으세요. 같은 이름의 필드가 있다면 건너뛰세요. Field Catalog는 표시 방식을 정하므로 값은 GET_DATA에서 채우세요.',
+      note: 'INCLUDE TYPE 문 바로 다음 줄에 넣으세요. 아래의 TYPES: 앞입니다. 같은 이름의 필드가 있다면 건너뛰세요. 값은 GET_DATA에서 채우세요.',
       doc: 'bc405-04', tab: 'l4', term: 'FIELDNAME',
       code: 'TYPES <FIELD_NAME> TYPE <DATA_ELEMENT>.'
     },
@@ -1173,6 +1161,70 @@ ${columnComponents}`
       ],
       doc: 'bc405-04', tab: 'l4', term: 'LVC_FIELDCATALOG_MERGE',
       code: base.merge
+    }
+  ];
+
+  // Keep the original seven-step body independently copyable. The full FORM
+  // signature depends on whether an Event already passed a row ID.
+  function detailBody(clicked, carrier) {
+    const readRow = clicked ? `  DATA ls_data LIKE LINE OF gt_data.
+
+  READ TABLE gt_data INTO ls_data INDEX pv_row_id.` : `  DATA : lt_rows TYPE lvc_t_roid,
+         ls_row  TYPE lvc_s_roid,
+         ls_data LIKE LINE OF gt_data.
+
+* 1. 선택한 행 번호 가져오기
+  CALL METHOD go_alv_grid->get_selected_rows
+    IMPORTING
+      et_row_no = lt_rows.
+
+* 2. 행 선택 여부 확인
+  IF lt_rows IS INITIAL.
+    MESSAGE '조회할 행을 선택해주세요.' TYPE 'S' DISPLAY LIKE 'E'.
+    RETURN.
+  ENDIF.
+
+* 3. 다중 선택 여부 확인
+  IF lines( lt_rows ) > 1.
+    MESSAGE '한 행만 선택해주세요.' TYPE 'S' DISPLAY LIKE 'E'.
+    RETURN.
+  ENDIF.
+
+* 4. 선택한 행 번호 읽기
+  READ TABLE lt_rows INTO ls_row INDEX 1.
+
+* 5. 해당 행의 실제 데이터 읽기
+  READ TABLE gt_data INTO ls_data INDEX ls_row-row_id.`;
+    const transfer = `  IF sy-subrc <> 0.
+    MESSAGE '해당 데이터를 찾을 수 없습니다.' TYPE 'S' DISPLAY LIKE 'E'.
+    RETURN.
+  ENDIF.
+
+${clicked ? '' : '* 6. 화면용 Work Area에 데이터 전달\n'}  CLEAR spfli.
+  MOVE-CORRESPONDING ls_data TO spfli.`;
+    const readCarrier = `  CLEAR gv_carrname.
+  SELECT SINGLE carrname
+    INTO gv_carrname
+    FROM scarr
+    WHERE carrid = spfli-carrid.
+  IF sy-subrc <> 0.
+    MESSAGE '항공사 이름을 찾을 수 없습니다.' TYPE 'S' DISPLAY LIKE 'E'.
+    RETURN.
+  ENDIF.`;
+    const open = (clicked ? '' : '* 7. 상세 화면 호출\n') + '  CALL SCREEN 0200.';
+    return [readRow, transfer, carrier && readCarrier, open].filter(Boolean).join('\n\n');
+  }
+
+  const METHOD_SNIPPETS = [
+    {
+      id: 'process-selected-rows', tabGroup: 'Method', tabLabel: 'GET_SELECTED_ROWS',
+      title: 'F01 Include · FORM SHOW_DETAIL · 선택한 한 행을 Screen 0200에서 보기',
+      note: 'I01의 USER_COMMAND_0100에서 상세 조회 버튼의 WHEN 아래에 PERFORM show_detail.을 넣으세요. 아래 실행 코드는 F01의 FORM show_detail 안에 붙여넣으세요.',
+      doc: 'bc405-05', tab: 'l3', term: 'GET_SELECTED_ROWS',
+      declarationTitle: 'TOP Include · 화면용 Work Area',
+      declarationNote: '이미 선언했다면 건너뛰세요. Screen 0200의 Layout에는 SPFLI 필드를 배치하세요.',
+      declarations: 'TABLES: spfli.',
+      code: detailBody(false, false)
     }
   ];
 
@@ -1302,7 +1354,7 @@ ENDCLASS.`,
       note: 'F01의 GET_DATA에서 GT_DATA를 조회한 뒤 붙여넣으세요. 이미 LOOP가 있다면 LS_STYLE은 LOOP 앞에, 문구와 Style을 채우는 부분은 기존 MODIFY 앞에 넣으세요.',
       doc: 'bc405-05', tab: 'l2', term: 'MC_STYLE_BUTTON',
       declarationTitle: 'TOP · TS_DATA에 필드 두 개 추가',
-      declarationNote: 'ITAB_COL 다음, END OF ts_data 바로 앞에 넣으세요. BTN_TEXT는 공백을 포함해 최대 20자까지 담아요.',
+      declarationNote: 'END OF ts_data 바로 앞에 넣으세요. BTN_TEXT는 공백을 포함해 최대 20자까지 담아요.',
       declarations: `         btn_text TYPE c LENGTH 20,
          itab_btn TYPE lvc_t_styl,`,
       copyLabel: 'GET_DATA 복사',
@@ -1327,7 +1379,8 @@ ENDCLASS.`,
       declarationNote: 'GS_LAYOUT을 초기화한 뒤에 넣으세요. STYLEFNAME에는 Style 목록 필드 이름을 대문자로 넣어요.',
       declarations: "  gs_layout-stylefname = 'ITAB_BTN'.",
       copyLabel: '열 설정 복사',
-      code: `  CLEAR ls_fcat.
+      code: `*  DATA ls_fcat TYPE lvc_s_fcat. "이 FORM에 선언이 없을 때만 사용
+  CLEAR ls_fcat.
   ls_fcat-fieldname = 'BTN_TEXT'.
   ls_fcat-coltext = '<BUTTON_TITLE>'.
   ls_fcat-col_pos = <BUTTON_POSITION>.
@@ -1369,9 +1422,10 @@ ENDCLASS.`,
 
   // Each Planner link opens the part to paste into the generated block.
   const PLANNER_SNIPPETS = new Map([
-    ['planner-alv-events', 'process-e01'],
+    ['planner-alv-s01', 'process-s01'],
+    ['planner-alv-events', 'process-events'],
     ['planner-alv-includes', 'process-main'],
-    ['planner-alv-perform', 'process-e01'],
+    ['planner-alv-perform', 'process-events'],
     ['planner-alv-data', 'process-top'],
     ['planner-alv-control', 'process-init'],
     ['planner-alv-status', 'process-status'],
@@ -1407,12 +1461,13 @@ ENDCLASS.`,
         note: '열을 직접 지정하거나 MERGE로 전체 목록을 만든 뒤 원하는 열을 수정하세요.',
         features: CATALOG_SNIPPETS
       }, {
+        id: 'methods', title: 'ALV Grid Method',
+        note: 'GET_SELECTED_ROWS로 행 번호를 받으려면 ALV Grid에서 행 전체를 선택하세요. Cell 하나만 선택하면 ET_ROW_NO가 비어 있어요.',
+        features: METHOD_SNIPPETS
+      }, {
         id: 'events', title: 'Event Handler · Cell 클릭, Context Menu, Toolbar Button, List Button',
         note: 'C01 Include에서 LCL_EVENT_HANDLER를 선언하고 구현한 뒤 O01의 INIT_ALV에서 SET HANDLER로 등록하세요.',
-        features: [...EVENT_SNIPPETS, ...LIST_BUTTON_SNIPPETS],
-        tabs: [...EVENT_SNIPPETS, {
-          tabGroup: 'Events', tabLabel: 'List Button', title: '행마다 Button 넣기', children: LIST_BUTTON_SNIPPETS
-        }]
+        features: [...EVENT_SNIPPETS, ...LIST_BUTTON_SNIPPETS]
       }]
     },
     screen: {
@@ -1463,7 +1518,34 @@ DATA: gt_domain TYPE TABLE OF dd07v,
   MODIFY gt_${table} FROM gs_${table} TRANSPORTING custtype_txt.
 ENDLOOP.`;
   }
+  function detailForm(clicked, carrier) {
+    const parameter = clicked ? ' USING pv_row_id TYPE lvc_s_roid-row_id' : '';
+    return `FORM show_detail${parameter}.\n${detailBody(clicked, carrier)}\nENDFORM.`;
+  }
+  function detailHandler(hotspot) {
+    const method = hotspot ? 'on_hotspot' : 'on_double_click';
+    const columnCheck = hotspot ? "    CHECK e_column_id-fieldname = 'CONNID'.\n" : '';
+    return `CLASS lcl_event_handler IMPLEMENTATION.
+  METHOD ${method}.
+${columnCheck}    PERFORM show_detail USING es_row_no-row_id.
+  ENDMETHOD.
+ENDCLASS.`;
+  }
   const plannerParts = new Map(Object.entries({
+    'detail-top-carrier': COPY_TARGETS.get('process-selected-rows-declarations').code + '\nDATA gv_carrname TYPE scarr-carrname.',
+    'detail-command': `    WHEN 'DETAIL'.
+      PERFORM show_detail.`,
+    'detail-handler-hotspot': detailHandler(true),
+    'detail-handler-double': detailHandler(false),
+    'detail-form-select-row': detailForm(false, false),
+    'detail-form-select-carrier': detailForm(false, true),
+    'detail-form-event-row': detailForm(true, false),
+    'detail-form-event-carrier': detailForm(true, true),
+    'detail-back-pai': '  MODULE user_command_0200.',
+    'detail-back': `  IF ok_code = 'BACK'.
+    CLEAR ok_code.
+    LEAVE TO SCREEN 0.
+  ENDIF.`,
     'domain-report-top': domainColumns('output'),
     'domain-screen-top': domainColumns('data') + '\nDATA gt_fcat TYPE lvc_t_fcat.',
     'domain-values': `CALL FUNCTION 'GET_DOMAIN_VALUES'
@@ -1550,7 +1632,7 @@ ENDCASE.`,
           WHERE cancelled = 'X'.
     ENDCASE.
 ENDCASE.`,
-    'ok-code-top': 'DATA ok_code LIKE sy-ucomm.',
+    'ok-code-top': alv.screen.command,
     'ok-code-flow': `PROCESS BEFORE OUTPUT.
   MODULE clear_ok_code.
 
@@ -1573,8 +1655,9 @@ PROCESS AFTER INPUT.
 PERFORM set_fieldcatalog.`,
     'grid-pbo': `PROCESS BEFORE OUTPUT.
   MODULE init_alv.`,
-    'grid-report-start': `PERFORM get_data.
-CALL SCREEN 0100.`,
+    'grid-report-start': alv.reportStart,
+    'grid-screen-select': alv.screenSelect,
+    'grid-screen-display': displayLoop,
     'grid-screen-start': `CASE ok_code.
   WHEN 'SCH'.
     CLEAR ok_code.
@@ -1617,13 +1700,24 @@ ENDLOOP.`
   const trigger = document.getElementById('openFoundationBtn');
   const shell = document.getElementById('appShell');
 
-  // Only published modes and ALV cards are valid destinations.
-  const modeHash = id => id === 'alv' ? '#foundation' : '#foundation/' + id;
+  // Keep the original setup code (including its commented expansion points).
+  // Other cards remain available to Planner actions and existing bookmarks.
+  const setupCards = new Map(['main', 'top', 's01', 'events', 'flow', 'status', 'clear', 'init', 'buttons', 'select']
+    .map(name => 'process-' + name).map(id => [id, COPY_TARGETS.get(id)]));
   const cardHash = id => '#foundation/alv/' + id;
-  const views = new Map(Object.keys(modes).map(mode => [modeHash(mode), { mode }]));
+  const home = { snippet: setupCards.get('process-main') };
+  const views = new Map([
+    ['#foundation', home],
+    ['#foundation/screen', { planner: 'screen' }],
+    ['#foundation/report', { planner: 'report' }]
+  ]);
   for (const group of modes.alv.groups) {
-    for (const snippet of group.features) views.set(cardHash(snippet.id), { mode: 'alv', snippet });
+    for (const snippet of group.features) {
+      views.set(cardHash(snippet.id), setupCards.has(snippet.id) ? { snippet } : { planner: snippet.id });
+    }
   }
+  // Bookmarks for the former Event Include now open the Main Program block.
+  views.set(cardHash('process-e01'), views.get(cardHash('process-events')));
   const isPageHash = hash => views.has(hash);
   function snippetHash(id) {
     const hash = cardHash(PLANNER_SNIPPETS.get(id));
@@ -1718,20 +1812,30 @@ ENDLOOP.`
     return html.replace(/<\/span>$/, () => `<span class="foundation-example">"예 ${esc(value)}</span></span>`);
   }
 
+  const componentAssignment = row => row?.match(/^\*? +(gs_layout|ls_fcat)-([\w-]+) = /);
+  function templateFor(id, raw) {
+    return window.CodeWikiPlannerTemplates?.template(id, raw) || { code: raw };
+  }
   function renderCodeHtml(raw, feature) {
+    const template = templateFor(feature.id, raw);
+    raw = template.code;
     const renderer = window.CodeWikiApp?.renderEditorCode;
     let html = typeof renderer === 'function' ? renderer(raw, true, true) : esc(raw);
     const source = raw.split('\n');
     if (feature.structure) {
       html = html.replace(/<span class="sap-code-number" aria-hidden="true">(\d+)<\/span>/g, (gutter, n) => {
-        const assignment = source[n - 1]?.match(/^\*? +(gs_layout|ls_fcat)-([\w-]+) = /);
+        const assignment = componentAssignment(source[n - 1]);
         if (!assignment) return gutter;
         const label = assignment[2].toUpperCase() + ' ' + n + '행 복사';
         return `<button type="button" class="sap-code-number foundation-line-copy" data-copy-line="${n}" data-source="${feature.id}" aria-label="${label}" title="${label}">${n}</button>`;
       }).replace(/(\* +(?:")?(?:gs_layout|ls_fcat)-)([\w-]+)/g, '$1<b>$2</b>');
     }
     // Mark only escaped template names, leaving the original clipboard text intact.
-    const examples = { ...flightExamples, ...examplesBySnippet[feature.id] };
+    const baseId = feature.id === 'grid-screen-display' ? 'process-select' :
+      feature.id.startsWith('gs_layout-') ? 'process-layout' :
+      feature.id.startsWith('ls_fcat-') ? 'process-fieldcatalog' :
+        feature.id.replace(/-(declarations|registration)$/, '');
+    const examples = { ...flightExamples, ...examplesBySnippet[baseId], ...template.examples };
     return html.replace(/&lt;[A-Z][A-Z0-9_]*&gt;/g, '<mark>$&</mark>')
       .split('\n').map((row, index) => showInputExample(row, source[index], examples)).join('\n');
   }
@@ -1784,13 +1888,65 @@ ENDLOOP.`
   function openSnippet(id) {
     const hash = snippetHash(id);
     if (!hash || !host || !trigger || !hasCurrentAccess()) return false;
-    if (window.location.hash === hash) revealSnippet(views.get(hash));
+    const view = views.get(hash);
+    if (view.planner) return !!window.CodeWikiPlanner?.openFoundationAction?.(view.planner);
+    if (window.location.hash === hash) revealSnippet(view);
     else window.location.hash = hash;
     return true;
   }
 
   // Reuse the same template, examples and clipboard formatting in the planner.
   const plannerSource = id => hasCurrentAccess() && (COPY_TARGETS.get(id)?.code || plannerParts.get(id));
+
+  function detailSteps(trigger, source) {
+    if (!hasCurrentAccess() || !['select', 'double', 'hotspot'].includes(trigger) || !['row', 'carrier'].includes(source)) return [];
+    const carrier = source === 'carrier';
+    const selected = trigger === 'select';
+    const hotspot = trigger === 'hotspot';
+    const steps = [];
+    const add = (key, where, instruction, note, snippet) =>
+      steps.push({ key: 'detail-' + key, where, instruction, note, snippet });
+
+    add('top-' + source, 'TOP', '상세 화면용 Work Area 선언하기',
+      'Screen 0100의 GT_DATA에서 한 행을 읽어요. TOP Include에 없는 선언만 추가하세요.',
+      carrier ? 'detail-top-carrier' : 'process-selected-rows-declarations');
+    add('screen-' + source, 'SE51 · 0200', '상세 필드와 뒤로 버튼 배치하기',
+      'Layout → F6에서 화면용 Structure의 필드를 가져오세요.' +
+      (carrier ? ' Get from Program에서 추가 조회 결과를 담을 변수도 가져오세요.' : '') +
+      ' 뒤로 버튼의 Function Code는 BACK, OK 필드는 OK_CODE로 정하세요.');
+    if (selected) {
+      add('button', 'SE41 · S100', '목록에 상세 조회 버튼 추가하기',
+        'Screen 0100에서 쓰는 GUI Status의 Application Toolbar에 Function Code가 DETAIL인 버튼을 만들고 Activate하세요.');
+      add('command', 'I01 · PAI', '상세 조회 버튼을 눌렀을 때만 실행하기',
+        'USER_COMMAND_0100의 CASE ok_code 안에서 WHEN OTHERS 또는 ENDCASE 앞에 넣으세요.', 'detail-command');
+    } else {
+      const id = hotspot ? 'process-hotspot' : 'process-double-click';
+      const event = hotspot ? 'HOTSPOT_CLICK' : 'DOUBLE_CLICK';
+      if (hotspot) {
+        add('column', 'F01 · SET_FIELDCATALOG', '특정 열에 HOTSPOT 설정하기',
+          'TOP에서 GT_FCAT의 주석을 푸세요. LS_FCAT에 대상 열을 채우는 코드가 없으면 ‘열 제목과 표시 방식 바꾸기’부터 진행하세요. 아래 줄은 대상 열의 APPEND 직전에 넣고 INIT_ALV에서 PERFORM set_fieldcatalog와 IT_FIELDCATALOG = gt_fcat을 켜세요.', 'catalog-hotspot');
+      }
+      add('declare-' + trigger, 'C01 · DEFINITION', event + '을 받을 Method 선언하기',
+        'TOP 다음, O01 앞에 C01 Include를 두세요. 기존 Class에는 PUBLIC SECTION에 CLASS-METHODS만 추가하세요.', id + '-declarations');
+      add('handler-' + trigger, 'C01 · IMPLEMENTATION', hotspot ? '지정한 열을 클릭했을 때 행 번호 넘기기' : '더블클릭한 행 번호 넘기기',
+        '기존 Class에는 METHOD부터 ENDMETHOD까지 넣으세요. 이미 같은 Method가 있다면 본문만 바꾸세요.', 'detail-handler-' + trigger);
+      add('register-' + trigger, 'O01 · INIT_ALV', 'Grid에 ' + event + ' 연결하기',
+        'GO_ALV_GRID 생성 직후, SET_TABLE_FOR_FIRST_DISPLAY 전에 등록하세요.', id + '-registration');
+    }
+    const form = 'form-' + (selected ? 'select-' : 'event-') + source;
+    add(form, 'F01 · SHOW_DETAIL', carrier ? '선택한 행의 키로 추가 조회 후 0200 열기' : '한 행을 화면용 Work Area에 담고 0200 열기',
+      '다른 FORM 바깥에 넣으세요. ' + (selected ? 'GET_SELECTED_ROWS로 선택한 행이 한 개인지 확인해요.' : 'Event에서 받은 행 번호로 GT_DATA를 읽어요.') +
+      (carrier ? ' 현재 행의 키로 다른 DB Table에서 값을 조회해요.' : ''), 'detail-' + form);
+    add('back-pai', '0200 · PAI', '뒤로 버튼을 처리할 MODULE 연결하기',
+      'Screen 0200의 Flow Logic에서 PROCESS AFTER INPUT 아래에 넣으세요.', 'detail-back-pai');
+    add('back', 'I01 · USER_COMMAND_0200', '뒤로 버튼으로 목록에 돌아가기',
+      'USER_COMMAND_0200의 MODULE과 ENDMODULE 사이에 넣으세요.', 'detail-back');
+    add('test-' + trigger + '-' + source, 'F8 · 확인', '선택한 행과 상세 화면의 값 비교하기',
+      (selected ? '행을 선택하지 않거나 여러 행을 선택하면 안내만, 한 행 전체를 선택하면 0200이 떠야 해요.' :
+        hotspot ? '지정한 열을 클릭할 때만 0200이 떠야 해요.' : '행을 미리 선택하지 않고 더블클릭해서 0200을 여세요.') +
+      ' 정렬 후에도 선택한 행의 키가 일치하는지 확인하세요.' + (carrier ? ' 추가로 조회한 값도 확인하세요.' : '') + ' 뒤로 누르면 0100으로 돌아가야 해요.');
+    return steps;
+  }
 
   // Search the actual cards, so reordering them or adding a template does not
   // require another copy of its code or title in the planner.
@@ -1808,13 +1964,14 @@ ENDLOOP.`
     const areas = scope === 'screen' ? ['screen', 'alv'] : ['report', 'alv'];
     for (const area of areas) for (const group of modes[area].groups) {
       for (const f of group.features) {
-        if (area === 'alv' && scope === 'screen' && ['process-e01', 'process-main'].includes(f.id)) continue;
+        if (area === 'alv' && scope === 'screen' && ['process-events', 'process-main', 'process-s01'].includes(f.id)) continue;
         const names = [f.id, f.title, f.tabLabel, f.term, f.structure, f.title.match(/MODULE (\w+)/)?.[1]];
         if (!names.some(name => normalizeTerm(name) === key)) continue;
         const where = area === 'alv' ? f.title.split(' · ').slice(0, 2).join(' · ') :
           f.id === 'screen-field-chain' ? 'Flow Logic · PAI' : group.title;
         return {
           id: f.id, title: f.title, where, note: f.note, declarations: !!f.declarations,
+          declarationTitle: f.declarationTitle, declarationNote: f.declarationNote,
           registration: !!f.registration, doc: f.doc, tab: f.tab, term: f.term
         };
       }
@@ -1823,13 +1980,23 @@ ENDLOOP.`
   }
 
   function plannerCode(id) {
+    id = PLANNER_SNIPPETS.get(id) || id;
     const code = plannerSource(id);
-    return code ? renderCodeHtml(code, { id: id.replace(/-(declarations|registration)$/, '') }) : '';
+    return code ? renderCodeHtml(code, {
+      id,
+      structure: COPY_TARGETS.get(id)?.structure
+    }) : '';
   }
 
-  async function copyPlannerCode(id) {
-    const code = plannerSource(id);
-    return code ? copyText(code) : false;
+  async function copyPlannerCode(id, line) {
+    id = PLANNER_SNIPPETS.get(id) || id;
+    const raw = plannerSource(id);
+    if (!raw) return false;
+    const { code } = templateFor(id, raw);
+    if (line === undefined) return copyText(code);
+    if (!COPY_TARGETS.get(id)?.structure || !['number', 'string'].includes(typeof line) || !/^[1-9]\d*$/.test(line)) return false;
+    const row = code.split('\n')[Number(line) - 1];
+    return componentAssignment(row) ? copyText(row) : false;
   }
 
   async function copyText(text) {
@@ -1874,99 +2041,49 @@ ENDLOOP.`
     }, 1800));
   }
 
-  function renderPart(feature, key, title, label, note) {
-    if (!feature[key]) return '';
-    return `<div class="foundation-declarations">
-      <div class="foundation-declarations-head">
-        <strong>${esc(title)}</strong>
-        <button type="button" class="toss-chip-btn" data-copy-target="${feature.id}-${key}" aria-label="${esc(feature.title)} ${esc(label)}">${esc(label)}</button>
-      </div>
-      <p class="foundation-declarations-note">${esc(note)}</p>
-      <div class="block-code-wrap foundation-snippet-code"><pre><code>${renderCodeHtml(feature[key], feature)}</code></pre></div>
-    </div>`;
-  }
-
-  function renderSource(feature) {
-    return `${feature.structure ? `<p class="foundation-component-note">줄 번호를 누르면 한 줄만 복사돼요. <code>*</code>로 시작하는 줄은 선택 사항이고 <code>* "</code>는 설명입니다. 시스템별 차이는 SE11에서 ${feature.structure}의 Components를 확인하세요.</p>` : ''}
-      <div class="block-code-wrap foundation-snippet-code${feature.structure ? ' foundation-components' : ''}"><pre><code>${renderCodeHtml(feature.code, feature)}</code></pre></div>
-      ${renderPart(feature, 'registration', 'O01 · INIT_ALV · Grid 생성 성공 직후', 'SET HANDLER 복사',
-        'SET_TABLE_FOR_FIRST_DISPLAY 호출 전에 등록하세요. FOR 뒤에는 방금 생성한 Grid를 쓰세요. 필기의 GO_ALV가 여기서는 GO_ALV_GRID입니다.')}
-      ${feature.steps ? `<ol class="foundation-snippet-note foundation-steps">${feature.steps.map(step => `<li>${esc(step)}</li>`).join('')}</ol>` : ''}
-      <a class="foundation-snippet-link wiki-link" href="#doc/${feature.doc}${feature.tab ? '/' + feature.tab : ''}" data-doc="${feature.doc}"${feature.tab ? ' data-doc-tab="' + feature.tab + '"' : ''} data-doc-term="${esc(feature.term)}">개념 보기 →</a>`;
-  }
-
   function renderFeature(feature) {
     return `
       <article class="foundation-snippet" aria-labelledby="foundation-${feature.id}">
         <div class="foundation-snippet-head">
-          <h3 id="foundation-${feature.id}">${esc(feature.title)}${feature.optional ? ' <small>필요할 때</small>' : ''}</h3>
-          <button type="button" class="toss-chip-btn" data-copy-target="${feature.id}" aria-label="${esc(feature.title)} ${esc(feature.copyLabel || '코드 복사')}">${esc(feature.copyLabel || (feature.declarations ? '실행 코드 복사' : '복사'))}</button>
+          <h3 id="foundation-${feature.id}">${esc(feature.title)}</h3>
+          <button type="button" class="toss-chip-btn" data-copy-target="${feature.id}" aria-label="${esc(feature.title)} 코드 복사">복사</button>
         </div>
         <p class="foundation-snippet-note">${esc(feature.note)}</p>
-        ${renderPart(feature, 'declarations', feature.declarationTitle || '필요한 변수 선언',
-          feature.declarationLabel || '선언 복사', feature.declarationNote || '이 선언 코드는 Program 위쪽 선언부에 한 번 넣으세요.')}
-        ${renderSource(feature)}
+        <div class="block-code-wrap foundation-snippet-code"><pre><code>${renderCodeHtml(feature.code, feature)}</code></pre></div>
+        ${feature.steps ? `<ol class="foundation-snippet-note foundation-steps">${feature.steps.map(step => `<li>${esc(step)}</li>`).join('')}</ol>` : ''}
+        <a class="foundation-snippet-link wiki-link" href="#doc/${feature.doc}${feature.tab ? '/' + feature.tab : ''}" data-doc="${feature.doc}"${feature.tab ? ' data-doc-tab="' + feature.tab + '"' : ''} data-doc-term="${esc(feature.term)}">개념 보기 →</a>
       </article>
     `;
   }
 
   function renderAlvTabs(selected) {
     const rows = new Map();
-    for (const group of modes.alv.groups) {
-      for (const feature of group.tabs || group.features) {
-        const label = feature.tabGroup || group.title;
-        if (!rows.has(label)) rows.set(label, []);
-        rows.get(label).push(feature);
-      }
+    for (const feature of setupCards.values()) {
+      if (!rows.has(feature.tabGroup)) rows.set(feature.tabGroup, []);
+      rows.get(feature.tabGroup).push(feature);
     }
-    const link = feature => {
-      if (feature?.children) {
-        const current = feature.children.includes(selected) ? ' aria-current="location"' : '';
-        return `<a class="foundation-alv-tab foundation-alv-parent" href="${cardHash(feature.children[0].id)}"${current} title="${esc(feature.title)}">${esc(feature.tabLabel)}</a>`;
-      }
-      const href = feature ? cardHash(feature.id) : modeHash('alv');
-      const caption = feature?.tabLabel || feature?.title || '전체';
-      return `<a class="foundation-alv-tab" href="${href}"${feature === selected ? ' aria-current="page"' : ''} title="${esc(feature?.title || 'ALV 코드 전체 보기')}">${esc(caption)}${feature?.structure ? ` · ${feature.structure}` : ''}</a>`;
-    };
+    const link = feature => `<a class="foundation-alv-tab" href="${cardHash(feature.id)}"${feature === selected ? ' aria-current="page"' : ''} title="${esc(feature.title)}">${esc(feature.tabLabel)}</a>`;
     return `<nav class="foundation-alv-tabs" aria-label="ALV 코드 선택">
-      ${Array.from(rows, ([label, features], i) => {
-        const parent = features.find(feature => feature.children?.includes(selected));
-        return `
+      ${Array.from(rows, ([label, features]) => `
         <div class="foundation-alv-row">
           <span>${esc(label)}</span>
-          <div>
-            ${i === 0 ? link() : ''}${features.map(link).join('')}
-            ${parent ? `<div class="foundation-alv-subtabs" role="group" aria-label="${esc(parent.tabLabel)}">${parent.children.map(link).join('')}</div>` : ''}
-          </div>
-        </div>`;
-      }).join('')}
+          <div>${features.map(link).join('')}</div>
+        </div>`).join('')}
     </nav>`;
   }
 
-  function render({ mode: activeMode, snippet }) {
+  function render({ snippet }) {
     if (!host || !session) return;
-    const { groups: currentGroups, intro } = modes[activeMode];
     host.innerHTML = `
       <header class="foundation-header">
         <h1>파운데이션</h1>
-        <p>${esc(intro)} <strong>노란색 <mark>&lt;FIELD&gt;</mark>는 꺾쇠까지 바꾸세요.</strong> 초록색 예시는 복사되지 않아요.</p>
-        <div class="foundation-mode-tabs" role="tablist" aria-label="파운데이션 프로그램 유형">
-          ${Object.entries(modes).map(([id, mode]) => `<a href="${modeHash(id)}" class="foundation-mode-tab${activeMode === id ? ' active' : ''}" role="tab" aria-selected="${activeMode === id}" data-foundation-mode="${id}">${esc(mode.label)}</a>`).join('')}
-        </div>
-        ${activeMode === 'alv' ? `
-          ${renderAlvTabs(snippet)}
-          <a class="foundation-snippet-link wiki-link" href="#doc/bc405-04/l1" data-doc="bc405-04" data-doc-tab="l1" data-doc-term="Layout Variant">ALV Design · Layout Variant와 저장 범위 보기 →</a>` : ''}
+        <p>${esc(modes.alv.intro)} <strong>노란색 <mark>&lt;FIELD&gt;</mark>는 꺾쇠까지 바꾸세요.</strong> 초록색 예시는 복사되지 않아요.</p>
+        ${renderAlvTabs(snippet)}
+        ${window.CodeWikiTelemetry?.isMenuEnabled?.('page:planner') === false ? '' :
+          '<a class="foundation-snippet-link" href="#planner">코드플래너에서 추가 기능 찾기 →</a>'}
         <span id="foundationCopyStatus" class="foundation-copy-status" role="status" aria-live="polite"></span>
       </header>
-      ${snippet ? renderFeature(snippet) : currentGroups.map((group, index) => `
-        <section class="foundation-group" aria-labelledby="foundation-group-${group.id}">
-          <header class="foundation-group-head">
-            <h2 id="foundation-group-${group.id}">${currentGroups.length > 1 ? String(index + 1).padStart(2, '0') + ' · ' : ''}${group.event ? `<code class="foundation-group-code">${esc(group.event)}</code>` : esc(group.title)}</h2>
-            <p>${esc(group.note)}</p>
-          </header>
-          <div class="foundation-snippets">${group.features.map(renderFeature).join('')}</div>
-        </section>
-      `).join('')}
+      ${renderFeature(snippet)}
     `;
   }
 
@@ -1987,8 +2104,12 @@ ENDLOOP.`
 
   function route() {
     if (!host || !trigger) return;
-    const view = views.get(window.location.hash);
-    const open = visible();
+    const destination = views.get(window.location.hash);
+    const moved = destination?.planner && hasCurrentAccess() &&
+      window.CodeWikiPlanner?.openFoundationAction?.(destination.planner);
+    // If Planner is locked, keep the setup instructions available.
+    const view = destination?.planner ? home : destination;
+    const open = !moved && visible();
     const entering = open && host.hidden;
     host.hidden = !open;
     shell?.classList.toggle('foundation-hidden', open);
@@ -2000,18 +2121,14 @@ ENDLOOP.`
     document.getElementById('quizModeBtn')?.classList.add('hidden');
     if (!entering && renderedView === view) return;
     const focused = host.contains?.(document.activeElement) ? document.activeElement : null;
-    const focusTab = focused?.hasAttribute('data-foundation-mode');
-    const focusAlv = focused?.closest?.('.foundation-alv-tabs') && view.mode === 'alv';
+    const focusAlv = focused?.closest?.('.foundation-alv-tabs');
     if (renderedView !== view) render(view);
     renderedView = view;
     if (focusAlv) {
       // Keep the selector in place when switching cards inside Foundation.
       host.querySelector('.foundation-alv-tab[aria-current="page"]')?.focus({ preventScroll: true });
-    } else if (view.snippet) revealSnippet(view);
-    else {
-      if (focusTab) host.querySelector(`[data-foundation-mode="${view.mode}"]`)?.focus({ preventScroll: true });
-      window.scrollTo?.({ top: 0, behavior: 'instant' });
-    }
+    } else if (view !== home) revealSnippet(view);
+    else window.scrollTo?.({ top: 0, behavior: 'instant' });
   }
 
   function setUser(user) {
@@ -2054,22 +2171,19 @@ ENDLOOP.`
   }
 
   host?.addEventListener('click', e => {
-    if (!visible()) return;
-    const copyBtn = e.target?.closest?.('[data-copy-target]') || e.target?.closest?.('[data-copy-line]');
+    if (!visible() || !hasCurrentAccess()) return;
+    const copyBtn = e.target?.closest?.('[data-copy-target]');
     if (!copyBtn || copyBtn.disabled) return;
-    const { copyTarget, copyLine, source } = copyBtn.dataset;
-    const snippet = COPY_TARGETS.get(copyTarget || source);
-    if (!snippet) return;
-    const text = copyLine && snippet.structure ? snippet.code.split('\n')[Number(copyLine) - 1] : snippet.code;
-    if (!text) return;
+    const snippet = setupCards.get(copyBtn.dataset.copyTarget);
+    if (!snippet || renderedView?.snippet !== snippet) return;
     const copyingSession = session;
     const copyingView = renderedView;
     copyBtn.disabled = true;
-    void copyText(text).then(ok => {
+    void copyText(templateFor(snippet.id, snippet.code).code).then(ok => {
       if (session !== copyingSession || renderedView !== copyingView || !visible()) return;
       if (ok) {
-        flashButton(copyBtn, copyLine ? '완료' : '복사됨');
-        announceStatus(`${snippet.title} ${copyLine ? copyLine + '행 ' : ''}복사 완료`);
+        flashButton(copyBtn, '복사됨');
+        announceStatus(`${snippet.title} 복사 완료`);
       } else {
         announceStatus('복사하지 못했습니다. 코드를 직접 선택해 복사해 주세요.');
       }
@@ -2090,6 +2204,8 @@ ENDLOOP.`
     isPageHash,
     snippetHash,
     openSnippet,
+    hasCurrentAccess,
+    detailSteps,
     plannerComponent,
     plannerFeature,
     plannerCode,

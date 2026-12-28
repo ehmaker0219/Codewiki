@@ -12,14 +12,14 @@
   const ALLOWED_FETCH_MIMES=new Set(['image/webp','image/jpeg','image/png']);
   const MAX_RAW_IMAGE_BYTES=15*1024*1024,MAX_IMAGE_EDGE=1400,MAX_BASE64_LENGTH=680000,MAX_IMAGE_BATCH=10,FETCH_CHUNK_SIZE=8;
   const visible=()=>Boolean(session||previewStudent)&&window.location.hash==='#study';
-  const savedDateFormat=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  const savedDateFormat=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'});
   const noteTitleFormat=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'2-digit',month:'2-digit',day:'2-digit',weekday:'long'});
   function defaultNoteTitle() {
     if(!session||session.id!==window.CodeWikiFoundation?.OWNER_ID)return '';
     const parts=Object.fromEntries(noteTitleFormat.formatToParts(new Date()).map(({type,value})=>[type,value]));
     return `${parts.year}${parts.month}${parts.day} ${parts.weekday}`;
   }
-  const date=value=>{if(!value)return '새 노트';const parsed=new Date(value);return Number.isNaN(parsed.getTime())?'—':savedDateFormat.format(parsed);};
+  const date=value=>{if(!value)return '';const parsed=new Date(value);return Number.isNaN(parsed.getTime())?'':savedDateFormat.format(parsed);};
   const byId=id=>host.querySelector('#'+id);
   const titleCollator=new Intl.Collator('ko',{numeric:true,sensitivity:'base'});
   function titleDate(title) {
@@ -396,7 +396,8 @@
       <div id="studyFolders" class="study-folders"></div><p id="studyListStatus" role="status"></p><button type="button" id="studyRetryList" class="toss-chip-btn" hidden>목록 다시 불러오기</button><div id="studyList" class="study-list"></div></div></aside>
       <section class="study-notebook"><div id="studyEmpty" class="study-empty"><span aria-hidden="true">✎</span><h2>첫 페이지를 펼쳐 보세요</h2><p>새 노트를 만들거나 메모장 파일을 가져오세요.</p></div>
       <div id="studyEditor" hidden><div class="study-note-heading"><label class="sr-only" for="studyTitle">노트 제목</label><input id="studyTitle" class="study-title" maxlength="120" placeholder="노트 제목">
-      <div class="study-note-actions" role="group" aria-label="노트 작업"><button type="button" id="studyDelete" class="study-action-icon study-delete-icon" aria-label="노트 삭제" title="노트 삭제">${line('M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6M14 10v6')}</button><span class="study-action-divider" aria-hidden="true"></span><button type="button" id="studyDownload" class="toss-chip-btn study-action-icon" aria-label="노트 내려받기" title="노트 내려받기">${line('M12 3v12m-5-5 5 5 5-5M5 16v5h14v-5')}</button><button type="button" id="studySave" class="toss-primary-btn study-action-icon" aria-label="저장" title="저장" aria-busy="false"><span class="study-save-symbol">${icon('<path d="M5 3h12l4 4v14H3V3h2Z"/><path d="M7 3v6h9V3M7 21v-8h10v8M13 5v2"/>')}</span><span class="study-save-spinner" aria-hidden="true"></span></button></div></div>
+      <div class="study-note-actions" role="group" aria-label="노트 작업"><button type="button" id="studyDelete" class="study-action-icon study-delete-icon" aria-label="노트 삭제" title="노트 삭제">${line('M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6M14 10v6')}</button><span class="study-action-divider" aria-hidden="true"></span><button type="button" id="studyDownload" class="toss-chip-btn study-action-icon" aria-label="노트 내려받기" title="노트 내려받기">${line('M12 3v12m-5-5 5 5 5-5M5 16v5h14v-5')}</button>
+      <button type="button" id="studySave" class="toss-primary-btn study-action-icon" aria-label="저장" title="저장" aria-busy="false"><span class="study-save-symbol">${icon('<path d="M5 3h12l4 4v14H3V3h2Z"/><path d="M7 3v6h9V3M7 21v-8h10v8M13 5v2"/>')}</span><span class="study-saved-symbol">${line('M5 12l4 4L19 6')}</span><span class="study-save-spinner" aria-hidden="true"></span><span id="studySaveLabel">저장</span></button></div></div>
       <div id="studyFolderMove" class="study-folder-move"></div>
       <div class="study-editor-meta"><span id="studyStatus" role="status" aria-live="polite"></span></div>
       <div class="study-editor-tools">
@@ -546,24 +547,38 @@
     if(byId('studyTableTools').hidden)host.querySelectorAll('.study-table-menu[open]').forEach(menu=>menu.open=false);
     byId('studyCount').textContent=editor.text().length.toLocaleString('ko-KR')+'자';
   }
+  function updateSaveState(newerVersion) {
+    const busy=store.busy||saveAfterImages;
+    const canSave=store.dirty||uploadingImages>0;
+    const savedAt=date((newerVersion||store.current)?.updated_at);
+    const status=saveAfterImages?'이미지 삽입 후 저장 예정':store.status||
+      (store.busy?'저장 중…':store.dirty?(store.current.revision?'저장 필요':'아직 저장하지 않음'):'');
+    const message=[imageUploadMessage,status,newerVersion&&!store.conflicted?'서버에 더 최근 저장본이 있어요.':'',
+      savedAt?'마지막 저장 '+savedAt:''].filter(Boolean).join(' · ');
+    const statusEl=byId('studyStatus');
+    if(statusEl.textContent!==message)statusEl.textContent=message;
+    const saveButton=byId('studySave');
+    const saveLabel=saveAfterImages?'저장 대기':store.busy?'저장 중…':store.conflicted?'현재 글로 저장':canSave?'저장':'저장됨';
+    saveButton.disabled=busy||!canSave;
+    saveButton.setAttribute('aria-busy',String(busy));
+    saveButton.setAttribute('aria-label',saveLabel);
+    const labelEl=byId('studySaveLabel');
+    if(labelEl.textContent!==saveLabel)labelEl.textContent=saveLabel;
+    saveButton.title=saveButton.disabled?saveLabel:saveLabel+' ('+(/Mac|iPhone|iPad/.test(window.navigator?.platform||'')?'⌘':'Ctrl')+'+S)';
+  }
   function update() {
     if(!store||!byId('studyStatus'))return;
-    const savedAt=store.current?.updated_at;
-    const saveStatus=saveAfterImages?'이미지 삽입 후 저장 예정':uploadingImages&&!store.dirty?'':store.status;
-    byId('studyStatus').textContent=[imageUploadMessage,saveStatus,savedAt?'마지막 저장 '+date(savedAt):''].filter(Boolean).join(' · ');
-    const saveButton=byId('studySave');
-    const saveLabel=saveAfterImages?'이미지 삽입 후 저장 예정':store.busy?'저장 중…':store.conflicted?'현재 글로 저장':store.dirty||uploadingImages?'저장':'저장됨';
-    saveButton.disabled=store.busy||saveAfterImages;
-    saveButton.setAttribute('aria-busy',String(saveButton.disabled));
-    saveButton.setAttribute('aria-label',saveLabel);
-    saveButton.title=saveLabel+' ('+(/Mac|iPhone|iPad/.test(window.navigator?.platform||'')?'⌘':'Ctrl')+'+S)';
+    const index=store.current?notes.findIndex(n=>n.id===store.current.id):-1;
+    const previous=notes[index];
+    // A restored draft keeps its original write revision, even if the list has a newer save.
+    const newerVersion=previous?.revision>store.current?.revision?previous:null;
+    updateSaveState(newerVersion);
+    if(newerVersion)return;
     if(store.current&&store.current.revision){
       const titleInput=byId('studyTitle');
       if(!store.dirty&&titleInput&&titleInput.value!==store.current.title)titleInput.value=store.current.title;
       // Server-confirmed metadata (revision/timestamp) also updates the list while
       // the user keeps typing during a save; the unsaved title stays in the editor.
-      const index=notes.findIndex(n=>n.id===store.current.id);
-      const previous=notes[index];
       const note={...store.current,body:undefined,title:store.dirty?(previous?.title??store.current.title):store.current.title};
       if(previous&&previous.title===note.title&&previous.updated_at===note.updated_at&&previous.revision===note.revision)return;
       // Selection and save timestamps never affect title-based list ordering.
@@ -623,8 +638,15 @@
       const data=await s.call('cw_list_study_notes');if(store!==s||loadVersion!==version)return;
       // Preserve saves/deletions completed while this older list was in flight.
       const merged=new Map((data||[]).map(note=>[note.id,note]));
-      changes.forEach((note,id)=>{if(note)merged.set(id,note);else merged.delete(id);});
+      changes.forEach((note,id)=>{
+        if(!note)merged.delete(id);
+        else if(!merged.has(id)||note.revision>=merged.get(id).revision)merged.set(id,note);
+      });
       notes=[...merged.values()];byId('studyListStatus').textContent='';
+      if(s.current){
+        const latest=merged.get(s.current.id);
+        updateSaveState(latest?.revision>s.current.revision?latest:null);
+      }
       // Open the most recently edited note only on an empty workspace. A restored
       // draft or a note chosen/created while loading always takes precedence.
       if(!s.current&&!transition&&visible()&&notes.length){

@@ -511,7 +511,7 @@ function exerciseCards(page) {
 
   window.CodeWikiFoundation = {plannerCode: id => '<span>' + id + '</span>'};
   search('fi');
-  assert.match(active(), /Domain Fixed Value[\s\S]*domain-report-top[\s\S]*data-add-topic="domain"/);
+  assert.match(active(), /코드 옆 열에 Domain의 Fixed Value 설명 표시하기[\s\S]*domain-report-top[\s\S]*data-add-topic="domain"/);
   click({action: 'compare-code'});
   assert.match(active(), /원래 코드로[\s\S]*domain-screen/);
   assert.doesNotMatch(box.innerHTML, /data-add-topic/);

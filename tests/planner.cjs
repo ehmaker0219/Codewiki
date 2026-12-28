@@ -9,7 +9,7 @@ for (const name of ['data','class-notes','exam-reviews','lesson-days','decision-
 }
 // Use the same task IDs, shared checks and saved progress as the real checklist.
 class Element {
-  children = []; dataset = {}; parentElement = {}; classList = { toggle() {} };
+  children = []; dataset = {}; parentElement = {}; classList = { toggle() {}, remove() {} };
   firstElementChild = { setAttribute() {} }; lastElementChild = { setAttribute() {} };
   innerHTML = '';
   setAttribute() {}
@@ -154,12 +154,12 @@ async function visit(node) {
     return slot.innerHTML.split('class="cp-quick"')[1].split('</section>')[0];
   };
   const range = await preview('Range Table');
-  assert.match(range, /Report · 선언부[\s\S]*GR_CNUM[\s\S]*START-OF-SELECTION[\s\S]*WHERE id IN gr_cnum/);
+  assert.match(range, /Report · 선언부[\s\S]*Range Table[\s\S]*START-OF-SELECTION[\s\S]*WHERE[\s\S]*IN/);
   assert.doesNotMatch(range, /data-quick-copy|Layout · F6/);
   window.CodeWikiFoundation = { plannerCode: id => '<span>' + id + '</span>' };
   assert.match(await preview('gr_cnum'), /data-quick-copy="customer-range-declarations"[\s\S]*data-quick-copy="customer-range"/);
   const fixedValues = await preview('도메인에 있는 Fixed Value를 옆 행에 표시하고 싶어');
-  assert.match(fixedValues, /Screen Program 코드 보기[\s\S]*S_CUSTTYPE[\s\S]*domain-report-top[\s\S]*INITIALIZATION[\s\S]*domain-values[\s\S]*domain-report-loop/);
+  assert.match(fixedValues, /Screen Program 코드 보기[\s\S]*Value Range[\s\S]*domain-report-top[\s\S]*INITIALIZATION[\s\S]*domain-values[\s\S]*domain-report-loop/);
   assert.match(slot.innerHTML, /data-add-topic="domain"/);
   const list = await preview('List Button');
   assert.match(list, /TOP · TS_DATA[\s\S]*F01 · GET_DATA[\s\S]*SET_LAYOUT[\s\S]*SET_FIELDCATALOG[\s\S]*O01 · INIT_ALV/);
@@ -502,11 +502,9 @@ async function visit(node) {
   assert.deepEqual(savedLists().lists[0], previous.lists[0], 'a different Program preserves the existing work');
 
   // The ALV guide remains checkable, but its steps are not basket entries.
-  const alvButton = elements.get('examAlvToggle');
-  assert.equal(alvButton.hidden, true);
   window.CODEWIKI_PLANNER_STANDALONE = false;
   lists.switchWorkspace(false);
-  assert.equal(alvButton.hidden, false);
+  assert.ok(!elements.has('examAlvToggle'), 'switching to the wiki does not create a separate ALV sidebar tab');
   const beforeGuide = savedLists();
   lists.startAlv();
   assert.ok(!elements.get('alvPanel').hidden);
@@ -538,7 +536,7 @@ async function visit(node) {
   assert.doesNotMatch(panel.innerHTML, /INIT_ALV|data-part="initAlv"/);
   elements.get('examClose').onclick();
   lists.setUser(null);
-  assert.ok(alvButton.hidden);
+  assert.ok(!lists.startAlv() && elements.get('alvPanel').hidden, 'signed-out users cannot reopen ALV');
   lists.setUser({id:'planner-test'});
   lists.startAlv();
   assert.deepEqual(addedGoals(), ['report-start']);
@@ -938,6 +936,121 @@ async function visit(node) {
     vm.runInContext(fs.readFileSync('js/' + name + '.js', 'utf8'), noWidgetCtx);
   }
   assert.equal(typeof noWidgetWin.CodeWikiPlanner?.mountStandalone, 'function', 'planner.js initializes cleanly without app.js/WIKI_WIDGETS');
+
+  // Exercise the full picker with the actual per-account list store. The
+  // setup guide also works for students without access to Foundation cards.
+  assert.ok(html.indexOf('js/planner-setup.js') > html.indexOf('js/alv-template.js'));
+  assert.ok(html.indexOf('js/planner-setup.js') < html.indexOf('js/planner.js'));
+  for (const name of ['planner-basic-actions', 'planner-goals', 'planner-setup', 'planner']) {
+    vm.runInContext(fs.readFileSync('js/' + name + '.js', 'utf8'), model);
+  }
+  const prepHost = new Element();
+  const prepClick = dataset => clickOn(prepHost, dataset);
+  const prepLogin = id => {
+    lists.setUser(null);
+    lists.setUser({ id });
+    window.CodeWikiPlanner.mountStandalone(prepHost, { id });
+  };
+  const firstRun = () => assert.match(prepHost.innerHTML, /data-prep="next" data-value="package"/);
+  const prepNext = async value => {
+    assert.ok(prepHost.innerHTML.includes('data-prep="next" data-value="' + value + '"'), value);
+    await prepClick({ prep: 'next', value });
+  };
+  prepLogin('preparing');
+  await prepClick({scope:'report'});
+  firstRun();
+  assert.doesNotMatch(prepHost.innerHTML, /data-road="pick"|dp-search-input|data-action="alv-guide"/);
+  await prepClick({prep:'actions'});
+  assert.match(prepHost.innerHTML, /어떤 기능을 추가할까요/);
+  assert.equal(lists.plan().prepared.length, 0);
+  await prepClick({prep:'prepare'});
+  await prepNext('package');
+  await prepNext('report');
+  const lastReport = lists.plan();
+  assert.ok(!lists.setPrepared(lastReport, 'flow', true));
+  prepLogin('other-student');
+  await prepClick({scope:'report'});
+  firstRun();
+  prepLogin('preparing');
+  await prepClick({scope:'report'});
+  await prepNext('save');
+  assert.match(prepHost.innerHTML, /START-OF-SELECTION\./);
+  await prepNext('event');
+  await prepClick({prep:'go', value:'event'});
+  await prepClick({prep:'undo', value:'event'});
+  assert.equal(lists.plan().prepared.length, 3);
+  await prepNext('event');
+  await prepNext('activate');
+  await prepNext('run');
+  assert.match(prepHost.innerHTML, /기본 준비 <small>완료[\s\S]*어떤 기능을 추가할까요/);
+  assert.equal(lists.plan().items.length, 0);
+  assert.equal(lists.plan().prepared.length, 6);
+  await prepClick({prep:'prepare'});
+  await prepNext('package');
+  assert.match(prepHost.innerHTML, /Executable Program/);
+  await prepClick({action:'change-program'});
+  await prepClick({scope:'screen'});
+  assert.notEqual(lists.plan().active, lastReport.active);
+  assert.ok(!lists.setPrepared(lastReport, 'package', false));
+  firstRun();
+  await prepClick({prep:'go', value:'run'});
+  await prepNext('run');
+  firstRun(); // a jump to the end cannot silently complete the other steps
+  for (const id of ['package','pool','save','o01','i01','command','create0100','screen','ok','transaction',
+    'flow','status','keys','title','clear','buttons','activate']) {
+    assert.doesNotMatch(prepHost.innerHTML, /SAVE_OK|S0100|T0100|INIT_ALV|SELECT-OPTIONS/i);
+    if (['command','flow','status','clear','buttons'].includes(id)) {
+      assert.ok(prepHost.innerHTML.includes(window.CodeWikiLearning.escape(window.CodeWikiAlvTemplate.screen[id])));
+    }
+    await prepNext(id);
+  }
+  assert.match(prepHost.innerHTML, /기본 준비 <small>완료[\s\S]*어떤 기능을 추가할까요/);
+  assert.equal(lists.plan().prepared.length, 18);
+  assert.equal(lists.plan().items.length, 0);
+  console.log('PASS: Program preparation, skip, undo, completion, saved progress and isolation');
+
+  // Menu and tool changes must also reach already-open steps, even off the planner page.
+  const learner = { id:'live-access', status:'approved', role:'student', tools:{foundation:true} };
+  const blocked = new Set();
+  window.location = { hash:'#planner' };
+  window.CodeWikiAuth = { getCurrentUser: () => learner };
+  window.CodeWikiTelemetry = { isMenuEnabled: (id, tab) => !blocked.has(id + '/' + tab) };
+  for (const name of ['planner-templates', 'foundation']) {
+    vm.runInContext(fs.readFileSync('js/' + name + '.js', 'utf8'), model);
+  }
+  prepLogin(learner.id);
+  await prepClick({scope:'report'});
+  await prepClick({prep:'actions'});
+  await prepClick({road:'pick', value:'grid-double'});
+  await prepClick({road:'save'});
+  assert.ok(lists.showGoal(0));
+  const accessKey = 'cw.exam.v1:' + learner.id;
+  const beforeLock = storage.get(accessKey);
+  const snippet = /data-quick-copy="process-double-click-declarations"/;
+  assert.match(panel.innerHTML, snippet);
+  blocked.add('bc405-05/l1');
+  window.CodeWikiPlanner.refreshMenu();
+  assert.doesNotMatch(panel.innerHTML, snippet);
+  blocked.clear();
+  window.CodeWikiPlanner.refreshMenu();
+  assert.match(panel.innerHTML, snippet);
+  assert.equal(storage.get(accessKey), beforeLock);
+
+  elements.get('examClose').onclick();
+  assert.ok(lists.startAlv());
+  const walkthrough = elements.get('alvPlan');
+  await clickOn(walkthrough, {part:'includes'});
+  const includes = /data-quick-copy="planner-alv-includes"/;
+  assert.match(walkthrough.innerHTML, includes);
+  prepHost.hidden = true;
+  for (const granted of [false, true]) {
+    learner.tools.foundation = granted;
+    window.CodeWikiFoundation.setUser(learner);
+    window.CodeWikiPlanner.refreshMenu();
+    assert.equal(includes.test(walkthrough.innerHTML), granted);
+  }
+  assert.equal(storage.get(accessKey), beforeLock);
+  console.log('PASS: Open checklist and ALV steps follow access changes without changing saved work');
 
   console.log('PASS: standalone planner.html + brand-level #planner, live wiki auto-sync (' + goals.size + ' total goals: ' + guide.wikiSync.meta.coreCount + ' core + ' + guide.wikiSync.meta.autoCount + ' wiki-auto), live BC405 update simulation, external wiki links and auth gating');
 })().catch(e=>{console.error(e);process.exitCode=1;});

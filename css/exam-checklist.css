@@ -1,8 +1,6 @@
-.planner-active #examAlvToggle,
-[data-planner-locked] #examAlvToggle { display: none; }
 :root.exam-popup body > :is(#examPanel, #alvPanel) { position: fixed; inset: 0; }
 :root.exam-popup :is(#examPopup, #alvPopup) { display: none; }
-#examAlvToggle[hidden], :is(#examPanel, #alvPanel)[hidden], :is(#examPanel, #alvPanel) [hidden] { display: none; }
+:is(#examPanel, #alvPanel)[hidden], :is(#examPanel, #alvPanel) [hidden] { display: none; }
 :is(#examPanel, #alvPanel) button:where(:not(:is(#examPlan, #alvPlan) *)) {
   display: inline-flex;
   align-items: center;
@@ -235,5 +233,5 @@
   #appLayout :is(#examPanel, #alvPanel) { margin: 10px auto; height: calc(100dvh - 80px); }
 }
 @media print {
-  #examAlvToggle, #examPopup, #alvPopup { display: none; }
+  #examPopup, #alvPopup { display: none; }
 }

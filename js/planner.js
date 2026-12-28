@@ -550,6 +550,7 @@
   let pageMounted = false;
   let standaloneHost = null;
   let current = 'root', query = '', catalogOpen = false;
+  let road, preparation, pendingAction, directInput = false;
   let activeList, updating = false;
   const checklistStep = { openPart: null, openTask: null };
   let programPickerMode = null, pendingWiki = null, pickerRequested = false;
@@ -634,6 +635,9 @@
     searches?.record(query, hits, added);
   }
   function resetPlanner() {
+    road?.reset();
+    preparation?.reset();
+    directInput = false;
     current = 'root';
     changeQuery('', 'all');
     programPickerMode = null;
@@ -645,7 +649,7 @@
   // The results are redrawn after adding a task or returning from a document.
   // Keep long lists at the same item, but only for the same query and program.
   function resultPosition(slot) {
-    if (!slot.querySelectorAll || !query) return null;
+    if (!slot.querySelectorAll || (!query && !road?.selected())) return null;
     return { query, scope, key: cards[resultsView.open]?.key,
       rest: slot.querySelector?.('.cp-quick-rest')?.open,
       offsets: Array.from(slot.querySelectorAll('.cp-quick-code pre'), el => [el.scrollTop, el.scrollLeft]) };
@@ -687,7 +691,7 @@
     // Restore unfinished selections before applying an explicit entry request.
     programPickerMode = pendingWiki ? 'start' : view.programPickerMode === 'change' ? 'change' : null;
     if (plan.program && typeof view.query === 'string') changeQuery(view.query, plan.program);
-    if (view.catalogOpen && catalogs[scope]?.paths.has(view.current)) {
+    if (view.catalogOpen && catalogs[scope]?.paths.get(view.current)?.at(-1)?.children) {
       catalogOpen = true;
       current = view.current;
     }
@@ -739,7 +743,7 @@
     const open = isPageOpen();
     const entering = open && pageEl.hidden;
     const leaving = !open && !pageEl.hidden;
-    if (entering && !mapScope && !savedResults) pickerRequested = 'entry';
+    if (entering && !mapScope && !savedResults && !pendingAction) pickerRequested = 'entry';
     if (entering && event?.oldURL) wikiTab = captureWiki(event.oldURL);
     if (leaving) {
       plannerScroll = window.scrollY || 0;
@@ -797,6 +801,7 @@
     }
     if (triggerEl) triggerEl.hidden = !allowedUser;
     if (!allowedUser) {
+      pendingAction = null;
       pageMounted = false;
       if (pageEl) {
         pageEl.hidden = true;
@@ -829,6 +834,20 @@
     }
     if (window.location?.hash !== '#planner') window.location.hash = '#planner';
     else routePage();
+  }
+  function openFoundationAction(id) {
+    const user = window.CodeWikiAuth?.getCurrentUser?.();
+    if (!road || !canUsePlanner(user) || !window.CodeWikiFoundation?.hasCurrentAccess() ||
+        window.CodeWikiTelemetry?.isMenuEnabled?.('page:planner') === false) return false;
+    const group = id === 'screen' || id === 'report';
+    const program = group ? id : lists.plan()?.program || 'report';
+    const action = group ? {} : window.CodeWikiPlannerGoals.fromSnippet(id, program);
+    if (!action) return false;
+    pendingAction = { ...action, program, user: user.id };
+    if (window.location.hash === '#planner') routePage();
+    else if (window.location.hash.startsWith('#foundation')) window.location.replace('#planner');
+    else window.location.hash = '#planner';
+    return true;
   }
   function leavePlanner() {
     if (window.location?.hash === '#planner') {
@@ -900,10 +919,12 @@
     pickerRequested = true;
     draw(slot);
   }
-  window.CodeWikiPlanner = { tree, orderedTasks, stageMeta, renderPanel, restoreStep, mount, mountStandalone, unmountStandalone, changeProgram, remember, setUser, open: openPlanner, leave: leavePlanner,
+  window.CodeWikiPlanner = { tree, orderedTasks, stageMeta, renderPanel, restoreStep, mount, mountStandalone, unmountStandalone, changeProgram, remember, setUser, open: openPlanner, openFoundationAction, leave: leavePlanner,
     resumeAccount() { resumePending = true; },
     resumeDocument, isActive: () => !!standaloneHost || isPageOpen(),
     refreshMenu() {
+      // A detached checklist or ALV guide can outlive the planner page.
+      lists.refreshAccess?.();
       if (query) changeQuery(query, scope, true);
       if (!programPickerMode && ((standaloneHost && !standaloneHost.hidden) || (pageMounted && isPageOpen()))) refreshPlan();
     }
@@ -919,6 +940,8 @@
     check: '<path d="m4 13 5 5L20 6"/>',
   };
   const icon = name => `<svg aria-hidden="true" class="dp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${art[name]}</svg>`;
+  road = window.CodeWikiPlannerGoals?.create({ esc, icon, guide, lists });
+  preparation = window.CodeWikiPlannerSetup?.create({ esc, icon, guide, lists });
   function illustration(id) {
     if (id === 'wiki-sync') {
       return `<svg viewBox="0 0 156 86" aria-hidden="true" class="dp-art" fill="currentColor">
@@ -964,6 +987,7 @@
 
   const counter = tasks => tasks.filter(t => t.done).length;
   function stepGuide(row) {
+    if (row.stage === 16) return { title: road?.savedLabel?.(row.key, row.report.program, row.text) || row.text };
     return guide.taskHint(byId.get(row.goal.topic), row, row.stage, row.report);
   }
   function stepLinks(row) {
@@ -980,7 +1004,8 @@
     if (snippetHash && window.CodeWikiFoundation.isOwnerUser(window.CodeWikiAuth?.getCurrentUser?.()) &&
         window.CodeWikiTelemetry?.isMenuEnabled?.('page:foundation') !== false) {
       const destination = {
-        'planner-alv-includes': 'Include 5개', 'planner-alv-events': 'E01'
+        'planner-alv-includes': 'Include 4개', 'planner-alv-s01': 'S01 · Selection Screen',
+        'planner-alv-events': 'Main Program · Event Block'
       }[snippet];
       const label = destination ? '파운데이션 · ' + destination : '파운데이션';
       // The guide can move into an about:blank popup. Keep a link to the wiki
@@ -1007,6 +1032,17 @@
     return `<details class="dp-stage-links"><summary>관련 문서 ${links.length}개</summary><div>${links.join('')}</div></details>`;
   }
 
+  function stepCode(row, info) {
+    const snippet = row.step?.snippet;
+    const code = snippet && window.CodeWikiFoundation?.plannerCode?.(snippet);
+    if (!code) return info.syntax ? `<details class="cp-syntax"><summary>문법 힌트</summary><code>${esc(info.syntax)}</code></details>` : '';
+    return `<details class="cp-syntax"><summary>파운데이션 코드</summary>
+      <div class="cp-quick-code"><div class="cp-action-copy">
+        <span>여러 단계가 함께 들어 있어요. 이미 넣은 줄은 빼고 사용하세요.</span>
+        <button type="button" data-quick-copy="${esc(snippet)}">복사</button>
+      </div><div class="block-code-wrap foundation-snippet-code foundation-components"><pre><code>${code}</code></pre></div></div>
+    </details>`;
+  }
   function renderStep(row, tasks, expanded, next) {
     const info = stepGuide(row);
     const title = info.title;
@@ -1014,10 +1050,10 @@
     const blocked = before && !row.done;
     const owner = row.goal.index;
     const label = [...new Set(row.sources.map(goal => goal.text))].join(' · ');
-    const hint = row.stage === 16 ? '' : `
+    const hint = !expanded ? '' : row.stage === 16 ? road?.savedBody(row.key, row.report.program) || '' : `
       ${info.where ? `<div class="cp-guide-where">${row.step ? esc(row.step.number) + ' · ' : ''}${esc(info.where)}</div>` : ''}
       ${info.instruction ? `<p>${esc(info.instruction)}</p>` : ''}
-      ${info.syntax ? `<details class="cp-syntax"><summary>문법 힌트</summary><code>${esc(info.syntax)}</code></details>` : ''}`;
+      ${stepCode(row, info)}`;
     return `<li class="cp-step${expanded ? ' is-open' : ''}${row.done ? ' is-done' : ''}" ${row === next ? 'aria-current="step"' : ''}>
       <div class="cp-step-line">
         <input type="checkbox" data-key="${esc(row.key)}" data-owner="${owner}" aria-label="${esc(title)}" ${row.done ? 'checked' : ''} ${blocked ? 'disabled title="먼저 확인할 항목이 있어요"' : ''}>
@@ -1050,7 +1086,7 @@
       if (block && step) {
         if (step.number.startsWith('5.4.2')) return '5.4.2 · GUI Status';
         if (step.number.startsWith('5.4.3')) return '5.4.3 · GUI Title';
-        if (part === 'start') return step.where.startsWith('E01') ? 'E01 Include' : 'F01 Include · FORM get_data';
+        if (part === 'start') return step.where.startsWith('Main Program') ? 'Main Program' : 'F01 Include · FORM get_data';
         return '';
       }
       if (part === 'start') return stageMeta[stage].title;
@@ -1143,6 +1179,7 @@
       const button = event.target.closest('button, a[data-snippet]');
       if (!button || button.disabled || !slot.contains(button)) return;
       const { action, task, owner, part, step, jump } = button.dataset;
+      if (button.dataset.quickCopy || button.dataset.copyLine) return copyFoundation(button);
       if (button.dataset.snippet) {
         if (event.defaultPrevented || event.button > 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
@@ -1231,7 +1268,7 @@
       <strong>${esc(where)}</strong>
       ${hint ? `<p>${esc(hint)}</p>` : ''}
       ${code ? `<div class="cp-quick-code"><button type="button" aria-label="${esc(where)} 코드 복사" ${copy}>복사</button>
-        <div class="block-code-wrap foundation-snippet-code"><pre><code>${code}</code></pre></div></div>` : ''}
+        <div class="block-code-wrap foundation-snippet-code foundation-components"><pre><code>${code}</code></pre></div></div>` : ''}
     </li>`;
   }
 
@@ -1337,13 +1374,40 @@
     </form>`;
   }
 
+  function renderRoad(plan) {
+    const setup = preparation?.render(plan);
+    const content = setup?.body ? '' : road.render(plan);
+    const basic = catalogs[scope].paths.get(scope === 'screen' ? 'dynpro' : 'report').at(-1);
+    const alv = window.CodeWikiPlannerGoals.alvOpen();
+    const header = `<div class="cp-road-tools">
+      <button type="button" class="cp-program-switch" data-action="change-program" aria-label="${scopeLabels[scope]} 변경">
+        <strong>${scopeLabels[scope]}</strong>${icon('right')}</button>
+      ${setup?.tabs || ''}
+    </div>`;
+    if (setup?.body) return `<section class="dp-wrap cp-wrap cp-road" aria-label="코드플래너">
+      ${header}${warning(plan)}${setup.body}
+      <button type="button" class="cp-skip" data-prep="actions">이미 준비했다면 추가 기능 바로 찾기 ${icon('arrow')}</button>
+    </section>`;
+    return `<section class="dp-wrap cp-wrap cp-road" aria-label="코드플래너">
+      ${header}
+      <div class="cp-road-tools">
+        ${road.selected() && content ? '' : '<h2 tabindex="-1">어떤 기능을 추가할까요?</h2>'}
+        <div>${content ? '<button type="button" data-action="browse">단계별로 찾기</button>' : ''}
+          <button type="button" data-action="direct-input">${icon('plus')} 직접 입력</button>
+          ${startButton(plan)}</div>
+      </div>
+      ${basket(plan)}
+      ${content || `<div class="dp-node">${alv ? `<button type="button" class="cp-road-guide" data-action="alv-guide">ALV 만들기 ${icon('arrow')}</button>` : ''}
+        ${choices(basic, plan)}</div>`}
+    </section>`;
+  }
   function renderCatalog(plan) {
     const catalog = catalogs[scope];
     const path = catalog.paths.get(current);
     const node = path.at(-1);
     return `<section class="cp-catalog-view" aria-label="할 일 찾기">
       <div class="cp-catalog-bar">
-        <button type="button" class="cp-back-btn" data-action="close-catalog">${icon('back')} ${plan?.program ? '검색으로' : 'Program 선택으로'} 돌아가기</button>
+        <button type="button" class="cp-back-btn" data-action="close-catalog">${icon('back')} ${plan?.program ? '작업 목록으로' : 'Program 선택으로'} 돌아가기</button>
         <small>할 일 ${plan?.program ? catalog.count : wikiSync.meta.autoCount}개</small>
       </div>
       <div class="cp-catalog-body">
@@ -1381,6 +1445,22 @@
       panel = readScreen(plan);
     }
     const entry = pickerRequested === 'entry';
+    if (pendingAction && plan && isPageOpen()) {
+      const target = pendingAction;
+      pendingAction = null;
+      if (target.user === window.CodeWikiAuth?.getCurrentUser?.()?.id) {
+        preparation?.reset('actions');
+        mapScope = target.program;
+        directInput = catalogOpen = false;
+        programPickerMode = null;
+        panel = null;
+        if (plan.program && plan.program !== target.program) programPickerMode = 'change';
+        else {
+          road.choose(target.id, target.index);
+          if (target.id) plannerScroll = 0;
+        }
+      }
+    }
     const showPicker = pickerRequested && (slot !== pageEl || isPageOpen());
     if (showPicker) {
       pickerRequested = false;
@@ -1402,6 +1482,8 @@
       slot.innerHTML = programPicker(plan);
     } else if (catalogOpen) {
       slot.innerHTML = `<section class="dp-wrap cp-wrap cp-catalog">${renderCatalog(plan)}${basket(plan)}</section>`;
+    } else if (road && !directInput) {
+      slot.innerHTML = renderRoad(plan);
     } else {
       // The form is replaced on each edit. Animate from its last visible position
       // so the first addition and the final removal also work mid-transition.
@@ -1409,6 +1491,7 @@
       const top = previous?.getBoundingClientRect?.().top;
       slot.innerHTML = `<section class="dp-wrap cp-wrap cp-landing" aria-label="코드플래너"${items.length ? ' data-filled' : ''}>
         <div class="cp-hero">
+          ${road ? `<button type="button" class="cp-back-btn" data-action="actions">${icon('back')} 작업 목록</button>` : ''}
           ${renderSearchBar(plan)}
           ${startButton(plan)}
           ${basket(plan)}
@@ -1455,12 +1538,45 @@
     try { return callback(); }
     finally { updating = false; }
   }
+  async function copyFoundation(button) {
+    const { quickCopy, copyLine, source } = button.dataset;
+    button.disabled = true;
+    let ok = false;
+    try { ok = await window.CodeWikiFoundation.copyPlannerCode(quickCopy || source, copyLine); }
+    catch { /* Keep the original line number and allow retry. */ }
+    if (copyLine) button.classList.toggle('is-copied', ok);
+    else button.textContent = ok ? '복사됨' : '복사 실패';
+    setTimeout(() => {
+      if (copyLine) button.classList.remove('is-copied');
+      else button.textContent = '복사';
+      button.disabled = false;
+    }, 1300);
+  }
   function mount(slot) {
     draw(slot);
     function redrawSearch() {
       draw(slot);
-      focusOn(slot, '.dp-search-input');
+      focusOn(slot, '.cp-road h2[tabindex], .dp-search-input');
     }
+    function handleRoad(control) {
+      const { road: operation, value } = control.dataset;
+      const previous = road.selected();
+      updatePlan(() => road.progress(lists.plan(), operation, value));
+      draw(slot);
+      if (operation === 'pick' || operation === 'group') {
+        focusOn(slot, operation === 'pick' ? '.cp-road-detail h2' : '[data-road="group"][aria-pressed="true"]');
+        slot.querySelector('.cp-road')?.scrollIntoView?.({ block: 'start' });
+      } else if (operation === 'back') focusOn(slot, `[data-road="pick"][data-value="${previous}"]`);
+      else if (operation === 'next') {
+        const next = slot.querySelector('.cp-road-step.is-open [data-road="toggle"]');
+        if (next) { next.focus({ preventScroll: true }); next.scrollIntoView({ block: 'start' }); }
+        else focusOn(slot, '.cp-road-status');
+      } else if (operation === 'save') focusOn(slot, '.cp-road-detail [data-show], [data-road="save"]');
+      else focusOn(slot, `[data-road="${operation}"][data-value="${value}"]`);
+    }
+    slot.onchange = ({target}) => {
+      if (target.dataset?.road === 'check') handleRoad(target);
+    };
     function enterProgram(program) {
       if (pendingWiki && !catalogs[program].paths.has(pendingWiki.id)) return false;
       const keepQuery = !pendingWiki && !lists.plan()?.items.length && query;
@@ -1470,9 +1586,12 @@
         return true;
       });
       if (!ready) return false;
+      preparation?.reset(pendingWiki ? 'actions' : undefined);
+      directInput = false;
       mapScope = pendingWiki = programPickerMode = null;
       catalogOpen = false;
       if (program !== scope) {
+        road?.reset();
         activeList = planKey(lists.plan());
         changeQuery(keepQuery || '', program);
         restoreStep(null);
@@ -1514,6 +1633,23 @@
       if (!button || button.disabled || !slot.contains(button)) return;
       const { go, action, remove, show, editGoal, sample, addTopic, scope: selectedScope } = button.dataset;
       const { card, more, quickCopy, copyStep } = button.dataset;
+      if (button.dataset.prep && preparation) {
+        const { prep, value } = button.dataset;
+        if (prep === 'prepare' || prep === 'actions') road.choose(undefined);
+        updatePlan(() => preparation.progress(lists.plan(), prep, value));
+        redrawSearch();
+        slot.querySelector('.cp-road')?.scrollIntoView?.({ block: 'start' });
+        remember();
+        return;
+      }
+      if (button.dataset.road) return handleRoad(button);
+      if (action === 'alv-guide') return lists.startAlv();
+      if (action === 'direct-input' || action === 'actions') {
+        directInput = action === 'direct-input';
+        if (!directInput) changeQuery('');
+        redrawSearch();
+        return;
+      }
       if (card !== undefined || action === 'compare-code' || action === 'original-code') {
         if (card !== undefined) {
           const i = Number(card);
@@ -1540,20 +1676,18 @@
         next?.focus?.({ preventScroll: true });
         return;
       }
-      if (quickCopy || copyStep !== undefined) {
+      if (quickCopy || button.dataset.copyLine) return copyFoundation(button);
+      if (copyStep !== undefined || button.dataset.prepCopy) {
         button.disabled = true;
         const finish = ok => {
           button.textContent = ok ? '복사됨' : '복사 실패';
           setTimeout(() => { button.textContent = '복사'; button.disabled = false; }, 1300);
         };
         // Copy the original source only, never the line numbers or HTML.
-        if (quickCopy) {
-          window.CodeWikiFoundation.copyPlannerCode(quickCopy).then(finish, () => finish(false));
-        } else {
-          const source = currentGuide().showing?.steps[Number(copyStep)]?.syntax;
-          if (source) window.CodeWikiLearning.copyText(source).then(finish, () => finish(false));
-          else finish(false);
-        }
+        const source = button.dataset.prepCopy ? preparation.source(lists.plan(), button.dataset.prepCopy)
+          : currentGuide().showing?.steps[Number(copyStep)]?.syntax;
+        if (source) window.CodeWikiLearning.copyText(source).then(finish, () => finish(false));
+        else finish(false);
         return;
       }
       if (show !== undefined) return lists.showGoal(Number(show));
@@ -1595,8 +1729,9 @@
         focusOn(slot, '.dp-node h2');
       } else if (action === 'close-catalog') {
         catalogOpen = false;
+        directInput = false;
         draw(slot);
-        focusOn(slot, scope === 'all' ? '.dp-node h2' : '.dp-search-input');
+        focusOn(slot, scope === 'all' ? '.dp-node h2' : '.cp-road h2[tabindex], .dp-search-input');
       } else if (sample || action === 'clear-query') {
         changeQuery(sample || '');
         redrawSearch();
@@ -1635,7 +1770,7 @@
           !confirm('‘' + item.text + '’의 진행 기록과 직접 추가한 항목도 삭제됩니다. 할 일에서 뺄까요?'))) return;
         updatePlan(() => lists.removeGoal(item.index));
         draw(slot);
-        focusOn(slot, catalogOpen ? '.dp-node h2' : '.dp-search-input');
+        focusOn(slot, catalogOpen ? '.dp-node h2' : '.cp-road h2[tabindex], .dp-search-input');
       }
       remember();
     };

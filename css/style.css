@@ -3598,12 +3598,6 @@ body.maintenance-locked {
   line-height: 20px;
 }
 
-.foundation-snippets {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-}
-
 .foundation-snippet {
   scroll-margin-top: 76px;
   min-width: 0;
@@ -3634,43 +3628,6 @@ body.maintenance-locked {
   flex-shrink: 0;
   min-width: 72px;
   justify-content: center;
-}
-
-.foundation-group {
-  margin-top: 32px;
-}
-
-.foundation-header + .foundation-group {
-  margin-top: 0;
-}
-
-.foundation-group-head {
-  margin-bottom: 14px;
-}
-
-.foundation-group-head h2 {
-  margin: 0 0 6px;
-  color: var(--text-strong);
-  font-size: 19px;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-
-.foundation-group-head p {
-  margin: 0;
-  color: var(--text-sub);
-  font-size: 12.5px;
-  line-height: 1.6;
-}
-
-.foundation-group-code {
-  display: inline-block;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: var(--toss-blue-soft);
-  color: var(--toss-blue);
-  font-size: 0.85em;
-  overflow-wrap: anywhere;
 }
 
 .foundation-declarations {
@@ -3741,6 +3698,7 @@ body.maintenance-locked {
 }
 
 .foundation-header mark,
+.cp-action-copy mark,
 .foundation-snippet-code mark {
   background: #ffeab0;
   color: #623900;

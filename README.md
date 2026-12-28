@@ -58,8 +58,10 @@ node scripts/preview.cjs
 - `js/program-review.js`는 스포트라이트의 문서·하위 탭 목록과 기능 탭을 합쳐 학생 메뉴 잠금 대상을 만듭니다. Program Review 문서는 `programReview: true`로 등록합니다.
 - 학생 메뉴 원격 잠금은 학생 화면의 메뉴 표시와 탐색을 제어합니다. 상위 문서 잠금을 풀어도 하위 탭의 개별 설정은 유지됩니다. 정적 파일 접근 권한은 별도로 관리해야 합니다.
 - `migrations/20261202-program-review-tab-locks.sql` 이후 `migrations/20261216-student-menu-locks.sql`을 적용하면 메뉴 설정을 최대 1,024개까지 저장할 수 있습니다. 한 번에 변경할 수 있는 항목은 최대 200개입니다.
-- 코드위키 왼쪽 사이드바에서 **홈** 바로 아래의 **ALV 만들기**를 누르면 Program 생성부터 Include 4개, Screen 0100, GUI Status와 GUI Title, 버튼 처리, O01의 INIT_ALV, F8로 빈 ALV 확인까지 코드위키 본문에서 따라갈 수 있습니다. 마지막에 START-OF-SELECTION에서 CALL SCREEN 앞에 PERFORM get_data를 넣고 F01에서 조회합니다. 파운데이션의 Screen 0100 · ALV 탭에서 작성 위치별 코드 예시를 볼 수 있습니다.
-- 코드플래너에서 **직접 찾기** 아래의 **체크리스트 시작**을 누르면 담은 할 일이 표시됩니다. 두 화면은 본문에서 열리며 **팝업으로 열기**를 누르면 각각 별도 창으로 띄울 수 있습니다. ALV 만들기와 체크리스트는 과제별로 진행 상태를 따로 저장하고 계정에 동기화합니다. 새 과제는 Report Program으로 시작합니다. Module Pool Program은 할 일 입력란 위의 Program 이름을 눌러 선택하거나 Screen Program 지도에서 시작합니다.
+- **파운데이션**은 Screen 0100에 ALV Grid를 처음 표시할 때까지의 기본 코드만 다룹니다. `PERFORM set_layout` 등 필요할 때 주석을 풀어 쓰는 연결 지점은 그대로 둡니다.
+- **코드플래너**에서 Report Program 또는 Screen Program을 선택하면 **기본 준비**가 열립니다. 첫 실행까지 한 단계씩 확인하고 마지막 단계를 마치면 **추가 기능**으로 넘어갑니다. 기본 준비 기록은 과제별로 저장됩니다. 이미 만든 Program은 추가 기능부터 선택해도 됩니다. 준비 단계를 건너뛰면 완료로 기록되지 않습니다.
+- **추가 기능**은 행동 단위로 분류합니다. 제목에는 동작과 대상을 명시하고, 항공 실습 모델의 Table과 필드 이름은 초록색 예시에만 표시합니다. 노란색 꺾쇠는 복사 후 바꿔 넣을 자리입니다. ALV 기본 코드와 복사 기능은 파운데이션과 같은 원본을 사용합니다. Main Program에서 TOP, O01, I01, F01을 연결합니다. S01(Selection Screen)과 C01(Class)은 필요할 때만 주석을 해제합니다. Report의 검색조건은 TOP에서 GS_DATA를 선언한 뒤 S01에 SELECT-OPTIONS로 작성합니다. Event Block은 Main Program의 INCLUDE 문 아래에 둡니다. 코드 사용 권한은 기존 파운데이션 설정을 따릅니다.
+- 코드플래너의 **ALV 만들기**에서 Report Program 생성부터 F8로 빈 Grid를 확인하기까지의 실습 체크리스트를 열 수 있습니다. 기존 `#alv` 링크와 관리자 스포트라이트에서도 같은 가이드를 엽니다. **할 일에 담기**로 저장한 작업은 **체크리스트 시작**에서 볼 수 있습니다. 실습 가이드와 개인 체크리스트의 진행 상태는 과제별로 따로 저장됩니다. **직접 입력**에서 기존 키워드 검색과 개인 할 일 입력을 사용할 수 있습니다.
 - 계정 동기화에는 `migrations/20261216-planner-sync.sql` 적용 후 `migrations/20261217-planner-checklist-only.sql`을 적용합니다. 체크리스트와 진행 위치만 주고받습니다. 기존 첨부 파일과 보관 정보는 삭제하지 않고 파일 전송 권한을 회수합니다. 이전 화면에서 동기화가 중단된 경우 새로고침하세요.
 - `js/admin.js`, `js/admin-members.js`, `js/presence.js`: 관리자 승인 관리·학생 목록/로그인 내역·비밀번호 재설정·접속 현황
 - `js/study.js`, `js/study-store.js`, `js/study-folders.js`, `editor/study-editor.js`: 학생 개인 공부방·폴더·리치 에디터

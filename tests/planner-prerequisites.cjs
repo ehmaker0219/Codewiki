@@ -108,8 +108,7 @@ const setGuide = (key, checked) => {
   window.location.hash = '#alv';
   window.CODEWIKI_PLANNER_STANDALONE = false;
   api.setUser(learner);
-  const alv = elements.get('examAlvToggle');
-  assert.ok(!alv.hidden);
+  assert.ok(!elements.has('examAlvToggle'), 'legacy #alv opens without a sidebar trigger');
   assert.ok(!elements.get('alvPanel').hidden);
   assert.match(elements.get('alvPlan').innerHTML, /Program 생성/);
   setGuide('reportPackage', true);
@@ -134,24 +133,33 @@ const setGuide = (key, checked) => {
   const defaults = tasksFor('alv');
   const hints = defaults.map(t => guide.taskHint(guide.byId.get(t.goal.topic), t, t.stage, t.report));
   const hint = key => hints[defaults.findIndex(t => t.key === key)];
-  const opening = [...new Map(defaults.map(t => [t.part, t.block])).values()].slice(0, 4);
-  assert.deepEqual(opening.map(b => b.number), ['0', '1', '2', '3']);
-  assert.match(opening[1].title, /Include 5개/);
-  assert.match(opening[2].title, /E01.*Event Block/);
-  assert.match(opening[3].title, /더블클릭/);
+  const opening = [...new Map(defaults.map(t => [t.part, t.block])).values()].slice(0, 6);
+  assert.deepEqual(opening.map(b => b.number), ['0', '1', '2', '3', '4', '5']);
+  const alv = window.CodeWikiAlvTemplate;
+  assert.match(opening[1].title, /Include 4개/);
+  assert.match(opening[2].title, /더블클릭/);
+  assert.match(opening[3].title, /TOP Include/);
+  assert.match(opening[4].caption, /S01.*Main Program/);
+  assert.match(opening[5].title, /Screen 0100/);
   assert.equal(hint('dynproTop').snippet, 'planner-alv-includes');
-  assert.equal(hint('dynproTop').syntax, 'INCLUDE : ' + ['top','o01','i01','f01','e01'].map(name => 'zbc405_process_' + name).join(',\n          ') + '.');
-  assert.match(hint('makeE01').instruction, /E01.*더블클릭/);
-  for (const key of ['reportName','callScreen','create0100']) assert.match(hint(key).where, /^E01 Include/);
+  assert.equal(hint('dynproTop').syntax, alv.includes);
+  assert.match(alv.includes, /^\* +<PROGRAM_NAME>_s01, "Selection Screen$/m);
+  assert.match(alv.includes, /^\* +<PROGRAM_NAME>_c01, "Class$/m);
+  assert.equal(alv.includes.split('\n').filter(line => !line.startsWith('*')).length, 4);
+  assert.match(hint('dynproTop').instruction, /S01.*\*.*지우/);
+  assert.match(hint('makeS01').instruction, /S01.*더블클릭.*Selection Screen/);
+  assert.equal(hint('selectionS01').snippet, 'planner-alv-s01');
+  assert.match(hint('selectionS01').where, /^S01 Include/);
+  assert.equal(hint('selectionS01').syntax, alv.selection);
+  assert.match(alv.selection, /^SELECT-OPTIONS[\s\S]*NO-EXTENSION/);
+  assert.doesNotMatch(alv.selection, /INITIALIZATION|START-OF-SELECTION/);
+  assert.doesNotMatch(JSON.stringify(hints), /(?:\b|_)E01\b/i);
+  for (const key of ['reportName','callScreen','create0100']) assert.match(hint(key).where, /^Main Program/);
   assert.equal(hint('reportName').snippet, 'planner-alv-events');
-  assert.match(hint('reportName').instruction, /Event Block 4개/);
-  assert.equal(hint('reportName').syntax, [
-    'SELECT-OPTIONS :',
-    "  so_car FOR gs_data-<FIELD_1> NO-EXTENSION NO INTERVALS, \" DEFAULT 'AA'",
-    "  so_con FOR gs_data-<FIELD_2> NO-EXTENSION NO INTERVALS, \" DEFAULT '0017'",
-    "  so_fdt FOR gs_data-<FIELD_3> NO-EXTENSION NO INTERVALS. \" DEFAULT '20260528'",
-    '', 'INITIALIZATION.', '', 'AT SELECTION-SCREEN OUTPUT.', '', 'AT SELECTION-SCREEN.', '', 'START-OF-SELECTION.'
-  ].join('\n'));
+  assert.match(hint('reportName').instruction, /PERFORM get_data.*주석/);
+  assert.equal(hint('reportName').syntax, alv.events);
+  assert.doesNotMatch(alv.events, /SELECT-OPTIONS/);
+  assert.match(alv.events, /START-OF-SELECTION\.\n +PERFORM get_data\.\n +CALL SCREEN 100\./);
   assert.equal(hint('command').syntax, 'DATA ok_code LIKE sy-ucomm.');
   assert.match(hint('ok').title, /OK_CODE/);
   assert.equal(hint('callScreen').syntax, 'CALL SCREEN 100.');
@@ -171,7 +179,7 @@ const setGuide = (key, checked) => {
     assert.equal(hint(key).snippet, 'planner-alv-data');
   }
   assert.match(hint('gridStructure').instruction, /없으면 SE11.*Global Structure/);
-  assert.match(hint('gridRowType').syntax, /TYPES ts_data TYPE <DDIC_TYPE>\./);
+  assert.equal(hint('gridRowType').syntax, alv.rowType);
   assert.match(hint('gridFirst').instruction, /I_STRUCTURE_NAME.*TS_DATA.*대문자/);
   assert.match(hint('gridFirst').syntax, /i_structure_name\s+= '<DDIC_TYPE>'[\s\S]*it_outtab\s+= gt_data\./);
   assert.match(hint('gridFirst').reference.term, /SET_TABLE_FOR_FIRST_DISPLAY/);
@@ -179,10 +187,11 @@ const setGuide = (key, checked) => {
   assert.ok(!defaults.some(t => ['saveOk','keep','clear','layoutVars','gridLayoutDecl'].includes(t.key)));
   assert.doesNotMatch(JSON.stringify(hints), /save_ok|save ok|Get from Program/i);
   assert.match(hint('gridCreate').syntax, /CREATE OBJECT go_alv_grid\s+EXPORTING i_parent = go_container/);
-  assert.doesNotMatch(JSON.stringify(hints), /PA_VARI|GS_VARIANT|GS_LAYOUT|GT_SORT|GT_FCAT|GT_UIFUNC|GS_ITCOL|ITAB_COL|SET_LAYOUT|FIELD CATALOG|HOTSPOT|신호등|색상|GET_DATA|7단계/i);
+  assert.doesNotMatch(JSON.stringify(hints), /PA_VARI|GS_VARIANT|GS_LAYOUT|GT_SORT|GT_FCAT|GT_UIFUNC|GS_ITCOL|SET_LAYOUT|FIELD CATALOG|HOTSPOT|신호등|색상|7단계/i);
   assert.equal(defaults.at(-1).key, 'reportRun');
   assert.match(hint('reportRun').title, /빈 ALV/);
-  assert.match(hint('backNormal').syntax, /^CASE ok_code\.\s+WHEN 'BACK' OR 'CANCEL'\.\s+LEAVE TO SCREEN 0\./);
+  assert.equal(hint('backNormal').syntax, alv.screen.buttons);
+  assert.match(hint('backNormal').syntax.trim(), /^CASE ok_code\.\s+WHEN 'BACK' OR 'CANCEL'\.\s+LEAVE TO SCREEN 0\./);
   assert.equal(hint('backNormal').snippet, 'planner-alv-buttons');
   assert.equal(hint('pboClear').syntax, 'CLEAR ok_code.');
   assert.ok(defaults.every(t => t.key !== 'transaction' && t.key !== 'pool'));
@@ -191,17 +200,21 @@ const setGuide = (key, checked) => {
   const beforeIncludes = tasksFor('alv');
   assert.equal(beforeIncludes[beforeIncludes.find(t => t.key === 'reportName').before].key, 'dynproTop');
   setGuide('dynproTop', true);
-  const beforeE01 = tasksFor('alv');
-  assert.equal(beforeE01[beforeE01.find(t => t.key === 'reportName').before].key, 'makeE01');
-  setGuide('makeE01', true);
+  const beforeMain = tasksFor('alv');
+  assert.equal(beforeMain[beforeMain.find(t => t.key === 'reportName').before].key, 'makeTop');
+  for (const row of defaults.filter(t => ['createIncludes','2'].includes(t.part))) setGuide(row.key, true);
+  const beforeEvents = tasksFor('alv');
+  assert.equal(beforeEvents[beforeEvents.find(t => t.key === 'reportName').before].key, 'selectionS01');
+  setGuide('selectionS01', true);
   setGuide('reportName', true);
   const partial = tasksFor('alv');
   assert.equal(partial[partial.find(t => t.key === 'reportCheck').before].key, 'callScreen');
   assert.equal(partial.find(t => t.key === 'callScreen').part, 'events');
   setGuide('callScreen', true);
   assert.equal(api.plan().items.length, 0);
-  const sequence = ['reportType','reportSave','dynproTop','makeE01','reportName','callScreen','makeTop','o01','i01','f01',
-    'command','gridRefs','gridStructure','gridRowType','gridTable','activate','create0100','ok','openLayout','gridControl','controlName',
+  const sequence = ['reportType','reportSave','dynproTop','makeTop','makeS01','o01','i01','f01',
+    'command','gridRefs','gridStructure','gridRowType','gridTable','activate','selectionS01','reportName','callScreen',
+    'create0100','ok','openLayout','gridControl','controlName',
     'vertical','horizontal','saveLayout','modules','before','statusName','status','keyBACK','keyEXIT','keyCANCEL',
     'titleName','titlebar','after','backNormal','callClear','makeClear','pboClear','callInit','makeInit',
     'gridGuard','gridCreate','gridFirst','reportCheck','reportRun'];
@@ -338,7 +351,7 @@ for (const [name, items] of [
 {
   const id = 'report-before-variant';
   const items = [oldGoal('report-start', ['reportName']),
-    { ...oldGoal('screen-report', ['gridRefs', 'gridCreate', 'gridFirst', 'extra-note']),
+    { ...oldGoal('screen-report', ['makeE01', 'gridRefs', 'gridCreate', 'gridFirst', 'extra-note']),
       setup: true, template: 'alv', extra: [{key: 'extra-note', text: '내가 추가한 확인 사항'}] },
     { text: '내 작업', planner: true, direct: true, done: false }];
   const original = JSON.stringify({ active: 0, lists: [{ title: '기존 ALV', draft: '', program: 'report', items }] });
@@ -347,7 +360,8 @@ for (const [name, items] of [
   assert.deepEqual(Array.from(api.plan().items, item => item.text), ['내 작업']);
   assert.equal(state('report-start', 'reportName', 'alv'), true);
   for (const key of ['gridRefs', 'gridCreate', 'gridFirst', 'extra-note']) assert.equal(state('screen-report', key, 'alv'), true);
-  for (const key of ['makeE01', 'gridStructure', 'gridRowType']) {
+  assert.equal(state('screen-report', 'makeE01', 'alv'), undefined);
+  for (const key of ['makeS01', 'selectionS01', 'gridStructure', 'gridRowType']) {
     assert.equal(state('screen-report', key, 'alv'), false);
   }
   assert.equal(storage.get('cw.exam.v1:' + id), original);
@@ -360,8 +374,8 @@ for (const [name, items] of [
   assert.ok(api.plan().items[0].done);
   api.setUser(null);
 }
-// Old design checkmarks must not require redoing the basic Grid or count for new TOP steps.
-for (const added of [[], ['gridStructure','gridRowType']]) {
+// Keep completed Grid work while exposing only missing TOP and S01 steps.
+for (const added of [[], ['gridStructure','gridRowType'], ['makeS01','selectionS01']]) {
   const id = 'alv-before-' + (added[0] || 'simplified');
   const previous = [...window.CodeWikiReportAlv.steps.keys()].filter(key => !added.includes(key));
   previous.push('gridOptions','gridLayoutForm','gridSort','gridVariant','gridCatalogBind','formSql');
@@ -449,7 +463,7 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   assert.doesNotMatch(slot.innerHTML, /data-sample=/);
   assert.match(slot.innerHTML, /data-action="browse">직접 찾기/);
   assert.equal(api.plan().items.length, 0);
-  assert.equal(elements.get('examAlvToggle').hidden, true);
+  assert.ok(elements.get('alvPanel').hidden);
   const initialList = storage.get('cw.exam.v1:walkthrough');
   assert.ok(api.startAlv());
   assert.equal(elements.get('alvPanel').hidden, false);
@@ -867,15 +881,15 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
       }
       await clickPlan({snippet});
     }
-    if (['dynproTop', 'reportName'].includes(row.key)) {
+    if (['dynproTop', 'selectionS01', 'reportName'].includes(row.key)) {
       const button = guideSlot.innerHTML.match(/data-snippet="([^"]+)">파운데이션 · ([^<]+)/);
       assert.ok(button, row.key);
-      assert.match(button[2], row.key === 'dynproTop' ? /Include 5개/ : /E01/);
+      assert.match(button[2], { dynproTop: /Include 4개/, selectionS01: /S01/, reportName: /Main Program/ }[row.key]);
       await clickPlan({snippet: button[1]});
     }
     await next(row.key);
   }
-  assert.deepEqual(opened, ['planner-alv-includes','planner-alv-events','planner-alv-buttons','planner-alv-control','planner-alv-init']);
+  assert.deepEqual(opened, ['planner-alv-includes','planner-alv-s01','planner-alv-events','planner-alv-buttons','planner-alv-control','planner-alv-init']);
   assert.match(visible(), /ALV 만들기를 모두 마쳤어요/);
   assert.equal(elements.get('alvProgress').value, walkthrough.length);
   assert.equal(api.plan().items.length, 1);
@@ -910,7 +924,7 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   console.log('PASS: ALV List checklist, links, prerequisites, resume and completion stay independent of ALV creation');
   delete window.CodeWikiFoundation;
   delete window.location.href;
-  console.log('PASS: ALV Include and E01 handoff, direct OK_CODE handling, complete walkthrough');
+  console.log('PASS: ALV Include and Main Program events, direct OK_CODE handling, complete walkthrough');
 
   // A saved detail from the old calculation section must reopen inside the
   // new Event Block, even if a different section has the first unfinished step.

@@ -1,7 +1,6 @@
 (() => {
   'use strict';
   const panel = document.getElementById('examPanel');
-  const alvToggle = document.getElementById('examAlvToggle');
   const el = name => (panel.ownerDocument || document).getElementById('exam' + name);
   const lists = el('Lists'), text = el('Text'), items = el('Items'), pending = el('Pending');
   const nameForm = el('NameForm'), name = el('Name');
@@ -146,6 +145,7 @@
           !list.alv.every(validItem) || list.alv[0].topic !== 'report-start' || list.alv[1].topic !== 'screen-report' ||
           list.alv[1].setup !== true || list.alv[1].template !== 'alv')) throw Error();
       separateDefaults(list, program);
+      if (program === 'report') list.items.forEach(item => window.CodeWikiPlannerGoals?.splitReportSelection?.(item));
       // A completed ALV guide covers the steps saved at the time, not later additions.
       const walkthrough = list.alv?.[1];
       if (walkthrough?.done && Array.isArray(walkthrough.completed?.['screen-report'])) {
@@ -545,11 +545,6 @@
     (plannerWorkspace ?? (window.location?.hash === '#planner' || window.CodeWikiPlanner?.isActive?.()));
   const menuLocked = () => window.CodeWikiTelemetry?.isMenuEnabled?.('page:planner') === false;
   const alvLocked = () => menuLocked() || window.CodeWikiTelemetry?.isMenuEnabled?.('page:alv') === false;
-  function syncTriggers() {
-    const planner = !!inPlanner();
-    if (alvToggle) alvToggle.hidden = !key || planner;
-    syncPopupButtons();
-  }
   const isPlanned = (item, program = programOf(current())) => !!item && (isGoal(item) || isDirect(item) || !!program || inPlanner());
   const resolve = (item, program = programOf(current())) => guide.resolve(item, program);
   const topicOf = (item, program = programOf(current())) => isGoal(item) ? guide.topicFor(item.topic, program) :
@@ -841,8 +836,9 @@
   function switchWorkspace(planner) {
     if (!key || !!plannerWorkspace === planner) return;
     plannerWorkspace = planner;
-    syncTriggers();
-    if (planner && !alvWindow.current) closeGuide();
+    // Inline guidance belongs to the workspace that launched it. A separate
+    // window can stay open while the learner follows a document link.
+    if (!alvWindow.current) closeGuide();
     if (checklist.current) return;
     const target = otherPanel;
     const source = panelState();
@@ -1010,13 +1006,13 @@
         popupObserver = observer;
         popup = child;
         if (root === panel) otherPanel = null;
-        syncPopupButtons();
+        syncTaskPanels();
         get('Plan').parentElement.scrollTop = position;
         if (previous) previous.close();
         child.focus();
       } catch {
         observer?.disconnect();
-        if (popup === child) { releasePopup(); syncPopupButtons(); }
+        if (popup === child) { releasePopup(); syncTaskPanels(); }
         else {
           child.close();
           if (!popup) popupAnchor?.remove();
@@ -1062,7 +1058,7 @@
     document.getElementById('quizModeBtn')?.classList.add?.('hidden');
     if (alvWindow.current) {
       alvWindow.release();
-      syncPopupButtons();
+      syncTaskPanels();
     }
     startAlv();
   }
@@ -1074,7 +1070,7 @@
     if (!visible) endItemEdit();
     panel.hidden = !visible;
     el('Selection').hidden = true;
-    syncPopupButtons();
+    syncTaskPanels();
   }
   function setMaintenance(locked) {
     if (maintenance === locked) return;
@@ -1112,7 +1108,7 @@
     if (!steps.hidden) {
       const step = steps.querySelector('.cp-step.is-open .cp-step-toggle');
       (step || steps.querySelector('.cp-finished'))?.focus?.();
-      if (targeted) step?.scrollIntoView?.({ block: 'start' });
+      if (targeted) step?.scrollIntoView?.({ block: 'start', container: 'nearest' });
     }
     remember();
     return true;
@@ -1128,16 +1124,10 @@
     if (index !== undefined) renderItems(index, null, true);
     return true;
   }
-  function syncPopupButtons() {
-    const active = (!!guideView && !alvWindow.current) || (!panel.hidden && !checklist.current);
-    document.getElementById('appLayout').classList.toggle('task-page-active', active);
-    if (!alvToggle) return;
-    alvToggle.setAttribute('aria-expanded', String(!!guideView));
-    alvToggle.title = alvWindow.current ? 'ALV 만들기 창 다시 보기' : guideView ? 'ALV 만들기 닫기' : 'ALV 만들기 열기';
+  function syncTaskPanels() {
     const inline = !!guideView && !alvWindow.current;
-    alvToggle.classList.toggle('active', inline);
-    if (inline) alvToggle.setAttribute('aria-current', 'page');
-    else alvToggle.removeAttribute?.('aria-current');
+    const active = inline || (!panel.hidden && !checklist.current);
+    document.getElementById('appLayout').classList.toggle('task-page-active', active);
     document.getElementById('appShell')?.classList.toggle('alv-hidden', inline);
   }
   function closeGuide() {
@@ -1149,7 +1139,7 @@
     alvEl('Plan').onclick = alvEl('Plan').onchange = null;
     alvEl('Lists').replaceChildren();
     alvEl('Name').value = '';
-    syncPopupButtons();
+    syncTaskPanels();
   }
   function renderGuide(refresh = false) {
     if (!guideView) return;
@@ -1183,7 +1173,7 @@
     if (!panel.hidden && !checklist.current) open(false);
     const position = savedAlvPosition(resume?.get('screen'));
     const cursor = { openPart: position?.openPart ?? null, openTask: position?.openTask ?? null };
-    guideView = { cursor, context: listContext() };
+    guideView = { cursor, context: listContext(), trigger: document.activeElement };
     alvPanel.hidden = false;
     alvEl('NameForm').hidden = true;
     alvEl('Lists').parentElement.hidden = false;
@@ -1193,26 +1183,21 @@
     updateSaveLabel();
     alvEl('Alert').textContent = storageWarning;
     alvEl('Alert').hidden = !storageWarning;
-    syncPopupButtons();
+    syncTaskPanels();
     alvEl('Close').focus();
     return true;
   }
-  if (alvToggle && alvPanel) {
+  if (alvPanel) {
     bindListControls(alvEl, true);
     alvEl('Popup').onclick = () => {
       alvWindow.launch();
       if (alvWindow.current) leaveAlvPage();
     };
-    alvToggle.onclick = event => {
-      if (event?.button > 0 || event?.ctrlKey || event?.metaKey || event?.shiftKey || event?.altKey) return;
-      if (alvWindow.focus()) event?.preventDefault();
-      else if (window.location?.hash === alvHash) routeAlv();
-    };
     alvEl('Close').onclick = () => {
+      const trigger = guideView?.trigger;
       closeGuide();
       leaveAlvPage();
-      const collapsed = document.getElementById('appLayout').classList.contains?.('sidebar-collapsed');
-      (collapsed ? document.getElementById('sidebarToggleBtn') : alvToggle)?.focus();
+      if (trigger?.isConnected) trigger.focus?.({ preventScroll: true });
     };
     alvEl('Pending').onchange = () => { renderGuide(); remember(); };
     alvEl('Plan').parentElement.onscroll = () => {
@@ -1297,7 +1282,23 @@
       goals.push({ topic: resolved?.id || 'direct-' + index, text, done, index, tasks, setup: alv, alvSetup: alv });
     });
     return { ...listContext(), program, view, title: list.title, items: goals,
+      prepared: Array.isArray(list.prepared) ? list.prepared.slice() : [],
       newListFor: programs.filter(needsNewList), warning: storageWarning || resumeWarning };
+  }
+
+  // Common preparation belongs to the assignment, outside the optional tasks
+  // and the independent ALV walkthrough. Viewing a step never saves a check.
+  function setPrepared(context, id, done) {
+    if (!key || !sameList(context) || typeof done !== 'boolean' ||
+        !window.CodeWikiPlannerSetup?.hasStep(context.program, id)) return false;
+    const list = current();
+    const checked = new Set(Array.isArray(list.prepared) ? list.prepared : []);
+    if (done) checked.add(id);
+    else checked.delete(id);
+    if (checked.size) list.prepared = [...checked];
+    else delete list.prepared;
+    save();
+    return true;
   }
 
   // Never replace a learner's work when switching Program types. A fresh,
@@ -1306,7 +1307,7 @@
     const list = current();
     if (!programOf(list)) return list.items.some(item => item.topic && !accepts(program, item.topic));
     if (program === list.program) return false;
-    return !!list.draft || list.items.length > 0;
+    return !!list.draft || list.items.length > 0 || !!list.prepared?.length;
   }
 
   function goalItem(topic, label, shared = completedChecks(current().items)) {
@@ -1372,6 +1373,27 @@
     return true;
   }
 
+  // Keep the chosen Foundation steps even if the title matches a different guide.
+  function addAction(value, steps) {
+    if (!key || typeof value !== 'string' || !value.trim() || !Array.isArray(steps) || !steps.length) return false;
+    const keys = new Set();
+    const extra = [], completed = [];
+    for (const step of steps) {
+      if (typeof step?.key !== 'string' || !/^extra-fa-[\w-]+--\d+$/.test(step.key) || keys.has(step.key) ||
+          typeof step.text !== 'string' || !step.text.trim()) return false;
+      keys.add(step.key);
+      extra.push({ key: step.key, text: step.text });
+      if (step.done === true) completed.push(step.key);
+    }
+    const { items } = current();
+    if (items.some(item => item.extra?.some(task => keys.has(task.key)))) return false;
+    items.push({ text: value, planner: true, direct: true, extra,
+      completed: { other: completed }, done: completed.length === extra.length });
+    save();
+    renderItems();
+    return true;
+  }
+
   function goalAt(index) {
     const item = key && Number.isInteger(index) && current().items[index];
     return isPlanned(item) ? item : null;
@@ -1408,6 +1430,12 @@
       resume.put('screen', { ...view, panel, alvPosition, ...listContext() });
     },
     restorePanel, switchWorkspace, setMaintenance,
+    refreshAccess() {
+      if (!key || maintenance || menuLocked()) return;
+      // Recheck the displayed steps in place, keeping each panel's cursor and filter.
+      if (!panel.hidden && !steps.hidden && !editingItems) progress();
+      if (guideView && !alvLocked()) renderGuide();
+    },
     closeAlvForLock() {
       closeGuide();
       if (window.location?.hash === alvHash) window.location.hash = wikiHome;
@@ -1417,7 +1445,7 @@
       otherPanel = null;
       if (!panel.hidden) open(false);
     },
-    plan, chooseProgram, addGoal, addGoals, addText, taskID, setTaskGroup, setGoalTask,
+    plan, chooseProgram, setPrepared, addGoal, addGoals, addText, addAction, taskID, setTaskGroup, setGoalTask,
     removeGoal(index) {
       if (!goalAt(index)) return false;
       removeAt(index);
@@ -1439,7 +1467,6 @@
       plannerWorkspace = otherPanel = null;
       returnHash = wikiHome;
       resumeWarning = '';
-      if (alvToggle) alvToggle.hidden = true;
       open(false);
       restoring = false;
       steps.replaceChildren();
@@ -1476,7 +1503,6 @@
         restoreChecklistPosition();
         render();
         if (cloud) void restoreAccount(cloud);
-        syncTriggers();
         routeAlv();
       }
       notifyPlan();

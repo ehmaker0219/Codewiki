@@ -65,6 +65,7 @@ assertRow('unit-06', 'IN', 'WHERE 조건과 NULL', 'IN (');
 assertRow('unit-06', 'BETWEEN', 'WHERE 조건과 NULL', 'BETWEEN');
 assertRow('unit-07', 'PARAMETERS', 'Classic ABAP Report와 Selection Screen', 'PARAMETERS');
 assertRow('unit-07', 'SELECT-OPTIONS', 'Classic ABAP Report와 Selection Screen', 'SELECT-OPTIONS');
+assertRow('bc405-05', 'GET_SELECTED_ROWS', 'ALV Grid Method · 현재 Cell과 선택한 Cell·행 구분하기', 'ET_ROW_NO', {tabId: 'l3'});
 assertRow('sap-tcode-reference', 'SE37', 'Program과 화면 개발', 'Function Builder');
 for (const [tcode, term, destination] of [
   ['SE37', 'LVC_FIELDCATALOG_MERGE', 'Global Structure로 Field Catalog 만들기'],
