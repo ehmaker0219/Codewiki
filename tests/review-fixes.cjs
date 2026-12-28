@@ -65,7 +65,7 @@ const read = name => fs.readFileSync(name, 'utf8');
     document:{getElementById:id=>id==='sec-3'?targetSection:null, querySelectorAll:()=>[]},
     articleContainer:{_applyDocView(tab, mode){ appliedViews.push([tab, mode]); if (tab === 'l2') targetSection.hidden = false; }, querySelector:()=>({hidden:false})},
     currentDocId:'abap-basics', activeDocTabs:new Map(), activeDocModes:new Map(), history:{pushState(_a,_b,h){nav.window.location.hash=h;},replaceState(_a,_b,h){ nav.window.location.hash = h; }},
-    getHomeDocId:()=>'welcome-abap', renderDocument:id=>renders.push(id), currentTrack:'abap'};
+    getHomeDocId:()=>'welcome-abap', renderDocument:id=>renders.push(id), currentTrack:'abap', setTimeout:()=>0, clearTimeout(){}};
   vm.runInNewContext(slice + '\nwindow.navigateTo = navigateTo; window.isDocAccessible = isDocAccessible; window.pending = () => pendingNavigation; window.consumeSection = consumePendingSection;', nav);
   nav.window.navigateTo('abap-basics');
   assert.equal(nav.window.location.hash, '#doc/abap-basics');

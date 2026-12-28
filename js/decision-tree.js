@@ -63,9 +63,9 @@
     ['MODIFY', ['unit-05', 'MODIFY']],
     ['APPEND', ['unit-05', 'APPEND']]
   ]);
-  function renderKeywordLink(keyword) {
+  function renderKeywordLink(keyword, targets = keywordTargets) {
     const code = `<code>${escape(keyword)}</code>`;
-    const target = keywordTargets.get(keyword);
+    const target = targets.get(keyword);
     if (!target) return code;
     const [docId, term] = target;
     return `<a class="wiki-link code-wiki-link" data-doc="${escape(docId)}" data-doc-term="${escape(term)}" href="#doc/${escape(docId)}">${code}</a>`;
@@ -83,18 +83,22 @@
     return `${keywords}<div class="dtree-example-title"><span>예제로 보기</span><h3>${escape(scenario.goal)}</h3></div><dl><div><dt>원본 값과 저장 위치</dt><dd>${escape(scenario.input)}</dd></div><div><dt>조회·처리 후 담을 결과</dt><dd>${escape(scenario.output)}</dd></div></dl>`;
   }
   function renderDetails(scenario, calculation = false) {
-    const highlightedCode = window.CodeWikiApp?.renderEditorCode ? window.CodeWikiApp.renderEditorCode(scenario.code,true,false) : escape(scenario.code);
+    const highlightedCode = renderCode(scenario.code);
     const functionGuide = calculation && ['calculate','api'].includes(scenario.id)
       ? '<p class="dtree-function-guide"><a class="wiki-link" data-doc="abap-thinking-flow" data-doc-tab="data-calculation" data-doc-term="Function Module 계산 · 타입 확인과 변수 선언" href="#doc/abap-thinking-flow/data-calculation">Function Module로 계산한다면: 타입 확인·F8 테스트·변수 선언 보기 →</a></p>' : '';
     return `${calculation ? renderTablePlan(scenario.tablePlan) : ''}${functionGuide}<div class="dtree-reasoning"><h3>코드 짜는 순서</h3><ol>${scenario.reasoning.map(item=>`<li>${escape(item)}</li>`).join('')}</ol></div>
       <div class="dtree-code"><div class="dtree-code-bar"><span>구문법 · 이 부분의 코드</span><button type="button" class="dtree-copy" aria-label="현재 예시 코드 복사">코드 복사</button></div><pre><code>${highlightedCode}</code></pre><p>${escape(scenario.placement)}</p></div>
       <div class="dtree-checks"><h3>다 썼다면 확인하세요</h3><ul>${scenario.checks.map(item=>`<li>${escape(item)}</li>`).join('')}</ul><p class="dtree-verification">SAP에서 직접 실행해 보지는 않았어요. 사용하는 시스템의 타입과 Interface를 확인해 주세요.</p></div>`;
   }
-  function bindScenarioEvents(slot, scenarios, select, getCurrent) {
+  function renderCode(code) {
+    return window.CodeWikiApp?.renderEditorCode ? window.CodeWikiApp.renderEditorCode(code,true,false) : escape(code);
+  }
+  // One handler per mounted slot; remounting replaces it instead of stacking.
+  function bindScenarioEvents(slot, scenarios, select, getCurrent, [selector, key] = ['[data-scenario]','scenario']) {
     slot.onclick = async event => {
-      const choice = event.target.closest?.('[data-scenario]');
+      const choice = event.target.closest?.(selector);
       if (choice && slot.contains(choice)) {
-        const scenario = scenarios.find(s=>s.id === choice.dataset.scenario);
+        const scenario = scenarios.find(s=>s.id === choice.dataset[key]);
         if (scenario) select(scenario);
         return;
       }
@@ -281,7 +285,7 @@
     bindScenarioEvents(slot,scenarios,select,()=>current);
     select(current);
   }
-  window.CodeWikiDecisionTree = {getRoute, nodes, edges, branches, mount};
+  window.CodeWikiDecisionTree = {getRoute, nodes, edges, branches, mount, escape, renderKeywordLink, renderCode, bindScenarioEvents};
   window.CodeWikiInsertionTree = {mount:mountInsertion};
   window.WIKI_WIDGETS = window.WIKI_WIDGETS || {};
   window.WIKI_WIDGETS['abap-decision-tree'] = mountInsertion;

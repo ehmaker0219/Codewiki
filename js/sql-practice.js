@@ -1157,7 +1157,7 @@
     if (ast.into.corresponding && !ast.into.isInline) {
       const idxMap = targetFieldNames.map(tf => actual.columns.findIndex(c => c.toUpperCase() === tf));
       mappedActualCols = targetFieldNames;
-      mappedActualRows = actual.rows.map(r => idxMap.map((idx, fi) => (idx === -1 ? '' : r[idx])));
+      mappedActualRows = actual.rows.map(r => idxMap.map(idx => (idx === -1 ? '' : r[idx])));
     }
 
     if (mappedActualCols.length !== expected.columns.length) {

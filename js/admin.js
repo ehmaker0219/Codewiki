@@ -6,9 +6,7 @@
     const rpcCall = (name, args) => {
       const c = getClient();
       if (!c) return Promise.reject(new Error('서버 연결을 확인해 주세요.'));
-      return window.CodeWikiLearning?.rpcWithTimeout
-        ? window.CodeWikiLearning.rpcWithTimeout(() => c.rpc(name, args))
-        : c.rpc(name, args);
+      return window.CodeWikiLearning.rpcWithTimeout(() => c.rpc(name, args));
     };
     const groups = [
       {status:'pending', title:'승인 대기 중', empty:'대기 중인 신청자가 없습니다.', actions:[['approved','승인','approve'],['rejected','거절','reject']]},

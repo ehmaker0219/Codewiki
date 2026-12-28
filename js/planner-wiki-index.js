@@ -82,7 +82,7 @@
   }
 
   function build(index, recipes, topicsFor, plannerNames) {
-    const topics = [], actions = [], records = [];
+    const topics = [], actions = [], sources = [];
     const docs = new Map(index.map(({ doc }) => [doc.id, doc]));
     const titleOf = doc => plain(doc.unitMeta?.koTitle || doc.title);
     const bySection = new Map();
@@ -138,19 +138,26 @@
           topic = sectionTask(doc, section, scope, link);
           if (topic) topics.push(topic);
         }
-        const headingText = record.headings.join(' ');
-        const bodyText = record.body.join(' ');
-        const fields = record.headings.flatMap(value => plain(value).split(/\s*[·,|/—]\s*/));
-        // Keep searchable phrases from tables, section titles, code, and
-        // examples. Do not offer variable names or exercise-specific values.
-        const terms = new Set(fields.filter(value => value.length <= 36 && value.length > 1));
-        for (const keyword of bodyText.match(/\b[A-Z][A-Z-]{2,}\b/g) || []) terms.add(keyword);
-        records.push({ doc, link, sourceDocId: section.sourceDocId, topic, scope, key, dynpro: isDynpro(scope, term),
-          titles: record.headings.map(compact), titleWords: new Set(words(headingText).map(stem)),
-          terms: [...terms].map(value => [value, compact(value)]),
-          body: new Set(words(bodyText).map(stem)), content: record.body.map(compact).join('|') });
+        sources.push({ doc, section, link, topic, scope, key, term, record });
       }
     }
+
+    // Normalizing every section's text is only needed for searching. Do it on
+    // the first query instead of delaying each page load.
+    let records = null;
+    const searchRecords = () => records ||= sources.map(({ doc, section, link, topic, scope, key, term, record }) => {
+      const headingText = record.headings.join(' ');
+      const bodyText = record.body.join(' ');
+      const fields = record.headings.flatMap(value => plain(value).split(/\s*[·,|/—]\s*/));
+      // Keep searchable phrases from tables, section titles, code, and
+      // examples. Do not offer variable names or exercise-specific values.
+      const terms = new Set(fields.filter(value => value.length <= 36 && value.length > 1));
+      for (const keyword of bodyText.match(/\b[A-Z][A-Z-]{2,}\b/g) || []) terms.add(keyword);
+      return { doc, link, sourceDocId: section.sourceDocId, topic, scope, key, dynpro: isDynpro(scope, term),
+        titles: record.headings.map(compact), titleWords: new Set(words(headingText).map(stem)),
+        terms: [...terms].map(value => [value, compact(value)]),
+        body: new Set(words(bodyText).map(stem)), content: record.body.map(compact).join('|') };
+    });
 
     // Expand only one step through a named task or a matching wiki section.
     // Do not let one common term recursively pull in the whole course.
@@ -256,7 +263,7 @@
       const tasks = new Set([...direct, ...primary, ...partial, ...context]);
       const expansions = [...synonyms];
       const hits = [];
-      for (const record of records) {
+      for (const record of searchRecords()) {
         const {scope: area, doc, titles, titleWords, body, link, content, topic} = record;
         if (!fits(record) || !menuEnabled(link) ||
             (record.sourceDocId && !menuEnabled({ ...link, docId: record.sourceDocId })) ||

@@ -116,7 +116,7 @@
   const LOOP_START_INDEX = INIT_STEPS.length; // index 3 = Step 4 (PBO)
 
   window.WIKI_WIDGETS['screen-program-flow'] = function (slot) {
-    const esc = window.CodeWikiLearning?.escape || (v => String(v ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])));
+    const esc = window.CodeWikiLearning.escape;
     let currentIndex = 0;
 
     function renderNode(step, idx) {

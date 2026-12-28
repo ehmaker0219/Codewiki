@@ -37,12 +37,20 @@ for (const [id, blocks] of Object.entries(backlinkFixtures)) {
 const app = fs.readFileSync('js/app.js', 'utf8');
 const setup = app.slice(app.indexOf('  let currentTrack'), app.indexOf('  const categoryNav'));
 const helpers = app.slice(app.indexOf('  function escapeRegExp'), app.indexOf('  // 좌측 고정 사이드바'));
-vm.runInContext(setup + helpers + `
+const access = app.slice(app.indexOf('  function isDocAccessible(doc)'), app.indexOf('  // Features share the document sidebar'));
+vm.runInContext(setup + helpers + access + `
 let parseCalls = 0;
 const originalParse = parseInline;
 parseInline = (...args) => { parseCalls++; return originalParse(...args); };
-globalThis.api = { parseInline, computeBacklinks, parseCalls: () => parseCalls };`, context);
-const { parseInline, computeBacklinks } = context.api;
+globalThis.api = { parseInline, computeBacklinks, aliases, aliasesIn, parseCalls: () => parseCalls };`, context);
+const { parseInline, computeBacklinks, aliases, aliasesIn } = context.api;
+// The quick lookup may only skip aliases that cannot match, and must keep priority order.
+for (const doc of Object.values(context.window.WIKI_DOCS).filter(d => d.track !== 'ui5')) {
+  const text = [doc.title, doc.summary, ...(doc.sections || []).map(s => s.title)].join(' · ');
+  const candidates = aliasesIn(text);
+  const matching = aliases.filter(entry => text.search(entry.regex) >= 0);
+  assert.deepEqual(candidates.filter(entry => matching.includes(entry)), matching, `${doc.id}: every matching alias stays a candidate in order`);
+}
 assert.match(parseInline('CONVT_NO_NUMBER'), /data-doc="abap-error-guide"/, 'exact error names become diagnostic links');
 assert.match(parseInline('ABAP Dictionary와 함수 모듈, SE38'), /data-doc="bc430-01"/);
 assert.match(parseInline('함수 모듈'), /data-doc="unit-04"/);

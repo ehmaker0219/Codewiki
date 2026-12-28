@@ -16,7 +16,6 @@
     year:['연도를 받았는데 DB에는 날짜가 있나요?','조건 한 줄 확인 → 날짜 범위로 변환 → BETWEEN'],
     ranges:['Program에서 DB 조회 조건을 정해요','RANGES에 조건 작성 → IN']
   };
-  const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   // Here '=' is a WHERE comparison, not an assignment to a Work Area.
   const keywordTargets = new Map([
     ['PARAMETERS', ['unit-07', 'PARAMETERS']],
@@ -42,13 +41,7 @@
     ['SIGN · OPTION · LOW · HIGH', ['unit-07', 'SIGN']],
     ['APPEND', ['unit-05', 'APPEND']]
   ]);
-  function renderKeywordLink(keyword) {
-    const code = `<code>${escape(keyword)}</code>`;
-    const target = keywordTargets.get(keyword);
-    if (!target) return code;
-    const [docId, term] = target;
-    return `<a class="wiki-link code-wiki-link" data-doc="${escape(docId)}" data-doc-term="${escape(term)}" href="#doc/${escape(docId)}">${code}</a>`;
-  }
+  const {escape, renderKeywordLink, renderCode, bindScenarioEvents} = window.CodeWikiDecisionTree;
   let selectedId = 'parameter';
 
   function getRoute(scenario) {
@@ -104,33 +97,11 @@
       slot.querySelector('.dtree-announcement').textContent = `${scenario.label} 선택. 아래에 설명과 코드가 나와요.`;
       // Related options aid navigation without broadening CodePlanner's keyword matches.
       const commands = scenario.keywords.concat(scenario.inputOptions || []);
-      slot.querySelector('.dtree-example').innerHTML = `<div class="dtree-first-thought"><span>이럴 때 쓰는 명령어</span><ul>${commands.map(keyword=>`<li>${renderKeywordLink(keyword)}</li>`).join('')}</ul><p>${escape(scenario.hint)}</p></div><div class="dtree-example-title"><span>예제로 보기</span><h3>${escape(scenario.goal)}</h3></div><dl><div><dt>Selection Screen 입력·Program 규칙</dt><dd>${escape(scenario.input)}</dd></div><div><dt>WHERE 조건·DB 조회 결과</dt><dd>${escape(scenario.output)}</dd></div></dl>`;
-      const code = window.CodeWikiApp?.renderEditorCode ? window.CodeWikiApp.renderEditorCode(scenario.code,true,false) : escape(scenario.code);
+      slot.querySelector('.dtree-example').innerHTML = `<div class="dtree-first-thought"><span>이럴 때 쓰는 명령어</span><ul>${commands.map(keyword=>`<li>${renderKeywordLink(keyword,keywordTargets)}</li>`).join('')}</ul><p>${escape(scenario.hint)}</p></div><div class="dtree-example-title"><span>예제로 보기</span><h3>${escape(scenario.goal)}</h3></div><dl><div><dt>Selection Screen 입력·Program 규칙</dt><dd>${escape(scenario.input)}</dd></div><div><dt>WHERE 조건·DB 조회 결과</dt><dd>${escape(scenario.output)}</dd></div></dl>`;
+      const code = renderCode(scenario.code);
       slot.querySelector('.dtree-detail').innerHTML = `<div class="dtree-reasoning"><h3>코드 짜는 순서</h3><ol>${scenario.reasoning.map(item=>`<li>${escape(item)}</li>`).join('')}</ol></div><div class="dtree-code"><div class="dtree-code-bar"><span>구문법 · 검색조건 예제</span><button type="button" class="dtree-copy" aria-label="검색조건 예제 코드 복사">코드 복사</button></div><pre><code>${code}</code></pre><p>${escape(scenario.placement)}</p></div><div class="dtree-checks"><h3>여기서 헷갈리지 마세요</h3><ul>${scenario.checks.map(item=>`<li>${escape(item)}</li>`).join('')}</ul><p class="dtree-verification">SAP에서 직접 실행해 보지는 않았어요. 사용하는 필드와 타입을 확인해 주세요.</p></div>`;
     }
-    // One handler per mounted slot; remounting replaces it instead of stacking.
-    slot.onclick = async event => {
-      const choice = event.target.closest?.('[data-selection-case]');
-      if (choice && slot.contains(choice)) {
-        const scenario = scenarios.find(item => item.id === choice.dataset.selectionCase);
-        if (scenario) select(scenario);
-        return;
-      }
-      const copy = event.target.closest?.('.dtree-copy');
-      if (!copy || !slot.contains(copy)) return;
-      try {
-        await navigator.clipboard.writeText(current.code);
-        if (copy.isConnected) copy.textContent = '복사됨';
-      } catch {
-        if (copy.isConnected) copy.textContent = '코드를 직접 선택해 복사하세요';
-      }
-    };
-    slot._selectDocScenario = id => {
-      const scenario = scenarios.find(item => item.id === id);
-      if (!scenario) return null;
-      select(scenario);
-      return slot.querySelector('.dtree-example');
-    };
+    bindScenarioEvents(slot,scenarios,select,()=>current,['[data-selection-case]','selectionCase']);
     select(current);
   }
   window.CodeWikiSelectionTree = {getRoute, groups, supplement, mount};
