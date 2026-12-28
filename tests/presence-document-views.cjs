@@ -5,8 +5,8 @@ const read = file => fs.readFileSync(file, 'utf8');
 const data = { window: {} };
 for (const name of ['data', 'class-notes', 'exam-reviews', 'error-guide', 'textbook']) vm.runInNewContext(read(`js/${name}.js`), data);
 const app = read('js/app.js');
-const start = app.indexOf('    if (hasSectionTabs || hasSyntaxModes) {');
-const end = app.indexOf('    const suggestDocEditBtn', start);
+const start = app.indexOf('  function mountDocumentViews(');
+const end = app.indexOf('  function bindCodeCopy(', start);
 assert.ok(start >= 0 && end > start);
 
 // Execute the actual view-switching block: clicks, keyboard, sidebar/search routing,
@@ -37,9 +37,8 @@ function mount(id) {
   article.querySelector = () => node({});
   const ctx = {
     closeWikiPreview() { ctx.previewClosed = true; },
-    doc, articleContainer: article, sections: doc.sections || [],
-    hasSectionTabs: Boolean(doc.sectionTabs?.length), hasSyntaxModes: Boolean(doc.syntaxModes?.length),
-    initialMode: doc.defaultSyntaxMode || null, syntaxModeMap: new Map((doc.syntaxModes || []).map(m => [m.id, m])),
+    doc, articleContainer: article,
+    setPageTitle() {}, resolveDocumentPageTitle() {},
     activeDocTabs: new Map(), activeDocModes: new Map(),
     appShell: node({}), tocCardWrap: tocCard, tocList: { querySelectorAll: () => tocLinks }, syncSidebarTabs() {}, syncSqlSidebarActive() {},
     document: { getElementById: id => id === 'documentTocSlot' ? defaultTocSlot : /^sec-\d+$/.test(id) ? sections[Number(id.slice(4)) - 1] : null },
@@ -48,7 +47,8 @@ function mount(id) {
     } },
     history: { pushState(_state, _title, hash) { ctx.window.location.hash = hash; }, replaceState(_state, _title, hash) { ctx.window.location.hash = hash; } }
   };
-  vm.runInNewContext(app.slice(app.indexOf('  function documentPath('), app.indexOf('  const pageRoutes')) + app.slice(start, end), ctx);
+  vm.runInNewContext(app.slice(app.indexOf('  function documentPath('), app.indexOf('  const pageRoutes')) + app.slice(start, end) +
+    `mountDocumentViews(doc, doc.sections || [], ${JSON.stringify(doc.defaultSyntaxMode || null)});`, ctx);
   ctx.previewClosed = false;
   return { calls, tabs, modes, article, panels, sections, ctx, tocCard, defaultTocSlot, tocLinks };
 }

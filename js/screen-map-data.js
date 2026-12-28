@@ -5,7 +5,6 @@
   window.CodeWikiScreenMapData = {
     title: 'Screen Program',
     subtitle: '지금 하려는 작업을 고르면 해당 단계와 실습 문서로 이동합니다.',
-    placeholder: '예) 입력칸 배치, 버튼 동작, 커서 위치, 탭 전환',
     stages: [
       {
         id: 'setup', step: '01', title: '처음에 무엇부터 준비할까요?',

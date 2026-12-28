@@ -14,6 +14,7 @@
   // 준비 중이라 시작 시 로드하지 않습니다.
   const documents = Object.values(window.WIKI_DOCS || {});
   const aliases = [];
+  const aliasesByStart = new Map();
   const exactAliases = new Map();
   const backlinks = new Map();
   let backlinksIndexed = false;
@@ -28,6 +29,13 @@
     }
   }
   aliases.sort((a, b) => b.alias.length - a.alias.length);
+  aliases.forEach((entry, order) => {
+    entry.order = order;
+    entry.lower = entry.alias.toLowerCase();
+    const start = entry.lower[0];
+    if (!aliasesByStart.has(start)) aliasesByStart.set(start, []);
+    aliasesByStart.get(start).push(entry);
+  });
   const searchIndex = window.CodeWikiLearning.indexDocuments(documents);
 
   const categoryNav = document.getElementById("categoryNav");
@@ -52,14 +60,13 @@
     const next = clean || DEFAULT_PAGE_TITLE;
     if (remember) {
       lastWorkspaceTitle = next;
-      if (typeof document !== "undefined" && typeof document.getElementById === "function") {
-        const gate = document.getElementById("authGateOverlay");
-        const maint = document.getElementById("maintenanceOverlay");
-        const overlayOpen = Boolean((gate && !gate.classList?.contains?.("hidden")) || (maint && !maint.classList?.contains?.("hidden")));
-        if (overlayOpen) return next;
-      }
+      const overlayOpen = ["authGateOverlay", "maintenanceOverlay"].some(id => {
+        const overlay = document.getElementById(id);
+        return overlay && !overlay.classList.contains("hidden");
+      });
+      if (overlayOpen) return next;
     }
-    if (typeof document !== "undefined") document.title = next;
+    document.title = next;
     return next;
   }
 
@@ -141,15 +148,26 @@
     return new RegExp(`${leftBound}${escaped}${rightBound}`, "gi");
   }
 
+  // Running every alias RegExp over every string dominated startup. Look up the
+  // few aliases that occur in the text first, keeping the longest-first order.
+  function aliasesIn(text) {
+    const lower = text.toLowerCase();
+    const found = new Set();
+    for (let i = 0; i < lower.length; i++) {
+      for (const entry of aliasesByStart.get(lower[i]) || []) {
+        if (lower.startsWith(entry.lower, i)) found.add(entry);
+      }
+    }
+    return [...found].sort((a, b) => a.order - b.order);
+  }
+
   function findDocIdByExactAlias(word) {
     return exactAliases.get(word.trim().toLowerCase()) || null;
   }
 
   // 인라인 문법 파서 + 나무위키식 자동 키워드 하이퍼링크 엔진
   function canLinkDoc(doc) {
-    if (typeof isDocAccessible === "function") return isDocAccessible(doc);
-    if (!doc || doc.track === "ui5") return false;
-    return !((doc.studentOnly || doc.isHome) && window.CodeWikiAuth?.getCurrentUser?.()?.role === "admin");
+    return isDocAccessible(doc);
   }
 
   function parseInline(text, sourceDocId = currentDocId, checkAccess = true) {
@@ -213,7 +231,7 @@
     out = esc(out);
 
     // 4) 평문 속 등록 키워드(aliases) 자동 감지 → 하이퍼링크 연결 (현재 보고 있는 자기 자신 문서는 제외)
-    for (const entry of aliases) {
+    for (const entry of aliasesIn(out)) {
       // Protect the whole term even on its own page, before shorter aliases run.
       out = out.replace(entry.regex, matchedText =>
         stash(entry.docId === sourceDocId || (checkAccess && !canLinkDoc(window.WIKI_DOCS[entry.docId])) ? matchedText :
@@ -677,14 +695,14 @@
         return `
           <div class="block-code-wrap"${targetAttr}>
             <div class="code-top-bar">
-              <span>${window.CodeWikiLearning.escape(block.label || "ABAP Code")}</span>
+              <span>${esc(block.label || "ABAP Code")}</span>
               <button class="copy-code-btn" data-code="${encodeURIComponent(block.code || "")}">복사</button>
             </div>
-            ${block.example ? '<div class="code-example-meta"><span>' + window.CodeWikiLearning.escape(block.example.kind) + '</span><span>' + window.CodeWikiLearning.escape(block.example.verification) + '</span></div>' : ''}
+            ${block.example ? '<div class="code-example-meta"><span>' + esc(block.example.kind) + '</span><span>' + esc(block.example.verification) + '</span></div>' : ''}
             <pre><code>${renderEditorCode(block.code || '', currentTrack === 'abap')}</code></pre>
-            ${block.example ? '<details class="code-example-guide"><summary>실행 방법 · 예상 결과</summary><p>' + window.CodeWikiLearning.escape(block.example.placement) + '</p>' +
-              (block.example.requirements ? '<p>' + window.CodeWikiLearning.escape(block.example.requirements) + '</p>' : '') +
-              '<dl><dt>입력 예시</dt><dd>' + window.CodeWikiLearning.escape(block.example.input || '코드에 지정된 값') + '</dd><dt>예상 결과</dt><dd>' + window.CodeWikiLearning.escape(block.example.expected || '변수의 변화를 디버거에서 확인하세요.') + '</dd></dl></details>' : ''}
+            ${block.example ? '<details class="code-example-guide"><summary>실행 방법 · 예상 결과</summary><p>' + esc(block.example.placement) + '</p>' +
+              (block.example.requirements ? '<p>' + esc(block.example.requirements) + '</p>' : '') +
+              '<dl><dt>입력 예시</dt><dd>' + esc(block.example.input || '코드에 지정된 값') + '</dd><dt>예상 결과</dt><dd>' + esc(block.example.expected || '변수의 변화를 디버거에서 확인하세요.') + '</dd></dl></details>' : ''}
           </div>
         `;
 
@@ -701,7 +719,7 @@
                   ${node.badge ? `<span class="nested-badge">${parseInline(node.badge)}</span>` : ""}
                   <span class="nested-title">${parseInline(node.title)}</span>
                 </div>
-                ${node.code ? `<span class="tcode-pill-badge">${window.CodeWikiLearning.escape(node.code)}</span>` : ""}
+                ${node.code ? `<span class="tcode-pill-badge">${esc(node.code)}</span>` : ""}
               </div>
               ${node.desc ? `<div class="nested-desc">${parseInline(node.desc)}</div>` : ""}
               ${node.snippet ? `<pre class="nested-abap-pre"><code>${renderEditorCode(node.snippet, true, false)}</code></pre>` : ""}
@@ -713,8 +731,8 @@
                     .map(
                       it => `
                     <div class="nested-leaf-chip">
-                      <span class="nested-leaf-name">${parseInline(it.name)}${it.example ? ` <code>${window.CodeWikiLearning.escape(it.example)}</code>` : ""}</span>
-                      ${it.sequence?.length ? `<ol class="nested-leaf-sequence" aria-label="선언 순서">${it.sequence.map(value => `<li><code>${window.CodeWikiLearning.escape(value)}</code></li>`).join("")}</ol>` : ""}
+                      <span class="nested-leaf-name">${parseInline(it.name)}${it.example ? ` <code>${esc(it.example)}</code>` : ""}</span>
+                      ${it.sequence?.length ? `<ol class="nested-leaf-sequence" aria-label="선언 순서">${it.sequence.map(value => `<li><code>${esc(value)}</code></li>`).join("")}</ol>` : ""}
                       ${it.sub ? `<span class="nested-leaf-sub">${parseInline(it.sub)}</span>` : ""}
                       ${it.snippet ? `<pre class="nested-abap-pre"><code>${renderEditorCode(it.snippet, true, false)}</code></pre>` : ""}
                     </div>
@@ -739,45 +757,22 @@
       }
 
       case "image": {
-        const src = typeof block.src === "string" && /^assets\/guides\/[a-z0-9][a-z0-9._-]*\.(?:png|jpe?g|webp)$/i.test(block.src) ? block.src : "";
-        if (!src) return "";
-        const alt = esc(block.alt || window.CodeWikiLearning.plain(block.caption || block.title || "SAP GUI 화면"));
-        const plainCap = esc(window.CodeWikiLearning.plain(block.caption || block.title || ""));
-        return `
-          <figure class="block-figure${block.compact ? " is-compact" : ""}"${targetAttr}>
-            ${block.badge || block.title ? `<div class="figure-header">${block.badge ? `<span class="figure-badge">${parseInline(block.badge)}</span>` : ""}${block.title ? `<span class="figure-title">${parseInline(block.title)}</span>` : ""}</div>` : ""}
-            <button type="button" class="figure-zoom-trigger" data-lightbox-src="${esc(src)}" data-lightbox-caption="${plainCap}" aria-label="${alt} 크게 보기">
-              <img src="${esc(src)}" alt="${alt}" loading="lazy" decoding="async" />
-              <span class="figure-zoom-hint" aria-hidden="true">크게 보기</span>
-            </button>
-            ${block.caption ? `<figcaption class="figure-caption">${parseInline(block.caption)}</figcaption>` : ""}
-          </figure>
-        `;
+        const header = (block.badge ? `<span class="figure-badge">${parseInline(block.badge)}</span>` : "") +
+          (block.title ? `<span class="figure-title">${parseInline(block.title)}</span>` : "");
+        return renderGuideFigure(block, header, `block-figure${block.compact ? " is-compact" : ""}`, targetAttr);
       }
 
       case "gallery": {
-        const items = (block.items || []).filter(item => typeof item?.src === "string" && /^assets\/guides\/[a-z0-9][a-z0-9._-]*\.(?:png|jpe?g|webp)$/i.test(item.src));
-        if (!items.length) return "";
+        const figures = (block.items || []).map(item => {
+          const header = item.badge ? `<span class="figure-badge">${parseInline(item.badge)}</span>` : "";
+          return renderGuideFigure({ ...item, title: "" }, header, "block-figure gallery-item");
+        }).join("");
+        if (!figures) return "";
         const colsClass = block.columns === 3 ? " cols-3" : block.columns === 1 ? " cols-1" : "";
         return `
           <div class="block-gallery-wrap"${targetAttr}>
             ${block.title ? `<div class="gallery-header">${parseInline(block.title)}</div>` : ""}
-            <div class="block-gallery${colsClass}">
-              ${items.map(item => {
-                const alt = esc(item.alt || window.CodeWikiLearning.plain(item.caption || "SAP GUI 화면"));
-                const plainCap = esc(window.CodeWikiLearning.plain(item.caption || ""));
-                return `
-                  <figure class="block-figure gallery-item">
-                    ${item.badge ? `<div class="figure-header"><span class="figure-badge">${parseInline(item.badge)}</span></div>` : ""}
-                    <button type="button" class="figure-zoom-trigger" data-lightbox-src="${esc(item.src)}" data-lightbox-caption="${plainCap}" aria-label="${alt} 크게 보기">
-                      <img src="${esc(item.src)}" alt="${alt}" loading="lazy" decoding="async" />
-                      <span class="figure-zoom-hint" aria-hidden="true">크게 보기</span>
-                    </button>
-                    ${item.caption ? `<figcaption class="figure-caption">${parseInline(item.caption)}</figcaption>` : ""}
-                  </figure>
-                `;
-              }).join("")}
-            </div>
+            <div class="block-gallery${colsClass}">${figures}</div>
           </div>
         `;
       }
@@ -787,88 +782,39 @@
     }
   }
 
+  // Only published guide captures can be shown; any other path renders nothing.
+  function renderGuideFigure(image, header, className, attrs = "") {
+    const src = image?.src;
+    if (typeof src !== "string" || !/^assets\/guides\/[a-z0-9][a-z0-9._-]*\.(?:png|jpe?g|webp)$/i.test(src)) return "";
+    const { escape: esc, plain } = window.CodeWikiLearning;
+    const caption = image.caption || image.title || "";
+    const alt = esc(image.alt || plain(caption || "SAP GUI 화면"));
+    return `
+      <figure class="${className}"${attrs}>
+        ${header ? `<div class="figure-header">${header}</div>` : ""}
+        <button type="button" class="figure-zoom-trigger" data-lightbox-src="${esc(src)}" data-lightbox-caption="${esc(plain(caption))}" aria-label="${alt} 크게 보기">
+          <img src="${esc(src)}" alt="${alt}" loading="lazy" decoding="async" />
+          <span class="figure-zoom-hint" aria-hidden="true">크게 보기</span>
+        </button>
+        ${image.caption ? `<figcaption class="figure-caption">${parseInline(image.caption)}</figcaption>` : ""}
+      </figure>
+    `;
+  }
+
   // 메인 문서 렌더링
   const activeDocTabs = new Map();
   const activeDocModes = new Map();
-  function renderDocument(docId) {
-    closeGuideLightbox(false);
-    const parsed = parseDocHash(docId);
-    if (parsed.redirectTab) activeDocTabs.set(parsed.docId, parsed.redirectTab);
-    if (parsed.modeHint && window.WIKI_DOCS[parsed.docId]?.syntaxModes?.some(m => m.id === parsed.modeHint)) {
-      activeDocModes.set(parsed.docId, parsed.modeHint);
-    }
-    docId = parsed.rawId;
-    if ((docId === 'welcome-abap' || docId === 'welcome-ui5') && !window.CodeWikiAuth?.isAdminPreviewMode?.() && window.CodeWikiAdminMembers?.openHome()) return;
-    const redirectTab = parsed.redirectTab;
-    const redirectedDocId = parsed.docId !== docId ? parsed.docId : null;
-    if (redirectedDocId && window.WIKI_DOCS[redirectedDocId]) {
-      if (redirectTab) activeDocTabs.set(redirectedDocId, redirectTab);
-      docId = redirectedDocId;
-      history.replaceState(null, "", `#doc/${docId}`);
-    }
-    if (window.WIKI_DOCS[docId]?.studentOnly && window.CodeWikiAuth?.getCurrentUser?.()?.role === "admin" && !window.CodeWikiAuth?.isAdminPreviewMode?.()) {
-      if (window.CodeWikiAdminMembers?.openHome()) return;
-    }
-    if (window.WIKI_DOCS[docId] && !isDocAccessible(window.WIKI_DOCS[docId]) && window.CodeWikiAuth?.getCurrentUser?.()?.role === "student") {
-      docId = "welcome-abap";
-      history.replaceState(null, "", "#doc/welcome-abap");
-    }
-    activateRoute();
-    if (window.WIKI_DOCS[docId]?.track === "ui5") {
-      docId = "welcome-abap";
-      history.replaceState(null, "", "#doc/welcome-abap");
-    }
-    const allDocsObj = window.WIKI_DOCS || {};
-    const targetDoc = allDocsObj[docId] || allDocsObj[getHomeDocId(currentTrack)] || Object.values(allDocsObj)[0];
-    if (!targetDoc) return;
 
-    if (targetDoc.track && targetDoc.track !== currentTrack) {
-      currentTrack = targetDoc.track;
-    }
+  function resolveSyntaxMode(doc) {
+    const modes = doc.syntaxModes || [];
+    const known = id => modes.some(mode => mode.id === id);
+    return [activeDocModes.get(doc.id), doc.defaultSyntaxMode].find(known) || modes[0]?.id || null;
+  }
 
-    const doc = targetDoc;
-    currentDocId = doc.id;
-    articleContainer._applyDocView = null;
-    articleContainer._refreshMenu = false;
-    articleContainer._syncTocVisibility = null;
-
-    articleContainer.classList.toggle('calendar-article', Boolean(doc.isCalendar));
-    articleContainer.classList.toggle('element-comparison', doc.id === 'screen-elements');
-    if (doc.isCalendar) {
-      if (typeof setPageTitle === "function") setPageTitle(resolveDocumentPageTitle(doc));
-      window.CodeWikiTelemetry?.trackDocView?.(doc.id, doc.title);
-      // Keep the shared TOC alive when moving from an article to the calendar.
-      if (tocCardWrap) sidebarRight?.prepend(tocCardWrap);
-      sidebarRight?.classList.add('hidden');
-      appShell?.classList.add('single-col');
-      document.getElementById('quizModeBtn')?.classList.add('hidden');
-      window.CodeWikiSchedule.render(articleContainer);
-      renderNavigation();
-      return;
-    }
-
+  function renderDocumentIntro(doc) {
     const esc = window.CodeWikiLearning.escape;
-
-    let widgetCounter = 0;
-    const sections = doc.sections || [];
-    const hasSectionTabs = Array.isArray(doc.sectionTabs) && doc.sectionTabs.length > 0;
-    const hasCardTabs = hasSectionTabs && doc.sectionTabStyle === 'cards';
-    const hasSyntaxModes = Array.isArray(doc.syntaxModes) && doc.syntaxModes.length > 0;
-    const initialMode = hasSyntaxModes
-      ? (doc.syntaxModes.some(m => m.id === activeDocModes.get(doc.id))
-        ? activeDocModes.get(doc.id)
-        : (doc.syntaxModes.some(m => m.id === doc.defaultSyntaxMode) ? doc.defaultSyntaxMode : doc.syntaxModes[0].id))
-      : null;
-    const syntaxModeMap = hasSyntaxModes ? new Map(doc.syntaxModes.map(m => [m.id, m])) : null;
-    const hasMetaTop = !doc.hideIntro && Boolean(doc.categoryId || doc.stepNum || (doc.tcodes && doc.tcodes.length > 0));
-    const showFooter = !doc.isHome && !window.CodeWikiAuth?.isAdminPreviewMode?.();
-
-    // Preserve the shared TOC node before replacing the current document.
-    if (tocCardWrap) sidebarRight?.prepend(tocCardWrap);
-    appShell?.classList.remove("sql-practice-wide");
-    articleContainer.classList.remove("sql-practice-mode");
-    articleContainer.innerHTML = `
-      ${doc.topWidgetId ? `<div class="doc-top-widget" data-widget-id="${esc(doc.topWidgetId)}"></div>` : ""}
+    const hasMetaTop = !doc.hideIntro && Boolean(doc.categoryId || doc.stepNum || doc.tcodes?.length);
+    return `
       ${
         hasMetaTop
           ? `
@@ -921,12 +867,13 @@
       `
           : ""
       }
+    `;
+  }
 
-      ${isDocumentPending(doc) ? '<div class="pending-doc-notice" role="status"><strong>준비 중</strong><p>아직 본문이 작성되지 않았습니다. 아래 학습 목차에 맞춰 내용을 보강할 예정입니다.</p></div>' : ""}
-      ${doc.tabsAboveToc ? "" : '<div id="documentTocSlot"></div>'}
-      ${
-        hasSyntaxModes
-          ? `
+  function renderSyntaxSwitch(doc, initialMode) {
+    if (!doc.syntaxModes?.length) return "";
+    const esc = window.CodeWikiLearning.escape;
+    return `
         <div class="doc-syntax-panel" id="docSyntaxPanel" data-syntax-mode="${esc(initialMode)}">
           <div class="doc-syntax-header">
             <div class="doc-syntax-switch" role="tablist" aria-label="${esc(doc.title)} 탭 선택">
@@ -944,12 +891,14 @@
           .filter(m => m.widgetId)
           .map(m => `<div class="doc-mode-widget-panel" role="tabpanel" aria-labelledby="docSyntax-${esc(m.id)}" data-mode-panel="${esc(m.id)}" data-lazy-widget-id="${esc(m.widgetId)}" hidden></div>`)
           .join("")}
-      `
-          : ""
-      }
-      ${
-        hasSectionTabs && !doc.sidebarTabs
-          ? `
+      `;
+  }
+
+  function renderSectionTabs(doc, sections) {
+    if (!doc.sectionTabs?.length || doc.sidebarTabs) return "";
+    const esc = window.CodeWikiLearning.escape;
+    const hasCardTabs = doc.sectionTabStyle === 'cards';
+    return `
         <div class="doc-tab-shell${hasCardTabs ? ' is-card-tabs' : ''}">
           <div class="doc-tab-bar" role="tablist" aria-label="${esc(doc.title)} 주제 탭">
             ${doc.hideAllTab ? "" : `<a class="doc-tab-btn" role="tab" id="docTab-all" data-doc-tab="all" aria-selected="false" tabindex="-1"><span class="doc-tab-label">전체 보기</span><span class="doc-tab-count">${sections.filter(sec => sec.tab).length || sections.length}</span></a>`}
@@ -979,10 +928,15 @@
           </div>
           <p class="doc-tab-desc" id="docTabDesc"></p>
         </div>
-      `
-          : ""
-      }
-      ${doc.tabsAboveToc ? '<div id="documentTocSlot"></div>' : ""}
+      `;
+  }
+
+  function renderSections(doc, sections, initialMode) {
+    const esc = window.CodeWikiLearning.escape;
+    const hasSectionTabs = Boolean(doc.sectionTabs?.length);
+    const hasSyntaxModes = Boolean(doc.syntaxModes?.length);
+    let widgetCounter = 0;
+    return `
       <div class="doc-sections-wrap"${hasSectionTabs ? (doc.sidebarTabs ? ` role="region" aria-label="${esc(doc.title)}"` : ' role="tabpanel" id="docTabPanel"') : ""}${hasSyntaxModes ? ` data-active-mode="${esc(initialMode)}"` : ""}>
         ${
           sections.length === 0
@@ -996,7 +950,7 @@
                   (sec, sIdx) => {
                     const secMode = sec.mode || "both";
                     const modePill = hasSyntaxModes
-                      ? `<span class="doc-sec-mode-pill mode-${esc(secMode)}">${esc(secMode === "both" ? "공통" : (syntaxModeMap.get(secMode)?.label || secMode))}</span>`
+                      ? `<span class="doc-sec-mode-pill mode-${esc(secMode)}">${esc(secMode === "both" ? "공통" : (doc.syntaxModes.find(mode => mode.id === secMode)?.label || secMode))}</span>`
                       : "";
                     const unitPill = (sec.badge || sec.page)
                       ? `<span class="doc-sec-unit-pill${sec.kind === "exercise" ? " is-exercise" : ""}">${esc([sec.badge, sec.page].filter(Boolean).join(" · "))}</span>`
@@ -1024,231 +978,202 @@
                 .join("")
         }
       </div>
-
-      ${
-        showFooter
-          ? `
-        <div class="wikidocs-pager-wrap">
-            <div class="read-complete-bar" style="justify-content:flex-start; flex-wrap:wrap; gap:10px;">
-              <button id="suggestDocEditBtn" class="toss-chip-btn">
-                <span>수정 건의</span>
-              </button>
-            </div>
-        </div>
-      `
-          : ""
-      }
     `;
+  }
 
-    const headerNoticeDialog = articleContainer.querySelector('#articleHelpDialog');
-    articleContainer.querySelector('[data-header-notice]')?.addEventListener('click', () => headerNoticeDialog.showModal());
-    articleContainer.querySelector('[data-header-notice-close]')?.addEventListener('click', () => headerNoticeDialog.close());
+  // Tab, syntax-mode and TOC state for the document currently in the article.
+  function mountDocumentViews(doc, sections, initialMode) {
+    const hasSectionTabs = Boolean(doc.sectionTabs?.length);
+    const hasSyntaxModes = Boolean(doc.syntaxModes?.length);
+    const syntaxModeMap = new Map((doc.syntaxModes || []).map(mode => [mode.id, mode]));
+    const tabButtons = [...articleContainer.querySelectorAll(".doc-tab-btn[data-doc-tab]")];
+    const modeButtons = [...articleContainer.querySelectorAll(".doc-syntax-btn[data-doc-mode]")];
+    const modePanels = [...articleContainer.querySelectorAll(".doc-mode-widget-panel[data-mode-panel]")];
+    const sectionNodes = [...articleContainer.querySelectorAll(".doc-section")];
+    const tabShell = articleContainer.querySelector(".doc-tab-shell");
+    const sectionsWrap = articleContainer.querySelector(".doc-sections-wrap");
+    const tabDesc = document.getElementById("docTabDesc");
+    const tabPanel = document.getElementById("docTabPanel");
+    const syntaxPanel = document.getElementById("docSyntaxPanel");
+    const syntaxCurrent = document.getElementById("docSyntaxCurrent");
+    const syntaxDesc = document.getElementById("docSyntaxDesc");
+    const tabMap = hasSectionTabs ? new Map(doc.sectionTabs.map(t => [t.id, t])) : new Map();
+    const allowAllTab = !doc.hideAllTab;
+    const defaultTabId = hasSectionTabs
+      ? ((allowAllTab && doc.defaultTab === "all") || tabMap.has(doc.defaultTab) ? doc.defaultTab : doc.sectionTabs[0].id)
+      : "all";
 
-    if (hasSectionTabs || hasSyntaxModes) {
-      const tabButtons = [...articleContainer.querySelectorAll(".doc-tab-btn[data-doc-tab]")];
-      const modeButtons = [...articleContainer.querySelectorAll(".doc-syntax-btn[data-doc-mode]")];
-      const modePanels = [...articleContainer.querySelectorAll(".doc-mode-widget-panel[data-mode-panel]")];
-      const sectionNodes = [...articleContainer.querySelectorAll(".doc-section")];
-      const tabShell = articleContainer.querySelector(".doc-tab-shell");
-      const sectionsWrap = articleContainer.querySelector(".doc-sections-wrap");
-      const tabDesc = document.getElementById("docTabDesc");
-      const tabPanel = document.getElementById("docTabPanel");
-      const syntaxPanel = document.getElementById("docSyntaxPanel");
-      const syntaxCurrent = document.getElementById("docSyntaxCurrent");
-      const syntaxDesc = document.getElementById("docSyntaxDesc");
-      const tabMap = hasSectionTabs ? new Map(doc.sectionTabs.map(t => [t.id, t])) : new Map();
-      const allowAllTab = !doc.hideAllTab;
-      const defaultTabId = hasSectionTabs
-        ? ((allowAllTab && doc.defaultTab === "all") || tabMap.has(doc.defaultTab) ? doc.defaultTab : doc.sectionTabs[0].id)
-        : "all";
+    let currentMode = initialMode;
+    let currentTab = hasSectionTabs
+      ? (activeDocTabs.has(doc.id) && ((allowAllTab && activeDocTabs.get(doc.id) === "all") || tabMap.has(activeDocTabs.get(doc.id)))
+          ? activeDocTabs.get(doc.id)
+          : defaultTabId)
+      : "all";
 
-      let currentMode = initialMode;
-      let currentTab = hasSectionTabs
-        ? (activeDocTabs.has(doc.id) && ((allowAllTab && activeDocTabs.get(doc.id) === "all") || tabMap.has(activeDocTabs.get(doc.id)))
-            ? activeDocTabs.get(doc.id)
-            : defaultTabId)
-        : "all";
+    const matchesMode = (secMode, modeId) => !hasSyntaxModes || !secMode || secMode === "both" || secMode === modeId;
 
-      const matchesMode = (secMode, modeId) => !hasSyntaxModes || !secMode || secMode === "both" || secMode === modeId;
-
-      const enabledTab = (tab, mode) => window.CodeWikiTelemetry?.isMenuEnabled?.(doc.id, tab, mode) !== false;
-      const firstEnabledTab = mode => doc.sectionTabs?.find(tab => enabledTab(tab.id, mode))?.id;
-      const tabForMode = (id, mode) => enabledTab(id, mode) ? id : firstEnabledTab(mode);
-      const syncTocVisibility = () => {
-        if (!tocList) return;
-        if (!doc.filterTocByTab) {
-          tocList.querySelectorAll(".toc-link").forEach(link => {
-            const target = document.getElementById(link.getAttribute("data-target"));
-            link.hidden = !enabledTab(target?.dataset.sectionTab, currentMode);
-          });
-          return;
-        }
-        const inlineTocSlot = sectionNodes.filter(sec => !sec.hidden)
-          .map(sec => sec.querySelector('[data-section-toc-slot]')).find(Boolean);
-        const tocTarget = inlineTocSlot || document.getElementById("documentTocSlot");
-        if (tocCardWrap && tocTarget && tocCardWrap.parentElement !== tocTarget) {
-          tocTarget.append(tocCardWrap);
-        }
+    const enabledTab = (tab, mode) => window.CodeWikiTelemetry?.isMenuEnabled?.(doc.id, tab, mode) !== false;
+    const firstEnabledTab = mode => doc.sectionTabs?.find(tab => enabledTab(tab.id, mode))?.id;
+    const tabForMode = (id, mode) => enabledTab(id, mode) ? id : firstEnabledTab(mode);
+    const syncTocVisibility = () => {
+      if (!tocList) return;
+      if (!doc.filterTocByTab) {
         tocList.querySelectorAll(".toc-link").forEach(link => {
-          const targetEl = document.getElementById(link.getAttribute("data-target"));
-          link.hidden = Boolean(targetEl?.hidden);
+          const target = document.getElementById(link.getAttribute("data-target"));
+          link.hidden = !enabledTab(target?.dataset.sectionTab, currentMode);
         });
-      };
-
-      const applyDocView = (nextTabId, nextModeId, focusEl = null, push = false) => {
-        closeWikiPreview();
-        let activeModeMeta = null;
-        const requestedTab = (allowAllTab && nextTabId === "all") || tabMap.has(nextTabId) ? nextTabId : defaultTabId;
-        if (hasSyntaxModes) {
-          const modeAvailable = mode => enabledTab(null, mode.id) && (mode.widgetId || !hasSectionTabs || firstEnabledTab(mode.id));
-          currentMode = syntaxModeMap.has(nextModeId) ? nextModeId : initialMode;
-          if (!modeAvailable(syntaxModeMap.get(currentMode))) currentMode = doc.syntaxModes.find(modeAvailable)?.id;
-          if (!currentMode) return navigateTo("welcome-abap");
-          activeDocModes.set(doc.id, currentMode);
-          activeModeMeta = syntaxModeMap.get(currentMode);
-          if (!activeModeMeta.widgetId) currentTab = tabForMode(requestedTab, currentMode);
-          if (syntaxPanel) syntaxPanel.dataset.syntaxMode = currentMode;
-          if (sectionsWrap) sectionsWrap.dataset.activeMode = currentMode;
-          modeButtons.forEach(btn => {
-            btn.hidden = !modeAvailable(syntaxModeMap.get(btn.dataset.docMode));
-            btn.href = "#doc/" + documentPath(doc, tabForMode(currentTab, btn.dataset.docMode), btn.dataset.docMode);
-            const active = btn.dataset.docMode === currentMode;
-            btn.classList.toggle("active", active);
-            btn.setAttribute("aria-selected", String(active));
-            btn.tabIndex = active ? 0 : -1;
-            if (active && focusEl === "mode") btn.focus();
-          });
-          if (syntaxCurrent && activeModeMeta) {
-            syntaxCurrent.textContent = `현재 화면 · ${activeModeMeta.bannerTitle || activeModeMeta.label}`;
-          }
-          if (syntaxDesc && activeModeMeta) {
-            syntaxDesc.textContent = activeModeMeta.desc || "";
-          }
-          if (doc.id === "abap-sql-guide") syncSqlSidebarActive(currentMode);
-        }
-
-        const isWidgetMode = Boolean(activeModeMeta?.widgetId);
-        modePanels.forEach(panel => {
-          const active = isWidgetMode && panel.dataset.modePanel === currentMode;
-          panel.hidden = !active;
-          if (active && !panel.dataset.widgetMounted) {
-            const wId = panel.dataset.lazyWidgetId;
-            if (window.WIKI_WIDGETS && typeof window.WIKI_WIDGETS[wId] === "function") {
-              panel.dataset.widgetMounted = "1";
-              window.WIKI_WIDGETS[wId](panel);
-            }
-          }
-        });
-        if (tabShell) tabShell.hidden = isWidgetMode;
-        if (sectionsWrap) sectionsWrap.hidden = isWidgetMode;
-        const isPracticeWide = isWidgetMode && activeModeMeta?.widgetId === "abap-sql-practice";
-        articleContainer.classList.toggle("sql-practice-mode", isPracticeWide);
-        appShell?.classList.toggle("sql-practice-wide", isPracticeWide);
-        if (isWidgetMode) {
-          syncDocAddress(doc, null, currentMode, push);
-          syncTocVisibility();
-          if (typeof setPageTitle === "function") setPageTitle(resolveDocumentPageTitle(doc, currentTab, currentMode));
-          window.CodeWikiTelemetry?.trackDocView?.(doc.id, doc.title, { modeId: currentMode });
-          return;
-        }
-
-        const modeSections = sections.filter(sec => matchesMode(sec.mode || "both", currentMode) && enabledTab(sec.tab, currentMode));
-        const tabbedModeSections = modeSections.filter(sec => sec.tab);
-        const totalAllCount = tabbedModeSections.length || modeSections.length;
-
-        if (hasSectionTabs) {
-          if (!hasSyntaxModes) currentTab = tabForMode(requestedTab, currentMode);
-          if (!currentTab || !firstEnabledTab(currentMode)) return navigateTo("welcome-abap");
-          activeDocTabs.set(doc.id, currentTab);
-          if (doc.sidebarTabs) syncSidebarTabs();
-          syncDocAddress(doc, currentTab, currentMode, push);
-          tabButtons.forEach(btn => {
-            const id = btn.dataset.docTab;
-            btn.hidden = !enabledTab(id, currentMode);
-            btn.href = "#doc/" + documentPath(doc, id, currentMode);
-            const active = id === currentTab;
-            btn.classList.toggle("active", active);
-            btn.setAttribute("aria-selected", String(active));
-            btn.tabIndex = active ? 0 : -1;
-            const labelNode = btn.querySelector(".doc-tab-label");
-            const countNode = btn.querySelector(".doc-tab-count");
-            if (id === "all") {
-              if (countNode) countNode.textContent = String(totalAllCount);
-            } else {
-              const meta = tabMap.get(id);
-              if (labelNode && meta) labelNode.textContent = (hasSyntaxModes && meta.labelByMode?.[currentMode]) || meta.label;
-              if (countNode) countNode.textContent = String(modeSections.filter(sec => sec.tab === id).length);
-            }
-            if (active && focusEl === "tab") btn.focus();
-          });
-          if (tabPanel) tabPanel.setAttribute("aria-labelledby", `docTab-${currentTab}`);
-          if (tabDesc) {
-            const modePrefix = hasSyntaxModes ? `${syntaxModeMap.get(currentMode)?.label || ""} ` : "";
-            const meta = tabMap.get(currentTab);
-            tabDesc.textContent = currentTab === "all"
-              ? `${modePrefix}전체 ${totalAllCount}개 항목을 한 번에 보고 있습니다.`
-              : ((hasSyntaxModes && meta?.descByMode?.[currentMode]) || meta?.desc || "");
-          }
-        }
-
-        sectionNodes.forEach(sec => {
-          const modeOk = matchesMode(sec.dataset.sectionMode || "both", currentMode);
-          const tabOk = !hasSectionTabs || currentTab === "all" || sec.dataset.sectionTab === currentTab;
-          sec.hidden = !(modeOk && tabOk && enabledTab(sec.dataset.sectionTab, currentMode));
-        });
-        syncTocVisibility();
-        if (typeof setPageTitle === "function") setPageTitle(resolveDocumentPageTitle(doc, currentTab, currentMode));
-        window.CodeWikiTelemetry?.trackDocView?.(doc.id, doc.title, { tabId: currentTab, modeId: currentMode });
-      };
-      articleContainer._applyDocView = (tabId, modeId) => applyDocView(tabId ?? currentTab, modeId ?? currentMode);
-      articleContainer._syncTocVisibility = syncTocVisibility;
-
-      const arrowTarget = (e, buttons, btn) => {
-        const visible = buttons.filter(b => !b.hidden);
-        const idx = visible.indexOf(btn);
-        if (e.key === "ArrowRight") return visible[(idx + 1) % visible.length];
-        if (e.key === "ArrowLeft") return visible[(idx + visible.length - 1) % visible.length];
-        if (e.key === "Home") return visible[0];
-        if (e.key === "End") return visible.at(-1);
-      };
-      const bindTabs = (buttons, select) => buttons.forEach(btn => {
-        btn.addEventListener("click", e => {
-          if (!activateInPlace(e)) return;
-          e.preventDefault();
-          select(btn, false);
-        });
-        btn.addEventListener("keydown", e => {
-          if (!activateInPlace(e)) return;
-          const next = e.key === " " ? btn : arrowTarget(e, buttons, btn);
-          if (next) {
-            e.preventDefault();
-            select(next, true);
-          }
-        });
-      });
-      bindTabs(modeButtons, (btn, focus) => applyDocView(currentTab, btn.dataset.docMode, focus && "mode", true));
-      bindTabs(tabButtons, (btn, focus) => applyDocView(btn.dataset.docTab, currentMode, focus && "tab", true));
-
-      applyDocView(currentTab, currentMode);
-    } else {
-      if (typeof setPageTitle === "function") setPageTitle(resolveDocumentPageTitle(doc));
-      window.CodeWikiTelemetry?.trackDocView?.(doc.id, doc.title);
-    }
-
-    const suggestDocEditBtn = document.getElementById("suggestDocEditBtn");
-    if (suggestDocEditBtn) {
-      suggestDocEditBtn.addEventListener("click", () => {
-        if (window.CodeWikiBoard) window.CodeWikiBoard.openWriteModal(doc.id);
-      });
-    }
-
-    articleContainer.querySelectorAll("[data-widget-id]").forEach(slot => {
-      const wId = slot.getAttribute("data-widget-id");
-      if (window.WIKI_WIDGETS && typeof window.WIKI_WIDGETS[wId] === "function") {
-        window.WIKI_WIDGETS[wId](slot);
+        return;
       }
-    });
+      const inlineTocSlot = sectionNodes.filter(sec => !sec.hidden)
+        .map(sec => sec.querySelector('[data-section-toc-slot]')).find(Boolean);
+      const tocTarget = inlineTocSlot || document.getElementById("documentTocSlot");
+      if (tocCardWrap && tocTarget && tocCardWrap.parentElement !== tocTarget) {
+        tocTarget.append(tocCardWrap);
+      }
+      tocList.querySelectorAll(".toc-link").forEach(link => {
+        const targetEl = document.getElementById(link.getAttribute("data-target"));
+        link.hidden = Boolean(targetEl?.hidden);
+      });
+    };
 
+    const applyDocView = (nextTabId, nextModeId, focusEl = null, push = false) => {
+      closeWikiPreview();
+      let activeModeMeta = null;
+      const requestedTab = (allowAllTab && nextTabId === "all") || tabMap.has(nextTabId) ? nextTabId : defaultTabId;
+      if (hasSyntaxModes) {
+        const modeAvailable = mode => enabledTab(null, mode.id) && (mode.widgetId || !hasSectionTabs || firstEnabledTab(mode.id));
+        currentMode = syntaxModeMap.has(nextModeId) ? nextModeId : initialMode;
+        if (!modeAvailable(syntaxModeMap.get(currentMode))) currentMode = doc.syntaxModes.find(modeAvailable)?.id;
+        if (!currentMode) return navigateTo("welcome-abap");
+        activeDocModes.set(doc.id, currentMode);
+        activeModeMeta = syntaxModeMap.get(currentMode);
+        if (!activeModeMeta.widgetId) currentTab = tabForMode(requestedTab, currentMode);
+        if (syntaxPanel) syntaxPanel.dataset.syntaxMode = currentMode;
+        if (sectionsWrap) sectionsWrap.dataset.activeMode = currentMode;
+        modeButtons.forEach(btn => {
+          btn.hidden = !modeAvailable(syntaxModeMap.get(btn.dataset.docMode));
+          btn.href = "#doc/" + documentPath(doc, tabForMode(currentTab, btn.dataset.docMode), btn.dataset.docMode);
+          const active = btn.dataset.docMode === currentMode;
+          btn.classList.toggle("active", active);
+          btn.setAttribute("aria-selected", String(active));
+          btn.tabIndex = active ? 0 : -1;
+          if (active && focusEl === "mode") btn.focus();
+        });
+        if (syntaxCurrent && activeModeMeta) {
+          syntaxCurrent.textContent = `현재 화면 · ${activeModeMeta.bannerTitle || activeModeMeta.label}`;
+        }
+        if (syntaxDesc && activeModeMeta) {
+          syntaxDesc.textContent = activeModeMeta.desc || "";
+        }
+        if (doc.id === "abap-sql-guide") syncSqlSidebarActive(currentMode);
+      }
+
+      const isWidgetMode = Boolean(activeModeMeta?.widgetId);
+      modePanels.forEach(panel => {
+        const active = isWidgetMode && panel.dataset.modePanel === currentMode;
+        panel.hidden = !active;
+        if (active && !panel.dataset.widgetMounted) {
+          const wId = panel.dataset.lazyWidgetId;
+          if (window.WIKI_WIDGETS && typeof window.WIKI_WIDGETS[wId] === "function") {
+            panel.dataset.widgetMounted = "1";
+            window.WIKI_WIDGETS[wId](panel);
+          }
+        }
+      });
+      if (tabShell) tabShell.hidden = isWidgetMode;
+      if (sectionsWrap) sectionsWrap.hidden = isWidgetMode;
+      const isPracticeWide = isWidgetMode && activeModeMeta?.widgetId === "abap-sql-practice";
+      articleContainer.classList.toggle("sql-practice-mode", isPracticeWide);
+      appShell?.classList.toggle("sql-practice-wide", isPracticeWide);
+      if (isWidgetMode) {
+        syncDocAddress(doc, null, currentMode, push);
+        syncTocVisibility();
+        setPageTitle(resolveDocumentPageTitle(doc, currentTab, currentMode));
+        window.CodeWikiTelemetry?.trackDocView?.(doc.id, doc.title, { modeId: currentMode });
+        return;
+      }
+
+      const modeSections = sections.filter(sec => matchesMode(sec.mode || "both", currentMode) && enabledTab(sec.tab, currentMode));
+      const tabbedModeSections = modeSections.filter(sec => sec.tab);
+      const totalAllCount = tabbedModeSections.length || modeSections.length;
+
+      if (hasSectionTabs) {
+        if (!hasSyntaxModes) currentTab = tabForMode(requestedTab, currentMode);
+        if (!currentTab || !firstEnabledTab(currentMode)) return navigateTo("welcome-abap");
+        activeDocTabs.set(doc.id, currentTab);
+        if (doc.sidebarTabs) syncSidebarTabs();
+        syncDocAddress(doc, currentTab, currentMode, push);
+        tabButtons.forEach(btn => {
+          const id = btn.dataset.docTab;
+          btn.hidden = !enabledTab(id, currentMode);
+          btn.href = "#doc/" + documentPath(doc, id, currentMode);
+          const active = id === currentTab;
+          btn.classList.toggle("active", active);
+          btn.setAttribute("aria-selected", String(active));
+          btn.tabIndex = active ? 0 : -1;
+          const labelNode = btn.querySelector(".doc-tab-label");
+          const countNode = btn.querySelector(".doc-tab-count");
+          if (id === "all") {
+            if (countNode) countNode.textContent = String(totalAllCount);
+          } else {
+            const meta = tabMap.get(id);
+            if (labelNode && meta) labelNode.textContent = (hasSyntaxModes && meta.labelByMode?.[currentMode]) || meta.label;
+            if (countNode) countNode.textContent = String(modeSections.filter(sec => sec.tab === id).length);
+          }
+          if (active && focusEl === "tab") btn.focus();
+        });
+        if (tabPanel) tabPanel.setAttribute("aria-labelledby", `docTab-${currentTab}`);
+        if (tabDesc) {
+          const modePrefix = hasSyntaxModes ? `${syntaxModeMap.get(currentMode)?.label || ""} ` : "";
+          const meta = tabMap.get(currentTab);
+          tabDesc.textContent = currentTab === "all"
+            ? `${modePrefix}전체 ${totalAllCount}개 항목을 한 번에 보고 있습니다.`
+            : ((hasSyntaxModes && meta?.descByMode?.[currentMode]) || meta?.desc || "");
+        }
+      }
+
+      sectionNodes.forEach(sec => {
+        const modeOk = matchesMode(sec.dataset.sectionMode || "both", currentMode);
+        const tabOk = !hasSectionTabs || currentTab === "all" || sec.dataset.sectionTab === currentTab;
+        sec.hidden = !(modeOk && tabOk && enabledTab(sec.dataset.sectionTab, currentMode));
+      });
+      syncTocVisibility();
+      setPageTitle(resolveDocumentPageTitle(doc, currentTab, currentMode));
+      window.CodeWikiTelemetry?.trackDocView?.(doc.id, doc.title, { tabId: currentTab, modeId: currentMode });
+    };
+    articleContainer._applyDocView = (tabId, modeId) => applyDocView(tabId ?? currentTab, modeId ?? currentMode);
+    articleContainer._syncTocVisibility = syncTocVisibility;
+
+    const arrowTarget = (e, buttons, btn) => {
+      const visible = buttons.filter(b => !b.hidden);
+      const idx = visible.indexOf(btn);
+      if (e.key === "ArrowRight") return visible[(idx + 1) % visible.length];
+      if (e.key === "ArrowLeft") return visible[(idx + visible.length - 1) % visible.length];
+      if (e.key === "Home") return visible[0];
+      if (e.key === "End") return visible.at(-1);
+    };
+    const bindTabs = (buttons, select) => buttons.forEach(btn => {
+      btn.addEventListener("click", e => {
+        if (!activateInPlace(e)) return;
+        e.preventDefault();
+        select(btn, false);
+      });
+      btn.addEventListener("keydown", e => {
+        if (!activateInPlace(e)) return;
+        const next = e.key === " " ? btn : arrowTarget(e, buttons, btn);
+        if (next) {
+          e.preventDefault();
+          select(next, true);
+        }
+      });
+    });
+    bindTabs(modeButtons, (btn, focus) => applyDocView(currentTab, btn.dataset.docMode, focus && "mode", true));
+    bindTabs(tabButtons, (btn, focus) => applyDocView(btn.dataset.docTab, currentMode, focus && "tab", true));
+
+    applyDocView(currentTab, currentMode);
+  }
+
+  function bindCodeCopy(docId) {
     articleContainer.querySelectorAll(".copy-code-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         const raw = decodeURIComponent(btn.getAttribute("data-code"));
@@ -1260,11 +1185,13 @@
         if (!navigator.clipboard?.writeText) { reset("복사 불가"); return; }
         navigator.clipboard.writeText(raw).then(() => {
           reset("복사됨 ✓");
-          window.CodeWikiTelemetry?.trackCodeCopy?.(doc.id);
+          window.CodeWikiTelemetry?.trackCodeCopy?.(docId);
         }).catch(() => reset("복사 실패"));
       });
     });
+  }
 
+  function bindQuizTokens() {
     // 암기 모드 버튼: 현재 문서에 빈칸 토큰이 있을 때만 표시
     const quizTokens = articleContainer.querySelectorAll(".quiz-token");
     const quizModeBtn = document.getElementById("quizModeBtn");
@@ -1282,7 +1209,10 @@
         token.classList.toggle("revealed");
       });
     });
+  }
 
+  function renderSideCards(doc, sections) {
+    const esc = window.CodeWikiLearning.escape;
     // 우측 보조 카드: 실제 내용이 있는 카드만 표시하고, 하나도 없으면 우측 컬럼 전체 숨김!
     const hasToc = !doc.hideToc && sections.length >= 2;
     const specEntries = Object.entries(doc.specs || {});
@@ -1345,7 +1275,119 @@
         (items.length > 5 ? '<details><summary>더 보기 (' + (items.length-5) + ')</summary>' + items.slice(5).map(link).join('') + '</details>' : '') + '</div>';
       backlinkBox.innerHTML = group('관련 개념', groups.concepts) + group('이 내용을 배운 날짜', groups.dates);
     }
+  }
 
+  function renderDocument(docId) {
+    closeGuideLightbox(false);
+    const parsed = parseDocHash(docId);
+    if (parsed.redirectTab) activeDocTabs.set(parsed.docId, parsed.redirectTab);
+    if (parsed.modeHint && window.WIKI_DOCS[parsed.docId]?.syntaxModes?.some(m => m.id === parsed.modeHint)) {
+      activeDocModes.set(parsed.docId, parsed.modeHint);
+    }
+    docId = parsed.rawId;
+    if ((docId === 'welcome-abap' || docId === 'welcome-ui5') && !window.CodeWikiAuth?.isAdminPreviewMode?.() && window.CodeWikiAdminMembers?.openHome()) return;
+    if (parsed.docId !== docId && window.WIKI_DOCS[parsed.docId]) {
+      docId = parsed.docId;
+      history.replaceState(null, "", `#doc/${docId}`);
+    }
+    if (window.WIKI_DOCS[docId]?.studentOnly && window.CodeWikiAuth?.getCurrentUser?.()?.role === "admin" && !window.CodeWikiAuth?.isAdminPreviewMode?.()) {
+      if (window.CodeWikiAdminMembers?.openHome()) return;
+    }
+    if (window.WIKI_DOCS[docId] && !isDocAccessible(window.WIKI_DOCS[docId]) && window.CodeWikiAuth?.getCurrentUser?.()?.role === "student") {
+      docId = "welcome-abap";
+      history.replaceState(null, "", "#doc/welcome-abap");
+    }
+    activateRoute();
+    if (window.WIKI_DOCS[docId]?.track === "ui5") {
+      docId = "welcome-abap";
+      history.replaceState(null, "", "#doc/welcome-abap");
+    }
+    const allDocsObj = window.WIKI_DOCS || {};
+    const doc = allDocsObj[docId] || allDocsObj[getHomeDocId(currentTrack)] || Object.values(allDocsObj)[0];
+    if (!doc) return;
+    if (doc.track) currentTrack = doc.track;
+    currentDocId = doc.id;
+    articleContainer._applyDocView = null;
+    articleContainer._refreshMenu = false;
+    articleContainer._syncTocVisibility = null;
+
+    articleContainer.classList.toggle('calendar-article', Boolean(doc.isCalendar));
+    articleContainer.classList.toggle('element-comparison', doc.id === 'screen-elements');
+    if (doc.isCalendar) {
+      setPageTitle(resolveDocumentPageTitle(doc));
+      window.CodeWikiTelemetry?.trackDocView?.(doc.id, doc.title);
+      // Keep the shared TOC alive when moving from an article to the calendar.
+      if (tocCardWrap) sidebarRight?.prepend(tocCardWrap);
+      sidebarRight?.classList.add('hidden');
+      appShell?.classList.add('single-col');
+      document.getElementById('quizModeBtn')?.classList.add('hidden');
+      window.CodeWikiSchedule.render(articleContainer);
+      renderNavigation();
+      return;
+    }
+
+    const esc = window.CodeWikiLearning.escape;
+
+    const sections = doc.sections || [];
+    const initialMode = resolveSyntaxMode(doc);
+    const showFooter = !doc.isHome && !window.CodeWikiAuth?.isAdminPreviewMode?.();
+
+    // Preserve the shared TOC node before replacing the current document.
+    if (tocCardWrap) sidebarRight?.prepend(tocCardWrap);
+    appShell?.classList.remove("sql-practice-wide");
+    articleContainer.classList.remove("sql-practice-mode");
+    articleContainer.innerHTML = `
+      ${doc.topWidgetId ? `<div class="doc-top-widget" data-widget-id="${esc(doc.topWidgetId)}"></div>` : ""}
+      ${renderDocumentIntro(doc)}
+      ${isDocumentPending(doc) ? '<div class="pending-doc-notice" role="status"><strong>준비 중</strong><p>아직 본문이 작성되지 않았습니다. 아래 학습 목차에 맞춰 내용을 보강할 예정입니다.</p></div>' : ""}
+      ${doc.tabsAboveToc ? "" : '<div id="documentTocSlot"></div>'}
+      ${renderSyntaxSwitch(doc, initialMode)}
+      ${renderSectionTabs(doc, sections)}
+      ${doc.tabsAboveToc ? '<div id="documentTocSlot"></div>' : ""}
+      ${renderSections(doc, sections, initialMode)}
+
+      ${
+        showFooter
+          ? `
+        <div class="wikidocs-pager-wrap">
+            <div class="read-complete-bar" style="justify-content:flex-start; flex-wrap:wrap; gap:10px;">
+              <button id="suggestDocEditBtn" class="toss-chip-btn">
+                <span>수정 건의</span>
+              </button>
+            </div>
+        </div>
+      `
+          : ""
+      }
+    `;
+
+    const headerNoticeDialog = articleContainer.querySelector('#articleHelpDialog');
+    articleContainer.querySelector('[data-header-notice]')?.addEventListener('click', () => headerNoticeDialog.showModal());
+    articleContainer.querySelector('[data-header-notice-close]')?.addEventListener('click', () => headerNoticeDialog.close());
+
+    if (doc.sectionTabs?.length || doc.syntaxModes?.length) mountDocumentViews(doc, sections, initialMode);
+    else {
+      setPageTitle(resolveDocumentPageTitle(doc));
+      window.CodeWikiTelemetry?.trackDocView?.(doc.id, doc.title);
+    }
+
+    const suggestDocEditBtn = document.getElementById("suggestDocEditBtn");
+    if (suggestDocEditBtn) {
+      suggestDocEditBtn.addEventListener("click", () => {
+        if (window.CodeWikiBoard) window.CodeWikiBoard.openWriteModal(doc.id);
+      });
+    }
+
+    articleContainer.querySelectorAll("[data-widget-id]").forEach(slot => {
+      const wId = slot.getAttribute("data-widget-id");
+      if (window.WIKI_WIDGETS && typeof window.WIKI_WIDGETS[wId] === "function") {
+        window.WIKI_WIDGETS[wId](slot);
+      }
+    });
+
+    bindCodeCopy(doc.id);
+    bindQuizTokens();
+    renderSideCards(doc, sections);
     renderNavigation();
   }
 
@@ -1563,14 +1605,13 @@
   }
 
   function focusDocumentSection(sectionId, tabId = null, modeId = null, point = null) {
-    if (!sectionId || typeof document === "undefined") return false;
-    const articleEl = typeof articleContainer !== "undefined" ? articleContainer : null;
-    const wrapHidden = Boolean(articleEl?.querySelector?.(".doc-sections-wrap")?.hidden);
-    const activeMode = modeId || (wrapHidden && typeof currentDocId !== "undefined" ? (window.WIKI_DOCS?.[currentDocId]?.defaultSyntaxMode || "new") : null);
+    if (!sectionId) return false;
+    const wrapHidden = Boolean(articleContainer?.querySelector?.(".doc-sections-wrap")?.hidden);
+    const activeMode = modeId || (wrapHidden ? (window.WIKI_DOCS?.[currentDocId]?.defaultSyntaxMode || "new") : null);
     const el = document.getElementById(sectionId);
     if (!el) return false;
-    if ((tabId || activeMode || el.hidden || wrapHidden) && typeof articleEl?._applyDocView === "function") {
-      articleEl._applyDocView(el.dataset.sectionTab || tabId || "all", activeMode);
+    if ((tabId || activeMode || el.hidden || wrapHidden) && typeof articleContainer?._applyDocView === "function") {
+      articleContainer._applyDocView(el.dataset.sectionTab || tabId || "all", activeMode);
     }
     if (el.hidden) return false;
     const target = findDocumentPoint(el, point);
@@ -1583,10 +1624,8 @@
     target.scrollIntoView?.({ behavior: reduceMotion ? "instant" : "smooth", block: "start" });
     void target.offsetWidth;
     target.classList?.add("search-jump-highlight");
-    if (typeof clearTimeout === "function") clearTimeout(sectionHighlightTimer);
-    if (typeof setTimeout === "function") {
-      sectionHighlightTimer = setTimeout(() => target.classList?.remove("search-jump-highlight", "link-jump-target"), 2200);
-    }
+    clearTimeout(sectionHighlightTimer);
+    sectionHighlightTimer = setTimeout(() => target.classList?.remove("search-jump-highlight", "link-jump-target"), 2200);
     return true;
   }
 
@@ -1609,17 +1648,16 @@
       window.location.hash = hash;
       return;
     }
-    const articleEl = typeof articleContainer !== "undefined" ? articleContainer : null;
-    if (typeof currentDocId !== "undefined" && docId === currentDocId && !isDocumentViewHidden()) {
-      const changeView = (validMode || sidebarTab || tabId) && typeof articleEl?._applyDocView === "function";
+    if (docId === currentDocId && !isDocumentViewHidden()) {
+      const changeView = (validMode || sidebarTab || tabId) && typeof articleContainer?._applyDocView === "function";
       if (changeView || pendingSectionTarget?.docId === docId) {
         if (window.location.hash !== hash) history.pushState(null, "", hash);
         // A section jump already activates its tab and syntax mode before scrolling.
         if (!consumePendingSection(docId)) {
-          if (changeView) articleEl._applyDocView(sidebarTab || tabId, validMode);
+          if (changeView) articleContainer._applyDocView(sidebarTab || tabId, validMode);
           window.scrollTo({ top: 0, behavior: "smooth" });
         }
-        if (!changeView && typeof setPageTitle === "function") setPageTitle(resolveDocumentPageTitle(targetDoc));
+        if (!changeView) setPageTitle(resolveDocumentPageTitle(targetDoc));
         return;
       }
     }
@@ -1649,8 +1687,8 @@
       docId, sectionId, tabId: nextTab || null, modeId: nextMode || null, point,
       suffix: bookmark ? sectionSuffix(point) : ""
     } : null;
-    if (nextTab && (!sectionId || window.WIKI_DOCS[docId].sidebarTabs) && typeof activeDocTabs !== "undefined") activeDocTabs.set(docId, nextTab);
-    if (nextMode && typeof activeDocModes !== "undefined" && window.WIKI_DOCS[docId].syntaxModes?.some(m => m.id === nextMode)) {
+    if (nextTab && (!sectionId || window.WIKI_DOCS[docId].sidebarTabs)) activeDocTabs.set(docId, nextTab);
+    if (nextMode && window.WIKI_DOCS[docId].syntaxModes?.some(m => m.id === nextMode)) {
       activeDocModes.set(docId, nextMode);
     }
     showDocument(docId, nextMode, nextTab);
@@ -1721,15 +1759,12 @@
     renderEditorCode,
     setPageTitle,
     restorePageTitle,
-    resolveDocumentPageTitle,
     getCurrentDocId: () => currentDocId,
     getCurrentDocView: () => ({
       id: currentDocId,
       tabId: activeDocTabs.get(currentDocId),
       modeId: activeDocModes.get(currentDocId)
     }),
-    getTrack: () => currentTrack,
-    selectTrack,
     syncAccess: () => {
       closeGuideLightbox(false);
       const user = window.CodeWikiAuth?.getCurrentUser?.();
@@ -1850,12 +1885,12 @@
     const modeId = link.getAttribute('data-doc-mode');
     // Navigation labels still open the document. Content links point at the explanation.
     const term = link.classList?.contains('wiki-link') ? (link.getAttribute('data-doc-term') || link.textContent) : null;
-    const parsed = typeof parseDocHash === 'function' ? parseDocHash(docId) : { docId };
+    const parsed = parseDocHash(docId);
     const explicitTab = tabId || window.WIKI_DOC_REDIRECT_TABS?.[parsed.rawId] ||
       (docId?.includes('/') ? parsed.redirectTab : null);
     const explicitMode = modeId || parsed.modeHint || null;
     const point = term && window.CodeWikiLearning?.resolveLinkTarget?.(
-      typeof searchIndex !== 'undefined' ? searchIndex : [], parsed.docId, term,
+      searchIndex, parsed.docId, term,
       { tabId: explicitTab, modeId: explicitMode, sectionId: link.getAttribute('data-doc-section') }
     );
     navigateTo(docId, point?.tabId || tabId, point?.modeId || modeId, point?.sectionId || null, point || null);

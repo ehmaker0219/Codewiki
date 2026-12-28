@@ -224,6 +224,7 @@ const details = { tagName: 'DETAILS', open: false, parentElement: section };
 rowB.parentElement = details;
 const applied = [], cleared = [], timers = [];
 const nav = {
+  currentDocId: 'unit-05',
   window: { WIKI_DOCS: {}, location: { hash: '' }, matchMedia: () => ({ matches: false }) },
   document: { getElementById: id => id === 'sec-2' ? section : null, querySelectorAll: () => [rowA, rowB, section, p2] },
   articleContainer: { querySelector: () => ({ hidden: true }), _applyDocView(tab, mode) { applied.push([tab, mode]); section.hidden = false; } },

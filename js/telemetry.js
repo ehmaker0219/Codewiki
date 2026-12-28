@@ -883,10 +883,6 @@
     trackQuizAnswer,
     trackClientError,
     trackSecurityProbe,
-    isProgramReviewEnabled,
-    getFeatureFlags: () => ({ ...runtimeState.feature_flags,
-      programReviewTabs: window.CodeWikiProgramReview?.getTabFlags(runtimeState.feature_flags) || {} }),
-    getClientId,
-    getDeviceType
+    isProgramReviewEnabled
   };
 })();

@@ -99,7 +99,7 @@
       document.getElementById("boardWriteModal")?.classList.add("hidden");
       await renderAuthState();
       if (!uploaded && !getSupaToken()) window.alert("일부 변경은 이 기기에만 저장됐어요. 이 기기에서 다시 로그인하면 동기화를 재시도해요.");
-    } catch (error) {
+    } catch {
       // Retain the token so revocation can be retried; do not claim logout succeeded.
       window.alert("서버에서 로그아웃하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.");
     } finally {
@@ -425,7 +425,6 @@
   window.CodeWikiAuth = {
     getCurrentUser: () => activeUserCache,
     getSessionToken: () => getSupaToken(),
-    isSupabaseConfigured: () => isSupabaseConfigured,
     getSupabaseClient: () => supabaseClient,
     isAdminPreviewMode: () => Boolean(activeUserCache?.role === "admin" && adminPreviewMode),
     getAdminPreviewStudent: () => (activeUserCache?.role === "admin" && adminPreviewMode && adminPreviewStudent ? { ...adminPreviewStudent } : null),

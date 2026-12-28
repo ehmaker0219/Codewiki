@@ -8,7 +8,7 @@ const end = appSource.indexOf('function isDocumentPending(doc)');
 assert.ok(start > 0 && end > start, 'expected page-title helpers in js/app.js');
 
 const ctx = {
-  document: { title: '코드위키' },
+  document: { title: '코드위키', getElementById: () => null },
   activeDocTabs: new Map(),
   activeDocModes: new Map(),
   window: {

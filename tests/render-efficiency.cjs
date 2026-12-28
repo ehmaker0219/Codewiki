@@ -13,9 +13,10 @@ for (const retired of ['CodeWikiProgress', 'toggleReadBtn', 'readSyncStatus', 'r
 
 const events = {}, visits = [];
 const target = {hasAttribute:()=>false,getAttribute:()=> 'newly-rendered'};
-const delegated = {document:{addEventListener:(name,fn)=>events[name]=fn},window:{},
+const delegated = {document:{addEventListener:(name,fn)=>events[name]=fn},window:{WIKI_DOCS:{}},
   hoverPreviewCard:{classList:{add(){}}},navigateTo:id=>visits.push(id)};
-vm.runInNewContext(app.slice(app.indexOf('  function initWikiLinks()'),app.indexOf('  function movePreviewCard')),delegated);
+vm.runInNewContext(app.slice(app.indexOf('  function parseDocHash('),app.indexOf('  function documentPath('))+
+  app.slice(app.indexOf('  function initWikiLinks()'),app.indexOf('  function movePreviewCard')),delegated);
 delegated.initWikiLinks();
 events.click({target:{closest:()=>target},preventDefault(){}});
 assert.deepEqual(visits,['newly-rendered'],'new links work without rebinding after rendering');
