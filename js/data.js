@@ -165,7 +165,7 @@ window.WIKI_DOCS = {
     id: "welcome-abap", track: "abap", isHome: true, stepNum: "",
     title: "코드위키: 대문", subtitle: "BC414 · BC405 · BC410 · BC430 · BC400 교재 중심 학습 위키",
     categoryId: "", aliases: [], tcodes: [], specs: {},
-    summary: "12월 24일에는 [[bc405-08|SUBMIT]]과 [[bc405-08|CALL TRANSACTION]]으로 다른 Program을 호출하며 **BC405** 수업을 마무리했습니다. 수업 범위는 Unit 1–5와 7–8입니다. **BC414**는 [[bc414-01|INSERT로 DB Table에 한 행 또는 여러 행 추가하기]]부터 시작합니다.",
+    summary: "12월 28일에는 **BC414** [[bc414-01|Database Updates with ABAP Open SQL]]에서 DB Table의 행을 [[bc414-01|DB UPDATE]]·[[bc414-01|DB MODIFY]]·[[bc414-01|DB DELETE]]하는 방법을 배웠습니다. 새 행을 넣는 방법은 [[bc414-01|INSERT로 DB Table에 한 행 또는 여러 행 추가하기]]에서 이어 보세요. **BC405** 수업은 Unit 1–5와 7–8까지 마쳤습니다.",
     sections: [
       { title: "교재 Unit별 학습 목차", blocks: [] },
       { title: "자주 찾는 문서", blocks: [

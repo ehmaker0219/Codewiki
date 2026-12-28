@@ -65,7 +65,7 @@
     if (courseMatch) {
       const code = courseMatch[1].toUpperCase();
       const descriptions = {
-        BC414: 'Database Updates · INSERT · ACCEPTING DUPLICATE KEYS',
+        BC414: 'Database Updates · INSERT · UPDATE · MODIFY · DELETE',
         BC405: 'Selection Screen · ALV Grid · Events · FOR ALL ENTRIES · Program 호출',
         BC410: 'Screen · GUI Status · Subscreen · Tabstrip',
         BC430: 'ABAP Dictionary · SE11 · Table · View · Search Help',
@@ -128,7 +128,7 @@
     if (/\b(?:SUBMIT|ABAP Memory|CALL TRANSACTION)\b/i.test(head)) {
       return { phase: 'query', stage: /ABAP Memory/i.test(head) ? 6 : 5, groupPrefix: 'Program 호출' };
     }
-    if (/^bc414-/.test(doc.id) && /\bINSERT\b/i.test(head)) {
+    if (/^bc414-/.test(doc.id) && /\b(?:INSERT|UPDATE|MODIFY|DELETE)\b/i.test(head)) {
       return { phase: 'calc', stage: 7, groupPrefix: 'DB 변경' };
     }
     if (/\b(?:cl_gui_alv_grid|cl_salv_table|alv|field\s*catalog|layout\s*variant)\b/i.test(head)) {
@@ -822,6 +822,27 @@
       ['실습 대상과 Key 확인', 'INSERT 전 · DB Table과 입력값', '변경해도 되는 실습용 Table인지 확인하고 Key와 입력 행의 타입을 맞추세요.'],
       ['한 행 또는 여러 행 추가', '입력값 준비 직후 · INSERT', '여러 행 중 중복 Key를 건너뛸 때만 ACCEPTING DUPLICATE KEYS를 쓰세요.', 'INSERT … FROM … / FROM TABLE …'],
       ['추가 결과 확인', 'INSERT 바로 다음', '여러 행 중 중복 Key를 건너뛰면 반환 코드가 4여도 SY-DBCNT로 추가 건수를 확인하세요.']
+    ], { scope: 'both' });
+  practiceGuide('bc414-01', 'UPDATE로 DB Table의 기존 행 변경하기',
+    ['DB UPDATE', 'UPDATE SET WHERE', 'UPDATE FROM TABLE', 'DB Table 행 변경'],
+    /dbupdate|update.*(?:set.*where|fromtable)|db(?:table)?의?(?:기존)?행(?:을)?(?:변경|수정)|update로dbtable/i, [
+      ['변경할 행 확인', 'UPDATE 전 · DB Table', '실습용 Table에서 변경할 행이 있는지 기본 키와 조건으로 조회하세요.'],
+      ['필드 또는 행 전체 변경', '변경값 준비 직후 · UPDATE', '일부 필드만 바꾸면 SET과 WHERE를, 행 전체를 바꾸면 FROM을 쓰세요.', 'UPDATE … SET … WHERE … / FROM …'],
+      ['변경 결과 확인', 'UPDATE 바로 다음', '반환 코드와 SY-DBCNT로 변경한 행 수를 확인하세요.']
+    ], { scope: 'both' });
+  practiceGuide('bc414-01', 'MODIFY로 있는 행은 변경하고 없는 행은 추가하기',
+    ['DB MODIFY', 'MODIFY FROM TABLE', 'DB Table 변경 또는 추가'],
+    /dbmodify|modify(?!.*transporting).*fromtable|db(?:table)?.*(?:변경또는추가|없으면추가)|modify로있는행/i, [
+      ['기본 키와 전체 값 준비', 'MODIFY 전 · 전달할 행', '기존 행이 전달한 내용으로 바뀌므로 유지할 필드 값도 모두 채우세요.'],
+      ['한 행 또는 여러 행 처리', '전달할 행 준비 직후 · MODIFY', 'Work Area는 FROM을, Internal Table은 FROM TABLE을 쓰세요.', 'MODIFY … FROM … / FROM TABLE …'],
+      ['처리 결과 확인', 'MODIFY 바로 다음', '반환 코드와 SY-DBCNT로 처리한 행 수를 확인하세요.']
+    ], { scope: 'both' });
+  practiceGuide('bc414-01', 'DELETE로 DB Table의 행 삭제하기',
+    ['DB DELETE', 'DELETE FROM WHERE', 'DB Table 행 삭제'],
+    /dbdelete|deletefrom.*where|db(?:table)?의?행(?:을)?삭제|delete로dbtable/i, [
+      ['삭제할 행 조회', 'DELETE 전 · DB Table', '실습용 Table에서 삭제할 조건이나 기본 키로 대상 행을 먼저 조회하세요.'],
+      ['조건 또는 기본 키로 삭제', '삭제할 대상 확인 직후 · DELETE', '조건으로 지울 때는 WHERE가 있는지 다시 확인하세요.', 'DELETE FROM … WHERE … / DELETE … FROM …'],
+      ['삭제 결과 확인', 'DELETE 바로 다음', '반환 코드와 SY-DBCNT로 삭제한 행 수를 확인하세요.']
     ], { scope: 'both' });
 
   // Screen Program

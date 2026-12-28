@@ -45,6 +45,31 @@
       expected: '기존 행은 유지되고 2행이 추가됩니다. SY-SUBRC는 4, SY-DBCNT는 2입니다.',
       requirements: '##를 본인 번호로 바꾸세요. 실습용 ZTCONNECT_F##에서 다른 제약 조건을 만족하는 행으로만 확인합니다.'
     },
+    'UPDATE SET · 지정한 필드만 변경': {
+      input: 'GV_CARRID에 이미 있는 Key를, GV_CARRNAME에 새 이름을 넣습니다.',
+      expected: '해당 행의 CARRNAME만 바뀌고 SY-SUBRC는 0입니다. 일치하는 행이 없으면 4입니다.',
+      requirements: '##를 본인 번호로 바꾸고 실습용 ZCARRIER_##에서만 확인하세요. 실제 DB 변경이 발생합니다.'
+    },
+    'UPDATE FROM · Work Area와 Internal Table로 변경': {
+      input: 'GS_CARRIER 또는 GT_CARRIER에 기존 Key와 유지할 값을 포함한 전체 필드를 채웁니다.',
+      expected: 'Key가 같은 행이 전달한 내용으로 바뀝니다. 변경한 행 수는 SY-DBCNT로 확인합니다.',
+      requirements: '##를 본인 번호로 바꾸고 실습용 ZCARRIER_##에서만 확인하세요. 실제 DB 변경이 발생합니다. 주석으로 둔 문장은 여러 행을 처리할 때 대신 사용합니다.'
+    },
+    'MODIFY · 있으면 변경하고 없으면 추가': {
+      input: 'GS_CARRIER 또는 GT_CARRIER에 Key와 전체 필드를 채웁니다.',
+      expected: '같은 Key가 있으면 변경하고 없으면 추가합니다. 처리한 행 수는 SY-DBCNT로 확인합니다.',
+      requirements: '##를 본인 번호로 바꾸고 실습용 ZCARRIER_##에서만 확인하세요. 실제 DB 변경이 발생합니다. 채우지 않은 필드는 초기값으로 바뀝니다.'
+    },
+    'DELETE FROM WHERE · 조건에 맞는 행 삭제': {
+      input: 'GV_CARRID에 삭제할 행의 Key를 넣습니다.',
+      expected: '조건에 맞는 행이 삭제되면 SY-SUBRC는 0, 삭제한 행이 없으면 4입니다.',
+      requirements: '##를 본인 번호로 바꾸고 실습용 ZCARRIER_##에서만 확인하세요. 실제 DB 변경이 발생합니다. 같은 조건으로 먼저 조회하세요.'
+    },
+    'DELETE FROM · 기본 키로 삭제': {
+      input: 'GS_CARRIER 또는 GT_CARRIER에 삭제할 행의 Key를 채웁니다.',
+      expected: 'Key가 같은 행이 삭제됩니다. 삭제한 행 수는 SY-DBCNT로 확인합니다.',
+      requirements: '##를 본인 번호로 바꾸고 실습용 ZCARRIER_##에서만 확인하세요. 실제 DB 변경이 발생합니다. 주석으로 둔 문장은 여러 행을 처리할 때 대신 사용합니다.'
+    },
     'WRITE · 항공사와 출발 시각, 예약 합계 표시': {
       input: 'AA, 093000, 예약 12건을 예시 값으로 사용합니다.',
       expected: 'AA는 10칸 안에서 오른쪽에, 출발 시각은 09:30:00으로 표시됩니다. Total과 12는 합계 색으로 강조됩니다.',

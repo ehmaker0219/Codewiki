@@ -244,6 +244,9 @@ assert.deepEqual(Array.from(dec23.topics), [
 const dec24=lessonsByMonth.get('2026-12').find(day=>day.date==='2026-12-24');
 assert.match(dec24.scheduleSummary,/BC405.*SUBMIT.*SHDB.*BC414.*Database Updates with ABAP Open SQL.*ACCEPTING DUPLICATE KEYS/);
 assert.deepEqual(Array.from(lessonCtx.window.WIKI_DOCS[dec24.docId].sourceTopics),['bc405-08','bc414-01']);
+const dec28=lessonsByMonth.get('2026-12').find(day=>day.date==='2026-12-28');
+assert.equal(entries.get(dec28.date).title,'BC414');
+assert.match(dec28.scheduleSummary,/BC414 Unit 1.*UPDATE.*MODIFY.*DELETE.*SY-SUBRC.*SY-DBCNT/);
 for(const [ym,monthDays] of lessonsByMonth){
   lessonListeners['#scheduleMonth:change']({target:{value:ym}});
   lessonListeners['view-calendar:click']();

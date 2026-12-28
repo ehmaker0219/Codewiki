@@ -255,6 +255,15 @@
       from('bc405-08', 'SHDB로 화면 입력 녹화하기'),
       from('bc405-08', 'BDCDATA로 CALL TRANSACTION 실행하기'),
       from('bc414-01', 'INSERT로 DB Table에 한 행 또는 여러 행 추가하기')
+    ]},
+    {date: '2026-12-28', source: '261228 월요일.md',
+     scheduleSummary: 'BC414 Unit 1 · Database Updates with ABAP Open SQL · UPDATE · MODIFY · DELETE · SY-SUBRC · SY-DBCNT',
+     summary: '[[bc414-01|BC414 Unit 1]]에서 DB Table의 기존 행을 변경하고 삭제하는 방법을 정리했습니다. MODIFY가 행을 추가하는 경우와 실행 결과를 확인하는 방법도 비교합니다.',
+     sections: [
+      from('bc414-01', 'UPDATE로 DB Table의 기존 행 변경하기'),
+      from('bc414-01', 'MODIFY로 있는 행은 변경하고 없는 행은 추가하기'),
+      from('bc414-01', 'DELETE로 DB Table의 행 삭제하기'),
+      from('bc414-01', 'UPDATE · MODIFY · DELETE 실행 결과 확인하기')
     ]}
   ];
   // Dates are rebuilt from explicit source associations, including split topics.
