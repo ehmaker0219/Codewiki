@@ -21,7 +21,7 @@
   function snapshotFiles(){return [...uploads].map(([id,blob])=>({id,blob}));}
   function changed(){
     dirty=true;editNumber++;
-    status('저장하지 않은 변경사항이 있습니다.');
+    status('저장하지 않은 변경사항이 있습니다.'+savedSuffix());
     if(!local?.draft)return;
     const ticket=version,n=editNumber;
     const snapshot=structuredClone(editing.activity);
@@ -41,7 +41,7 @@
     autoTimer=setTimeout(()=>{
       autoTimer=null;
       if(ticket!==version||!dirty||!editing)return;
-      if(busy||autoWrite){scheduleSave();return;}
+      if(busy||autoWrite||stepWrite){scheduleSave();return;}
       // Do not make the editor inert during a background save.
       autoWrite=save().catch(e=>{
         if(ticket===version)status(errorMessage(e));
@@ -84,6 +84,8 @@
     showRecovery();render();
     await save();
   }
+  // Checklist clicks are queued so a quick second click is not lost while the first is saving.
+  let stepQueue=[],stepWrite=null;
   let loaded=false,busy=false,preview=false,version=0,urls=[],importVersion=0,discordVersion=0;
   let savedDocTitle=null,appliedDocTitle='';
   let libraryCollapsed=false,folderFilter='all',folderEditing=null,renderedFolderEditId=null,folderMessage='',folderMarkup='',folderMoveMarkup='',listMarkup='';
@@ -98,7 +100,11 @@
     const assigned=state.folderAssignments?.[id]||'';
     return assigned&&folderList().some(f=>f.id===assigned)?assigned:'';
   };
-  const checkedStepsOf=id=>Array.isArray(state.checklists?.[id])?state.checklists[id]:[];
+  const checkedStepsOf=id=>{
+    const checked=new Set(Array.isArray(state.checklists?.[id])?state.checklists[id]:[]);
+    for(const s of stepQueue)if(s.activityId===id){if(s.checked)checked.add(s.stepId);else checked.delete(s.stepId);}
+    return [...checked];
+  };
   const includesActivity=a=>folderFilter==='all'||folderOf(a.id)===folderFilter;
   function clearDragTarget(){dropTarget?.classList?.remove('drag-over');dropTarget=null;}
   function clearDragState(){clearDragTarget();dragSource?.classList?.remove('dragging');dragSource=null;draggedActivity=null;}
@@ -132,6 +138,11 @@
     times.push(...state.comments.filter(c=>c.activity===selected).map(c=>c.createdAt));
     return times.filter(Boolean).sort().at(-1);
   }
+  // A new recovery copy has no saved version yet, so it must not borrow another record's time.
+  function savedSuffix(){
+    const at=editing?.source?null:lastChange();
+    return at?' · 서버 마지막 저장 '+shortDate(at):'';
+  }
   const button=(action,label,primary=false)=>`<button type="button" class="${primary?'toss-primary-btn':'toss-chip-btn'}" data-action="${action}"${action==='save'?' title="저장 (Ctrl+S / ⌘S)" aria-keyshortcuts="Control+s Meta+s"':''}>${label}</button>`;
   function status(message){if($('mentoringStatus'))$('mentoringStatus').textContent=message;}
   function revoke(){urls.forEach(u=>URL.revokeObjectURL(u));urls=[];}
@@ -159,7 +170,7 @@
     const valid=Boolean(candidateRealActor);
     if(valid&&session?.id===user.id&&session.token===token&&actor?.id===candidateRealActor.id&&!previewActor)return;
     if(!valid&&nextPreviewMentor&&previewActor?.id===nextPreviewMentor.id&&!session){trigger.hidden=false;route();return;}
-    cancelAuto();autoWrite=null;draft=null;backup=null;recovery=[];store?.close?.();
+    cancelAuto();autoWrite=null;stepQueue=[];stepWrite=null;draft=null;backup=null;recovery=[];store?.close?.();
     model.clearDynamicMembers?.();
     const validActor=isRealStudent?resolveMentorGrant(user,true):null;
     version++;importVersion++;revoke();restoreReportTitle();clearDragState();$('mentoringImport')?.close();$('mentoringDiscord')?.close();
@@ -345,7 +356,8 @@
     $('mentoringNotice').hidden=!db.notice;$('mentoringNotice').textContent=db.notice||'';
     state=data;loaded=true;normalizeFolderFilter();folderEditing=null;folderMessage='';
     selected=state.activities.some(a=>a.id===selected)?selected:state.activities[0]?.id||null;
-    resetEditing();showRecovery();render();status('서버 기록을 불러왔습니다. 변경하면 자동 저장됩니다.');
+    resetEditing();showRecovery();render();
+    status(activity()?'서버 마지막 저장 · '+shortDate(lastChange())+' · 변경하면 자동 저장됩니다.':'서버 기록을 불러왔습니다. 변경하면 자동 저장됩니다.');
   }
   function errorMessage(error){return ({offline:'서버에 연결하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.',quota:'서버 첨부파일 저장 한도를 초과했습니다.','missing-file':'첨부파일 원본을 찾지 못했습니다. 파일을 확인해 주세요.','draft-failed':'초안을 보관하지 못했습니다. 입력을 복사한 뒤 다시 시도해 주세요.',conflict:'다른 기기나 탭에서 기록이 변경됐습니다. 새로고침 후 초안을 복구하세요.',forbidden:'현재 역할에서는 수정할 수 없습니다.',title:'활동 제목을 입력해 주세요.',time:'활동 시작·종료 시간을 올바르게 선택해 주세요.',invalid:'입력한 날짜와 내용을 확인해 주세요.',files:'첨부파일 크기나 개수 제한을 확인해 주세요.',missing:'활동을 찾지 못했습니다. 새로고침해 주세요.','folder-name':'폴더 이름을 입력해 주세요.','duplicate-folder':'같은 이름의 폴더가 있습니다.','canvas-export-unavailable':'PDF 파일을 생성하지 못했습니다. 새로고침한 뒤 다시 시도해 주세요.'})[error.message]||'처리하지 못했습니다. 브라우저 저장 공간을 확인하고 다시 시도해 주세요.';}
   function folderErrorMessage(error){return ({'duplicate-folder':'같은 이름의 폴더가 있습니다.','folder-name':'폴더 이름을 입력해 주세요.',conflict:'폴더가 다른 탭에서 변경되었습니다. 폴더를 새로고침해 주세요.',missing:'폴더나 활동을 찾지 못했습니다. 폴더를 새로고침해 주세요.'})[error?.message]||'변경 결과를 확인하지 못했습니다. 폴더를 새로고침한 뒤 시도해 주세요.';}
@@ -358,6 +370,7 @@
     busy=true;host.inert=true;
     try{
       if(autoWrite)await autoWrite;
+      if(stepWrite)await stepWrite;
       if(ticket!==version)return;
       if(!loaded&&fn!==load&&fn!==refresh)throw Error('offline');
       focusTarget=(await fn())||null;
@@ -462,24 +475,41 @@
     try{
       await execute({type:'folder-move',id:activityId,folderId:targetFolder||null});
       renderFolders();renderFolderMove();renderList();
-      status(targetFolder?'활동을 선택한 폴더로 이동했습니다.':'활동을 미분류로 이동했습니다.');
+      status((targetFolder?'활동을 선택한 폴더로 이동했습니다.':'활동을 미분류로 이동했습니다.')+savedSuffix());
     }catch(e){
       if(e?.message==='session-changed')throw e;
       folderMessage=folderErrorMessage(e);
       renderFolders();renderFolderMove();renderList();
     }
   }
-  async function toggleProcessStep(activityId,stepId,isChecked){
+  function refreshProcess(){
+    const id=host.contains(document.activeElement)&&document.activeElement.dataset?.processStep?document.activeElement.id:'';
+    renderProcess();
+    if(id)$(id)?.focus?.({preventScroll:true});
+  }
+  function toggleProcessStep(activityId,stepId,checked){
     if(!loaded||!state.activities.some(a=>a.id===activityId))return;
-    const steps=processStepsFor(actor);
+    stepQueue.push({activityId,stepId,checked});
+    refreshProcess();
+    if(!dirty)status('서버에 저장 중…');
+    if(!stepWrite)stepWrite=flushSteps();
+  }
+  // Writes share one notebook revision, so clicks are sent one at a time and after any autosave.
+  async function flushSteps(){
+    const ticket=version;
     try{
-      await execute({type:'checklist',id:activityId,stepId,value:Boolean(isChecked)});
-      renderProcess();
-      if(!dirty)status(`멘토링 process (${checkedStepsOf(activityId).length}/${steps.length}) 저장됨`);
+      if(autoWrite)await autoWrite;
+      while(ticket===version&&stepQueue.length){
+        const {activityId,stepId,checked}=stepQueue[0];
+        await execute({type:'checklist',id:activityId,stepId,value:checked});
+        stepQueue.shift();
+      }
+      if(ticket!==version)return;
+      if(!dirty)status(`멘토링 process (${checkedStepsOf(selected).length}/${processStepsFor(actor).length}) 저장됨${savedSuffix()}`);
     }catch(e){
-      if(e?.message!=='session-changed')renderProcess();
-      throw e;
-    }
+      if(ticket!==version)return;
+      stepQueue=[];refreshProcess();status(errorMessage(e));
+    }finally{if(ticket===version)stepWrite=null;}
   }
   async function select(id){if(id===selected&&!preview)return;await save();selected=id;resetEditing();render();}
   async function create(){
@@ -718,7 +748,7 @@
   host.addEventListener('change',e=>{
     if(e.target.id==='mentoringFiles'&&!busy){addFiles([...e.target.files]);e.target.value='';return;}
     if(e.target.id==='mentoringMoveFolder'&&!busy&&selected){void run(()=>moveActivityToFolder(selected,e.target.value||null));return;}
-    if(e.target.dataset?.processStep&&!busy&&selected){void run(()=>toggleProcessStep(selected,e.target.dataset.processStep,Boolean(e.target.checked)));return;}
+    if(e.target.dataset?.processStep&&!busy&&selected){toggleProcessStep(selected,e.target.dataset.processStep,Boolean(e.target.checked));return;}
     if(e.target.dataset?.participant){updateParticipant(e.target);return;}
     updateField(e.target);
   });
@@ -822,6 +852,6 @@
   if (window.CodeWikiApp?.registerPage) window.CodeWikiApp.registerPage('mentoring', route);
   else window.addEventListener('hashchange', route);
   window.addEventListener('online',()=>{if(dirty&&local?.draft)scheduleSave();});
-  window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
+  window.addEventListener('beforeunload',e=>{if(dirty||stepWrite){e.preventDefault();e.returnValue='';}});
   window.CodeWikiMentoring={setUser,leave(){if(location.hash==='#mentoring')history.replaceState(null,'','#doc/'+(window.CodeWikiApp?.getCurrentDocId()||'welcome-abap'));route();}};
 })();

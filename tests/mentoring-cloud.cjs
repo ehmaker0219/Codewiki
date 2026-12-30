@@ -3,14 +3,14 @@ const window={};
 const ctx=vm.createContext({window,structuredClone,crypto:require('node:crypto').webcrypto,Blob,TextEncoder,atob,btoa,AbortController,setTimeout,clearTimeout});
 for(const name of ['model','cloud'])vm.runInContext(fs.readFileSync('js/mentoring-'+name+'.js','utf8'),ctx);
 const model=window.CodeWikiMentoringModel, actor=model.members[0].id;
-let server={revision:0,state:null},uploads=0,token='session',loseResponse=false;
+let server={revision:0,state:null},uploads=0,token='session',loseResponse=false,conflictCode='PT409';
 const files=new Map();
 const rpc=(name,p)=>({async abortSignal(){
   assert.equal(p.p_token,'session');assert.equal(p.p_actor,actor);
   switch(name){
     case 'cw_mentoring_load':return {data:structuredClone(server)};
     case 'cw_mentoring_save':
-      if(server.revision!==p.p_expected)return {error:{code:'40001'}};
+      if(server.revision!==p.p_expected)return {error:{code:conflictCode}};
       if(p.p_state.activities.some(a=>a.attachments?.some(f=>!files.has(f.blobHash))))return {error:{code:'22023',message:'missing file'}};
       server={revision:server.revision+1,state:structuredClone(p.p_state),writeId:p.p_write_id};
       if(loseResponse){loseResponse=false;return {error:{code:'timeout'}};}
@@ -47,6 +47,7 @@ const open=(cache=local,old=legacy)=>window.CodeWikiMentoringCloud.create(actor,
   assert.equal(latest.activities[0].task,'new');
   assert.equal(uploads,2,'text edits retain the uploaded objects');
   await assert.rejects(second.execute(command),/conflict/);
+  conflictCode='40001';await assert.rejects(second.execute(command),/conflict/,'databases without the conflict migration');
   assert.equal((await second.read()).activities[0].task,'new');
   const repeated=await first.read();
   assert.equal(repeated.activities.length,2);assert.equal(uploads,2);

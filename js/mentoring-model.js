@@ -243,6 +243,7 @@
         if(!next.folders.some(f=>f.id===folderId))fail('missing');
         next.folderAssignments[id]=folderId;
       }else delete next.folderAssignments[id];
+      activity.updatedAt=now;
       return next;
     }
     if(type==='checklist'){
@@ -264,6 +265,8 @@
       }
       if(cleaned.length)next.checklists[id]=cleaned;
       else delete next.checklists[id];
+      // The saved time moves, but the revision does not: open edits of the same record stay valid.
+      activity.updatedAt=now;
       return next;
     }
     if(type==='activity'){

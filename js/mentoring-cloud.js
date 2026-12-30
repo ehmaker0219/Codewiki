@@ -37,7 +37,7 @@
         const {data,error}=await client.rpc('cw_mentoring_'+action,{p_token:token,p_actor:actor,...params}).abortSignal(controller.signal);
         live();
         if(error){
-          if(error.code==='40001')throw Error('conflict');
+          if(error.code==='PT409'||error.code==='40001')throw Error('conflict');
           if(error.code==='42501')throw Error('forbidden');
           if(error.code==='22023'&&error.message==='missing file')throw Error('missing-file');
           if(error.code==='22023')throw Error(error.message==='quota'?'quota':'files');

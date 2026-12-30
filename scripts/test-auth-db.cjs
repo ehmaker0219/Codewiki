@@ -142,6 +142,8 @@ const read = file => {
     await db.exec(read('migrations/20261209-viewing-insights.sql'));
     await db.exec(read('migrations/20261215-mentoring.sql'));
     await db.exec(read('migrations/20261215-mentoring.sql'));
+    await db.exec(read('migrations/20261230-mentoring-conflict-response.sql'));
+    await db.exec(read('migrations/20261230-mentoring-conflict-response.sql'));
     await db.exec(read('migrations/20261215-planner-searches.sql'));
     await db.exec(read('migrations/20261215-planner-searches.sql'));
     await db.exec(read('migrations/20261216-planner-sync.sql'));

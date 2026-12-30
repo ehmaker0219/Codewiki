@@ -36,7 +36,7 @@ begin
   assert public.cw_mentoring_get_file(t,uid,hash)='YWJj';
   assert public.cw_mentoring_get_file(t2,uid2,hash) is null;
   begin perform public.cw_mentoring_save(t2,uid2,0,book,gen_random_uuid()); raise exception 'foreign file'; exception when invalid_parameter_value then null; end;
-  begin perform public.cw_mentoring_save(t,uid,0,empty_book,gen_random_uuid()); raise exception 'lost update'; exception when serialization_failure then null; end;
+  begin perform public.cw_mentoring_save(t,uid,0,empty_book,gen_random_uuid()); raise exception 'lost update'; exception when sqlstate 'PT409' then null; end;
   assert public.cw_mentoring_load(t,uid)->'state'=book;
   assert public.cw_mentoring_save(t,uid,1,empty_book,gen_random_uuid())=2;
   assert public.cw_mentoring_get_file(t,uid,hash) is null;

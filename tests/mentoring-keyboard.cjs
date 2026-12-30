@@ -109,6 +109,7 @@ function hasUnsaved(){let prevented=false;events.beforeunload({preventDefault(){
   assert.ok(node('mentoringFolderMove').innerHTML.includes('mentoringMoveFolder'),'folder move select must render');
   assert.ok(!node('mentoringFolderMove').innerHTML.includes(' disabled'),'folder move select must be enabled once initial load finishes');
   assert.ok(node('mentoringProcess').innerHTML.includes('멘토링 process')&&node('mentoringProcess').innerHTML.includes('천승환 파트너님께 공지 및 구글시트 반영 확인')&&node('mentoringProcess').innerHTML.includes('구글시트-이은호에 탭 추가 및 작성'),'process checklist must render all steps');
+  assert.match(node('mentoringStatus').textContent,/서버 마지막 저장 · .*\d{2}:\d{2}/,'opening the page must show the last saved time');
   const field=input('Keyboard save body');holdNext=true;
   assert.equal(shortcut().defaultPrevented,true,'Ctrl+S must suppress the browser Save Page dialog');
   assert.equal(storeCalls,1);assert.equal(hasUnsaved(),true,'pending saves must retain the dirty state');
@@ -285,6 +286,22 @@ function hasUnsaved(){let prevented=false;events.beforeunload({preventDefault(){
   shortcut();await flush();
   assert.equal(stored.activities[0].task,'Draft preserved during checklist toggle','saving after checklist toggle must succeed without conflict');
   assert.equal(hasUnsaved(),false);
+
+  // A second click during a slow save is queued, both are stored, and the saved time moves.
+  const at=stored.activities[0].updatedAt;
+  const tick=(step,checked)=>{const box=element('mentoringStep-'+step);box.dataset={processStep:step};box.checked=checked;host.events.change({target:box});};
+  holdNext=true;tick('studyroom',true);await flush();
+  assert.equal(host.inert,false,'saving a step must not block the next click');
+  tick('session',true);assert.match(node('mentoringProcess').innerHTML,/3 \/ 6/);
+  assert.equal(hasUnsaved(),true,'leaving during a checklist save must warn');
+  pending();await flush();
+  assert.deepEqual(Array.from(stored.checklists[activeActId]),['notice','studyroom','session']);
+  assert.ok(stored.activities[0].updatedAt>=at);
+  assert.match(node('mentoringStatus').textContent,/3\/6\) 저장됨 · 서버 마지막 저장 .*\d{2}:\d{2}/);
+  assert.equal(hasUnsaved(),false);
+  failNext=true;tick('session',false);await flush();
+  assert.match(node('mentoringProcess').innerHTML,/3 \/ 6/,'a failed step returns to the saved state');
+  assert.match(node('mentoringStatus').textContent,/처리하지 못/);
 
   input('Save without stealing focus');holdNext=true;shortcut();
   const otherControl=node('other-control');document.activeElement=otherControl;pending();await flush();
