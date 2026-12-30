@@ -117,6 +117,8 @@ for (const topic of topics) {
   const shared = topic.course === 'BC430' || ['structure', 'view', 'domain'].includes(topic.id) ||
     (topic.docId === 'bc405-05' && ['l1', 'l2', 'l3', 'l4'].includes(topic.links[0].tab)) ||
     (topic.docId === 'bc414-01' && topic.links[0].tab === 'l1' && /INSERT|UPDATE|MODIFY|DELETE/.test(topic.label)) ||
+    // Number Range Objects and Local Classes work the same in either Program type.
+    ['bc414-06', 'bc401-02'].includes(topic.docId) ||
     (topic.docId === 'bc405-07' && topic.links[0].tab === 'l1' && topic.label.includes('FOR ALL ENTRIES'));
   const isScreen = topic.id.startsWith('screen') || topic.course === 'BC410';
   for (const scope of ['report', 'screen']) {

@@ -1,4 +1,4 @@
-/* Textbook contents transcribed from the supplied BC400 (3 pages), BC430 (2 pages), BC410 (2 pages), BC405 (3 pages), and BC414 (2 pages) contents pages. */
+/* Textbook contents transcribed from the supplied BC400 (3 pages), BC430 (2 pages), BC410 (2 pages), BC405 (3 pages), BC414 (2 pages), and BC401 (3 pages) contents pages. */
 (() => {
   const docs = window.WIKI_DOCS;
 
@@ -202,13 +202,15 @@
   ];
 
   // Keep the printed order and progress of both Lessons and Exercises.
-  const bc414Units = Object.values(docs).filter(doc => doc.course === 'BC414').map(doc => {
+  const printedUnits = course => Object.values(docs).filter(doc => doc.course === course).map(doc => {
     const { number, page, koTitle, enTitle, contents } = doc.unitMeta;
     const entries = contents.map(({ page, label, name, status }) => [
-      page, label + ': ' + name, number === 1 && page === 2 ? [doc.id, 'abap-sql-guide', 'unit-06'] : [doc.id], status
+      page, label + ': ' + name, doc.id === 'bc414-01' && page === 2 ? [doc.id, 'abap-sql-guide', 'unit-06'] : [doc.id], status
     ]);
     return [number, page, doc.id, koTitle, enTitle, entries];
   });
+  const bc414Units = printedUnits('BC414');
+  const bc401Units = printedUnits('BC401');
 
   // Attach textbook references onto each target document.
   const attachParts = (course, list) => {
@@ -229,13 +231,14 @@
   attachParts('BC410', bc410Units);
   attachParts('BC405', bc405Units);
   attachParts('BC414', bc414Units);
+  attachParts('BC401', bc401Units);
 
-  // Refresh reference documents' related links now that BC400, BC430, BC410, BC405 & BC414 Units exist.
+  // Refresh reference documents' related links now that BC400, BC430, BC410, BC405, BC414 & BC401 Units exist.
   for (const refId of ['abap-useful-syntax', 'sap-gui-shortcuts', 'sap-tcode-reference']) {
     const rel = docs[refId]?.sections?.find(s => s.title === '관련 문서');
     if (!rel) continue;
     rel.blocks[0].paragraphs = rel.blocks[0].paragraphs.map(p =>
-      p.replace(/\[\[((?:unit|bc430|bc410|bc405|bc414)-\d+)\|([^\]]+)\]\]/g, (_, id, label) => `[[${id}|${docs[id]?.title || label}]]`)
+      p.replace(/\[\[((?:unit|bc430|bc410|bc405|bc414|bc401)-\d+)\|([^\]]+)\]\]/g, (_, id, label) => `[[${id}|${docs[id]?.title || label}]]`)
     );
   }
 
@@ -264,7 +267,8 @@
     BC430: 'Unit 1–9 · Ex 1–20',
     BC410: 'Unit 1–6 · Ex 1–8',
     BC405: 'Unit 1–5 · 7–8',
-    BC414: 'Unit 1–10 · Ex 1–8'
+    BC414: 'Unit 1–10 · Ex 1–8',
+    BC401: 'Unit 1–14 · Ex 1–29'
   };
 
   const buildUnitSections = (tabId, course, list) => [
@@ -283,7 +287,7 @@
       title: `${course} Unit ${number} · ${koTitle}` + (koTitle === enTitle ? '' : ` (${enTitle})`),
       blocks: [
         { type: 'text', paragraphs: [`**${course} 교재 p. ${page}** · [[${unitId}|${course} Unit ${number} 문서 바로 열기]]`] },
-        course === 'BC414' ? {
+        docs[unitId].unitMeta.contents ? {
           type: 'table',
           headers: ['페이지', '구분', '교재 목차', '상태'],
           rows: docs[unitId].unitMeta.contents.map(({page, label, name, status}) =>
@@ -304,9 +308,9 @@
 
   docs['abap-textbook'] = {
     id: 'abap-textbook', track: 'abap', categoryId: '', stepNum: '',
-    title: '교재 목차', subtitle: 'BC400 (Unit 1–7 · 13) / BC430 (Unit 1–9 · Ex 1–20) / BC410 (Unit 1–6 · Ex 1–8) / BC405 (Unit 1–5 · 7–8) / BC414 (Unit 1–10 · Ex 1–8)',
-    aliases: ['교재 목차', 'BC400 교재 목차', 'BC430 교재 목차', 'BC410 교재 목차', 'BC405 교재 목차', 'BC414 교재 목차', '학습 로드맵', '전체 학습 목차'], tcodes: [],
-    specs: { 'BC400': 'Course Overview p. ix · Unit 1–7 · 13', 'BC430': 'Course Overview p. vii · Unit 1–9', 'BC410': 'Course Overview p. vii · Unit 1–6', 'BC405': 'Course Overview p. ix · Unit 1–5 · 7–8', 'BC414': 'Course Overview p. vii · Unit 1–10', '반영 범위': '2026-11-11 ~ 12-28' },
+    title: '교재 목차', subtitle: 'BC400 (Unit 1–7 · 13) / BC430 (Unit 1–9 · Ex 1–20) / BC410 (Unit 1–6 · Ex 1–8) / BC405 (Unit 1–5 · 7–8) / BC414 (Unit 1–10 · Ex 1–8) / BC401 (Unit 1–14 · Ex 1–29)',
+    aliases: ['교재 목차', 'BC400 교재 목차', 'BC430 교재 목차', 'BC410 교재 목차', 'BC405 교재 목차', 'BC414 교재 목차', 'BC401 교재 목차', '학습 로드맵', '전체 학습 목차'], tcodes: [],
+    specs: { 'BC400': 'Course Overview p. ix · Unit 1–7 · 13', 'BC430': 'Course Overview p. vii · Unit 1–9', 'BC410': 'Course Overview p. vii · Unit 1–6', 'BC405': 'Course Overview p. ix · Unit 1–5 · 7–8', 'BC414': 'Course Overview p. vii · Unit 1–10', 'BC401': 'Course Overview p. ix · Unit 1–14', '반영 범위': '2026-11-11 ~ 12-30' },
     defaultTab: 'bc400',
     hideAllTab: true,
     tabsAboveToc: true,
@@ -317,15 +321,17 @@
       { id: 'bc430', kind: 'exercise', badge: 'BC430', hideCount: true, label: 'ABAP Dictionary (Unit 1–9)', desc: 'BC430 ABAP Dictionary (Course Overview p. vii · Unit 1–9 · Exercise 1–20) 전체 목차입니다.' },
       { id: 'bc410', kind: 'lesson', badge: 'BC410', hideCount: true, label: 'Screen Programming (Unit 1–6)', desc: 'BC410 Programming User Dialogs with Classical Screens (Course Overview p. vii · Unit 1–6 · Exercise 1–8) 수업 반영 목차입니다.' },
       { id: 'bc405', kind: 'exercise', badge: 'BC405', hideCount: true, label: 'ABAP Reports · ALV (Unit 1–5 · 7–8)', desc: '12월 24일에 마친 BC405 수업 범위입니다. 교재의 Unit 번호를 그대로 사용합니다.' },
-      { id: 'bc414', kind: 'lesson', badge: 'BC414', hideCount: true, label: 'Database Updates (Unit 1–10)', desc: 'BC414 Programming Database Updates · Course Overview p. vii · Unit 10개 · Lesson 15개 · Exercise 8개' }
+      { id: 'bc414', kind: 'lesson', badge: 'BC414', hideCount: true, label: 'Database Updates (Unit 1–10)', desc: 'BC414 Programming Database Updates · Course Overview p. vii · Unit 10개 · Lesson 15개 · Exercise 8개' },
+      { id: 'bc401', kind: 'exercise', badge: 'BC401', hideCount: true, label: 'ABAP Objects (Unit 1–14)', desc: 'BC401 ABAP Objects · Course Overview p. ix · Unit 14개 · Lesson 32개 · Exercise 29개' }
     ],
-    summary: '아래 탭에서 **BC400 (ABAP 기초 · Unit 1–7 · 13)**, **BC430 (ABAP Dictionary · Unit 1–9)**, **BC410 (Screen Programming · Unit 1–6)**, **BC405 (ABAP Reports · ALV · Unit 1–5 · 7–8)**, **BC414 (Database Updates · Unit 1–10)** 교재를 전환해 단원별 Lesson · Exercise와 페이지 번호를 확인할 수 있습니다.',
+    summary: '아래 탭에서 **BC400 (ABAP 기초 · Unit 1–7 · 13)**, **BC430 (ABAP Dictionary · Unit 1–9)**, **BC410 (Screen Programming · Unit 1–6)**, **BC405 (ABAP Reports · ALV · Unit 1–5 · 7–8)**, **BC414 (Database Updates · Unit 1–10)**, **BC401 (ABAP Objects · Unit 1–14)** 교재를 전환해 단원별 Lesson · Exercise와 페이지 번호를 확인할 수 있습니다.',
     sections: [
       ...buildUnitSections('bc400', 'BC400', bc400Units),
       ...buildUnitSections('bc430', 'BC430', bc430Units),
       ...buildUnitSections('bc410', 'BC410', bc410Units),
       ...buildUnitSections('bc405', 'BC405', bc405Units),
-      ...buildUnitSections('bc414', 'BC414', bc414Units)
+      ...buildUnitSections('bc414', 'BC414', bc414Units),
+      ...buildUnitSections('bc401', 'BC401', bc401Units)
     ]
   };
 
@@ -333,7 +339,16 @@
   if (docs['welcome-abap']?.sections?.[0]) {
     docs['welcome-abap'].sections[0].blocks = [
       { type: 'text', paragraphs: [
-        '[[abap-textbook|BC414 한눈에 보기]]에서 Unit 10개와 Lesson 15개, Exercise 8개의 페이지를 확인하세요. 12/24 수업은 [[bc405-08|Program 호출과 데이터 전달]]에서 [[bc414-01|INSERT로 DB Table에 한 행 또는 여러 행 추가하기]]로 이어집니다. 12/28에는 [[bc414-01|UPDATE로 DB Table의 기존 행 변경하기]]부터 MODIFY와 DELETE까지 배웠습니다.'
+        '**BC401 · ABAP Objects · 12/30 시작**',
+        '[[abap-textbook|BC401 한눈에 보기]]에서 Unit 14개와 Lesson 32개, Exercise 29개의 페이지를 확인하세요. 12/30에는 Unit 2의 [[bc401-02|LCL_VEHICLE의 DEFINITION과 IMPLEMENTATION 작성하기]]부터 Object 생성, Method 호출, Attribute 접근까지 배웠습니다. 앞서 배운 Class와 Method는 [[unit-04|ABAP 모듈화 기법]]에서 볼 수 있습니다.'
+      ] },
+      {
+        type: 'table',
+        headers: ['BC401 Unit', '교재에서 찾기', '시작 페이지'],
+        rows: bc401Units.map(([number, page, id, title]) => [`Unit ${number}`, `[[${id}|${title}]]`, `p. ${page}`])
+      },
+      { type: 'text', paragraphs: [
+        '[[abap-textbook|BC414 한눈에 보기]]에서 Unit 10개와 Lesson 15개, Exercise 8개의 페이지를 확인하세요. 12/24 수업은 [[bc405-08|Program 호출과 데이터 전달]]에서 [[bc414-01|INSERT로 DB Table에 한 행 또는 여러 행 추가하기]]로 이어집니다. 12/28에는 [[bc414-01|UPDATE로 DB Table의 기존 행 변경하기]]부터 MODIFY와 DELETE까지, 12/30에는 [[bc414-06|SNRO에서 Number Range Object 만들기]]를 배웠습니다.'
       ] },
       { type: 'text', paragraphs: ['**BC414 · Programming Database Updates · 12/24 시작**'] },
       {

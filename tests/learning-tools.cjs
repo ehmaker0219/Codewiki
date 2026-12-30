@@ -279,6 +279,41 @@ for (const [i, [page, lessons, exercises]] of bc414Pages.entries()) {
 for (const [term, id] of [['SAP Locking','bc414-03'], ['Cluster Tables','bc414-09'], ['Program-Controlled Program Calls','bc414-10']]) {
   assert.ok(tools.search(index, term).some(hit => hit.doc.id === id), term);
 }
+// Only the BC401 Lessons taught on 12/30 are open; everything else stays pending.
+const bc401Taught = new Set([39, 60, 71]);
+const bc401Pages = [
+  [1, [3,15], [27]], [37, [39,60,71,83,95], [53,67,77,87,99]], [117, [118,137,146,157], [127,141,151,161]],
+  [177, [178,193,204], [183,197,207]], [227, [228,250], [237,251]], [265, [266,287,303], [277,291]],
+  [315, [316,339], [323,329]], [353, [354], [363,375]], [387, [389,395,417], [403,425]], [445, [446], [453]],
+  [467, [469,479,492], [483,495]], [513, [514], [521]], [529, [531], []], [541, [542], [547,551]]
+];
+const bc401Contents = docs['abap-textbook'].sections.filter(s => s.tab === 'bc401');
+assert.equal(bc401Contents.length, 1 + bc401Pages.length);
+assert.match(docs['abap-textbook'].specs.BC401, /Course Overview p\. ix\b/);
+let bc401Exercise = 0;
+for (const [i, [page, lessons, exercises]] of bc401Pages.entries()) {
+  const id = 'bc401-' + String(i + 1).padStart(2, '0');
+  const doc = docs[id];
+  assert.equal(doc.categoryId, 'abap-bc401');
+  assert.equal(doc.unitMeta.page, page, id);
+  assert.ok(doc.sectionTabs.every(tab => Boolean(tab.pending) !== bc401Taught.has(Number(tab.page.slice(3)))), id);
+  assert.deepEqual(Array.from(doc.lessonDates), id === 'bc401-02' ? ['2026-12-30'] : [], id);
+  assert.ok(doc.unitMeta.contents.every(entry => (entry.status !== '준비 중') === bc401Taught.has(entry.page)), id);
+  assert.ok(JSON.stringify(docs['welcome-abap']).includes('[[' + id + '|'), id);
+  assert.ok(JSON.stringify(bc401Contents[i + 1]).includes('[[' + id + '|'), id);
+  assert.deepEqual(Array.from(doc.unitMeta.contents.filter(e => e.label === 'Lesson'), e => e.page), lessons, id);
+  assert.deepEqual(Array.from(doc.unitMeta.contents.filter(e => e.label !== 'Lesson'), e => [e.page, e.label]),
+    exercises.map(p => [p, 'Exercise ' + (++bc401Exercise)]), id);
+}
+assert.equal(bc401Exercise, 29);
+for (const [term, id] of [['Inheritance and Casting','bc401-03'], ['Singleton','bc401-11'], ['RTTI','bc401-12'], ['BAdI','bc401-07']]) {
+  assert.ok(tools.search(index, term).some(hit => hit.doc.id === id), term);
+}
+for (const [term, id] of [['Local Class','unit-04'], ['Global Class','unit-04'], ['SET HANDLER','bc405-04']]) {
+  assert.equal(tools.search(index, term)[0].doc.id, id, term + ' still opens the taught notes first');
+}
+assert.equal(ctx.window.WIKI_DOC_REDIRECTS['bc401-textbook'], 'abap-textbook');
+assert.equal(ctx.window.WIKI_DOC_REDIRECT_TABS['bc401-textbook'], 'bc401');
 assert.equal(docs['abap-textbook'].hideAllTab, true);
 assert.equal(docs['abap-textbook'].defaultTab, 'bc400');
 assert.equal(docs['abap-textbook'].filterTocByTab, true);
@@ -290,7 +325,7 @@ assert.equal(ctx.window.WIKI_DOC_REDIRECTS['bc405-textbook'], 'abap-textbook');
 assert.equal(ctx.window.WIKI_DOC_REDIRECT_TABS['bc405-textbook'], 'bc405');
 assert.equal(ctx.window.WIKI_DOC_REDIRECTS['bc414-textbook'], 'abap-textbook');
 assert.equal(ctx.window.WIKI_DOC_REDIRECT_TABS['bc414-textbook'], 'bc414');
-assert.deepEqual(Array.from(ctx.window.WIKI_CATEGORIES.filter(c=>c.track==='abap').slice(0,5),c=>c.id),['abap-bc414','abap-bc405','abap-bc410','abap-bc430','abap-curriculum'],'sidebar textbook categories stack newest course on top');
+assert.deepEqual(Array.from(ctx.window.WIKI_CATEGORIES.filter(c=>c.track==='abap').slice(0,6),c=>c.id),['abap-bc401','abap-bc414','abap-bc405','abap-bc410','abap-bc430','abap-curriculum'],'sidebar textbook categories stack newest course on top');
 assert.ok(!daily('17').sections.some(s=>s.title==='Local Class의 정의와 구현'));
 assert.ok(!JSON.stringify(daily('18')).includes('codewiki-rich-v1'));
 assert.ok(tools.search(index,'MOVE-CORRESPONDING').some(r=>r.doc.id==='unit-05'));
@@ -731,6 +766,22 @@ for (const [term, title] of [['DB UPDATE', dec28.sections[0].title], ['DB MODIFY
   }
 }
 assert.doesNotMatch(JSON.stringify(dec28), /codewiki-rich-v1|codewiki-table-v1|studyImage|수업 필기 준비 중/);
+const dec30 = docs['lesson-2026-12-30'];
+assert.equal(dec30.title, '2026-12-30 (수)');
+assert.equal(dec30.sourceFile, '261230 수요일.md');
+assert.deepEqual(Array.from(dec30.sourceTopics), ['bc414-06', 'bc401-02']);
+assert.deepEqual(Array.from(docs['bc414-06'].unitMeta.contents, item => item.status), ['실습 정리 · SNRO', '준비 중', '준비 중']);
+for (const [term, id, i] of [['SNRO', 'bc414-06', 0], ['NUMBER_GET_NEXT', 'bc414-06', 0], ['LCL_VEHICLE', 'bc401-02', 1],
+  ['TABLE OF REF TO', 'bc401-02', 2], ['Functional Method', 'bc401-02', 4], ['READ-ONLY Attribute', 'bc401-02', 5]]) {
+  const hits = tools.search(index, term);
+  for (const target of [docs[id], dec30]) {
+    assert.equal(hits.find(hit => hit.doc.id === target.id)?.sectionTitle, dec30.sections[i].title, term + ' in ' + target.id);
+  }
+}
+assert.ok(tools.search(index, 'SNRO').some(hit => hit.doc.id === 'sap-tcode-reference'));
+const vehicleReport = dec30.sections[3].blocks.find(b => b.label === 'LCL_VEHICLE · 전체 Report').code;
+assert.match(vehicleReport, /^REPORT zabap_f##_##\.[\s\S]*CLASS lcl_vehicle DEFINITION\.[\s\S]*CLASS lcl_vehicle IMPLEMENTATION\.[\s\S]*START-OF-SELECTION\.[\s\S]*CREATE OBJECT go_vehicle1\.[\s\S]*lcl_vehicle=>display_n_o_vehicle\.$/);
+assert.doesNotMatch(JSON.stringify(dec30), /codewiki-rich-v1|codewiki-table-v1|studyImage|수업 필기 준비 중|\[보강/);
 const retrieval = docs['bc405-07'];
 assert.equal(dec23.title, '2026-12-23 (수)');
 assert.equal(dec23.sourceFile, '261223 수요일.md');

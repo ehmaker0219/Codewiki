@@ -107,7 +107,7 @@ const courseDays=[
   links:[classicCatalog,sapTraining+'bc430','#doc/bc400-textbook','#doc/bc430-textbook']},
  {date:'2026-12-08',title:'BC405/BC410',field:'Classic ABAP',topic:/Dynpro/i,links:[classicCatalog,sapTraining+'bc410','#doc/bc405-textbook','#doc/bc410-textbook']},
  {date:'2026-12-24',title:'BC414',field:'Classic ABAP',topic:/SAP LUW/i,links:[sapTraining+'bc414','#doc/bc414-textbook']},
- {date:'2026-12-30',title:'BC401',field:'Classic ABAP',topic:/Interface/i,links:[classicCatalog]},
+ {date:'2026-12-30',title:'BC401',field:'Classic ABAP',topic:/Interface/i,links:[classicCatalog,'#doc/bc401-textbook']},
  {date:'2027-01-21',title:'S4D400',field:'ABAP Cloud',topic:/ADT|ABAP Development Tools/i,links:[sapTraining+'s4d400']},
  {date:'2027-01-27',title:'S4D401',field:'ABAP Cloud',topic:/Internal Table/i,links:[sapTraining+'s4d401']},
  {date:'2027-02-01',title:'S4D430',field:'ABAP Cloud',topic:/CDS View Entity/i,links:[sapTraining+'s4d430']},
@@ -247,6 +247,9 @@ assert.deepEqual(Array.from(lessonCtx.window.WIKI_DOCS[dec24.docId].sourceTopics
 const dec28=lessonsByMonth.get('2026-12').find(day=>day.date==='2026-12-28');
 assert.equal(entries.get(dec28.date).title,'BC414');
 assert.match(dec28.scheduleSummary,/BC414 Unit 1.*UPDATE.*MODIFY.*DELETE.*SY-SUBRC.*SY-DBCNT/);
+const dec30=lessonsByMonth.get('2026-12').find(day=>day.date==='2026-12-30');
+assert.equal(entries.get(dec30.date).title,'BC401');
+assert.match(dec30.scheduleSummary,/BC414 Unit 6.*SNRO.*BC401 Unit 2.*CREATE OBJECT.*Functional Method.*READ-ONLY/);
 for(const [ym,monthDays] of lessonsByMonth){
   lessonListeners['#scheduleMonth:change']({target:{value:ym}});
   lessonListeners['view-calendar:click']();

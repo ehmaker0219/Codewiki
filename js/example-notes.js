@@ -5,6 +5,72 @@
   const sqlExample = (input, expected) => ({input, expected, requirements:sqlRequirements});
   const classicSqlExample = (input, expected) => ({input, expected, requirements:classicSqlRequirements});
   const notes = {
+    "NUMBER_GET_NEXT · Internal 구간에서 다음 번호 받기": {
+      input: "SNRO에서 만든 Object 이름과 Internal 구간 번호 01을 넘깁니다.",
+      expected: "SY-SUBRC가 0이면 GV_NUMBER에 다음 번호가 들어 있습니다. 실행할 때마다 번호가 하나씩 사용됩니다.",
+      placement: "번호가 필요한 위치에서 저장하기 전에 호출하세요.",
+      requirements: "<OBJECT_NAME>을 본인이 만든 Number Range Object 이름으로 바꾸세요. GV_NUMBER의 길이는 Number Length Domain에 맞추세요."
+    },
+    "LCL_VEHICLE · DEFINITION과 IMPLEMENTATION": {
+      input: "Class만 작성한 상태라 입력값은 없습니다.",
+      expected: "문법 검사를 통과합니다. Object를 생성해 Method를 호출하기 전에는 출력이 없습니다.",
+      placement: "REPORT 선언 다음에 DEFINITION과 IMPLEMENTATION을 순서대로 넣으세요.",
+      requirements: "선언한 세 Method를 모두 구현해야 합니다."
+    },
+    "LCL_VEHICLE · Reference Variable 선언": {
+      input: "입력값은 없습니다.",
+      expected: "세 변수는 아직 Object를 가리키지 않고 GT_VEHICLES의 행 수는 0입니다.",
+      placement: "LCL_VEHICLE Class 다음, START-OF-SELECTION 앞에 넣으세요.",
+      requirements: "LCL_VEHICLE이 먼저 선언되어 있어야 합니다."
+    },
+    "LCL_VEHICLE · CREATE OBJECT": {
+      input: "GO_VEHICLE1과 GO_VEHICLE2에 Object를 생성합니다.",
+      expected: "Object 2개가 생기고 GO_VEHICLE3은 GO_VEHICLE1과 같은 Object를 가리킵니다.",
+      placement: "START-OF-SELECTION 바로 다음, Method 호출 앞에 넣으세요.",
+      requirements: "Reference Variable 선언이 필요합니다."
+    },
+    "LCL_VEHICLE · CALL METHOD로 호출": {
+      input: "Hyundai Sonata와 BMW M4를 IV_MAKE와 IV_MODEL로 넘깁니다.",
+      expected: "두 차량의 Make와 Model이 출력되고 Number of Vehicle은 2입니다.",
+      placement: "CREATE OBJECT 다음에 넣으세요.",
+      requirements: "Object를 생성하지 않고 Instance Method를 호출하면 OBJECTS_OBJREF_NOT_ASSIGNED가 발생합니다."
+    },
+    "LCL_VEHICLE · Short Syntax로 호출": {
+      input: "Hyundai와 Sonata를 넘깁니다.",
+      expected: "CALL METHOD로 호출한 것과 결과가 같습니다.",
+      placement: "CALL METHOD go_vehicle1->set_attributes 문장 대신 넣으세요.",
+      requirements: "Method 이름과 여는 괄호는 붙이고, 괄호 안쪽에는 공백이나 줄바꿈을 두세요."
+    },
+    "LCL_VEHICLE · 전체 Report": {
+      input: "입력 화면 없이 F8로 실행합니다.",
+      expected: "Hyundai Sonata와 BMW M4가 차례로 출력되고 마지막 줄의 Number of Vehicle은 2입니다.",
+      placement: "SE38에서 실행 가능 Program을 만들고 REPORT 이름을 본인 Program 이름에 맞춘 뒤 활성화·실행하세요.",
+      requirements: "GT_VEHICLES는 필기대로 선언만 했습니다. 이 예제에서는 행을 넣지 않습니다."
+    },
+    "Functional Method · GET_FUEL 정의와 구현": {
+      input: "MV_FUEL에 담긴 값을 돌려줍니다.",
+      expected: "GET_FUEL을 호출하면 MV_FUEL이 RV_FUEL로 돌아옵니다. 값을 넣지 않았다면 0입니다.",
+      placement: "LCL_VEHICLE의 주석에 적힌 세 위치에 나누어 넣으세요.",
+      requirements: "Data Element S_CONSUM이 있는 교육용 시스템 기준입니다. RETURNING Parameter는 VALUE( )로 선언합니다."
+    },
+    "Functional Method · RECEIVING과 연산식": {
+      input: "GO_VEHICLE1과 GO_VEHICLE2의 GET_FUEL을 호출합니다.",
+      expected: "첫 호출은 GV_FUEL에 한 차량의 값을, 마지막 문장은 두 차량 값의 합을 담습니다.",
+      placement: "CREATE OBJECT 다음에 넣으세요.",
+      requirements: "LCL_VEHICLE에 GET_FUEL을 먼저 추가하세요. MV_FUEL에 값을 넣지 않았다면 결과는 0입니다."
+    },
+    "Attribute · READ-ONLY 선언": {
+      input: "입력값은 없습니다.",
+      expected: "Class 밖에서는 값을 읽을 수 있고 바꾸려고 하면 문법 오류가 납니다.",
+      placement: "LCL_VEHICLE DEFINITION의 PUBLIC SECTION에 넣으세요.",
+      requirements: "PRIVATE SECTION에 있던 같은 이름의 선언은 지우세요."
+    },
+    "Attribute · Class 밖에서 읽기": {
+      input: "SET_ATTRIBUTES로 값을 넣은 GO_VEHICLE1을 사용합니다.",
+      expected: "GV_MAKE에는 Hyundai, GV_NUMBER에는 GV_N_O_VEHICLE의 현재 값이 들어갑니다.",
+      placement: "START-OF-SELECTION에서 SET_ATTRIBUTES 호출 다음에 넣으세요.",
+      requirements: "두 Attribute가 PUBLIC SECTION에 선언되어 있어야 합니다."
+    },
     'SUBMIT · Selection Screen에 항공사와 연결번호 전달': {
       input: '호출하는 Report에서 PA_CAR와 PA_CON을 채웁니다.',
       expected: 'BC405_EVENT_S4의 SO_CAR와 SO_CON에 전달한 값이 보입니다. 실행을 마치고 돌아오면 SUBMIT 다음 문장이 이어집니다.',

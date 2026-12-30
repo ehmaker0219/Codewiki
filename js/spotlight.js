@@ -6,6 +6,22 @@
   // place when labels change or a course is reordered.
   const released = [
     // Begin generated Spotlight order
+    "lesson-2026-12-30",
+    "bc401-01/all", "bc401-01/l1", "bc401-01/l2", "bc401-01/ex",
+    "bc401-02/all", "bc401-02/l1", "bc401-02/l2", "bc401-02/l3", "bc401-02/l4", "bc401-02/l5", "bc401-02/ex",
+    "bc401-03/all", "bc401-03/l1", "bc401-03/l2", "bc401-03/l3", "bc401-03/l4", "bc401-03/ex",
+    "bc401-04/all", "bc401-04/l1", "bc401-04/l2", "bc401-04/l3", "bc401-04/ex",
+    "bc401-05/all", "bc401-05/l1", "bc401-05/l2", "bc401-05/ex",
+    "bc401-06/all", "bc401-06/l1", "bc401-06/l2", "bc401-06/l3", "bc401-06/ex",
+    "bc401-07/all", "bc401-07/l1", "bc401-07/l2", "bc401-07/ex",
+    "bc401-08/all", "bc401-08/l1", "bc401-08/ex",
+    "bc401-09/all", "bc401-09/l1", "bc401-09/l2", "bc401-09/l3", "bc401-09/ex",
+    "bc401-10/all", "bc401-10/l1", "bc401-10/ex",
+    "bc401-11/all", "bc401-11/l1", "bc401-11/l2", "bc401-11/l3", "bc401-11/ex",
+    "bc401-12/all", "bc401-12/l1", "bc401-12/ex",
+    "bc401-13/all", "bc401-13/l1",
+    "bc401-14/all", "bc401-14/l1", "bc401-14/ex",
+    "abap-textbook/bc401",
     "lesson-2026-12-28",
     "bc405-08/all", "bc405-08/l1",
     "bc414-01/all", "bc414-01/l1", "bc414-01/ex",

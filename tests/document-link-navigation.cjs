@@ -36,13 +36,14 @@ assert.equal(oldUnit.docId, 'abap-textbook');
 assert.equal(oldUnit.redirectTab, 'bc405');
 vm.runInNewContext(app.slice(app.indexOf('  function isDocumentPending('), app.indexOf('  function getHomeDocId(')) +
   app.slice(app.indexOf('  function renderUnitMetaBanner('), app.indexOf('  function renderTextbookReferences(')), delegated);
-for (const doc of Object.values(docs).filter(d => d.course === 'BC414')) {
+for (const doc of Object.values(docs).filter(d => ['BC414', 'BC401'].includes(d.course))) {
+  const courseTab = doc.course.toLowerCase();
   const banner = delegated.renderUnitMetaBanner(doc);
-  assert.ok(banner.includes('href="#doc/abap-textbook/bc414"'));
+  assert.ok(banner.includes('href="#doc/abap-textbook/' + courseTab + '"'));
   assert.ok(banner.includes('data-doc-term="' + doc.title + '"'));
-  click('abap-textbook', 'BC414 교재 목차 →', {'data-doc-tab': 'bc414', 'data-doc-term': doc.title});
+  click('abap-textbook', doc.course + ' 교재 목차 →', {'data-doc-tab': courseTab, 'data-doc-term': doc.title});
   const [id, tab, , section] = visits.at(-1);
-  assert.equal(tab, 'bc414');
+  assert.equal(tab, courseTab);
   assert.equal(docs[id].sections[Number(section.slice(4)) - 1].title, doc.title);
   for (const {name, page} of doc.unitMeta.contents) {
     click(doc.id, name);

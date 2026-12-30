@@ -367,7 +367,7 @@ ENDIF.`),
 ELSE.
   WRITE / 'SALV 객체가 준비되지 않았습니다'.
 ENDIF.`),
-        text('go_salv 선언과 FACTORY 호출은 [[abap-thinking-flow|Report Program]] · [[exam-2026-12-01|CL_SALV_TABLE]]에서 확인해요. 객체가 없는 상태에서 IS BOUND만 추가하면 화면이 저절로 만들어지지는 않아요.')),
+        text('go_salv 선언과 FACTORY 호출은 [[abap-thinking-flow|Report Program]] · [[exam-2026-12-01|CL_SALV_TABLE]]에서 확인해요. 직접 만든 Class라면 [[bc401-02|CREATE OBJECT로 Object 생성하고 Reference Variable에 담기]]에서 생성 순서를 확인해요. 객체가 없는 상태에서 IS BOUND만 추가하면 화면이 저절로 만들어지지는 않아요.')),
 
       section('dump', 'CALL_FUNCTION_CONFLICT_TYPE · Parameter 타입이 맞지 않아요',
         note('대표 이름', '`CALL_FUNCTION_CONFLICT_TYPE`은 실제 전달한 변수 타입이 Interface 요구와 맞지 않는 경우예요. 길이 문제는 `CALL_FUNCTION_CONFLICT_LENG` 등 별도 이름으로 나타날 수도 있어요.'),
@@ -595,6 +595,7 @@ ENDCASE.`),
     ['bc405-05', 'ALV List에 Button 넣기', 'ALV Button 오류'],
     ['bc405-05', 'ALV Toolbar에 Button 추가하기', 'ALV 버튼 안 보임'],
     ['bc405-05', 'Context Menu · 마우스 오른쪽 버튼으로 메뉴 열기', 'ALV Context Menu 안 보임'],
+    ['bc401-02', 'CREATE OBJECT로 Object 생성하고 Reference Variable에 담기', 'OBJECTS_OBJREF_NOT_ASSIGNED'],
     ['bc414-01', 'INSERT로 DB Table에 한 행 또는 여러 행 추가하기', 'DBSQL_DUPLICATE_KEY_ERROR'],
     ['screen-program-structure', null, 'Screen Program 오류']
   ];

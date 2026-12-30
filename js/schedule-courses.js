@@ -42,7 +42,7 @@
     BC401: {
       area: classic, title: 'ABAP Objects',
       summary: 'Class와 Interface를 정의하고 Method를 호출합니다. Inheritance와 Polymorphism으로 구현을 확장하는 방법을 배웁니다.',
-      source: classicCatalog
+      source: classicCatalog, textbook: 'bc401'
     },
     S4D400: {
       area: cloud, title: 'Basic ABAP Programming',

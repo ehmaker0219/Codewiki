@@ -1,4 +1,4 @@
-/** 2026-11-11 ~ 12-28 수업 필기와 교재 목차를 BC400 (Unit 1–7 · 13) · BC430 ABAP Dictionary (Unit 1–9) · BC410 Screen Program (Unit 1–6) · BC405 Programming ABAP Reports (Unit 1–5 · 7–8) · BC414 Programming Database Updates (Unit 1–10) 구조로 정리한 문서. */
+/** 2026-11-11 ~ 12-30 수업 필기와 교재 목차를 BC400 (Unit 1–7 · 13) · BC430 ABAP Dictionary (Unit 1–9) · BC410 Screen Program (Unit 1–6) · BC405 Programming ABAP Reports (Unit 1–5 · 7–8) · BC414 Programming Database Updates (Unit 1–10) · BC401 ABAP Objects (Unit 1–14) 구조로 정리한 문서. */
 (function () {
   const docs = window.WIKI_DOCS;
   const raw = {};
@@ -5099,7 +5099,7 @@ ENDIF.`),
   ];
   const bc414NotesByPage = {
     2: {
-      title: insertTitle, status: '실습 정리 · INSERT · UPDATE · MODIFY · DELETE', more: dbChangeNotes,
+      title: insertTitle, status: '실습 정리 · INSERT · UPDATE · MODIFY · DELETE', desc: 'INSERT · UPDATE · MODIFY · DELETE', more: dbChangeNotes,
       aliases: ['INSERT FROM TABLE', 'ACCEPTING DUPLICATE KEYS', 'ZTCONNECT_F##', 'DB Table에 여러 행 추가'],
       blocks: [
         table(['DB Table에 넣을 데이터', '어디에 담겨 있나요?', '구문법'], [
@@ -5128,8 +5128,332 @@ ENDIF.`),
       ]
     }
   };
-  const bc414Id = number => 'bc414-' + String(number).padStart(2, '0');
-  for (const [number, page, title, summary, entries] of bc414Units) {
+  const getNextNumber = `DATA: gv_number TYPE n LENGTH 10,
+      gv_rc     TYPE inri-returncode.
+
+CALL FUNCTION 'NUMBER_GET_NEXT'
+  EXPORTING
+    nr_range_nr             = '01'
+    object                  = '<OBJECT_NAME>'
+  IMPORTING
+    number                  = gv_number
+    returncode              = gv_rc
+  EXCEPTIONS
+    interval_not_found      = 1
+    number_range_not_intern = 2
+    object_not_found        = 3
+    quantity_is_0           = 4
+    quantity_is_not_1       = 5
+    interval_overflow       = 6
+    buffer_overflow         = 7
+    OTHERS                  = 8.
+
+IF sy-subrc <> 0.
+* 번호를 받지 못했으므로 저장을 진행하지 않는다
+ENDIF.`;
+  bc414NotesByPage[152] = {
+    title: 'SNRO에서 Number Range Object 만들기', status: '실습 정리 · SNRO',
+    desc: 'SNRO · Number Length Domain · NUMBER_GET_NEXT',
+    aliases: ['SNRO', 'Number Range Object', 'Number Range', 'Number Length Domain', 'NUMBER_GET_NEXT', '채번'],
+    blocks: [
+      text('**Number Range Object**는 겹치면 안 되는 번호를 차례로 발급할 때 씁니다. [[sap-tcode-reference|SNRO]]에서 생성합니다. FI 전표 번호도 Number Range Object `RF_BELEG`로 관리합니다.'),
+      { type: 'callout', style: 'point', title: 'Number Length Domain은 CHAR 또는 NUMC',
+        body: 'Number Length Domain에는 Data Type이 `CHAR`나 `NUMC`인 [[bc430-01|Domain]]만 올 수 있습니다. 이 Domain의 길이가 발급할 번호의 길이가 됩니다.' },
+      { type: 'practice', title: 'SNRO에서 Number Range Object 만들기', steps: [
+        { step: '1', where: 'SNRO · 첫 화면', action: 'Object 이름 입력 후 Create', detail: '본인 실습용 이름은 Z 또는 Y로 시작하세요.' },
+        { step: '2', where: 'SNRO · Object 속성', action: 'Number Length Domain과 Warning % 입력', detail: 'Short Text와 Long Text도 입력하고 저장하세요. Warning %는 남은 번호가 이 비율 아래로 내려가면 경고하는 기준입니다.' },
+        { step: '3', where: 'SNRO · Number Ranges (Intervals)', action: '번호 구간 추가', detail: 'No.에는 구간 번호 01, From No.와 To Number에는 시작과 끝 번호를 입력하세요. Ext를 체크하지 않으면 SAP이 번호를 발급하는 Internal 구간입니다. 체크하면 번호를 직접 입력하는 External 구간입니다.' },
+        { step: '4', where: 'Program · 번호가 필요한 위치', action: 'NUMBER_GET_NEXT 호출 후 SY-SUBRC 확인', detail: 'NR_RANGE_NR에는 구간 번호, OBJECT에는 SNRO에서 만든 이름을 넘기세요. SY-SUBRC가 0이면 GV_NUMBER에 새 번호가 들어 있습니다.', code: getNextNumber }
+      ] },
+      code('NUMBER_GET_NEXT · Internal 구간에서 다음 번호 받기', getNextNumber),
+      text('**필기 보완** · 수업 필기는 SNRO에서 생성하는 것과 Number Length Domain의 타입까지입니다. 구간 추가와 [[unit-04|Function Module]] 호출은 실제로 번호를 받는 데 필요해 덧붙였습니다.',
+        '`gv_rc`가 비어 있지 않으면 번호는 받았지만 남은 번호가 Warning % 기준에 들어왔다는 등의 경고입니다. Buffering을 켜면 빠르게 발급하는 대신 중간 번호가 빌 수 있습니다.')
+    ]
+  };
+  /* BC401 · ABAP Objects. Printed Contents (p. v–vii). Add class notes by
+     page to bc401NotesByPage, as in BC414, once a Lesson has been taught. */
+  const bc401Units = [
+    [1, 1, 'Introduction to Object-Oriented Programming',
+      'Object-Oriented Programming Model을 살펴보고 UML로 Class의 구조와 관계를 그립니다.', [
+        [3, 'Explaining the Object-Oriented Programming Model'],
+        [15, 'Analyzing and Designing with Unified Modeling Language (UML)'],
+        [27, 'Draw UML Diagrams', 1]
+      ]],
+    [2, 37, 'Fundamental Object-Oriented Syntax',
+      'Local Class를 만들고 Object를 생성해 Method와 Attribute에 접근합니다. Constructor와 Class Constructor도 구현합니다.', [
+        [39, 'Creating Local Classes'],
+        [53, 'Create Local Classes', 2],
+        [60, 'Creating Objects'],
+        [67, 'Create Objects', 3],
+        [71, 'Accessing Methods and Attributes'],
+        [77, 'Call Methods', 4],
+        [83, 'Implementing Constructors in Local Classes'],
+        [87, 'Create and Use Constructors', 5],
+        [95, 'Implementing Class Constructors in Local Classes'],
+        [99, 'Create and Use Static Constructors', 6]
+      ]],
+    [3, 117, 'Inheritance and Casting',
+      'Inheritance를 구현하고 Upcast, Polymorphism, Downcast로 이어 갑니다.', [
+        [118, 'Implementing Inheritance'],
+        [127, 'Implement Inheritance', 7],
+        [137, 'Implementing Upcasts Using Inheritance'],
+        [141, 'Implement Upcasts', 8],
+        [146, 'Implementing Polymorphism Using Inheritance'],
+        [151, 'Implement Polymorphism Using Inheritance', 9],
+        [157, 'Implementing Downcasts Using Inheritance'],
+        [161, 'Implement Downcasts', 10]
+      ]],
+    [4, 177, 'Interfaces and Casting',
+      'Local Interface를 정의하고 구현한 뒤, Interface로 Polymorphism을 구현하고 Class Model을 연결합니다.', [
+        [178, 'Defining and Implementing Local Interfaces'],
+        [183, 'Define and Implement a Local Interface', 11],
+        [193, 'Implementing Polymorphism Using Interfaces'],
+        [197, 'Implement Polymorphism Using Interfaces', 12],
+        [204, 'Integrating Class Models Using Interfaces'],
+        [207, 'Integrate Class Models Using Interfaces', 13]
+      ]],
+    [5, 227, 'Object-Oriented Events',
+      'Local Class와 Local Interface에서 Event를 구현하고 처리합니다.', [
+        [228, 'Implementing Events in Local Classes'],
+        [237, 'Implement Events in Local Classes', 14],
+        [250, 'Implementing Events in Local Interfaces'],
+        [251, 'Implement Handling of Interface Events', 15]
+      ]],
+    [6, 265, 'Object-Oriented Repository Objects',
+      'Global Class와 Global Interface를 만들고 Class Builder의 추가 기능을 살펴봅니다.', [
+        [266, 'Creating Global Classes'],
+        [277, 'Implement a Global Class', 16],
+        [287, 'Defining and Implementing Global Interfaces'],
+        [291, 'Import and Implement a Global Interface', 17],
+        [303, 'Using Further Functions of Class Builder']
+      ]],
+    [7, 315, 'Examples for Object-Oriented ABAP Programming',
+      'Object-Oriented ABAP의 예로 ALV Grid Control과 BAdI를 살펴봅니다.', [
+        [316, 'Using the ABAP List Viewer (ALV)'],
+        [323, 'Implement the ALV Grid Control', 18],
+        [329, 'Implement a Dialog Box with the ALV Grid Control', 19],
+        [339, 'Describing Business Add-Ins (BAdIs)']
+      ]],
+    [8, 353, 'Global Classes in ABAP Development Tools',
+      'Eclipse 기반 ABAP Development Tools (ADT)에서 Global Class와 Program을 편집합니다.', [
+        [354, 'Developing ABAP Programs with Eclipse-Based Tools'],
+        [363, 'Edit a Global Class and an Executable Program in ABAP Development Tools (ADT)', 20],
+        [375, 'Use Refactoring Functions in ADT', 21]
+      ]],
+    [9, 387, 'Class-Based Exceptions',
+      'Class-Based Exception을 정의하고 발생시키며, Exception을 처리하는 여러 방법을 살펴봅니다.', [
+        [389, 'Explaining Class-Based Exceptions'],
+        [395, 'Defining and Raising Exceptions'],
+        [403, 'Implement Class-Based Exceptions', 22],
+        [417, 'Implementing Advanced Exception Handling Techniques'],
+        [425, 'Map Exceptions to Each Other', 23]
+      ]],
+    [10, 445, 'Unit Testing',
+      'ABAP Unit으로 Unit Test를 실행하는 방법을 살펴봅니다.', [
+        [446, 'Unit Testing with ABAP Unit'],
+        [453, 'Execute an ABAP Unit Test', 24]
+      ]],
+    [11, 467, 'Object-Oriented Design Patterns',
+      'Factory Method와 Singleton Pattern, Friendship을 사용한 Factory Class를 살펴봅니다.', [
+        [469, 'Implementing Advanced Object-Oriented Techniques'],
+        [479, 'Implementing Factory Methods and Singleton Patterns'],
+        [483, 'Implement the Singleton Pattern', 25],
+        [492, 'Implementing Factory Classes Using Friendship'],
+        [495, 'Implement a Factory Class Using Friendship', 26]
+      ]],
+    [12, 513, 'Runtime Type Services',
+      'Runtime Type Identification (RTTI)으로 실행 중에 Object Type의 속성을 확인합니다.', [
+        [514, 'Using Runtime Type Identification (RTTI)'],
+        [521, 'Describe Object Type Properties at Runtime', 27]
+      ]],
+    [13, 529, 'Persistent Objects and OO Transactions',
+      'Persistent Object를 구현하는 방법을 살펴봅니다.', [
+        [531, 'Implementing Persistent Objects']
+      ]],
+    [14, 541, 'Creation of a Comprehensive Object-Oriented Application',
+      'UML Class Diagram을 그리고 종합 Object-Oriented Application을 개발합니다.', [
+        [542, 'Developing a Comprehensive Object-Oriented Application'],
+        [547, 'Draw an UML Class Diagram', 28],
+        [551, 'Develop a Comprehensive Object-Oriented Application', 29]
+      ]]
+  ];
+  // LCL_VEHICLE grows across Lessons 1–3 of Unit 2, as in the 12/30 class.
+  const vehicleClass = `*Definition
+CLASS lcl_vehicle DEFINITION.
+  PUBLIC SECTION.
+*Instance Method
+    METHODS:
+      set_attributes IMPORTING iv_make  TYPE string
+                               iv_model TYPE string,
+      display_attributes.
+*Static Method
+    CLASS-METHODS:
+      display_n_o_vehicle.
+
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+*Instance Attribute
+    DATA: mv_make  TYPE string,
+          mv_model TYPE string.
+*Static Attribute
+    CLASS-DATA: gv_n_o_vehicle TYPE i.
+ENDCLASS.
+
+*Implementation
+CLASS lcl_vehicle IMPLEMENTATION.
+  METHOD set_attributes.
+    mv_make  = iv_make.
+    mv_model = iv_model.
+    ADD 1 TO gv_n_o_vehicle.
+  ENDMETHOD.
+  METHOD display_attributes.
+    WRITE: / icon_ws_plane AS ICON,
+           / 'Name of Make : ', mv_make,
+           / 'Name of Model : ', mv_model.
+  ENDMETHOD.
+  METHOD display_n_o_vehicle.
+    WRITE: / 'Number of Vehicle : ', gv_n_o_vehicle.
+  ENDMETHOD.
+ENDCLASS.`;
+  const vehicleData = `*변수 먼저 선언
+DATA: go_vehicle1 TYPE REF TO lcl_vehicle,
+      go_vehicle2 TYPE REF TO lcl_vehicle,
+      go_vehicle3 TYPE REF TO lcl_vehicle.
+
+DATA: gt_vehicles TYPE TABLE OF REF TO lcl_vehicle.`;
+  const vehicleCreate = `*선언한 변수에 객체 생성
+  CREATE OBJECT go_vehicle1.
+  CREATE OBJECT go_vehicle2.
+  go_vehicle3 = go_vehicle1.`;
+  const vehicleCalls = `*객체로 Instance Method Calling
+  CALL METHOD go_vehicle1->set_attributes
+    EXPORTING
+      iv_make  = 'Hyundai'
+      iv_model = 'Sonata'.
+
+  CALL METHOD go_vehicle2->set_attributes
+    EXPORTING
+      iv_make  = 'BMW'
+      iv_model = 'M4'.
+
+  CALL METHOD go_vehicle1->display_attributes.
+  CALL METHOD go_vehicle2->display_attributes.
+
+*Class로 Static Method Calling
+  CALL METHOD lcl_vehicle=>display_n_o_vehicle.`;
+  const vehicleShort = `go_vehicle1->set_attributes(
+  EXPORTING
+    iv_make  = 'Hyundai'
+    iv_model = 'Sonata' ).`;
+  const fuelClass = `* DEFINITION의 PUBLIC SECTION에 추가
+    METHODS get_fuel
+      RETURNING VALUE(rv_fuel) TYPE s_consum.
+
+* DEFINITION의 PRIVATE SECTION에 추가
+    DATA mv_fuel TYPE s_consum.
+
+* IMPLEMENTATION에 추가
+  METHOD get_fuel.
+    rv_fuel = mv_fuel.
+  ENDMETHOD.`;
+  const fuelCalls = `DATA gv_fuel TYPE s_consum.
+
+* CALL METHOD에서는 RECEIVING으로 받기
+CALL METHOD go_vehicle1->get_fuel
+  RECEIVING
+    rv_fuel = gv_fuel.
+
+* 변수처럼 연산식에 넣기
+gv_fuel = go_vehicle1->get_fuel( ) + go_vehicle2->get_fuel( ).`;
+  const readOnlyAttributes = `* DEFINITION의 PUBLIC SECTION
+    DATA mv_make TYPE string READ-ONLY.
+    CLASS-DATA gv_n_o_vehicle TYPE i READ-ONLY.`;
+  const readAttributes = `DATA: gv_make   TYPE string,
+      gv_number TYPE i.
+
+gv_make   = go_vehicle1->mv_make.
+gv_number = lcl_vehicle=>gv_n_o_vehicle.`;
+  const defineTitle = 'LCL_VEHICLE의 DEFINITION과 IMPLEMENTATION 작성하기';
+  const createTitle = 'CREATE OBJECT로 Object 생성하고 Reference Variable에 담기';
+  const callTitle = 'Object로 Instance Method, Class로 Static Method 호출하기';
+  const functionalTitle = 'Functional Method · RETURNING으로 값 하나 돌려받기';
+  const attributeTitle = 'Attribute 접근법 · READ-ONLY로 읽기만 허용하기';
+  const bc401NotesByPage = {
+    39: {
+      title: defineTitle, status: '실습 정리 · LCL_VEHICLE', desc: 'DEFINITION · IMPLEMENTATION · Instance · Static',
+      aliases: ['LCL_VEHICLE', 'CLASS-DATA', 'Instance Attribute', 'Static Attribute'],
+      blocks: [
+        text('Class는 무엇이 있는지 선언하는 **DEFINITION**과 Method의 코드를 쓰는 **IMPLEMENTATION**으로 나눕니다. Global Class와의 차이는 [[unit-04|Class와 Method]]에서 먼저 볼 수 있습니다.'),
+        table(['구분', 'Attribute', 'Method', '값과 호출 기준'], [
+          ['Instance', '`DATA` · `mv_make`', '`METHODS` · `set_attributes`', 'Object마다 따로 가집니다.'],
+          ['Static', '`CLASS-DATA` · `gv_n_o_vehicle`', '`CLASS-METHODS` · `display_n_o_vehicle`', 'Class에 하나만 있고 모든 Object가 함께 씁니다.']
+        ]),
+        { type: 'practice', title: 'LCL_VEHICLE Local Class 작성하기', steps: [
+          { step: '1', where: 'Report · DEFINITION의 PUBLIC SECTION', action: '밖에서 호출할 Method 선언', detail: 'Instance Method는 METHODS, Static Method는 CLASS-METHODS로 선언하세요. 받을 값은 IMPORTING에 적습니다.' },
+          { step: '2', where: 'Report · DEFINITION의 PRIVATE SECTION', action: 'Class 안에서만 쓸 Attribute 선언', detail: 'Object마다 다른 값은 DATA, 모든 Object가 함께 쓸 값은 CLASS-DATA로 선언하세요.' },
+          { step: '3', where: 'Report · DEFINITION 다음의 IMPLEMENTATION', action: '선언한 Method를 모두 구현', detail: 'METHOD와 ENDMETHOD 사이에 코드를 쓰세요. 완성한 코드를 문법 검사(Ctrl + F2)로 확인하세요.', code: vehicleClass }
+        ] },
+        code('LCL_VEHICLE · DEFINITION과 IMPLEMENTATION', vehicleClass),
+        text('`gv_n_o_vehicle`은 `set_attributes`를 호출할 때마다 1씩 늘어납니다. 같은 Object에 두 번 호출하면 2가 늘어나므로 생성한 Object 수와 다를 수 있습니다.')
+      ]
+    },
+    60: {
+      title: createTitle, status: '실습 정리 · CREATE OBJECT', desc: 'TYPE REF TO · CREATE OBJECT',
+      aliases: ['Reference Variable 선언', 'Object 생성', 'TABLE OF REF TO'],
+      blocks: [
+        text('변수를 먼저 선언하고 그 변수에 Object를 생성합니다. `TYPE REF TO`로 선언만 한 변수는 아직 아무 Object도 가리키지 않습니다.'),
+        { type: 'practice', title: 'CREATE OBJECT로 LCL_VEHICLE Object 생성하기', steps: [
+          { step: '1', where: 'Report · Class 다음, START-OF-SELECTION 앞', action: 'Reference Variable 선언', detail: 'TYPE REF TO 뒤에 Class 이름을 쓰세요. 여러 Object의 Reference를 모을 때는 TABLE OF REF TO로 Internal Table을 선언합니다.', code: vehicleData },
+          { step: '2', where: 'Report · START-OF-SELECTION', action: 'CREATE OBJECT 실행', detail: 'Method를 호출하기 전에 생성하세요. 디버거에서 GO_VEHICLE1과 GO_VEHICLE3이 같은 Object를 가리키는지 확인하세요.', code: vehicleCreate }
+        ] },
+        code('LCL_VEHICLE · Reference Variable 선언', vehicleData),
+        code('LCL_VEHICLE · CREATE OBJECT', vehicleCreate),
+        { type: 'callout', style: 'point', title: 'Object는 3개가 아니라 2개예요',
+          body: '`go_vehicle3 = go_vehicle1.`은 Reference를 복사합니다. 두 변수가 같은 Object를 가리키므로 한쪽으로 값을 바꾸면 다른 쪽에서도 바뀐 값이 보입니다.' }
+      ]
+    },
+    71: {
+      title: callTitle, status: '실습 정리 · Method · Attribute', desc: 'CALL METHOD · Functional Method · READ-ONLY',
+      aliases: ['Instance Method Calling', 'Static Method Calling', 'CALL METHOD Short Syntax'],
+      blocks: [
+        table(['호출할 Method', '왼쪽에 쓰는 이름', '기호'], [
+          ['Instance Method', 'Object를 담은 변수 · `go_vehicle1`', '`->`'],
+          ['Static Method', 'Class 이름 · `lcl_vehicle`', '`=>`']
+        ]),
+        code('LCL_VEHICLE · CALL METHOD로 호출', vehicleCalls),
+        text('`CALL METHOD` 없이 괄호로 쓰는 Short Syntax도 가능합니다.'),
+        code('LCL_VEHICLE · Short Syntax로 호출', vehicleShort),
+        text('아래는 Class 작성부터 Object 생성, Method 호출까지 이어 붙인 전체 코드입니다.'),
+        code('LCL_VEHICLE · 전체 Report', ['REPORT zabap_f##_##.', vehicleClass, vehicleData, 'START-OF-SELECTION.', vehicleCreate, vehicleCalls].join('\n\n'))
+      ],
+      more: [
+        { title: functionalTitle, aliases: ['Functional Method', 'RETURNING Parameter', 'RECEIVING', 'S_CONSUM'],
+          blocks: [
+            text('**Functional Method**는 `RETURNING` Parameter로 값을 돌려주는 Method입니다. RETURNING Parameter는 하나만 가질 수 있어서 호출 결과를 변수처럼 연산식에 넣을 수 있습니다.'),
+            table(['위치', '쓰는 구문'], [
+              ['Method 정의', '`RETURNING VALUE(rv_fuel) TYPE s_consum`'],
+              ['CALL METHOD로 받을 때', '`RECEIVING rv_fuel = gv_fuel`'],
+              ['연산식에 넣을 때', '`go_vehicle1->get_fuel( )`']
+            ]),
+            code('Functional Method · GET_FUEL 정의와 구현', fuelClass),
+            code('Functional Method · RECEIVING과 연산식', fuelCalls),
+            text('**필기 보완** · 필기의 “Exporting 해주는 값”은 호출한 쪽으로 돌려주는 값을 뜻합니다. `EXPORTING` Parameter만 있는 Method는 Functional Method가 아닙니다. `GET_FUEL`과 `MV_FUEL`은 필기의 RETURNING 구문을 실행해 보도록 붙인 이름입니다.')
+          ] },
+        { title: attributeTitle, aliases: ['Attribute 접근법', 'READ-ONLY Attribute'],
+          blocks: [
+            text('Attribute도 Method처럼 Instance는 `->`, Static은 `=>`로 접근합니다. 선언부에 `READ-ONLY`가 있으면 Class 밖에서는 읽기만 할 수 있습니다.'),
+            code('Attribute · READ-ONLY 선언', readOnlyAttributes),
+            code('Attribute · Class 밖에서 읽기', readAttributes),
+            { type: 'callout', style: 'warning', title: 'PRIVATE SECTION에 있으면 밖에서 읽을 수 없어요',
+              body: '앞의 `LCL_VEHICLE`은 두 Attribute를 PRIVATE SECTION에 선언했습니다. 위 코드를 쓰려면 PRIVATE SECTION의 선언을 지우고 PUBLIC SECTION에 READ-ONLY로 선언하세요. READ-ONLY는 PUBLIC SECTION에서만 쓸 수 있습니다.' }
+          ] }
+      ]
+    }
+  };
+  const printedUnitId = (prefix, number) => prefix + '-' + String(number).padStart(2, '0');
+  // Unit pages for courses whose printed Contents list both Lessons and Exercises.
+  function putPrintedUnit(course, stepPrefix, courseTitle, notesByPage, [number, page, title, summary, entries], extraAliases = [], dates = '') {
+    const prefix = course.toLowerCase();
     const tabs = [];
     const sections = [];
     const exercises = entries.filter(([, , exercise]) => exercise);
@@ -5137,17 +5461,17 @@ ENDIF.`),
     for (const [p, name, exercise] of entries) {
       const tab = exercise ? 'ex' : 'l' + (++lesson);
       const badge = exercise ? 'Exercise ' + exercise : 'Lesson ' + lesson;
-      const note = bc414NotesByPage[p];
+      const note = notesByPage[p];
       if (!exercise) {
         tabs.push({ id: tab, kind: 'lesson', badge: 'L' + lesson, page: 'p. ' + p,
-          pending: !note, label: name, desc: note?.more ? 'INSERT · UPDATE · MODIFY · DELETE' : note?.title || 'BC414 · Unit ' + number + ' · p. ' + p });
+          pending: !note, label: name, desc: note?.desc || note?.title || course + ' · Unit ' + number + ' · p. ' + p });
       }
       const entry = note ? { tab, badge, page: 'p. ' + p, title: note.title, blocks: note.blocks }
         : pendingSec(tab, badge, 'p. ' + p, name, '수업 필기 준비 중');
       entry.kind = exercise ? 'exercise' : 'lesson';
-      entry.aliases = [badge, 'BC414 Unit ' + number + ' ' + badge];
+      entry.aliases = [badge, course + ' Unit ' + number + ' ' + badge];
       if (note) entry.aliases.push(name, ...note.aliases);
-      if (exercise) entry.aliases.push('BC414 ' + badge);
+      if (exercise) entry.aliases.push(course + ' ' + badge);
       sections.push(entry);
       for (const { title, aliases, blocks } of note?.more || []) {
         sections.push({ tab, badge, page: 'p. ' + p, kind: entry.kind, title, aliases, blocks });
@@ -5156,16 +5480,28 @@ ENDIF.`),
     if (exercises.length) {
       const range = exercises[0][2] + (exercises.length > 1 ? '–' + exercises.at(-1)[2] : '');
       tabs.push({ id: 'ex', kind: 'exercise', badge: 'Ex ' + range, label: 'Exercise ' + range,
-        page: 'p. ' + exercises.map(([p]) => p).join(' · '), pending: exercises.every(([p]) => !bc414NotesByPage[p]) });
+        page: 'p. ' + exercises.map(([p]) => p).join(' · '), pending: exercises.every(([p]) => !notesByPage[p]) });
     }
-    const aliases = number === 1 ? [title, 'BC414 Programming Database Updates', ...[bc414NotesByPage[2], ...dbChangeNotes].flatMap(note => note.aliases)] : [title];
-    putCourseUnit('BC414', 'bc414', 'abap-bc414', 'B', number, title, title, page,
-      summary, aliases, tabs, sections, number === 1 ? '12/24 · 12/28' : '');
-    const doc = docs[bc414Id(number)];
-    doc.subtitle = 'BC414 · Programming Database Updates';
+    putCourseUnit(course, prefix, 'abap-' + prefix, stepPrefix, number, title, title, page,
+      summary, [title, ...extraAliases], tabs, sections, dates);
+    const doc = docs[printedUnitId(prefix, number)];
+    doc.subtitle = course + ' · ' + courseTitle;
     doc.unitMeta.contents = entries.map(([p, name, exercise]) => ({
-      page: p, label: exercise ? 'Exercise ' + exercise : 'Lesson', name, status: bc414NotesByPage[p]?.status || '준비 중'
+      page: p, label: exercise ? 'Exercise ' + exercise : 'Lesson', name, status: notesByPage[p]?.status || '준비 중'
     }));
+  }
+  for (const unit of bc414Units) {
+    const first = unit[0] === 1;
+    const numbers = unit[0] === 6;
+    putPrintedUnit('BC414', 'B', 'Programming Database Updates', bc414NotesByPage, unit,
+      first ? ['BC414 Programming Database Updates', ...[bc414NotesByPage[2], ...dbChangeNotes].flatMap(note => note.aliases)]
+        : numbers ? ['Number Range Object', 'Number Length Domain', 'NUMBER_GET_NEXT'] : [],
+      first ? '12/24 · 12/28' : numbers ? '12/30' : '');
+  }
+  for (const unit of bc401Units) {
+    putPrintedUnit('BC401', 'O', 'ABAP Objects', bc401NotesByPage, unit,
+      unit[0] === 1 ? ['BC401 ABAP Objects'] : unit[0] === 2 ? ['LCL_VEHICLE', 'Functional Method', 'READ-ONLY Attribute'] : [],
+      unit[0] === 2 ? '12/30' : '');
   }
 
   const unitOrder = [
@@ -5173,18 +5509,19 @@ ENDIF.`),
     ...Array.from({ length: 9 }, (_, i) => `bc430-${String(i + 1).padStart(2, '0')}`),
     ...Array.from({ length: 6 }, (_, i) => `bc410-${String(i + 1).padStart(2, '0')}`),
     ...[1, 2, 3, 4, 5, 7].map(n => `bc405-${String(n).padStart(2, '0')}`),
-    ...bc414Units.map(([number]) => bc414Id(number))
+    ...bc414Units.map(([number]) => printedUnitId('bc414', number)),
+    ...bc401Units.map(([number]) => printedUnitId('bc401', number))
   ];
   const connections = {
     'unit-01': ['unit-02', 'bc410-01', 'bc414-03', 'sap-tcode-reference', 'sap-gui-shortcuts'],
     'unit-02': ['unit-01', 'unit-03', 'sap-tcode-reference', 'sap-gui-shortcuts'],
     'unit-03': ['unit-02', 'unit-04', 'unit-05', 'abap-useful-syntax', 'sap-tcode-reference'],
-    'unit-04': ['unit-03', 'unit-05', 'bc414-04', 'sap-tcode-reference', 'bc405-05'],
+    'unit-04': ['unit-03', 'unit-05', 'bc414-04', 'sap-tcode-reference', 'bc405-05', 'bc401-02', 'bc401-06', 'bc401-09'],
     'unit-05': ['unit-03', 'unit-06', 'unit-07', 'bc430-02', 'bc405-05', 'bc405-07'],
     'unit-06': ['unit-05', 'unit-07', 'bc430-01', 'bc430-03', 'bc430-04', 'bc405-07', 'bc414-01'],
     'unit-07': ['unit-05', 'unit-06', 'bc430-09', 'bc405-01', 'bc405-02'],
-    'unit-13': ['bc430-07', 'sap-tcode-reference'],
-    'bc430-01': ['bc430-02', 'bc430-03', 'unit-06', 'sap-tcode-reference'],
+    'unit-13': ['bc430-07', 'bc401-07', 'sap-tcode-reference'],
+    'bc430-01': ['bc430-02', 'bc430-03', 'unit-06', 'bc414-06', 'sap-tcode-reference'],
     'bc430-02': ['bc430-01', 'bc430-03', 'unit-03', 'unit-05'],
     'bc430-03': ['bc430-02', 'bc430-04', 'bc414-01', 'bc430-05', 'unit-06', 'bc410-01'],
     'bc430-04': ['bc430-03', 'unit-06', 'sap-tcode-reference'],
@@ -5201,9 +5538,9 @@ ENDIF.`),
     'bc410-06': ['bc410-01', 'bc410-05', 'bc405-02', 'sap-tcode-reference'],
     'bc405-01': ['unit-07', 'bc405-02', 'sap-tcode-reference'],
     'bc405-02': ['unit-07', 'bc405-01', 'bc405-03', 'bc410-01', 'bc410-04', 'bc410-06', 'bc430-09', 'sap-tcode-reference', 'sap-gui-shortcuts'],
-    'bc405-03': ['bc405-02', 'bc410-01', 'unit-04', 'unit-05', 'bc430-02', 'bc405-04', 'bc405-05', 'sap-gui-shortcuts'],
+    'bc405-03': ['bc405-02', 'bc410-01', 'unit-04', 'unit-05', 'bc430-02', 'bc405-04', 'bc405-05', 'bc401-02', 'bc401-07', 'sap-gui-shortcuts'],
     'bc405-04': ['bc405-03', 'bc405-05', 'unit-04', 'unit-05', 'bc430-02', 'sap-tcode-reference'],
-    'bc405-05': ['bc405-03', 'bc405-04', 'bc410-01', 'bc410-02', 'unit-04', 'unit-05', 'sap-tcode-reference', 'sap-gui-shortcuts'],
+    'bc405-05': ['bc405-03', 'bc405-04', 'bc410-01', 'bc410-02', 'unit-04', 'unit-05', 'bc401-05', 'sap-tcode-reference', 'sap-gui-shortcuts'],
     'bc405-07': ['unit-05', 'unit-06', 'bc414-01'],
     'bc405-08': ['bc405-02', 'unit-05', 'bc410-04', 'sap-tcode-reference', 'bc414-10'],
     'bc414-01': ['unit-06', 'bc430-03', 'bc405-07', 'bc414-02'],
@@ -5211,11 +5548,25 @@ ENDIF.`),
     'bc414-03': ['bc414-02', 'bc414-04', 'unit-01'],
     'bc414-04': ['bc414-02', 'bc414-03', 'bc414-05', 'unit-04'],
     'bc414-05': ['bc414-02', 'bc414-04', 'bc414-10'],
-    'bc414-06': ['bc414-01', 'bc414-07'],
+    'bc414-06': ['bc414-01', 'bc414-07', 'bc430-01', 'unit-04', 'sap-tcode-reference'],
     'bc414-07': ['bc414-04', 'bc414-06'],
-    'bc414-08': ['unit-04', 'bc414-04'],
+    'bc414-08': ['unit-04', 'bc414-04', 'bc401-13'],
     'bc414-09': ['bc430-03', 'bc414-01'],
-    'bc414-10': ['bc414-05', 'unit-02', 'bc405-08']
+    'bc414-10': ['bc414-05', 'unit-02', 'bc405-08'],
+    'bc401-01': ['bc401-02', 'bc401-14', 'unit-04'],
+    'bc401-02': ['bc401-01', 'bc401-03', 'unit-04', 'bc405-03'],
+    'bc401-03': ['bc401-02', 'bc401-04', 'bc401-12'],
+    'bc401-04': ['bc401-03', 'bc401-05', 'bc401-06'],
+    'bc401-05': ['bc401-02', 'bc401-04', 'bc405-05'],
+    'bc401-06': ['bc401-02', 'bc401-04', 'bc401-08', 'unit-04', 'sap-tcode-reference'],
+    'bc401-07': ['bc401-05', 'bc405-03', 'bc405-04', 'bc405-05', 'unit-13'],
+    'bc401-08': ['bc401-06', 'bc401-10'],
+    'bc401-09': ['bc401-03', 'unit-04'],
+    'bc401-10': ['bc401-06', 'bc401-08'],
+    'bc401-11': ['bc401-02', 'bc401-04', 'bc401-14'],
+    'bc401-12': ['bc401-03', 'bc401-06'],
+    'bc401-13': ['bc401-06', 'bc414-02', 'bc414-08'],
+    'bc401-14': ['bc401-01', 'bc401-11']
   };
   for (const [id, targets] of Object.entries(connections)) docs[id].sections.push(related(targets));
   for (const [id, term] of [['bc414-01', 'DB 변경 문법'], ['bc414-02', 'SAP LUW'], ['bc414-03', 'Lock Object']]) {

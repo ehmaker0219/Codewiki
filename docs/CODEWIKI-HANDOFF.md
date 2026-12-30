@@ -318,6 +318,7 @@ Screen Program을 만드는 안내는 **전체 생성 과정 10단계 → 화면
 | BC410 | Unit 1~6 중심 | 사용자가 배우지 않은 단원을 정리했다. 추후 명시적 수업 근거가 생기면 반영한다. |
 | BC405 | Unit 1~5·7·8로 일단 마무리 | Unit 6·9·10을 번호를 채우기 위해 복원하지 않는다. Unit 8은 Program 호출 관련 수업일에서도 확인한다. |
 | BC414 | 2026-12-24 시작. 인쇄 목차에 Unit 10개, Lesson 15개, Exercise 8개 | 당시 실제 필기는 Unit 1 p.2의 INSERT·다건 추가·ACCEPTING DUPLICATE KEYS 중심이다. 이후 항목은 근거에 맞춰 준비 상태를 바꾼다. |
+| BC401 | 2026-12-30 시작. Unit 14개, Lesson 32개, Exercise 29개 | 실제 필기는 Unit 2 Lesson 1~3(p.39·60·71)이다. 나머지는 준비 중이다. 수업 필기가 생기면 `bc401NotesByPage`에 교재 페이지별로 넣는다. |
 
 당시 마지막 일자별 기록은 **2026-12-24**로 BC405 Unit 8과 BC414 Unit 1이 같은 날에 있다. 과정이 바뀐 날이라고 기존 과정을 덮어쓰지 않는다. 다음에 BC414를 반영할 때 `js/class-notes.js`의 `bc414Units`는 인쇄 목차, `bc414NotesByPage`는 실제 페이지별 필기다. `status`·`aliases`·`blocks`, 해당 Unit의 출처 날짜, 준비 중 표시, `unitMeta.contents`, 홈의 반영 범위를 함께 확인한다. 옛 Unit 배열 하나만 보고 진도를 추정하지 않는다.
 

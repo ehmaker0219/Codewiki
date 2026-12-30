@@ -6,6 +6,7 @@
 
 // 사이드바 교재 카테고리는 최신 과정이 위로 오도록 역순(새 교재 추가 시 맨 위로 누적)으로 배치한다.
 window.WIKI_CATEGORIES = [
+  { id: "abap-bc401", track: "abap", name: "BC401 · ABAP Objects" },
   { id: "abap-bc414", track: "abap", name: "BC414 · Database Updates" },
   { id: "abap-bc405", track: "abap", name: "BC405 · ABAP Reports (ALV)" },
   { id: "abap-bc410", track: "abap", name: "BC410 · Screen Programming" },
@@ -163,14 +164,14 @@ window.WIKI_DOCS = {
   },
   "welcome-abap": {
     id: "welcome-abap", track: "abap", isHome: true, stepNum: "",
-    title: "코드위키: 대문", subtitle: "BC414 · BC405 · BC410 · BC430 · BC400 교재 중심 학습 위키",
+    title: "코드위키: 대문", subtitle: "BC401 · BC414 · BC405 · BC410 · BC430 · BC400 교재 중심 학습 위키",
     categoryId: "", aliases: [], tcodes: [], specs: {},
-    summary: "12월 28일에는 **BC414** [[bc414-01|Database Updates with ABAP Open SQL]]에서 DB Table의 행을 [[bc414-01|DB UPDATE]]·[[bc414-01|DB MODIFY]]·[[bc414-01|DB DELETE]]하는 방법을 배웠습니다. 새 행을 넣는 방법은 [[bc414-01|INSERT로 DB Table에 한 행 또는 여러 행 추가하기]]에서 이어 보세요. **BC405** 수업은 Unit 1–5와 7–8까지 마쳤습니다.",
+    summary: "12월 30일에는 **BC414** [[bc414-06|SNRO에서 Number Range Object 만들기]]를 배우고 **BC401** [[bc401-02|Fundamental Object-Oriented Syntax]]를 시작했습니다. Local Class를 만들고 [[bc401-02|CREATE OBJECT로 Object 생성하고 Reference Variable에 담기]]까지 이어 보세요. DB Table의 행을 바꾸는 방법은 [[bc414-01|DB UPDATE]]·[[bc414-01|DB MODIFY]]·[[bc414-01|DB DELETE]]에 있습니다. **BC405** 수업은 Unit 1–5와 7–8까지 마쳤습니다.",
     sections: [
       { title: "교재 Unit별 학습 목차", blocks: [] },
       { title: "자주 찾는 문서", blocks: [
         { type: "table", headers: ["문서", "내용"], rows: [
-          ["[[abap-textbook|교재 목차]]", "BC414 · BC405 · BC410 · BC430 · BC400의 Unit, Lesson, Exercise와 페이지 찾기"],
+          ["[[abap-textbook|교재 목차]]", "BC401 · BC414 · BC405 · BC410 · BC430 · BC400의 Unit, Lesson, Exercise와 페이지 찾기"],
           ["[[abap-sql-guide|ABAP SQL 가이드]]", "Open SQL 구문법(Classic) · 신문법(7.40+) 분리 레퍼런스"],
           ["[[abap-thinking-flow|Report Program]]", "Internal Table 구조 · Internal Table 만들기 · 사고 흐름 · 데이터 삽입 · 검색조건 · 데이터 계산"],
           ["[[screen-program-structure|Screen Program]]", "Screen Program 구조 (Report 비유 · 전체 구조 · PBO/PAI 흐름 · Include 4종) · Screen Program 만들기 (10단계)"],
@@ -228,6 +229,7 @@ window.WIKI_DOC_REDIRECTS = {
   "bc410-textbook": "abap-textbook",
   "bc405-textbook": "abap-textbook",
   "bc414-textbook": "abap-textbook",
+  "bc401-textbook": "abap-textbook",
   "learning-roadmap": "abap-textbook",
   "erp-fi": "abap-textbook",
   "erp-co": "abap-textbook",
@@ -245,7 +247,8 @@ window.WIKI_DOC_REDIRECT_TABS = {
   "bc430-textbook": "bc430",
   "bc410-textbook": "bc410",
   "bc405-textbook": "bc405",
-  "bc414-textbook": "bc414"
+  "bc414-textbook": "bc414",
+  "bc401-textbook": "bc401"
 };
 
 // Old bookmarks to empty BC405 Units now open the retained course index.
@@ -269,7 +272,8 @@ for (const id of ['bc405-06', 'bc405-09', 'bc405-10']) {
       ["SE80", "Object Navigator", "Package·Program·Function Group·Class 등 개발 객체를 통합 탐색 · [[sap-gui-programs|ZBC405_F##]] 실습 Program 목록"],
       ["SE11", "ABAP Dictionary", "Table·Structure·Data Element·Domain·View·Search Help 등 ABAP Dictionary 객체 정의와 유지보수"],
       ["SE14", "Database Utility", "테이블 구조 변경·축소 시 Activate and adjust database 수행 및 Table Conversion(QCM) 수습"],
-      ["SM30", "Maintain Table Views", "Maintenance View 및 Table Maintenance Generator로 생성한 Customer Table 데이터 유지보수"]
+      ["SM30", "Maintain Table Views", "Maintenance View 및 Table Maintenance Generator로 생성한 Customer Table 데이터 유지보수"],
+      ["SNRO", "Number Range Object Maintenance", "[[bc414-06|Number Range Object]] 생성 · Number Length Domain(CHAR · NUMC)과 번호 구간 관리"]
     ]],
     ["Program과 화면 개발", [
       ["SE38", "ABAP Editor", "ABAP Program 생성·소스 편집·검사·활성화·실행"],

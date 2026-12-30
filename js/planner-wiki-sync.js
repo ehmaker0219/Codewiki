@@ -65,6 +65,7 @@
     if (courseMatch) {
       const code = courseMatch[1].toUpperCase();
       const descriptions = {
+        BC401: 'Class · Interface · Event · Exception',
         BC414: 'Database Updates · INSERT · UPDATE · MODIFY · DELETE',
         BC405: 'Selection Screen · ALV Grid · Events · FOR ALL ENTRIES · Program 호출',
         BC410: 'Screen · GUI Status · Subscreen · Tabstrip',
@@ -146,7 +147,7 @@
     if (/\b(?:se11|se14|sm30|domain|data\s*element|table\s*type|transparent\s*table|foreign\s*key|text\s*table|append\s*structure|maintenance\s*view|table\s*maintenance|search\s*help|where-used|lock\s*object)\b/i.test(head)) {
       return { phase: 'prepare', stage: 1, groupPrefix: 'SE11 · ABAP Dictionary' };
     }
-    if (/\b(?:se09|se80|se91|se93|se37|se24|se38|change\s*request|package|message\s*class|text\s*element|function\s*group|function\s*module|global\s*class|transaction\s*code|parameter\s*transaction)\b/i.test(head)) {
+    if (/\b(?:se09|se80|se91|se93|se37|se24|se38|snro|change\s*request|package|message\s*class|text\s*element|function\s*group|function\s*module|global\s*class|local\s*class|transaction\s*code|parameter\s*transaction)\b/i.test(head)) {
       return { phase: 'prepare', stage: 0, groupPrefix: 'Program · 객체 준비' };
     }
     if (/\b(?:cl_gui_alv_grid|cl_salv_table|alv)\b/i.test(bag)) {
@@ -843,6 +844,28 @@
       ['삭제할 행 조회', 'DELETE 전 · DB Table', '실습용 Table에서 삭제할 조건이나 기본 키로 대상 행을 먼저 조회하세요.'],
       ['조건 또는 기본 키로 삭제', '삭제할 대상 확인 직후 · DELETE', '조건으로 지울 때는 WHERE가 있는지 다시 확인하세요.', 'DELETE FROM … WHERE … / DELETE … FROM …'],
       ['삭제 결과 확인', 'DELETE 바로 다음', '반환 코드와 SY-DBCNT로 삭제한 행 수를 확인하세요.']
+    ], { scope: 'both' });
+
+  practiceGuide('bc414-06', 'SNRO에서 Number Range Object 만들기',
+    ['SNRO', 'Number Range Object', 'NUMBER_GET_NEXT', 'Number Length Domain', '채번', '번호 발급'],
+    /snro|numberrange|number_get_next|numberlength|채번|번호(?:를)?(?:자동)?발급/i, [
+      ['Object 이름 입력', 'SNRO · 첫 화면', '과제에서 지정한 Object 이름을 입력하고 Create를 누르세요.'],
+      ['Number Length Domain 지정', 'SNRO · Object 속성', 'Data Type이 CHAR나 NUMC인 Domain과 Warning %를 입력하세요.'],
+      ['번호 구간 추가', 'SNRO · Number Ranges', '구간 번호와 시작·끝 번호를 넣고 SAP이 발급하면 Ext를 비워 두세요.'],
+      ['다음 번호 받기', 'Program · 저장하기 전', '구간 번호와 Object 이름을 넘기고 호출 직후 반환 코드를 확인하세요.', "CALL FUNCTION 'NUMBER_GET_NEXT' …"]
+    ], { scope: 'both' });
+  practiceGuide('bc401-02', 'LCL_VEHICLE Local Class 작성하기',
+    ['Local Class 작성', 'CLASS DEFINITION', 'CLASS IMPLEMENTATION', 'LCL_VEHICLE', 'CLASS-DATA'],
+    /localclass(?:를|을)?(?:작성|만들|선언|정의)|class.*(?:definition|implementation)|lcl_vehicle|class-data/i, [
+      ['호출할 Method 선언', 'DEFINITION · PUBLIC SECTION', 'Object로 호출하면 METHODS, Class로 호출하면 CLASS-METHODS로 선언하세요.', 'METHODS … IMPORTING … TYPE …'],
+      ['Attribute 선언', 'DEFINITION · PRIVATE SECTION', 'Object마다 다른 값은 DATA, 함께 쓰는 값은 CLASS-DATA로 선언하세요.'],
+      ['Method 구현', 'DEFINITION 다음 · IMPLEMENTATION', '선언한 Method를 모두 구현하고 문법 검사를 실행하세요.', 'METHOD … ENDMETHOD']
+    ], { scope: 'both' });
+  practiceGuide('bc401-02', 'CREATE OBJECT로 LCL_VEHICLE Object 생성하기',
+    ['CREATE OBJECT', 'Object 생성', 'Reference Variable 선언', 'TYPE REF TO'],
+    /createobject|(?:object|객체)(?:를)?(?:생성|만들)|referencevariable|typerefto/i, [
+      ['Reference Variable 선언', 'Class 다음 · 선언부', 'TYPE REF TO 뒤에 사용할 Class 이름을 적으세요.', 'DATA … TYPE REF TO …'],
+      ['Object 생성', '실행부 · Method 호출 전', '선언한 변수에 Object를 생성한 뒤 Method를 호출하세요.', 'CREATE OBJECT …']
     ], { scope: 'both' });
 
   // Screen Program

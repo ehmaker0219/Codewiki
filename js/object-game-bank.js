@@ -215,6 +215,12 @@
   add('referenceVariable','go_alv_grid','DATA go_alv_grid TYPE REF TO cl_gui_alv_grid.',
     'DATA 뒤의 이름을 확인하세요.',
     'go_alv_grid는 CL_GUI_ALV_GRID의 Object Reference Variable입니다. CREATE OBJECT로 Grid를 생성한 뒤 이 변수로 Method를 호출합니다.');
+  add('class','LCL_VEHICLE','DATA go_vehicle1 TYPE REF TO lcl_vehicle.',
+    'TYPE REF TO 다음에 오는 이름을 확인하세요.',
+    'LCL_VEHICLE은 Program 안에 정의한 Local Class입니다. DEFINITION에서 Attribute와 Method를 선언하고 IMPLEMENTATION에서 Method를 구현합니다.');
+  add('referenceVariable','go_vehicle3','CREATE OBJECT go_vehicle1.\ngo_vehicle3 = go_vehicle1.',
+    '대입한 뒤 두 변수가 무엇을 가리키는지 생각해 보세요.',
+    'go_vehicle3은 Object Reference Variable입니다. Object가 새로 생기지 않고 go_vehicle1과 같은 Object를 가리킵니다.');
   add('tableVariable','gt_books',"DATA gt_books TYPE STANDARD TABLE OF sbook.\ngo_alv_grid->set_table_for_first_display(\n  EXPORTING i_structure_name = 'SBOOK'\n  CHANGING it_outtab = gt_books ).",
     'IT_OUTTAB에 전달한 값을 확인하세요.',
     'gt_books는 예약 행을 담은 Internal Table입니다. SBOOK은 ALV Grid의 Column을 정할 때 참조하는 DDIC 이름입니다.');
