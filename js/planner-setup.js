@@ -36,16 +36,17 @@
         step('i01', '입력 처리용 I01 만들기', 'Main Program · O01 Include 아래',
           'I01 Include 줄의 *를 지우고 저장하세요. 이름을 더블클릭해 생성한 뒤 돌아오세요. F01은 FORM을 쓸 때 같은 방법으로 만드세요.'),
         step('command', '버튼 명령을 받을 변수 선언하기', 'TOP Include · PROGRAM 아래',
-          'TOP Include 이름을 더블클릭해 OK_CODE를 한 번만 선언하세요. 저장하고 Ctrl + F3으로 Activate하세요.', screen.command)),
+          'TOP Include 이름을 더블클릭해 OK_CODE를 한 번만 선언하세요. 화면에 쓸 Structure를 정했다면 TABLES도 여기에 선언하세요. Ctrl + F3으로 먼저 Activate해야 나중에 Layout에서 불러올 수 있어요.', screen.command)),
       group('Screen 0100 연결', 'build',
         step('create0100', '첫 Screen 만들기', 'SE80 · Program 우클릭 → Create → Screen',
           'Screen 번호에 0100을 입력하세요. Attributes에서 Short Description을 적고 Screen Type은 Normal로 두세요.'),
         step('screen', '첫 화면을 계속 표시하도록 설정하기', 'Screen 0100 · Attributes → Sequence',
           'Next Screen에 0100을 입력하고 저장하세요.'),
         step('ok', '화면의 OK 필드에 변수 연결하기', 'Screen 0100 · Element List',
-          '맨 아래 Type이 OK인 행의 Name에 TOP에서 선언한 OK_CODE를 입력하고 저장하세요.'),
-        step('transaction', '실행할 Transaction Code 만들기', 'SE93 · Create → Dialog Transaction',
-          '과제의 Transaction Code와 Short Text를 입력하세요. Start Object에서 Dialog Transaction을 고르고 Program에 Main Program 이름, Screen에 0100을 넣고 저장하세요.')),
+          '맨 아래 Type이 OK인 행의 Name에 TOP에서 선언한 OK_CODE를 입력하고 저장하세요.')),
+      group('T-Code 준비', 'build',
+        step('transaction', '실행할 T-Code 만들기', 'SE93 · Create → Dialog Transaction',
+          'Module Pool은 F8로 실행할 수 없어서 T-Code가 필요해요. 과제에서 정한 이름이 없으면 Program 이름에서 SAPM을 빼고 지으세요. Short Text를 입력하고 Start object에서 1번 Program and screen (dialog transaction)을 고르세요. Program에 Main Program 이름, Screen에 0100을 넣고 저장하세요.')),
       group('화면과 버튼 동작', 'structure',
         step('flow', 'PBO와 PAI에서 실행할 MODULE 연결하기', 'Screen 0100 · Flow Logic',
           '기본으로 생긴 두 PROCESS 문을 포함해 아래처럼 맞추고 저장하세요. PBO는 표시 전, PAI는 사용자가 버튼을 누른 뒤 실행돼요.',
@@ -62,9 +63,9 @@
           'Flow Logic에서 USER_COMMAND_0100을 더블클릭해 I01에 만드세요. MODULE과 ENDMODULE 사이에 넣으세요.', screen.buttons)),
       group('첫 실행', 'build',
         step('activate', 'Program 전체를 Activate하기', 'SE80 · Main Program → Activate',
-          '저장하고 Ctrl + F2로 Syntax Check를 실행하세요. 오류가 없으면 Ctrl + F3을 누르고 Include, Screen 0100, GUI Status와 GUI Title을 함께 Activate하세요.'),
+          '저장하고 Ctrl + F2로 Syntax Check를 실행하세요. 오류가 없으면 SE80에서 Main Program을 우클릭해 Activate를 누르고 Include, Screen 0100, GUI Status와 GUI Title을 한꺼번에 선택하세요.'),
         step('run', '첫 화면과 버튼 확인하기', 'SAP GUI · Command Field',
-          '새 창에서 만든 Transaction Code를 실행하세요. 0100의 제목을 확인하고 Back(F3)으로 돌아오세요. 다시 실행해 Cancel과 Exit도 확인하세요.'))
+          '명령 칸에 /n과 만든 T-Code를 붙여 입력하고 Enter를 누르세요. 0100의 제목을 확인하고 Back(F3)으로 돌아오세요. 다시 실행해 Cancel과 Exit도 확인하세요. 버튼이 반응하지 않으면 OK 필드의 OK_CODE와 Function Code의 대소문자를 확인하세요.'))
     ]
   };
   const stepsFor = program => workflows[program].flatMap(g => g.steps);

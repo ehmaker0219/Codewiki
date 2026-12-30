@@ -62,6 +62,41 @@ ${customerRangeTable}`,
         AND <FIELD_2> = gt_spfli-<FIELD_2>.
   ENDIF.`
   };
+  // The popup and DELETE are the same in both Programs. Only the way the key
+  // reaches the TABLES work area and the place that calls the FORM differ.
+  const deleteConfirm = {
+    title: 'FORM DELETE_DATA (삭제 전 확인 팝업)',
+    optional: true,
+    note: "TABLES로 선언한 Work Area의 기본 키와 일치하는 한 행을 삭제합니다. Yes 클릭 시 lv_answer = '1'이 반환됩니다.",
+    doc: 'bc414-01', tab: 'l1', term: 'DELETE로 DB Table의 행 삭제하기',
+    code: `FORM delete_data.
+  DATA lv_answer TYPE c LENGTH 1.
+
+  CALL FUNCTION 'POPUP_TO_CONFIRM'
+    EXPORTING
+      text_question         = 'Do you want to delete the data?'
+      text_button_1         = 'Yes'(001)
+      text_button_2         = 'No'(002)
+      display_cancel_button = 'X'
+    IMPORTING
+      answer                = lv_answer
+    EXCEPTIONS
+      text_not_found        = 1
+      others                = 2.
+  IF sy-subrc <> 0.
+* Implement suitable error handling here
+  ENDIF.
+
+  IF lv_answer = '1'.
+    DELETE <DB_TABLE>.
+    IF sy-subrc = 0.
+      MESSAGE 'Success data deleted!' TYPE 'S'.
+    ELSE.
+      MESSAGE 'Failed data deleted!' TYPE 'E'.
+    ENDIF.
+  ENDIF.
+ENDFORM.`
+  };
   const GROUPS = [
   {
     id: "declarations",
@@ -318,6 +353,91 @@ ENDLOOP.`
 ENDTRY.`
       }
     ]
+  },
+  {
+    id: "selection-control",
+    title: "Selection Screen 제어",
+    note: "이미 같은 Event Block이 있으면 그 아래 코드만 옮기세요.",
+    features: [
+      {
+        id: "report-cursor",
+        title: "AT SELECTION-SCREEN OUTPUT · 커서 위치",
+        note: "입력칸 이름을 대문자로 쓰세요. SELECT-OPTIONS는 이름 뒤에 -LOW나 -HIGH를 붙이세요.",
+        doc: "bc405-02", tab: "l4", term: "MODIF ID와 AT SELECTION-SCREEN OUTPUT",
+        code: `AT SELECTION-SCREEN OUTPUT.
+  SET CURSOR FIELD 'PA_CARR'.`
+      },
+      {
+        id: "report-read-only",
+        title: "MODIF ID · 읽기 전용 입력칸",
+        note: "PARAMETERS의 MODIF ID와 SCREEN-GROUP1의 값을 맞추세요.",
+        doc: "bc405-02", tab: "l4", term: "MODIF ID와 AT SELECTION-SCREEN OUTPUT",
+        declarations: `PARAMETERS: pa_carr TYPE <DB_TABLE>-<FIELD_1> MODIF ID <GROUP_ID>,
+            pa_conn TYPE <DB_TABLE>-<FIELD_2> MODIF ID <GROUP_ID>.`,
+        code: `AT SELECTION-SCREEN OUTPUT.
+  LOOP AT SCREEN.
+    IF screen-group1 = '<GROUP_ID>'.
+      screen-input = '0'.
+      MODIFY SCREEN.
+    ENDIF.
+  ENDLOOP.`
+      },
+      {
+        id: "report-check",
+        title: "AT SELECTION-SCREEN · 관련 입력칸 함께 검사",
+        note: "입력한 값과 일치하는 행이 없으면 Selection Screen에서 다시 입력받습니다.",
+        doc: "bc405-02", tab: "l3", term: "Input Check와 F1 · F4 요청 구분",
+        declarations: `PARAMETERS: pa_carr TYPE <DB_TABLE>-<FIELD_1>,
+            pa_conn TYPE <DB_TABLE>-<FIELD_2>,
+            pa_date TYPE <DB_TABLE>-<FIELD_3>.
+DATA gs_data TYPE <DB_TABLE>.`,
+        code: `AT SELECTION-SCREEN.
+  SELECT SINGLE *
+    INTO gs_data
+    FROM <DB_TABLE>
+    WHERE <FIELD_1> = pa_carr
+      AND <FIELD_2> = pa_conn
+      AND <FIELD_3> = pa_date.
+  IF sy-subrc <> 0.
+    MESSAGE '입력값을 확인하세요.' TYPE 'E'.
+  ENDIF.`
+      },
+      {
+        id: "report-single",
+        title: "SELECT SINGLE · 입력한 키로 한 건 조회",
+        note: "WHERE에 DB Table의 Key 필드를 모두 넣으세요.",
+        doc: "unit-06", term: "SELECT",
+        declarations: `PARAMETERS: pa_carr TYPE <DB_TABLE>-<FIELD_1>,
+            pa_conn TYPE <DB_TABLE>-<FIELD_2>,
+            pa_date TYPE <DB_TABLE>-<FIELD_3>.
+DATA gs_data TYPE <DB_TABLE>.`,
+        code: `START-OF-SELECTION.
+  SELECT SINGLE *
+    INTO gs_data
+    FROM <DB_TABLE>
+    WHERE <FIELD_1> = pa_carr
+      AND <FIELD_2> = pa_conn
+      AND <FIELD_3> = pa_date.
+  IF sy-subrc <> 0.
+    MESSAGE '조회된 데이터가 없습니다.' TYPE 'S' DISPLAY LIKE 'E'.
+    RETURN.
+  ENDIF.`
+      }
+    ]
+  },
+  {
+    id: "data-change",
+    title: "DB Table 변경",
+    note: "FORM은 Report의 맨 아래에 넣으세요.",
+    features: [
+      {
+        ...deleteConfirm,
+        id: "report-delete-confirm",
+        declarations: `TABLES <DB_TABLE>.
+PARAMETERS: pa_carr TYPE <DB_TABLE>-<FIELD_1>,
+            pa_conn TYPE <DB_TABLE>-<FIELD_2>.`
+      }
+    ]
   }
 ];
 
@@ -539,6 +659,112 @@ ENDCHAIN.`
 IF gv_answer = '1'.
   LEAVE TO SCREEN 0.
 ENDIF.`
+      },
+      { ...deleteConfirm, id: "screen-delete-confirm", declarations: `TABLES <DB_TABLE>.` }
+    ]
+  },
+  {
+    id: "screen-control-group",
+    title: "Screen 입력 제어와 조회",
+    note: "각 코드의 위치에 맞게 나눠 넣으세요.",
+    features: [
+      {
+        id: "screen-default",
+        title: "LOAD-OF-PROGRAM · 입력칸 기본값",
+        note: "Program을 불러올 때 한 번만 실행되어 사용자가 바꾼 값을 덮어쓰지 않습니다.",
+        doc: "bc410-04", tab: "l2", term: "Default Value (SAP Memory · Parameter ID) 설정",
+        code: `LOAD-OF-PROGRAM.
+  <SCREEN_STRUCTURE>-<FIELD_1> = '<DEFAULT_VALUE>'.`
+      },
+      {
+        id: "screen-required",
+        title: "MODULE CHECK_REQUIRED (조회 조건이 모두 비었는지 검사)",
+        note: "조회 버튼 SCH를 눌렀을 때만 검사해 뒤로 버튼은 막지 않습니다.",
+        doc: "bc410-04", tab: "l1", term: "FIELD",
+        code: `  IF ok_code = 'SCH'
+    AND <SCREEN_STRUCTURE>-<FIELD_1> IS INITIAL
+    AND <SCREEN_STRUCTURE>-<FIELD_2> IS INITIAL.
+    MESSAGE '검색조건을 하나 이상 입력하세요.' TYPE 'E'.
+  ENDIF.`
+      },
+      {
+        id: "screen-check-input",
+        title: "MODULE CHECK_INPUT (입력값 조합 검사)",
+        note: "입력한 값과 일치하는 행이 없으면 CHAIN으로 묶은 필드를 다시 입력받습니다. BACK, CANCEL, EXIT를 누르면 검사하지 않습니다.",
+        doc: "bc410-04", tab: "l1", term: "FIELD",
+        code: `  IF ok_code = 'BACK' OR ok_code = 'CANCEL' OR ok_code = 'EXIT'.
+    RETURN.
+  ENDIF.
+
+  SELECT SINGLE *
+    INTO wa_data
+    FROM <DB_TABLE>
+    WHERE <FIELD_1> = <SCREEN_STRUCTURE>-<FIELD_1>
+      AND <FIELD_2> = <SCREEN_STRUCTURE>-<FIELD_2>
+      AND <FIELD_3> = <SCREEN_STRUCTURE>-<FIELD_3>.
+  IF sy-subrc <> 0.
+    MESSAGE '입력값을 확인하세요.' TYPE 'E'.
+  ENDIF.`
+      },
+      {
+        id: "screen-hide",
+        title: "MODULE MODIFY_SCREEN (버튼으로 입력칸 하나 숨기기)",
+        note: "SCREEN-NAME에는 Element List의 입력칸 이름을 대문자로 쓰세요. 숨긴 입력칸의 값은 그대로 남습니다.",
+        doc: "bc410-01", term: "LOOP AT SCREEN",
+        declarations: `DATA gv_hide TYPE c LENGTH 1.`,
+        code: `  IF gv_hide = 'X'.
+    LOOP AT SCREEN.
+      IF screen-name = '<SCREEN_STRUCTURE>-<FIELD_2>'.
+        screen-active = '0'.
+        MODIFY SCREEN.
+      ENDIF.
+    ENDLOOP.
+  ENDIF.`
+      },
+      {
+        id: "screen-hide-group",
+        title: "MODULE MODIFY_SCREEN (버튼으로 같은 그룹 숨기기)",
+        note: "Layout의 Group1과 SCREEN-GROUP1의 값을 맞추세요. 숨긴 입력칸의 값은 그대로 남습니다.",
+        doc: "bc410-01", term: "LOOP AT SCREEN",
+        code: `  IF gv_hide = 'X'.
+    LOOP AT SCREEN.
+      IF screen-group1 = '<GROUP_ID>'.
+        screen-active = '0'.
+        MODIFY SCREEN.
+      ENDIF.
+    ENDLOOP.
+  ENDIF.`
+      },
+      {
+        id: "screen-conditions",
+        title: "GET_DATA · 입력한 조건만 적용해 조회",
+        note: "비워 둔 입력칸은 Range Table도 비어 있어 그 필드로는 제한하지 않습니다.",
+        doc: "abap-thinking-flow", tab: "selection-conditions", term: "TYPE RANGE OF",
+        declarations: `DATA: gr_fld1 TYPE RANGE OF <DB_TABLE>-<FIELD_1>,
+      gs_fld1 LIKE LINE OF gr_fld1,
+      gr_fld2 TYPE RANGE OF <DB_TABLE>-<FIELD_2>,
+      gs_fld2 LIKE LINE OF gr_fld2.
+DATA gt_data TYPE TABLE OF <DB_TABLE>.`,
+        code: `  CLEAR: gr_fld1, gs_fld1, gr_fld2, gs_fld2.
+
+  IF <SCREEN_STRUCTURE>-<FIELD_1> IS NOT INITIAL.
+    gs_fld1-sign   = 'I'.
+    gs_fld1-option = 'EQ'.
+    gs_fld1-low    = <SCREEN_STRUCTURE>-<FIELD_1>.
+    APPEND gs_fld1 TO gr_fld1.
+  ENDIF.
+
+  IF <SCREEN_STRUCTURE>-<FIELD_2> IS NOT INITIAL.
+    gs_fld2-sign   = 'I'.
+    gs_fld2-option = 'EQ'.
+    gs_fld2-low    = <SCREEN_STRUCTURE>-<FIELD_2>.
+    APPEND gs_fld2 TO gr_fld2.
+  ENDIF.
+
+  SELECT * FROM <DB_TABLE>
+    INTO TABLE gt_data
+    WHERE <FIELD_1> IN gr_fld1
+      AND <FIELD_2> IN gr_fld2.`
       }
     ]
   }
@@ -1617,20 +1843,26 @@ ENDCASE.`,
   WHERE cancelled IN rt_cancel.`,
     'radio-screen-top': `DATA: pa_all  TYPE xfeld VALUE 'X',
       pa_can  TYPE xfeld,
-      ok_code LIKE sy-ucomm,
-      gt_data TYPE TABLE OF sbook.`,
+      ok_code LIKE sy-ucomm.
+DATA: rt_cancel TYPE RANGE OF sbook-cancelled,
+      rs_cancel LIKE LINE OF rt_cancel,
+      gt_data   TYPE TABLE OF sbook.`,
     'command-pai': `PROCESS AFTER INPUT.
   MODULE user_command_0100.`,
     'radio-command': `CASE ok_code.
   WHEN 'RAD'.
     CLEAR ok_code.
+    CLEAR: rt_cancel, rs_cancel.
     CASE 'X'.
-      WHEN pa_all.
-        SELECT * FROM sbook INTO TABLE gt_data.
       WHEN pa_can.
-        SELECT * FROM sbook INTO TABLE gt_data
-          WHERE cancelled = 'X'.
+        rs_cancel-sign   = 'I'.
+        rs_cancel-option = 'EQ'.
+        rs_cancel-low    = 'X'.
+        APPEND rs_cancel TO rt_cancel.
     ENDCASE.
+    SELECT * FROM sbook
+      INTO TABLE gt_data
+      WHERE cancelled IN rt_cancel.
 ENDCASE.`,
     'ok-code-top': alv.screen.command,
     'ok-code-flow': `PROCESS BEFORE OUTPUT.
@@ -1662,6 +1894,40 @@ PERFORM set_fieldcatalog.`,
   WHEN 'SCH'.
     CLEAR ok_code.
     PERFORM get_data.
+ENDCASE.`,
+    'report-delete-start': `START-OF-SELECTION.
+  CLEAR <DB_TABLE>.
+  <DB_TABLE>-<FIELD_1> = pa_carr.
+  <DB_TABLE>-<FIELD_2> = pa_conn.
+  PERFORM delete_data.`,
+    'report-call-screen': `START-OF-SELECTION.
+  CALL SCREEN 100.`,
+    'screen-tables': 'TABLES <SCREEN_STRUCTURE>.',
+    'screen-layout-top': `TABLES <SCREEN_STRUCTURE>.
+DATA gv_carrid TYPE <DB_TABLE>-<FIELD_1>.`,
+    'new-screen-flow': `PROCESS BEFORE OUTPUT.
+  MODULE status_<SCREEN_NO>.
+  MODULE clear_ok_code.
+
+PROCESS AFTER INPUT.
+  MODULE user_command_<SCREEN_NO>.`,
+    'new-screen-status': `  SET PF-STATUS '<STATUS_NAME>'.
+  SET TITLEBAR '<TITLE_NAME>'.`,
+    'new-screen-call': 'CALL SCREEN <SCREEN_NO>.',
+    'screen-hide-command': `CASE ok_code.
+  WHEN 'HID'.
+    CLEAR ok_code.
+    gv_hide = 'X'.
+ENDCASE.`,
+    'screen-required-flow': `CHAIN.
+  FIELD: <SCREEN_STRUCTURE>-<FIELD_1>,
+         <SCREEN_STRUCTURE>-<FIELD_2>.
+  MODULE check_required.
+ENDCHAIN.`,
+    'screen-delete-command': `CASE ok_code.
+  WHEN 'DEL'.
+    CLEAR ok_code.
+    PERFORM delete_data.
 ENDCASE.`,
     'collect-top': `TYPES: BEGIN OF ts_output,
          customid TYPE sbook-customid,
@@ -1744,6 +2010,7 @@ ENDLOOP.`
     FIELD_1: 'CARRID', FIELD_2: 'CONNID', FIELD_3: 'FLDATE',
     DEFAULT_VALUE: 'AA', TAB_1: '항공사', TAB_2: '항공편', TAB_3: '출발일',
     F4_TABLE: 'SCARR', F4_KEY: 'CARRID', F4_TEXT: 'CARRNAME',
+    SCREEN_NO: '0200', STATUS_NAME: 'S200', TITLE_NAME: 'T200',
     GROUP_ID: 'ADM', QUESTION: '저장하지 않고 나갈까요?', BUTTON_1: '예', BUTTON_2: '아니요'
   };
   const airportExamples = { SCREEN_STRUCTURE: 'SDYN_CONN', FIELD_1: 'AIRPFROM', F4_TABLE: 'SAIRPORT', F4_KEY: 'ID' };
@@ -1791,6 +2058,8 @@ ENDLOOP.`
     'process-list-button': { BUTTON_TEXT: 'Invoice Detail' },
     'process-button-layout': { BUTTON_TITLE: 'Invoice Button', BUTTON_POSITION: '14' },
     'process-button-click': { DETAIL_SCREEN: '0110' },
+    'screen-delete-confirm': { DB_TABLE: 'ZTCONNECT_F##' },
+    'report-delete-confirm': { DB_TABLE: 'ZTCONNECT_F##' }, 'report-delete-start': { DB_TABLE: 'ZTCONNECT_F##' },
     'pov-flow': airportExamples, 'pov-module': airportExamples,
     'pushbutton-hide': { DB_TABLE: 'SPFLI' }, 'pushbutton-group': { DB_TABLE: 'SPFLI' }
   };
@@ -1898,7 +2167,7 @@ ENDLOOP.`
   // Reuse the same template, examples and clipboard formatting in the planner.
   const plannerSource = id => hasCurrentAccess() && (COPY_TARGETS.get(id)?.code || plannerParts.get(id));
 
-  function detailSteps(trigger, source) {
+  function detailSteps(trigger, source, scope) {
     if (!hasCurrentAccess() || !['select', 'double', 'hotspot'].includes(trigger) || !['row', 'carrier'].includes(source)) return [];
     const carrier = source === 'carrier';
     const selected = trigger === 'select';
@@ -1941,7 +2210,8 @@ ENDLOOP.`
       'Screen 0200의 Flow Logic에서 PROCESS AFTER INPUT 아래에 넣으세요.', 'detail-back-pai');
     add('back', 'I01 · USER_COMMAND_0200', '뒤로 버튼으로 목록에 돌아가기',
       'USER_COMMAND_0200의 MODULE과 ENDMODULE 사이에 넣으세요.', 'detail-back');
-    add('test-' + trigger + '-' + source, 'F8 · 확인', '선택한 행과 상세 화면의 값 비교하기',
+    // A Module Pool has no F8. It starts from its T-Code.
+    add('test-' + trigger + '-' + source, scope === 'screen' ? 'T-Code 실행 · 확인' : 'F8 · 확인', '선택한 행과 상세 화면의 값 비교하기',
       (selected ? '행을 선택하지 않거나 여러 행을 선택하면 안내만, 한 행 전체를 선택하면 0200이 떠야 해요.' :
         hotspot ? '지정한 열을 클릭할 때만 0200이 떠야 해요.' : '행을 미리 선택하지 않고 더블클릭해서 0200을 여세요.') +
       ' 정렬 후에도 선택한 행의 키가 일치하는지 확인하세요.' + (carrier ? ' 추가로 조회한 값도 확인하세요.' : '') + ' 뒤로 누르면 0100으로 돌아가야 해요.');
@@ -1958,25 +2228,37 @@ ENDLOOP.`
     if (!id || (!name.includes('_') && name !== 'zebra')) return null;
     return { id, choices: components.get(id).length > 1 };
   }
+  // The cards never change after load, so index their names once per Program.
+  // Access is still checked on every call.
+  const featureIndexes = new Map();
   function plannerFeature(query, scope) {
     const key = normalizeTerm(query);
     if (key.length < 2 || !['report', 'screen'].includes(scope) || !hasCurrentAccess()) return null;
+    if (!featureIndexes.has(scope)) featureIndexes.set(scope, indexFeatures(scope));
+    return featureIndexes.get(scope).get(key) || null;
+  }
+  function indexFeatures(scope) {
+    const index = new Map();
     const areas = scope === 'screen' ? ['screen', 'alv'] : ['report', 'alv'];
     for (const area of areas) for (const group of modes[area].groups) {
       for (const f of group.features) {
         if (area === 'alv' && scope === 'screen' && ['process-events', 'process-main', 'process-s01'].includes(f.id)) continue;
         const names = [f.id, f.title, f.tabLabel, f.term, f.structure, f.title.match(/MODULE (\w+)/)?.[1]];
-        if (!names.some(name => normalizeTerm(name) === key)) continue;
         const where = area === 'alv' ? f.title.split(' · ').slice(0, 2).join(' · ') :
           f.id === 'screen-field-chain' ? 'Flow Logic · PAI' : group.title;
-        return {
+        const feature = Object.freeze({
           id: f.id, title: f.title, where, note: f.note, declarations: !!f.declarations,
           declarationTitle: f.declarationTitle, declarationNote: f.declarationNote,
           registration: !!f.registration, doc: f.doc, tab: f.tab, term: f.term
-        };
+        });
+        // The first card with a name wins, in display order.
+        for (const name of names) {
+          const key = normalizeTerm(name);
+          if (key && !index.has(key)) index.set(key, feature);
+        }
       }
     }
-    return null;
+    return index;
   }
 
   function plannerCode(id) {

@@ -95,7 +95,7 @@
     const f = foundation();
     if (!action || !f?.hasCurrentAccess() || (action.scope && action.scope !== scope)) return null;
     if (action.id === 'grid-setup' && !alvOpen()) return null;
-    const steps = action.trigger ? f.detailSteps(action.trigger, source) :
+    const steps = action.trigger ? f.detailSteps(action.trigger, source, scope) :
       action.steps || (action.quick ? quick(action.quick, scope) : action.build(scope));
     if (!steps?.length) return null;
     const refs = window.CodeWikiPlannerQuickGuide.snippetRefs(steps, scope, action.requires);
@@ -114,7 +114,7 @@
   }
 
   const groups = ['ALV 구성', '상세 화면', '버튼과 클릭', 'ALV 디자인', '화면 구성', '화면 이동',
-    '검색조건', '입력 제어', '데이터 조회', '데이터 가공', '결과 표시'];
+    '검색조건', '입력 제어', '데이터 조회', '데이터 가공', '데이터 변경', '결과 표시'];
   const lookup = id => actions.find(a => a.id === id);
   const savedAction = (key, scope) => {
     const match = /^extra-fa-([\w-]+)--(\d+)$/.exec(key);
@@ -161,10 +161,10 @@
     // Prefer the focused action when a larger recipe includes the same snippet.
     const preferred = {
       'process-layout': 'grid-layout', 'process-fieldcatalog': 'grid-columns',
-      'process-top': 'grid-setup', 'process-select': 'grid-data', 'process-range': 'grid-range',
+      'process-main': 'grid-setup', 'process-top': 'grid-setup', 'process-select': 'grid-data', 'process-range': 'grid-range',
       'process-flight-entries': 'grid-entries', 'process-booking-fields': 'grid-column'
     }[id];
-    const matches = choices(scope).map(a => resolve(a, scope)).filter(a => a.steps.some(s => s.snippet === id));
+    const matches = actions.map(a => resolve(a, scope)).filter(a => a?.steps.some(s => s.snippet === id));
     const goal = matches.find(a => a.id === preferred) || matches.sort((a,b) => a.steps.length - b.steps.length)[0];
     if (goal) return { id: goal.id, index: goal.steps.findIndex(s => s.snippet === id) };
   }
@@ -173,7 +173,8 @@
   // even when the original Screen's Flow Logic and GUI Status are complete.
   const screenPrep = new Map([
     ['ok-code-top', 'command'], ['screen-ok-field', 'ok'],
-    ['process-clear', 'clear'], ['process-buttons', 'buttons']
+    ['process-clear', 'clear'], ['process-buttons', 'buttons'],
+    ['screen-transaction', 'transaction'], ['screen-transaction-target', 'transaction'], ['screen-transaction-run', 'run']
   ]);
   function create({ esc, icon, guide, lists }) {
     let group, selected, source = 'row', open;
@@ -243,8 +244,8 @@
     }
 
     function stepBody(goal, s) {
-      const ref = goal.refs.get(s.snippet) || goal.refs.get(goal.requires?.[0]);
-      const link = ref?.term ? guide.documentLink({ docId: ref.doc, tab: ref.tab, term: ref.term, label: ref.term }) : '';
+      const ref = goal.refs.get(s.snippet) || goal.refs.get(goal.requires?.[0]) || s.ref;
+      const link = ref?.term ? guide.documentLink({ docId: ref.doc, tab: ref.tab, term: ref.term, label: ref.label || ref.term }) : '';
       const code = s.snippet && foundation().plannerCode(s.snippet);
       const declaration = s.snippet?.endsWith('-declarations');
       const note = s.note || (s.label && s.instruction !== s.label ? s.instruction :

@@ -1152,18 +1152,26 @@
       if (e.key === "Home") return visible[0];
       if (e.key === "End") return visible.at(-1);
     };
+    // The table of contents above the tabs changes length with the selected tab.
+    // Keep the pressed tab where it was on screen.
+    const keepInPlace = (btn, change) => {
+      const before = btn.getBoundingClientRect?.().top;
+      change();
+      const moved = btn.getBoundingClientRect?.().top - before;
+      if (Math.abs(moved) > 1) window.scrollBy({ top: moved, behavior: "instant" });
+    };
     const bindTabs = (buttons, select) => buttons.forEach(btn => {
       btn.addEventListener("click", e => {
         if (!activateInPlace(e)) return;
         e.preventDefault();
-        select(btn, false);
+        keepInPlace(btn, () => select(btn, false));
       });
       btn.addEventListener("keydown", e => {
         if (!activateInPlace(e)) return;
         const next = e.key === " " ? btn : arrowTarget(e, buttons, btn);
         if (next) {
           e.preventDefault();
-          select(next, true);
+          keepInPlace(btn, () => select(next, true));
         }
       });
     });
@@ -1655,7 +1663,7 @@
         // A section jump already activates its tab and syntax mode before scrolling.
         if (!consumePendingSection(docId)) {
           if (changeView) articleContainer._applyDocView(sidebarTab || tabId, validMode);
-          window.scrollTo({ top: 0, behavior: "smooth" });
+          window.scrollTo({ top: 0, behavior: "instant" });
         }
         if (!changeView) setPageTitle(resolveDocumentPageTitle(targetDoc));
         return;
@@ -1667,7 +1675,7 @@
       return;
     }
     renderDocument(path);
-    if (!consumePendingSection(docId)) window.scrollTo({ top: 0, behavior: "smooth" });
+    if (!consumePendingSection(docId)) window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   function navigateTo(docId, tabId = null, modeId = null, sectionId = null, point = null, bookmark = false) {
@@ -2210,7 +2218,7 @@
         window.CodeWikiTelemetry?.trackSecurityProbe?.("admin_route_probe", h);
         history.replaceState(null, "", "#doc/welcome-abap");
         renderDocument("welcome-abap");
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        window.scrollTo({ top: 0, behavior: "instant" });
         return;
       }
       const appHidden = isDocumentViewHidden();
@@ -2248,7 +2256,7 @@
         if (!isAdmin && !isDocAccessible(targetDoc)) {
           history.replaceState(null, "", "#doc/welcome-abap");
           renderDocument("welcome-abap");
-          window.scrollTo({ top: 0, behavior: "smooth" });
+          window.scrollTo({ top: 0, behavior: "instant" });
           return;
         }
         // Keep a mounted article (notably SQL practice) alive across features.
@@ -2264,12 +2272,12 @@
               setPageTitle(resolveDocumentPageTitle(targetDoc));
               window.CodeWikiTelemetry?.trackDocView?.(resolved, targetDoc.title);
             }
-            if (!incomingPoint) window.scrollTo({ top: 0, behavior: "smooth" });
+            if (!incomingPoint) window.scrollTo({ top: 0, behavior: "instant" });
           }
           return;
         }
         renderDocument(target);
-        if (!consumePendingSection(resolved) && !incomingPoint) window.scrollTo({ top: 0, behavior: "smooth" });
+        if (!consumePendingSection(resolved) && !incomingPoint) window.scrollTo({ top: 0, behavior: "instant" });
       } else if (!h) {
         if (isAdmin) {
           window.CodeWikiAdminMembers?.openHome?.();

@@ -1528,6 +1528,15 @@
       el?.scrollIntoView?.({ block: 'nearest' });
     }
   }
+  // Bring a view back only when its start or end is out of sight. Scrolling on
+  // every step moved the page although everything already fitted.
+  function reveal(el, whole = false) {
+    if (!el?.getBoundingClientRect) return;
+    const view = el.ownerDocument?.defaultView || window;
+    const { top, bottom } = el.getBoundingClientRect();
+    const margin = parseFloat(view.getComputedStyle?.(el).scrollMarginTop) || 0;
+    if (top < margin - 1 && view.scrollY > 0 || whole && bottom > view.innerHeight) el.scrollIntoView?.({ block: 'start' });
+  }
   function followTask(slot) {
     focusOn(slot, '.cp-step.is-open .cp-step-toggle, .cp-finished');
   }
@@ -1565,11 +1574,11 @@
       draw(slot);
       if (operation === 'pick' || operation === 'group') {
         focusOn(slot, operation === 'pick' ? '.cp-road-detail h2' : '[data-road="group"][aria-pressed="true"]');
-        slot.querySelector('.cp-road')?.scrollIntoView?.({ block: 'start' });
+        reveal(slot.querySelector('.cp-road'));
       } else if (operation === 'back') focusOn(slot, `[data-road="pick"][data-value="${previous}"]`);
       else if (operation === 'next') {
         const next = slot.querySelector('.cp-road-step.is-open [data-road="toggle"]');
-        if (next) { next.focus({ preventScroll: true }); next.scrollIntoView({ block: 'start' }); }
+        if (next) { next.focus({ preventScroll: true }); reveal(next.closest('.cp-road-step'), true); }
         else focusOn(slot, '.cp-road-status');
       } else if (operation === 'save') focusOn(slot, '.cp-road-detail [data-show], [data-road="save"]');
       else focusOn(slot, `[data-road="${operation}"][data-value="${value}"]`);
@@ -1638,7 +1647,7 @@
         if (prep === 'prepare' || prep === 'actions') road.choose(undefined);
         updatePlan(() => preparation.progress(lists.plan(), prep, value));
         redrawSearch();
-        slot.querySelector('.cp-road')?.scrollIntoView?.({ block: 'start' });
+        reveal(slot.querySelector('.cp-road'));
         remember();
         return;
       }
@@ -1661,7 +1670,7 @@
         box.innerHTML = renderMatches(lists.plan());
         const title = box.querySelector(`[data-card="${card ?? resultsView.open}"]`);
         title?.focus?.({ preventScroll: true });
-        title?.closest('h3')?.scrollIntoView({ block: 'start' });
+        reveal(title?.closest('h3'));
         return;
       }
       if (['tasks', 'documents', 'related'].includes(more)) {

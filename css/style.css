@@ -109,6 +109,9 @@
   padding: 0;
 }
 
+/* Short and long views keep the same width when the scrollbar comes and goes. */
+html { scrollbar-gutter: stable; }
+
 body {
   font-family: var(--font-sans);
   background-color: var(--bg-canvas);
@@ -1064,6 +1067,8 @@ pre {
 }
 
 /* 문단 & 인라인 문법 */
+/* Names joined without spaces must wrap instead of widening a phone page. */
+.block-p code { overflow-wrap: anywhere; }
 .block-p {
   font-size: 14px;
   color: var(--text-body);
@@ -2999,6 +3004,7 @@ body:not(.authenticated) .app-layout {
 }
 
 .doc-tab-desc {
+  min-height: 3.2em; /* One- and two-line descriptions keep the text below in place. */
   margin: 10px 2px 2px;
   font-size: 12.5px;
   line-height: 1.6;

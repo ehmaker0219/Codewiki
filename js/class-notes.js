@@ -5066,7 +5066,8 @@ ENDIF.`),
           ['Work Area의 기본 키', '`DELETE <DB테이블> FROM @<WA>.`'],
           ['Internal Table 각 행의 기본 키', '`DELETE <DB테이블> FROM TABLE @<ITAB>.`']
         ]),
-        text('`FROM @<WA>`와 `FROM TABLE @<ITAB>`은 기본 키로 대상을 찾습니다. 나머지 필드의 값은 사용하지 않습니다.'),
+        text('`FROM @<WA>`와 `FROM TABLE @<ITAB>`은 기본 키로 대상을 찾습니다. 나머지 필드의 값은 사용하지 않습니다.',
+          '삭제하기 전에 Yes/No로 한 번 더 확인받으려면 [[bc410-04|POPUP_TO_CONFIRM]]을 사용합니다.'),
         { type: 'callout', style: 'warning', title: 'WHERE를 생략하면 전체 행이 삭제될 수 있어요',
           body: '`DELETE FROM` 뒤에는 WHERE 조건이 있는지 확인하고, 같은 조건으로 먼저 조회해 삭제할 행을 확인하세요.' },
         { type: 'practice', title: deleteTitle, steps: [
@@ -6220,7 +6221,7 @@ ENDFORM.`
     stepNum: '',
     categoryId: '학습 가이드',
     hideSectionNumbers: true,
-    filterTocByTab: true,
+    tabsAboveToc: true, filterTocByTab: true,
     defaultTab: 'all',
     title: '11/26 Basic Session',
     subtitle: '2026-11-26 ABAP 시험 대비 Basic Session 핵심 강조점 · 실전 코드 리뷰 · 사내 강사님 공식 답안',

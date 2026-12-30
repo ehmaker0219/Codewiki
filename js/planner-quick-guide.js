@@ -57,10 +57,11 @@
 
   function radio(screen) {
     if (screen) return action('screen-radio', 'Radio Button으로 조회 조건 바꾸기', [
-      step('TOP · 선언부', 'Radio Button마다 XFELD 변수를 만들고 OK_CODE를 선언하세요.', 'radio-screen-top'),
+      step('TOP · 선언부', 'Radio Button마다 XFELD 변수를 만들고 OK_CODE와 Range Table을 선언하세요.', 'radio-screen-top'),
       step('Layout · F6', 'Get from Program으로 두 필드를 불러와 한 그룹으로 묶으세요. Function Code는 RAD, OK 필드는 OK_CODE로 지정하세요.'),
       step('Flow Logic · PAI', 'PROCESS AFTER INPUT에 USER_COMMAND_0100을 연결하세요.', 'command-pai', 'PAI가 있으면 MODULE만 추가'),
-      step('I01 · USER_COMMAND_0100', "RAD를 받으면 CASE 'X'.로 선택한 항목에 맞는 SELECT를 실행하세요.", 'radio-command')
+      step('I01 · USER_COMMAND_0100', "RAD를 받으면 CASE 'X'.로 Range Table을 채우고 WHERE에 IN으로 연결하세요.", 'radio-command',
+        '전체 조회를 선택하면 Range Table을 비워 두세요.')
     ]);
     return action('radio', 'Radio Button으로 조회 조건 바꾸기', [
       step('Report · 선언부', 'PARAMETERS를 같은 RADIOBUTTON GROUP으로 묶고 Range Table을 선언하세요.', 'radio-report-top'),
@@ -111,10 +112,14 @@
     if (ids.has('process-init') && !enabled('page:alv')) return null;
     if (ids.has('grid-screen-select') || ids.has('grid-screen-display')) ids.add('process-select');
     if (ids.has('catalog-hotspot') || ids.has('process-button-layout')) ids.add('process-fieldcatalog');
+    if (ids.has(scope + '-delete-confirm')) ids.add('screen-popup-confirm');
     for (const id of ids) {
       const feature = id.startsWith('gs_layout-') ? 'process-layout' :
         id.startsWith('ls_fcat-') ? 'process-fieldcatalog' : id.replace(/-(declarations|registration)$/, '');
-      const ref = window.CodeWikiFoundation?.plannerFeature?.(feature, scope);
+      // Some steps reuse a snippet written for the other Program. Its lesson
+      // link and menu lock still apply.
+      const find = window.CodeWikiFoundation?.plannerFeature;
+      const ref = find?.(feature, scope) || find?.(feature, scope === 'screen' ? 'report' : 'screen');
       if (!ref?.doc) continue;
       if (!enabled(ref.doc, ref.tab)) return null;
       refs.set(id, ref);
@@ -136,6 +141,11 @@
       // Admin menu locks can change while a search is on screen.
       if (window.CodeWikiTelemetry?.isMenuEnabled?.('bc405-05', method.tab, method.mode) === false) return null;
       return method.preview;
+    }
+    // Same steps as the action list, so both entries show one procedure.
+    if (/삭제.*(?:팝업|물어)|삭제(?:전에?)?확인|(?:팝업|popuptoconfirm).*(?:삭제|delete)|delete.*popup/.test(key)) {
+      const goal = listed(a => a.id === scope + '-delete');
+      if (goal) return goal;
     }
     if (/contextmenu|clctmenu|loadguistatus|우클릭|오른쪽(?:버튼|클릭)/.test(key)) {
       return handler('process-context-menu', 'ALV Grid에 Context Menu 추가하기', 'CONTEXT_MENU_REQUEST',
@@ -206,7 +216,8 @@
     if (/^(getdata|select|데이터조회|db조회)$/.test(key)) {
       return screen ? action('screen-get-data', 'Screen 입력값으로 한 건 조회하기', [
         step('TOP · 선언부', '화면과 이름이 같은 TABLES 필드와 WA_DATA를 선언하세요.', 'screen-top'),
-        step('I01 · PAI · GET_DATA', '입력한 키로 SELECT SINGLE을 실행하세요.', 'screen-get-data')
+        step('I01 · PAI · GET_DATA', '입력한 키로 SELECT SINGLE을 실행하세요.', 'screen-get-data',
+          'Flow Logic의 PAI에서 MODULE get_data의 주석을 풀고 더블클릭해 I01에 만드세요. 조회보다 BACK이 먼저 처리되도록 USER_COMMAND_0100 아래에 두세요.')
       ]) : action('select', '여러 검색조건을 모두 만족하는 행 조회하기', [
         step('Report · 선언부', 'GT_DATA를 선언하세요.', 'tables'),
         step('Report · 검색조건', 'GS_DATA의 필드를 SELECT-OPTIONS에 연결하세요.', 'selection'),
@@ -293,10 +304,17 @@
     if (/^collect$|collect로|키별합산/.test(key)) return action('collect', '같은 키를 가진 행의 개수 세기', [
       step(screen ? 'TOP · 선언부' : 'Report · 선언부', '집계할 키와 건수를 담을 GT_OUTPUT과 GS_OUTPUT을 선언하세요.', 'collect-top'),
       step(screen ? 'F01 · GET_DATA · 조회 후' : 'START-OF-SELECTION · 조회 후', '건수에 1을 넣고 COLLECT gs_output INTO gt_output으로 키별로 합산하세요.', 'collect-loop',
-        '행마다 GS_OUTPUT을 비운 뒤 현재 행의 키를 옮기고 건수 필드에 1을 넣으세요.')
+        '행마다 GS_OUTPUT을 비운 뒤 현재 행의 키를 옮기고 건수 필드에 1을 넣으세요.' +
+        (screen ? ' ALV Grid에 표시하려면 INIT_ALV의 IT_OUTTAB을 GT_OUTPUT으로 바꾸세요.' : ''))
     ]);
     if (/^setcursor$/.test(key)) return foundation('SET CURSOR FIELD', scope);
-    return foundation(query, scope);
+    return foundation(query, scope) || listed(a => a.scope === scope &&
+      [a.title, ...a.terms].some(term => term.toLowerCase().replace(/[\s_-]/g, '') === key));
+  }
+  // The action list and direct input share the same authored steps.
+  function listed(match) {
+    const goal = window.CodeWikiPlannerBasicActions?.find(a => a.steps && match(a));
+    return goal ? action(goal.id, goal.title, goal.steps) : null;
   }
 
   const text = value => typeof value === 'string' ? plain(value) : '';
@@ -463,9 +481,25 @@
     ['single-report', 'parameter'], ['single-screen', 'parameter'],
     ['salv', 'ALV'], ['process-init', 'ALV Grid']
   ]);
+  // The same outcome under a different ID. Action ID or snippet ID → action ID.
+  const counterparts = {
+    screen: { select: 'conditions', 'report-single': 'select', 'report-tabs': 'tabstrip', 'selection-tabs': 'tabstrip' },
+    report: {
+      'screen-conditions': 'select', 'screen-get-data': 'single', 'screen-tabstrip': 'tabs', 'screen-modify': 'read-only',
+      'screen-popup-confirm': 'confirm', 'screen-exit-command': 'exit', 'screen-call-dialog': 'dialog',
+      'screen-status': 'status', 'screen-flow-logic': 'setup', 'screen-check-input': 'check', 'screen-field-chain': 'check'
+    }
+  };
   function compare(id, scope, query) {
     const keyword = equivalents.get(id);
-    if (!keyword) return null;
+    if (!keyword) {
+      // Actions written for both Programs only differ in the ID prefix.
+      const target = scope === 'screen' ? 'report' : 'screen';
+      const name = counterparts[target][id] || (id.startsWith(scope + '-') && id.slice(scope.length + 1));
+      const goal = name && window.CodeWikiPlannerBasicActions?.find(a => a.id === target + '-' + name);
+      if (goal?.quick) return lookup(goal.quick, target);
+      return goal && snippetRefs(goal.steps, target) ? action(goal.id, goal.title, goal.steps) : null;
+    }
     const genericAlv = id === 'process-init' && query.trim().toLowerCase() === 'alv';
     return lookup(genericAlv ? 'ALV' : keyword, scope === 'screen' ? 'report' : 'screen');
   }

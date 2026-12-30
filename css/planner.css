@@ -984,7 +984,7 @@
 }
 
 /* Pick a task first. Only the expanded step renders a code block. */
-.cp-road { scroll-margin-top: calc(var(--cp-topbar, 58px) + 20px); }
+.cp-road, .cp-road-step { scroll-margin-top: calc(var(--cp-topbar, 58px) + 28px); }
 .cp-road-tools, .cp-road-tools > div, .cp-road-detail > header, .cp-road-status,
 .cp-detail-source, .cp-detail-source p, .cp-road-line, .cp-action-copy {
   display: flex;
@@ -1035,12 +1035,18 @@
 .cp-prep nav { display: grid; gap: 4px; }
 .cp-prep nav button { display: grid; align-items: center; gap: 10px; grid-template-columns: auto 1fr auto; min-height: 50px; }
 .cp-prep-card {
-  padding: clamp(18px, 3vw, 32px);
+  --cp-prep-pad: clamp(18px, 3vw, 32px);
+  padding: var(--cp-prep-pad);
   border-radius: 18px;
   background: var(--bg-card);
   border: 1px solid var(--border-hairline);
   box-shadow: var(--shadow-card);
   min-width: 0;
+  /* As tall as the longest step, so the next button stays under the pointer. */
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+  min-height: min(560px, calc(100dvh - var(--cp-topbar, 58px) - 96px));
 }
 .cp-prep-card .cp-road-status { margin: 0 0 24px; }
 .cp-prep-card h2 span { color: var(--toss-blue); margin-right: 6px; }
@@ -1052,12 +1058,25 @@
 }
 .cp-prep-card p { margin: 0; color: var(--text-strong); font-size: 15px; line-height: 1.8; }
 .cp-prep-card .cp-quick-code, .cp-prep-card .cp-concept { margin-top: 16px; }
-.cp-prep-card .cp-concept { display: inline-block; }
+.cp-prep-card .cp-concept { align-self: flex-start; }
 .cp-prep-card .cp-road-status progress { appearance: none; overflow: hidden; border: none; border-radius: 4px; background: var(--bg-subtle); }
 .cp-prep-card progress::-webkit-progress-bar { background: var(--bg-subtle); }
 .cp-prep-card progress::-webkit-progress-value { background: var(--toss-blue); border-radius: 4px; }
 .cp-prep-card .block-code-wrap, .cp-syntax .block-code-wrap { margin: 0; }
-.cp-prep-card footer { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border-hairline); flex-wrap: wrap; }
+.cp-prep-card > :nth-last-child(2) { margin-bottom: 24px; }
+/* If a long code step doesn't fit in the window, its buttons stay at the same height. */
+.cp-prep-card footer {
+  position: sticky;
+  bottom: 6px;
+  z-index: 1;
+  margin: auto calc(-1 * var(--cp-prep-pad)) calc(-1 * var(--cp-prep-pad));
+  padding: 18px var(--cp-prep-pad) var(--cp-prep-pad);
+  background: var(--bg-card);
+  border-top: 1px solid var(--border-hairline);
+  /* Covers the gap under the stuck footer. The card clips it at its own edge. */
+  box-shadow: 0 21px var(--bg-card);
+  flex-wrap: wrap;
+}
 .cp-prep-card footer .cp-primary { margin-left: auto; }
 .cp-prep-card footer [data-prep=undo] { font-size: 13px; }
 .cp-road .cp-skip { margin: 16px 0 0 auto; font-size: 13px; padding: 8px 0; font-weight: 600; }
@@ -1069,7 +1088,8 @@
   .cp-prep nav small { display: none; }
   .cp-phases { gap: 4px; font-size: 13px; }
   .cp-phases button { padding: 6px 8px; gap: 6px; }
-  .cp-prep-card footer { gap: 5px; }
+  .cp-prep-card { min-height: min(560px, calc(100dvh - var(--cp-topbar, 58px) - 270px)); }
+  .cp-prep-card footer { gap: 5px; bottom: 21px; }
 }
 .cp-road-map { display: grid; grid-template-columns: 156px minmax(0, 1fr); gap: 24px; margin-top: 18px; }
 .cp-road-map nav {

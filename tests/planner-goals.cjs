@@ -51,6 +51,12 @@ const checked = (html, i) => new RegExp('data-road="check" data-value="' + i + '
 {
   const { plan, click, render } = workspace('screen');
   plan.prepared = ['command', 'flow', 'keys', 'title', 'ok', 'clear', 'buttons'];
+  click('pick', 'screen-tcode');
+  assert.ok(!checked(render(), 0));
+  plan.prepared.push('transaction');
+  assert.ok(checked(render(), 0) && checked(render(), 1) && !checked(render(), 2), 'Setup already covers the T-Code');
+  click('pick', 'screen-new');
+  assert.doesNotMatch(render(), / checked/, 'Screen 0100 setup must not complete another Screen');
   click('pick', 'screen-buttons');
   for (const i of [0,1,3,4]) assert.ok(checked(render(), i));
   click('pick', 'grid-setup');
@@ -84,6 +90,7 @@ const shared = ['detail-select', 'detail-double', 'detail-hotspot',
   assert.equal(item.extra.length, 3, 'A manually removed S01 must not be restored');
 }
 
+const order = {};
 for (const scope of ['report', 'screen']) {
   const { ui, render, click } = workspace(scope);
   const menu = render();
@@ -102,7 +109,7 @@ for (const scope of ['report', 'screen']) {
   for (const action of entries) {
     assert.ok(displays(menu, action.id), action.id);
     const goal = goals.resolve(action, scope);
-    assert.ok(goal.steps.some(s => s.snippet), action.id + ' has no code');
+    assert.ok(goal.steps.some(s => s.snippet) || action.id === scope + '-tcode', action.id + ' has no code');
     const keys = new Set();
     for (const step of goal.steps) {
       assert.ok(step.where && (step.instruction || step.label), action.id);
@@ -166,9 +173,91 @@ for (const scope of ['report', 'screen']) {
     assert.ok(stepsFor('screen-status').some(s => s.snippet === 'process-status'));
     const buttons = stepsFor('screen-buttons').map(s => s.snippet).filter(Boolean);
     assert.deepEqual(Array.from(buttons), ['ok-code-top', 'process-clear', 'process-buttons']);
-    assert.match(foundation.plannerCode('process-buttons'), /BACK[\s\S]*CANCEL[\s\S]*EXIT/);
-  }
+    assert.match(foundation.plannerCode('process-buttons'), /BACK[\s\S]*CANCEL[\s\S]*EXIT/);  }
 
+  // A Module Pool cannot run with F8.
+  for (const action of entries) for (const variant of ['row', 'carrier']) {
+    const wheres = goals.resolve(action, scope, variant).steps.map(s => s.where);
+    if (scope === 'screen') assert.ok(!wheres.some(w => w.includes('F8')), action.id);
+    else assert.ok(!wheres.some(w => w.startsWith('T-Code 실행')), action.id);
+  }
+  // Every outcome that both Programs support must stay available in both.
+  // Each entry is [report, screen]; the implementations may differ.
+  for (const pair of [['default','default'], ['year','year'], ['fixed-range','fixed-range'], ['required','required'],
+    ['cursor','cursor'], ['read-only','read-only'], ['check','check'], ['hide','hide'], ['hide-group','hide-group'],
+    ['single','select'], ['select','conditions'], ['setup','setup'], ['status','status'], ['tcode','tcode'], ['layout','layout'], ['new','new'], ['buttons','buttons'],
+    ['exit','exit'], ['confirm','confirm'], ['dialog','dialog'], ['delete','delete'], ['tabs','tabstrip'], ['f4','f4'],
+    ['carrier','carrier'], ['range','range'], ['radio','radio'], ['entries','entries'], ['distinct','distinct'],
+    ['collect','collect'], ['domain','domain'], ['tables','tables'], ['output','output']]) {
+    const side = scope === 'report' ? 0 : 1;
+    const id = scope + '-' + pair[side];
+    assert.ok(ids.has(id), id);
+    const [mine, other] = [pair[0], pair[1]].map((name, i) =>
+      window.CodeWikiPlannerBasicActions.find(a => a.id === ['report-', 'screen-'][i] + name));
+    assert.equal(mine.group, other.group, id + ' group');
+    if (pair[0] !== 'tabs') assert.equal(mine.title, other.title, id + ' title');
+    // Switching Program from a direct search finds the same outcome.
+    if (entries.find(a => a.id === id).steps) {
+      assert.ok(window.CodeWikiPlannerQuickGuide.compare(id, scope, pair[side]), id + ' has no counterpart');
+    }
+  }
+  // Only these exist in one Program. Everything else lines up in the same order.
+  const onlyHere = entries.filter(a => a.scope && !['options', 'salv'].includes(a.id.slice(7)));
+  order[scope] = onlyHere.map(a => a.group + '/' + ({ single: 'select', select: 'conditions', tabs: 'tabstrip' }[
+    scope === 'report' && a.id.slice(7)] || a.id.slice(7)));
+  // Same popup and DELETE, different key transfer and entry point.
+  const removeId = scope + '-delete';
+  assert.deepEqual(Array.from(stepsFor(removeId).map(s => s.snippet).filter(Boolean)), scope === 'report' ?
+    ['report-delete-confirm-declarations', 'report-delete-start', 'report-delete-confirm'] :
+    ['screen-delete-confirm-declarations', 'ok-code-top', 'screen-delete-command', 'screen-delete-confirm']);
+  assert.equal(foundation.plannerCode('report-delete-confirm'), foundation.plannerCode('screen-delete-confirm'));
+  assert.match(foundation.plannerCode(removeId + '-confirm'), /ZTCONNECT_F##/);
+  const quick = window.CodeWikiPlannerQuickGuide;
+  for (const query of ['삭제 확인 팝업', '삭제 전에 확인', 'POPUP_TO_CONFIRM DELETE']) {
+    assert.equal(quick.lookup(query, scope)?.id, removeId, query);
+  }
+  assert.equal(quick.compare(removeId, scope, '삭제 확인 팝업')?.id, scope === 'report' ? 'screen-delete' : 'report-delete');
+  assert.notEqual(quick.lookup('삭제 결과 확인', scope)?.id, removeId);
+  for (const name of ['cursor', 'read-only', 'check', 'hide', 'hide-group', 'required', 'default', 'confirm', 'setup', 'output']) {
+    assert.equal(quick.compare(scope + '-' + name, scope, name)?.id, (scope === 'report' ? 'screen-' : 'report-') + name, name);
+  }
+  assert.equal(quick.lookup('LOAD-OF-PROGRAM', 'screen')?.id, 'screen-default');
+  assert.match(foundation.plannerCode('screen-check-input'), /BACK[\s\S]*CANCEL[\s\S]*EXIT[\s\S]*RETURN[\s\S]*SELECT/i);
+  for (const query of ['SE93', 'T-Code', 'tcode', 'Transaction Code']) assert.equal(quick.lookup(query, scope)?.id, scope + '-tcode', query);
+  // The wiki's routine for one more Screen, in its order. Only the entry point differs.
+  const added = stepsFor(scope + '-new').slice(scope === 'report' ? 1 : 0);
+  assert.deepEqual(Array.from(added, s => s.snippet || ''), ['', '', '', 'screen-layout-top', '', '',
+    'new-screen-flow', 'new-screen-status', 'process-buttons', 'new-screen-call', '']);
+  assert.match(added.at(-1).instruction, scope === 'screen' ? /T-Code/ : /F8/);
+  const layoutTop = stepsFor(scope + '-layout').find(s => s.snippet === 'screen-layout-top');
+  assert.notEqual(layoutTop.shared, added[3].shared, 'Each Screen keeps its own layout checks');
+  const routine = window.WIKI_DOCS['screen-program-structure'].sections.filter(s => s.tab === 'build').map(s => s.title);
+  for (const s of [added[0], stepsFor(scope + '-layout').find(s => s.ref)]) assert.ok(routine.includes(s.ref.term), s.ref.term);
+  const start = stepsFor(scope + '-tcode');
+  if (scope === 'screen') assert.ok(routine.includes(start[1].ref.term));
+  assert.match(start[1].instruction, scope === 'screen' ? /dialog transaction[\s\S]*0100/ : /report transaction[\s\S]*1000/);
+  assert.ok(ui.savedBody(start[1].task, scope).includes('<a>'), 'SE93 step links to its lesson');
+  assert.equal(quick.compare('report-single', 'report', '')?.id, 'screen-get-data');
+  assert.equal(quick.compare('screen-get-data', 'screen', '')?.id, 'report-single');
+  assert.equal(quick.compare('select', 'report', 'SELECT')?.id, 'screen-conditions');
+  assert.equal(quick.compare('screen-conditions', 'screen', '')?.id, 'select');
+  assert.equal(quick.compare('screen-popup-confirm', 'screen', '')?.id, 'report-confirm');
+  assert.equal(quick.lookup('POPUP_TO_CONFIRM', 'report')?.id, 'report-confirm');
+  // A step borrowed from the other Program keeps that lesson's lock.
+  for (const [lock, id] of [['unit-07', 'screen-year'], ['bc410-04', 'report-confirm']]) {
+    const available = () => goals.choices(id.split('-')[0]).some(a => a.id === id);
+    assert.ok(available(), id);
+    blocked.add(lock);
+    assert.ok(!available(), lock);
+    blocked.clear();
+  }
+  if (scope === 'screen') assert.equal(quick.lookup('POPUP_TO_CONFIRM', scope)?.id, 'screen-popup-confirm');
+  for (const lock of ['bc414-01/l1', 'bc410-04']) {
+    blocked.add(lock);
+    assert.ok(!goals.choices(scope).some(a => a.id === removeId), lock);
+    assert.equal(quick.lookup('삭제 확인 팝업', scope), null, lock);
+    blocked.clear();
+  }
   for (const [snippet, target] of Object.entries({
     'process-layout': 'grid-layout', 'process-fieldcatalog': 'grid-columns',
     'process-top': 'grid-setup', 'process-select': 'grid-data',
@@ -182,6 +271,12 @@ for (const scope of ['report', 'screen']) {
   }
   assert.equal(goals.fromSnippet('process-selected-rows', scope)?.id, 'detail-select');
   assert.ok(!goals.fromSnippet('unknown-snippet', scope));
+}
+
+{
+  const byGroup = list => Array.from(list, (id, i) => ({ id, i, group: id.split('/')[0] }))
+    .sort((a, b) => a.group.localeCompare(b.group) || a.i - b.i).map(a => a.id);
+  assert.deepEqual(byGroup(order.report), byGroup(order.screen), 'Same categories and order in both Programs');
 }
 
 {
@@ -300,13 +395,20 @@ for (const scope of ['report', 'screen']) {
 const copied = [];
 window.CodeWikiLearning = { copyText: async text => { copied.push(text); return true; } };
 (async () => {
-  for (const id of ['detail-form-select-carrier', 'radio-condition', 'process-init']) {
+  for (const id of ['detail-form-select-carrier', 'radio-condition', 'process-init', 'screen-delete-confirm',
+    'report-delete-confirm-declarations', 'report-delete-start']) {
     assert.ok(await foundation.copyPlannerCode(id));
   }
   assert.match(copied[0], /FROM <LOOKUP_TABLE>[\s\S]*WHERE <LOOKUP_KEY> = <SCREEN_STRUCTURE>-<LOOKUP_KEY>/);
   assert.doesNotMatch(copied[0], /SPFLI|SCARR|CARRID|CARRNAME|"예|<mark>/i);
   assert.match(copied[1], /CASE 'X'\./i);
   assert.match(copied[2], /^\* +PERFORM set_layout\./mi);
+  // Only the first button deletes, and only the row in the TABLES work area.
+  assert.match(copied[3], /'Yes'\(001\)[\s\S]*answer\s+= lv_answer[\s\S]*IF lv_answer = '1'\.\n    DELETE <DB_TABLE>\.\n    IF sy-subrc = 0\./);
+  assert.match(copied[3], /^\* Implement suitable error handling here$/m);
+  assert.doesNotMatch(copied[3], /DELETE FROM|ZTCONNECT|<mark>/i);
+  assert.match(copied[4], /^TABLES <DB_TABLE>\.\nPARAMETERS: <PA_FIELD_1> TYPE <DB_TABLE>-<FIELD_1>,/);
+  assert.match(copied[5], /CLEAR <DB_TABLE>\.\n  <DB_TABLE>-<FIELD_1> = <PA_FIELD_1>\.\n[\s\S]*PERFORM delete_data\./);
   assert.match(foundation.plannerCode('gs_layout-grid_title'), /foundation-example[^<]*Booking Lists/);
   console.log('Planner action catalog, previews, template copies, shared checks, links and access checks passed.');
 })().catch(err => { console.error(err); process.exitCode = 1; });

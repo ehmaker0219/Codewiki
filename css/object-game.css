@@ -20,7 +20,9 @@
 .object-game-feedback{font-size:14px;line-height:1.7;margin:20px 0}
 .object-game-feedback p{margin:8px 0}
 .object-game-rule{color:var(--text-caption);font-size:12px}
-.object-game-footer{border-top:1px solid var(--border-subtle);padding-top:18px;margin-top:18px}
+/* Room for the explanation, so the next button stays put between questions. */
+#objectGameContent{min-height:min(528px,calc(100dvh - 326px))}
+.object-game-footer{position:sticky;bottom:0;background:var(--bg-card);border-top:1px solid var(--border-subtle);padding:18px 0;margin-top:18px}
 #objectGameScore{font-size:12px;color:var(--text-caption)}
 #objectGameNext{width:auto;flex-shrink:0;padding:12px 20px}
-@media(max-width:480px){#objectGamePage{padding:20px;margin:20px 12px;width:calc(100% - 24px)}.object-game-options{grid-template-columns:1fr}.object-game-option{min-height:50px}}
+@media(max-width:480px){#objectGameContent{min-height:min(660px,calc(100dvh - 326px))}#objectGamePage{padding:20px;margin:20px 12px;width:calc(100% - 24px)}.object-game-options{grid-template-columns:1fr}.object-game-option{min-height:50px}}

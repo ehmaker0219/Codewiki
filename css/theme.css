@@ -195,6 +195,10 @@ body { background-image: none; }
 .block-code-wrap { margin: 14px 0; }
 .sidebar-right .right-card { border: 1px solid var(--border-subtle); padding: 16px 14px; }
 .wiki-link:hover { text-decoration: underline; }
+/* A long list scrolls inside the card instead of pushing the card off the page. */
+@media (min-width: 1141px) {
+  .sidebar-right { max-height: calc(100vh - 168px); overflow-y: auto; scrollbar-width: thin; }
+}
 @media (max-width: 1140px) {
   .app-shell { grid-template-columns: minmax(0, 1fr); }
   .sidebar-right { position: static; }

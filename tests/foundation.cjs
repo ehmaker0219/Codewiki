@@ -877,7 +877,7 @@ function createHarness(initialHash = '#doc/welcome-abap') {
         assert.ok(jump.api.plannerCode(snippet), snippet);
       }
       const alt = actions.compare(action.id, program, term);
-      if (['Range Table','라디오 버튼','PARAMETERS','ALV','ALV Grid','F4','SELECT-OPTIONS','FOR ALL ENTRIES'].includes(term)) {
+      if (['Range Table','라디오 버튼','PARAMETERS','ALV','ALV Grid','F4','SELECT-OPTIONS','FOR ALL ENTRIES','SELECT'].includes(term)) {
         assert.ok(alt);
         assert.notEqual(alt.steps.map(row => row.snippet).join(), action.steps.map(row => row.snippet).join());
       } else assert.equal(alt, null);
