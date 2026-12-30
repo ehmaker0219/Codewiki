@@ -678,7 +678,7 @@ async function visit(node) {
   assert.equal(h.nodes.openPlannerBtn.classList.contains('active'), true);
   assert.equal(h.nodes.openPlannerBtn.getAttribute('aria-current'), 'page');
   assert.equal(h.nodes.brandHomeLink.classList.contains('is-inactive'), true, '코드위키 brand dims while 코드플래너 is active');
-  assert.match(h.nodes.plannerPage.innerHTML, /cp-program-picker[\s\S]*Report Program[\s\S]*Screen Program/);
+  assert.match(h.nodes.plannerPage.innerHTML, /cp-program-picker[\s\S]*Report Program <small>\(Executable Program\)[\s\S]*Screen Program <small>\(Module Pool\)/);
   assert.doesNotMatch(h.nodes.plannerPage.innerHTML, /data-go="wiki-sync"|dp-search-input/);
   await clickOn(h.nodes.plannerPage, {scope: 'report'});
   assert.match(h.nodes.plannerPage.innerHTML, /cp-landing[\s\S]*Report Program[\s\S]*dp-search-input/);
@@ -732,7 +732,7 @@ async function visit(node) {
   reload.api.refreshMenu();
   assert.match(reload.nodes.plannerPage.innerHTML, /cp-program-picker[\s\S]*data-scope="screen"\s+aria-current="true"/);
   await clickOn(reload.nodes.plannerPage, {scope:'screen'});
-  assert.match(reload.nodes.plannerPage.innerHTML, /Module Pool Program[\s\S]*dp-search-input/);
+  assert.match(reload.nodes.plannerPage.innerHTML, /Screen Program <small>\(Module Pool\)[\s\S]*dp-search-input/);
 
   const tabs = createPageHarness('#doc/abap-sql-guide/classic');
   let profile = { id: 'stu1', role: 'student', status: 'approved', full_name: '기존 이름' };

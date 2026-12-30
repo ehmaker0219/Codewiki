@@ -76,7 +76,7 @@
 .dtree-code code { font-family:inherit; background:none; padding:0; white-space:pre; }
 :root[data-theme="dark"] .dtree-code .sap-code-comment { color:var(--text-sub); }
 :root[data-theme="dark"] .dtree-code .sap-code-keyword { color:var(--toss-blue); }
-:root[data-theme="dark"] .dtree-code .sap-code-string { color:var(--toss-green); }
+:root[data-theme="dark"] .dtree-code .sap-code-string { color:var(--green-text); }
 :root[data-theme="dark"] .dtree-code .sap-code-line:hover { background:var(--bg-chip-hover); }
 .dtree-code > p { border-top:1px solid var(--border-subtle); padding:10px 14px; font-size:11px; color:var(--text-sub); background:var(--bg-subtle); }
 .dtree-verification { font-size:11px; color:var(--text-caption); }

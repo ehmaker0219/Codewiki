@@ -457,7 +457,7 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
     await clickPlan({ action: 'step-done', task: key, owner: row[2] });
   };
   assert.doesNotMatch(slot.innerHTML, /참고 ?자료|type="file"/);
-  assert.match(slot.innerHTML, /Module Pool Program[\s\S]*dp-search-input/, 'respect the explicit #screen link');
+  assert.match(slot.innerHTML, /Screen Program <small>\(Module Pool\)[\s\S]*dp-search-input/, 'respect the explicit #screen link');
   assert.doesNotMatch(slot.innerHTML, /cp-program-picker/);
   window.location.hash = '';
   assert.doesNotMatch(slot.innerHTML, /data-sample=/);
@@ -786,7 +786,7 @@ console.log('PASS: screen prerequisites, independent checks, shared progress and
   };
   await login('legacy');
   assert.doesNotMatch(slot.innerHTML, /cp-program-picker/);
-  assert.match(slot.innerHTML, /Module Pool Program[\s\S]*dp-search-input/);
+  assert.match(slot.innerHTML, /Screen Program <small>\(Module Pool\)[\s\S]*dp-search-input/);
   assert.equal(state('screen-start', 'pool'), true);
 
   await login('resume-a');

@@ -71,7 +71,7 @@
       ]),
       goal('salv', '결과를 표로 출력하기', 'CL_SALV_TABLE · 열 너비 조정')
     ]),
-    ask('dynpro', 'Screen Program', 'Module Pool · TOP, PBO, PAI에서 화면과 입력을 처리해요.', '화면에서 무엇을 하고 싶나요?', [
+    ask('dynpro', 'Screen Program', 'TOP, PBO, PAI에서 화면과 입력을 처리해요.', '화면에서 무엇을 하고 싶나요?', [
       goal('screen-start', 'Program과 첫 화면 만들기', 'Module Pool · Screen'),
       goal('screen-grid', 'Screen에 ALV Grid 표시하기', 'Custom Control · CL_GUI_ALV_GRID'),
       ask('screen-elements', '입력칸 · 결과 · 아이콘 배치하기', 'Get from Dictionary → TOP → Get from Program · Status Icon', '어떤 화면 요소를 배치할까요?', [
@@ -104,6 +104,9 @@
     ...(wikiRootBranch ? [wikiRootBranch] : [])
   ]);
   const scopeLabels = { report: 'Report Program', screen: 'Screen Program' };
+  // The Type to choose in SE80, shown next to the everyday name.
+  const programTypes = { report: 'Executable Program', screen: 'Module Pool' };
+  const programName = program => `${scopeLabels[program]} <small>(${programTypes[program]})</small>`;
   // The catalog and its breadcrumbs use the same topic set as live search.
   // Include the shared Dictionary tasks on the Screen side as well.
   function catalogFor(program) {
@@ -1220,7 +1223,7 @@
       return `<button type="button" class="dp-option dp-${child.id}" ${action}
         ${disabled ? 'disabled' : ''} ${selected ? 'aria-current="true"' : ''}>
         ${illustration(child.id)}
-        <span class="dp-copy"><strong>${esc(child.label)}</strong><span>${esc(child.note)}</span></span>
+        <span class="dp-copy"><strong>${programName(program)}</strong><span>${esc(child.note)}</span></span>
         <span class="dp-start-link">${disabled ? '지원하지 않는 할 일' : selected ? '이어서 하기' : fresh ? '새 목록으로 시작' :
           hint === program ? '코드위키에서 선택한 Program' : ''}${icon('right')}</span>
       </button>`;
@@ -1358,8 +1361,8 @@
     return `<form class="cp-search-bar dp-search" role="search" aria-label="할 일 검색">
       <div class="cp-lead">
         <button type="button" class="cp-program-switch" data-action="change-program"
-          aria-label="${scopeLabels[scope]} · Program 변경" title="${scope === 'screen' ? 'Module Pool Program · ' : ''}Program 변경">
-          <strong>${scopeLabels[scope]}</strong>${icon('right')}</button>
+          aria-label="${scopeLabels[scope]} (${programTypes[scope]}) · Program 변경" title="Program 변경">
+          <strong>${programName(scope)}</strong>${icon('right')}</button>
         <p class="cp-intro">키워드를 입력하면 코드를 넣을 위치부터 보여줘요.</p>
       </div>
       <div class="cp-pill">
@@ -1380,8 +1383,8 @@
     const basic = catalogs[scope].paths.get(scope === 'screen' ? 'dynpro' : 'report').at(-1);
     const alv = window.CodeWikiPlannerGoals.alvOpen();
     const header = `<div class="cp-road-tools">
-      <button type="button" class="cp-program-switch" data-action="change-program" aria-label="${scopeLabels[scope]} 변경">
-        <strong>${scopeLabels[scope]}</strong>${icon('right')}</button>
+      <button type="button" class="cp-program-switch" data-action="change-program" aria-label="${scopeLabels[scope]} (${programTypes[scope]}) 변경">
+        <strong>${programName(scope)}</strong>${icon('right')}</button>
       ${setup?.tabs || ''}
     </div>`;
     if (setup?.body) return `<section class="dp-wrap cp-wrap cp-road" aria-label="코드플래너">

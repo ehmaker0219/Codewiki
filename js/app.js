@@ -1644,6 +1644,35 @@
     return focusDocumentSection(target.sectionId, target.tabId, target.modeId, target.point);
   }
 
+  // Each history entry remembers where the document was being read. A new link
+  // has no saved position, so it still opens at the top.
+  let readingTimer = null;
+  function saveReadingPosition() {
+    clearTimeout(readingTimer);
+    readingTimer = null;
+    if (isDocumentViewHidden() || !/^(#doc\/|$)/.test(window.location.hash)) return;
+    const top = window.scrollY || 0;
+    // Measure from the current section: images and folded parts above it can
+    // change height when the document is drawn again.
+    let section = null;
+    for (const el of articleContainer?.querySelectorAll?.(".doc-section") || []) {
+      if (el.hidden) continue;
+      if (el.getBoundingClientRect().top > 80) break;
+      section = el;
+    }
+    history.replaceState({ ...history.state, cwReading: {
+      top, section: section?.id || null, offset: section ? section.getBoundingClientRect().top : 0
+    } }, "");
+  }
+  function restoreReadingPosition(saved) {
+    const section = saved?.section ? document.getElementById(saved.section) : null;
+    const top = section && !section.hidden
+      ? (window.scrollY || 0) + section.getBoundingClientRect().top - saved.offset
+      : Number(saved?.top) || 0;
+    window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
+    if (saved) saveReadingPosition();
+  }
+
   function showDocument(docId, modeId = null, tabId = null) {
     const targetDoc = window.WIKI_DOCS[docId];
     const validMode = modeId && targetDoc?.syntaxModes?.some(m => m.id === modeId) ? modeId : null;
@@ -2203,8 +2232,18 @@
       });
     });
 
+    window.addEventListener("scroll", () => {
+      clearTimeout(readingTimer);
+      readingTimer = setTimeout(saveReadingPosition, 150);
+    }, { passive: true });
+    // Following a link right after scrolling must not lose the last position.
+    document.addEventListener("click", () => { if (readingTimer) saveReadingPosition(); }, true);
+    // The entry has already changed here; an old timer belongs to the last one.
+    window.addEventListener("popstate", () => { clearTimeout(readingTimer); readingTimer = null; });
+
     window.addEventListener("hashchange", event => {
       closeGuideLightbox(false);
+      const reading = window.history?.state?.cwReading || null;
       if (event?.newURL && new URL(event.newURL).hash !== window.location.hash) return;
       const h = window.location.hash;
       const requested = pendingNavigation;
@@ -2244,6 +2283,8 @@
       }
       if (h.startsWith("#doc/")) {
         const target = incomingDocTarget(h);
+        // Back and forward return to the reading position, not to the section link.
+        if (reading) incomingPoint = null;
         const parsed = parseDocHash(target);
         const resolved = parsed.docId;
         const targetDoc = window.WIKI_DOCS[resolved];
@@ -2272,18 +2313,19 @@
               setPageTitle(resolveDocumentPageTitle(targetDoc));
               window.CodeWikiTelemetry?.trackDocView?.(resolved, targetDoc.title);
             }
-            if (!incomingPoint) window.scrollTo({ top: 0, behavior: "instant" });
+            if (!incomingPoint) restoreReadingPosition(reading);
           }
           return;
         }
         renderDocument(target);
-        if (!consumePendingSection(resolved) && !incomingPoint) window.scrollTo({ top: 0, behavior: "instant" });
+        if (!consumePendingSection(resolved) && !incomingPoint) restoreReadingPosition(reading);
       } else if (!h) {
         if (isAdmin) {
           window.CodeWikiAdminMembers?.openHome?.();
           return;
         }
         renderDocument(getHomeDocId(currentTrack));
+        restoreReadingPosition(reading);
       }
     });
 
