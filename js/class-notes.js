@@ -634,6 +634,42 @@ START-OF-SELECTION.
   LOOP AT gt_sum INTO gs_sum.
     WRITE: / gs_sum-carrid, gs_sum-seatsocc.
   ENDLOOP.`), text('앞의 gt_spfli 예제는 carrid와 connid를 키로 사용합니다. 키가 중복되면 MODIFY TABLE은 일치하는 첫 행을 바꿉니다. 여러 행을 조건으로 지울 때는 DELETE gt_spfli WHERE fltime < 300.처럼 WHERE를 사용합니다. COLLECT 예제의 gt_sum은 Standard Key인 carrid로 항공사를 묶고 seatsocc를 더합니다.')),
+    { title: 'VALUE #( )로 여러 행 한 번에 넣기 (New Syntax)', aliases: ['VALUE #( )', 'VALUE #', 'VALUE #( BASE )'], blocks: [
+      text('**`VALUE #( )`는 Internal Table에 넣을 행을 한 문장에 모두 적는 New Syntax예요.** 바깥 괄호가 Internal Table 전체이고, 안쪽 괄호 하나가 한 행이에요. ABAP 7.40부터 사용할 수 있어요.'),
+      code('VALUE #( ) 기본 형태', `<Internal Table> = VALUE #(
+  ( <FIELD1> = <값> <FIELD2> = <값> )
+  ( <FIELD1> = <값> <FIELD2> = <값> )
+).`),
+      table(['비교', 'APPEND', 'VALUE #( )'], [
+        ['행을 넣는 방법', 'Work Area에 값을 채우고 행마다 `APPEND` 실행', '안쪽 괄호에 행의 값을 바로 작성'],
+        ['Work Area', '`APPEND gs_scarr TO gt_scarr.`처럼 쓰면 필요', '필요 없음'],
+        ['기존 행', '유지하고 끝에 추가', '비우고 새로 채움. 유지하려면 `BASE` 사용'],
+        ['어울리는 상황', 'LOOP 안에서 행을 하나씩 만들 때', '넣을 값이 정해진 행 여러 개를 한 번에 넣을 때']
+      ]),
+      { type: 'callout', style: 'warning', title: '기존 행은 지워져요',
+        body: '`gt_scarr = VALUE #( … ).`는 기존 행을 모두 비우고 새로 채워요. 기존 행을 남기고 추가하려면 `VALUE #( BASE gt_scarr … )`로 쓰세요.' },
+      code('VALUE #( )로 채우고 BASE로 추가하기', `REPORT zabap_f##_##.
+
+DATA: gt_scarr TYPE STANDARD TABLE OF scarr,
+      gs_scarr TYPE scarr.
+
+START-OF-SELECTION.
+  " 두 행을 한 번에 넣기
+  gt_scarr = VALUE #(
+    ( carrid = 'AA' carrname = 'American Airlines' )
+    ( carrid = 'LH' carrname = 'Lufthansa' )
+  ).
+
+  " 기존 두 행을 유지하고 한 행 추가하기
+  gt_scarr = VALUE #( BASE gt_scarr
+    ( carrid = 'UA' carrname = 'United Airlines' )
+  ).
+
+  LOOP AT gt_scarr INTO gs_scarr.
+    WRITE: / gs_scarr-carrid, gs_scarr-carrname.
+  ENDLOOP.`),
+      text('`#`은 왼쪽 변수의 Type을 그대로 쓴다는 뜻이에요. 위 예제에서는 `gt_scarr`의 Type을 사용해요. 필기에는 기본 형태만 있어 비교표, `BASE`, 실행 예제를 보완했어요. DB Table 조회에 쓰는 New Syntax는 [[abap-sql-guide|ABAP SQL 가이드]]에서 확인하세요.')
+    ] },
     section('Internal Table 정렬', text('Standard Table에서 SORT로 행 순서를 바꿉니다. BY 뒤에는 정렬할 필드가 필요하며, SORT gt_spfli BY.처럼 비워 두면 안 됩니다. Sorted Table은 선언된 키 순서를 자동으로 유지합니다.'),
       code('비행시간 내림차순·항공사 오름차순', `SORT gt_spfli BY fltime DESCENDING
                  carrid ASCENDING.`), text('비행시간(fltime)이 긴 행이 먼저 오고, 비행시간이 같으면 항공사 코드(carrid) 오름차순으로 정렬됩니다. SORT gt_spfli.는 기본 키 기준 정렬이므로 여기서는 carrid와 connid를 기준으로 정렬합니다.')),
@@ -1928,7 +1964,7 @@ START-OF-SELECTION.
     ['복합 데이터 객체', '구조체', 'Structure', 'Work Area', 'MOVE-CORRESPONDING', '내부 테이블', 'Internal Table', 'STANDARD TABLE', 'SORTED TABLE', 'HASHED TABLE', 'Header Line', 'OCCURS', 'LOOP AT WHERE', '조건에 맞는 행만 반복'],
     [
       { id: 'l1', kind: 'lesson', badge: 'L1', page: 'p. 240', label: 'Structure', desc: 'Lesson: Using Structured Data Objects (p. 240) — 로컬·글로벌 Structure Type 선언과 MOVE-CORRESPONDING을 정리합니다.' },
-      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 253', label: 'Internal Table', desc: 'Lesson: Using Internal Tables (p. 253) — 3가지 테이블 종류, TYPE/LIKE 10가지 선언, CRUD·SORT·CLEAR·Header Line을 정리합니다.' },
+      { id: 'l2', kind: 'lesson', badge: 'L2', page: 'p. 253', label: 'Internal Table', desc: 'Lesson: Using Internal Tables (p. 253) — 3가지 테이블 종류, TYPE/LIKE 10가지 선언, CRUD·VALUE #( )·SORT·CLEAR·Header Line을 정리합니다.' },
       { id: 'ex', kind: 'exercise', badge: 'Ex 13–14', page: 'p. 247 · 273', label: 'Exercise 13–14', desc: '교재 Exercise 13(Structure 활용)과 Exercise 14(Internal Table 활용) 실습 체크포인트를 정리합니다.' }
     ],
     [
@@ -1937,6 +1973,7 @@ START-OF-SELECTION.
       take('abap-data-report', 'Internal Table의 종류와 접근', 'l2', 'Lesson 2', 'p. 253'),
       take('abap-data-report', 'Internal Table 타입과 변수 선언', 'l2', 'Lesson 2', 'p. 253'),
       take('abap-data-report', '행 추가·조회·수정·삭제', 'l2', 'Lesson 2', 'p. 253'),
+      take('abap-data-report', 'VALUE #( )로 여러 행 한 번에 넣기 (New Syntax)', 'l2', 'Lesson 2', 'p. 253'),
       take('abap-data-report', 'Internal Table 정렬', 'l2', 'Lesson 2', 'p. 253'),
       take('abap-data-report', 'CLEAR·REFRESH·FREE', 'l2', 'Lesson 2', 'p. 253'),
       take('abap-data-report', 'Header Line과 OCCURS — 기존 코드 읽기', 'l2', 'Lesson 2', 'p. 253'),
@@ -1952,7 +1989,7 @@ START-OF-SELECTION.
           ['`ZABAP_F##_15` · `ZBC430S_ITAB_SORTED`', 'Header Line(`itab` vs `itab[]`) 구분과 `SORTED TABLE` 자동 정렬·키 접근 확인']
         ]))
     ],
-    '11/18',
+    '11/18 · 12/29',
     [
       ['`ZABAP_F##_13`', 'ABAP Structure Variable'],
       ['`ZABAP_F##_14`', 'ABAP Internal Table'],

@@ -98,7 +98,7 @@ assert.ok(!daily('16').sections.some(s=>/Function Group|BAPI|클래스|Class/.te
 assert.ok(daily('17').sections.some(s=>s.title==='Function Group과 Function Module'));
 assert.ok(daily('17').sections.some(s=>s.title==='예외와 반환 코드'));
 assert.deepEqual(Array.from(docs['unit-04'].lessonDates),['2026-11-16','2026-11-17','2026-11-18']);
-assert.deepEqual(Array.from(docs['unit-05'].lessonDates),['2026-11-18']);
+assert.deepEqual(Array.from(docs['unit-05'].lessonDates),['2026-11-18','2026-12-29']);
 assert.deepEqual(Array.from(docs['unit-07'].lessonDates),['2026-11-20','2026-11-23']);
 assert.equal(daily('18').sourceFile,'261118 수요일 (2).md');
 assert.equal(daily('18').sections.length,9);
@@ -766,6 +766,19 @@ for (const [term, title] of [['DB UPDATE', dec28.sections[0].title], ['DB MODIFY
   }
 }
 assert.doesNotMatch(JSON.stringify(dec28), /codewiki-rich-v1|codewiki-table-v1|studyImage|수업 필기 준비 중/);
+const dec29 = docs['lesson-2026-12-29'];
+assert.equal(dec29.title, '2026-12-29 (화)');
+assert.equal(dec29.sourceFile, '261229 화요일.md');
+assert.deepEqual(Array.from(dec29.sourceTopics), ['unit-05']);
+const unit05Titles = Array.from(docs['unit-05'].sections, s => s.title);
+assert.equal(unit05Titles.indexOf(dec29.sections[0].title), unit05Titles.indexOf('행 추가·조회·수정·삭제') + 1);
+assert.equal(tools.resolveLinkTarget(index, 'unit-05', 'VALUE #( )')?.tabId, 'l2');
+for (const target of [docs['unit-05'], dec29]) {
+  assert.equal(tools.search(index, 'VALUE #( )').find(hit => hit.doc.id === target.id)?.sectionTitle, dec29.sections[0].title);
+}
+assert.match(JSON.stringify(docs['abap-useful-syntax']), /\[\[unit-05\|VALUE #\( \)\]\]/);
+const valueReport = dec29.sections[0].blocks.filter(b => b.type === 'code').at(-1).code;
+assert.match(valueReport, /^REPORT zabap_f##_##\.[\s\S]*gt_scarr = VALUE #\([\s\S]*VALUE #\( BASE gt_scarr/);
 const dec30 = docs['lesson-2026-12-30'];
 assert.equal(dec30.title, '2026-12-30 (수)');
 assert.equal(dec30.sourceFile, '261230 수요일.md');

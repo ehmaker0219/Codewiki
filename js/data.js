@@ -71,6 +71,9 @@ window.WIKI_DOCS = {
         { type: "text", paragraphs: ["CONTINUE는 **현재 반복 회차의 남은 문장**을 건너뛰고 다음 회차로 진행합니다. 반복문 자체를 종료하지 않습니다. LOOP에서는 다음 처리 대상 행으로, DO나 WHILE에서는 다음 반복으로 넘어갑니다. 반복문을 끝내려면 EXIT를 사용합니다.", "`sy-tabix`를 직접 1 늘리는 명령으로 이해하지 마세요. `LOOP ... WHERE`라면 조건에 맞는 다음 행으로 진행하고, 마지막 반복이었다면 반복문을 빠져나옵니다. [[unit-03|CONTINUE와 EXIT]]와 [[unit-05|행 추가·조회·수정·삭제]]에서 반복 제어와 Table 처리를 이어서 보세요."] },
         { type: "code", label: "3을 건너뛰고 출력", code: "DO 5 TIMES.\n  IF sy-index = 3.\n    CONTINUE.\n  ENDIF.\n  WRITE / sy-index.\nENDDO.\n\" 출력: 1, 2, 4, 5" }
       ] },
+      { title: "Internal Table에 여러 행 넣기 · VALUE #( )", blocks: [
+        { type: "text", paragraphs: ["값이 정해진 행 여러 개를 한 문장으로 넣는 New Syntax는 [[unit-05|VALUE #( )]]에서 예제와 함께 확인하세요."] }
+      ] },
       { title: "메시지 · MESSAGE TYPE 'E'", blocks: [
         { type: "code", label: "오류 메시지", code: "MESSAGE '입력 내용을 확인해 주세요.' TYPE 'E'." },
         { type: "text", paragraphs: ["`TYPE 'E'`의 **따옴표 안 값 E는 대문자**로 지정합니다. ABAP 키워드의 대소문자와 문자열 값의 대소문자는 별개입니다. `MESSAGE e000.`처럼 Message Class 번호를 사용하는 문법과도 구분하세요. E 메시지 이후의 처리 흐름은 Selection Screen·Dynpro·백그라운드 등 실행 문맥에 따라 달라집니다.", "ABAP에서 줄 중간 주석은 큰따옴표(\")로 시작합니다. 별표(*) 주석은 행의 첫 번째 칸에서 시작하므로, MESSAGE 문 뒤에 *를 붙여 주석을 적지 않습니다. 입력 검사에서는 [[unit-07|SELECT-OPTIONS 입력 검사 · 첫 행과 전체 조건]], 공통 문구 관리는 [[unit-03|직접 문구와 Message Class (SE91 · REPORT 선언)]]에서 이어집니다."] }

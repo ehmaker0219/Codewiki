@@ -546,6 +546,17 @@
       placement: 'gt_spfli·gs_spfli를 선언하고 gt_spfli를 채운 뒤 START-OF-SELECTION 실행부에 넣으세요.',
       requirements: '이 페이지의 ts_spfli·gt_spfli·gs_spfli 선언처럼 carrid·connid·fltime 필드가 있어야 합니다. 위 입력은 동작 설명용 예시이며 실제 조회 결과에 따라 출력이 달라집니다.'
     },
+    'VALUE #( ) 기본 형태': {
+      input: '안쪽 괄호마다 한 행의 Field와 값을 적습니다.',
+      expected: '안쪽 괄호 수만큼 행이 들어갑니다. 기존 행은 남지 않습니다.',
+      placement: 'Internal Table을 선언한 다음, 행을 넣을 실행부에 작성하세요.',
+      requirements: 'ABAP 7.40 이상에서 사용하세요. <Internal Table>, <FIELD1>, <FIELD2>, <값>은 본인 Program에 맞게 바꾸세요.'
+    },
+    'VALUE #( )로 채우고 BASE로 추가하기': {
+      input: '입력 화면 없이 F8로 실행합니다.',
+      expected: 'AA American Airlines, LH Lufthansa, UA United Airlines가 차례로 출력됩니다. BASE gt_scarr를 빼면 UA 한 행만 남습니다.',
+      requirements: 'ABAP 7.40 이상(BASE는 7.40 SP08 이상)과 SCARR가 필요합니다. DB Table은 조회하거나 변경하지 않습니다.'
+    },
     'COLLECT로 항공사별 점유 좌석 합계 집계': {input:'LH 120, AA 95, LH 80 순으로 COLLECT 수행', expected:'LH 200 / AA 95 두 행이 출력됩니다. 같은 키(LH)의 숫자 필드 seatsocc가 자동 합산됩니다.'},
     'SBOOK 흡연자·비흡연자 예약 건수 집계 3가지 방식 (Classic ABAP)': classicSqlExample('초기값(전월 1일~전월 말일) 그대로 실행 또는 SBOOK 예약일 범위 지정', '취소되지 않은 SBOOK 예약을 항공사·흡연 여부(SMOKER)별로 집계한 건수가 cl_demo_output 표로 출력됩니다. gt_cnt1(LOOP+READ+MODIFY)·gt_cnt2(COLLECT)·gt_cnt3(GROUP BY+COUNT(*)) 모두 동일한 집계 결과를 만듭니다.'),
     'PBO · MODULE modify_screen으로 3글자 Group 동적 제어': {

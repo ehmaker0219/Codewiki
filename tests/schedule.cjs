@@ -247,6 +247,9 @@ assert.deepEqual(Array.from(lessonCtx.window.WIKI_DOCS[dec24.docId].sourceTopics
 const dec28=lessonsByMonth.get('2026-12').find(day=>day.date==='2026-12-28');
 assert.equal(entries.get(dec28.date).title,'BC414');
 assert.match(dec28.scheduleSummary,/BC414 Unit 1.*UPDATE.*MODIFY.*DELETE.*SY-SUBRC.*SY-DBCNT/);
+const dec29=lessonsByMonth.get('2026-12').find(day=>day.date==='2026-12-29');
+assert.equal(entries.get(dec29.date).title,'BC414');
+assert.match(dec29.scheduleSummary,/New Syntax.*VALUE #\( \)/);
 const dec30=lessonsByMonth.get('2026-12').find(day=>day.date==='2026-12-30');
 assert.equal(entries.get(dec30.date).title,'BC401');
 assert.match(dec30.scheduleSummary,/BC414 Unit 6.*SNRO.*BC401 Unit 2.*CREATE OBJECT.*Functional Method.*READ-ONLY/);

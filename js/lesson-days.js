@@ -265,6 +265,12 @@
       from('bc414-01', 'DELETE로 DB Table의 행 삭제하기'),
       from('bc414-01', 'UPDATE · MODIFY · DELETE 실행 결과 확인하기')
     ]},
+    {date: '2026-12-29', source: '261229 화요일.md',
+     scheduleSummary: 'New Syntax · Internal Table · VALUE #( )로 여러 행 한 번에 넣기 · BASE',
+     summary: 'New Syntax인 [[unit-05|VALUE #( )]]로 Internal Table에 여러 행을 한 번에 넣는 방법을 정리했습니다. APPEND와의 차이와 기존 행을 유지하는 방법도 비교합니다.',
+     sections: [
+      from('unit-05', 'VALUE #( )로 여러 행 한 번에 넣기 (New Syntax)')
+    ]},
     {date: '2026-12-30', source: '261230 수요일.md',
      scheduleSummary: 'BC414 Unit 6 · Number Range Object · SNRO · BC401 Unit 2 · Local Class · CREATE OBJECT · Instance / Static Method · Functional Method · READ-ONLY',
      summary: '[[bc414-06|BC414 Unit 6]]에서 겹치지 않는 번호를 발급하는 Number Range Object를 만들었습니다. [[bc401-02|BC401 Unit 2]]에서는 Local Class를 작성하고 Object를 생성해 Method와 Attribute에 접근하는 방법을 정리했습니다.',

@@ -2676,17 +2676,17 @@ body:not(.authenticated) .app-layout {
   color: #a5f3fc;
 }
 
-.step-num-badge.is-bc401,
 .unit-meta-pill.is-bc401 {
   background: rgba(190, 24, 93, 0.1);
   border-color: transparent;
   color: #9d174d;
 }
 
-:root[data-theme="dark"] .step-num-badge.is-bc401,
+/* The sidebar stays navy in both themes, so its badge always uses the light tone. */
+.step-num-badge.is-bc401,
 :root[data-theme="dark"] .unit-meta-pill.is-bc401 {
-  background: rgba(249, 168, 212, 0.14);
-  color: #fbcfe8;
+  background: rgba(255, 158, 196, 0.16);
+  color: #ffa6c9;
 }
 
 .unit-meta-pill.is-exercise {
