@@ -1,4 +1,4 @@
-/** 2026-11-11 ~ 12-30 수업 필기와 교재 목차를 BC400 (Unit 1–7 · 13) · BC430 ABAP Dictionary (Unit 1–9) · BC410 Screen Program (Unit 1–6) · BC405 Programming ABAP Reports (Unit 1–5 · 7–8) · BC414 Programming Database Updates (Unit 1–10) · BC401 ABAP Objects (Unit 1–14) 구조로 정리한 문서. */
+/** 2026-11-11 ~ 12-31 수업 필기와 교재 목차를 BC400 (Unit 1–7 · 13) · BC430 ABAP Dictionary (Unit 1–9) · BC410 Screen Program (Unit 1–6) · BC405 Programming ABAP Reports (Unit 1–5 · 7–8) · BC414 Programming Database Updates (Unit 1–10) · BC401 ABAP Objects (Unit 1–14) 구조로 정리한 문서. */
 (function () {
   const docs = window.WIKI_DOCS;
   const raw = {};
@@ -5410,6 +5410,94 @@ gv_fuel = go_vehicle1->get_fuel( ) + go_vehicle2->get_fuel( ).`;
 
 gv_make   = go_vehicle1->mv_make.
 gv_number = lcl_vehicle=>gv_n_o_vehicle.`;
+  // 12/31: Constructors extend the same LCL_VEHICLE; Inheritance uses a small Report of its own.
+  const constructorDefinition = `* DEFINITION의 PUBLIC SECTION에 추가
+    METHODS constructor
+      IMPORTING  iv_make  TYPE string
+                 iv_model TYPE string
+      EXCEPTIONS no_vehicle.`;
+  const constructorMethod = `* IMPLEMENTATION에 추가
+  METHOD constructor.
+    SELECT COUNT(*)
+      FROM svehicle
+      WHERE make  = iv_make
+        AND model = iv_model.
+    IF sy-subrc <> 0.
+      RAISE no_vehicle.
+    ELSE.
+      mv_make  = iv_make.
+      mv_model = iv_model.
+    ENDIF.
+
+    ADD 1 TO gv_n_o_vehicle.
+  ENDMETHOD.`;
+  const constructorCreate = `  CREATE OBJECT go_vehicle1
+    EXPORTING
+      iv_make    = 'Audi'
+      iv_model   = 'i8'
+    EXCEPTIONS
+      no_vehicle = 1
+      OTHERS     = 2.
+  IF sy-subrc = 0.
+    APPEND go_vehicle1 TO gt_vehicles.
+  ENDIF.`;
+  const selfReference = `  METHOD set_attributes.
+    me->mv_make  = iv_make.
+    me->mv_model = iv_model.
+  ENDMETHOD.`;
+  const staticDefinition = `  PUBLIC SECTION.
+    CLASS-DATA gv_max_vehicle TYPE i.
+    CLASS-METHODS class_constructor.`;
+  const staticMethod = `  METHOD class_constructor.
+    gv_max_vehicle = 100.
+  ENDMETHOD.`;
+  const inheritanceReport = `REPORT zabap_f##_##.
+
+*Super Class
+CLASS lcl_vehicle DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS class_constructor.
+    METHODS constructor IMPORTING iv_make TYPE string.
+  PROTECTED SECTION.
+    DATA mv_make TYPE string.
+ENDCLASS.
+
+*Sub Class
+CLASS lcl_truck DEFINITION INHERITING FROM lcl_vehicle.
+  PUBLIC SECTION.
+    CLASS-METHODS class_constructor.
+    METHODS constructor IMPORTING iv_make TYPE string.
+ENDCLASS.
+
+CLASS lcl_vehicle IMPLEMENTATION.
+  METHOD class_constructor.
+    WRITE / '1. Super Class - Static Constructor'.
+  ENDMETHOD.
+  METHOD constructor.
+    WRITE / '4. Super Class - Instance Constructor'.
+    mv_make = iv_make.
+  ENDMETHOD.
+ENDCLASS.
+
+CLASS lcl_truck IMPLEMENTATION.
+  METHOD class_constructor.
+    WRITE / '2. Sub Class - Static Constructor'.
+  ENDMETHOD.
+  METHOD constructor.
+    WRITE / '3. Sub Class - Instance Constructor 시작'.
+    super->constructor( iv_make = iv_make ).
+    WRITE: / '3. Sub Class - Instance Constructor 계속', mv_make.
+  ENDMETHOD.
+ENDCLASS.
+
+DATA go_truck TYPE REF TO lcl_truck.
+
+START-OF-SELECTION.
+  CREATE OBJECT go_truck
+    EXPORTING
+      iv_make = 'Volvo'.`;
+  const constructorTitle = 'CONSTRUCTOR로 Object를 만들면서 값 넣기';
+  const staticTitle = 'CLASS_CONSTRUCTOR로 Static Attribute 초기화하기';
   const defineTitle = 'LCL_VEHICLE의 DEFINITION과 IMPLEMENTATION 작성하기';
   const createTitle = 'CREATE OBJECT로 Object 생성하고 Reference Variable에 담기';
   const callTitle = 'Object로 Instance Method, Class로 Static Method 호출하기';
@@ -5485,6 +5573,95 @@ gv_number = lcl_vehicle=>gv_n_o_vehicle.`;
               body: '앞의 `LCL_VEHICLE`은 두 Attribute를 PRIVATE SECTION에 선언했습니다. 위 코드를 쓰려면 PRIVATE SECTION의 선언을 지우고 PUBLIC SECTION에 READ-ONLY로 선언하세요. READ-ONLY는 PUBLIC SECTION에서만 쓸 수 있습니다.' }
           ] }
       ]
+    },
+    83: {
+      title: constructorTitle, status: '실습 정리 · CONSTRUCTOR', desc: 'CONSTRUCTOR · RAISE · me->',
+      aliases: ['CONSTRUCTOR Method', 'RAISE no_vehicle', 'SVEHICLE'],
+      blocks: [
+        text('**CONSTRUCTOR**는 `CREATE OBJECT`를 실행할 때 자동으로 실행되는 Instance Method입니다. `set_attributes`를 따로 호출하지 않아도 Object를 만들면서 값을 넣을 수 있습니다.'),
+        { type: 'practice', title: constructorTitle, steps: [
+          { step: '1', where: 'Report · DEFINITION의 PUBLIC SECTION', action: 'CONSTRUCTOR 선언', detail: '이름은 반드시 CONSTRUCTOR로 쓰세요. 받을 값은 IMPORTING, 만들지 못한 이유는 EXCEPTIONS에 적습니다.', code: constructorDefinition },
+          { step: '2', where: 'Report · IMPLEMENTATION', action: '값을 확인하고 Attribute에 저장', detail: '조건에 맞지 않으면 RAISE로 끝내고, 맞으면 받은 값을 Attribute에 넣으세요.', code: constructorMethod },
+          { step: '3', where: 'Report · START-OF-SELECTION', action: 'CREATE OBJECT에서 값 전달', detail: 'EXPORTING으로 값을 넘기고 바로 다음에 SY-SUBRC를 확인하세요. 0일 때만 Internal Table에 추가합니다.', code: constructorCreate }
+        ] },
+        code('CONSTRUCTOR · DEFINITION에 선언', constructorDefinition),
+        code('CONSTRUCTOR · IMPLEMENTATION에 구현', constructorMethod),
+        code('CONSTRUCTOR · CREATE OBJECT에서 값 전달', constructorCreate),
+        { type: 'callout', style: 'warning', title: 'RAISE 조건을 필기와 다르게 적었어요',
+          body: '필기에는 `IF sy-subrc = 0.`일 때 `RAISE no_vehicle.`로 되어 있습니다. 이대로면 SVEHICLE에 **있는** 차량일 때 예외가 발생합니다. 예외 이름이 `no_vehicle`이므로 없는 차량일 때 발생하도록 `<> 0`으로 적었습니다. 이미 있는 차량을 막는 과제라면 `= 0`이 맞습니다.' },
+        text('**필기 보완** · 예외가 발생하면 Object가 생성되지 않아 `go_vehicle1`은 비어 있습니다. 이 상태로 Method를 호출하면 [[abap-error-guide|OBJECTS_OBJREF_NOT_ASSIGNED]]가 발생합니다.',
+          'CONSTRUCTOR에 필수 Parameter를 넣으면 앞에서 쓴 `CREATE OBJECT go_vehicle1.`에도 값을 넘겨야 합니다. `set_attributes`를 남겨 둔다면 그 안의 `ADD 1 TO gv_n_o_vehicle.`은 지우세요. 두 곳에 있으면 Object 하나를 2로 셉니다.')
+      ],
+      more: [
+        { title: 'Self Reference · me->로 자기 Object 가리키기', aliases: ['Self Reference', 'me->'],
+          blocks: [
+            text('`me->`는 지금 실행 중인 Object 자신을 가리킵니다. Instance Method 안에서 자기 Attribute나 Method 앞에 씁니다.'),
+            code('Self Reference · me->로 Attribute 접근', selfReference),
+            text('**필기 보완** · 필기에는 `me->`만 있어 예제를 덧붙였습니다. `mv_make`와 `me->mv_make`는 같은 Attribute입니다. Method 안에 이름이 같은 변수나 Parameter가 있을 때는 `me->`를 붙여야 Attribute를 가리킵니다.')
+          ] }
+      ]
+    },
+    95: {
+      title: staticTitle, status: '실습 정리 · CLASS_CONSTRUCTOR', desc: 'Static Constructor · CLASS_CONSTRUCTOR',
+      aliases: ['Static Constructor', 'CLASS_CONSTRUCTOR'],
+      blocks: [
+        text('**Static Constructor**는 Class의 첫 Object를 만들거나 Static Attribute·Static Method에 처음 접근하기 전에 자동으로 실행됩니다. 같은 Internal Session에서 한 번만 실행되므로 모든 Object가 함께 쓰는 값을 초기화할 때 사용합니다.'),
+        table(['비교', 'CONSTRUCTOR', 'CLASS_CONSTRUCTOR'], [
+          ['실행 시점', 'Object를 생성할 때마다', 'Class에 처음 접근하기 전 한 번'],
+          ['초기화 대상', '각 Object의 Instance Attribute', 'Class가 함께 쓰는 Static Attribute'],
+          ['선언', '`METHODS constructor`', '`CLASS-METHODS class_constructor`'],
+          ['Parameter · Exception', 'IMPORTING과 EXCEPTIONS 선언 가능', '선언할 수 없음'],
+          ['첫 Object를 만들 때', '나중에 실행', '먼저 실행']
+        ]),
+        { type: 'practice', title: staticTitle, steps: [
+          { step: '1', where: 'Report · DEFINITION의 PUBLIC SECTION', action: 'Static Attribute와 CLASS_CONSTRUCTOR 선언', detail: 'CLASS_CONSTRUCTOR에는 Parameter나 Exception을 적지 않습니다.', code: staticDefinition },
+          { step: '2', where: 'Report · IMPLEMENTATION', action: '처음 넣을 값 작성', detail: 'Static Attribute에만 값을 넣으세요. Instance Attribute에는 접근할 수 없습니다.', code: staticMethod },
+          { step: '3', where: 'Report · START-OF-SELECTION', action: 'Static Attribute 출력', detail: 'CLASS_CONSTRUCTOR를 직접 호출하지 말고 Static Attribute를 읽어 값이 들어 있는지 확인하세요.', code: 'WRITE: / lcl_vehicle=>gv_max_vehicle.' }
+        ] },
+        code('CLASS_CONSTRUCTOR · DEFINITION에 선언', staticDefinition),
+        code('CLASS_CONSTRUCTOR · IMPLEMENTATION에 구현', staticMethod),
+        code('CLASS_CONSTRUCTOR · 첫 접근으로 확인', 'WRITE: / lcl_vehicle=>gv_max_vehicle.'),
+        text('첫 접근 전에 CLASS_CONSTRUCTOR가 실행되어 100이 출력됩니다. 이후 Object를 더 만들어도 다시 실행되지 않습니다. Super Class가 있을 때의 순서는 [[bc401-03|Constructor 실행 순서]]에서 이어집니다.')
+      ]
+    },
+    118: {
+      title: 'Inheritance · super->constructor로 Super Class 초기화하기', status: '실습 정리 · Constructor · PROTECTED SECTION', desc: 'INHERITING FROM · super->constructor · PROTECTED SECTION',
+      aliases: ['INHERITING FROM', 'super->constructor', 'Super Class', 'Sub Class'],
+      blocks: [
+        text('**Inheritance**는 Super Class(부모)의 Attribute와 Method를 Sub Class(자식)가 물려받는 것입니다. Sub Class의 DEFINITION에 `INHERITING FROM`을 적습니다.'),
+        table(['하려는 일', '구문', '위치'], [
+          ['Super Class 지정', '`CLASS lcl_truck DEFINITION INHERITING FROM lcl_vehicle.`', 'Sub Class의 DEFINITION'],
+          ['Super Class의 CONSTRUCTOR 호출', '`super->constructor( iv_make = iv_make ).`', 'Sub Class의 CONSTRUCTOR']
+        ]),
+        text('Sub Class에 CONSTRUCTOR를 직접 만들면 그 안에서 `super->constructor( )`를 꼭 호출해야 합니다. 이 호출이 끝나야 Sub Class에서 Instance Attribute를 사용할 수 있습니다.'),
+        { type: 'callout', style: 'point', title: 'Object는 Sub Class의 것 하나만 생겨요',
+          body: '필기의 “부모 Class에 object가 생성되면 자식 Class에도 자동으로 생성됨”은 방향을 바꿔 이해하세요. **Sub Class Object를 만들면** Super Class의 CONSTRUCTOR도 실행되어 물려받은 부분까지 초기화됩니다. Super Class Object만 만들면 Sub Class에는 아무 일도 일어나지 않습니다.' },
+        text('**필기 보완** · `INHERITING FROM` 구문과 Sub Class 이름 `LCL_TRUCK`은 필기의 `super->constructor`를 실행해 보도록 덧붙였습니다. Class의 기본 구조는 [[bc401-02|LCL_VEHICLE의 DEFINITION과 IMPLEMENTATION 작성하기]]에서 확인하세요.')
+      ],
+      more: [
+        { title: 'Inheritance · Constructor 실행 순서 확인하기', aliases: ['Constructor 실행 순서', 'Inheritance Constructor 순서'],
+          blocks: [
+            text('Sub Class의 첫 Object를 만들면 아래 순서로 실행됩니다.'),
+            table(['순서', 'Class', '실행되는 Constructor'], [
+              ['1', 'Super Class(부모)', 'Static Constructor'],
+              ['2', 'Sub Class(자식)', 'Static Constructor'],
+              ['3', 'Sub Class(자식)', 'Instance Constructor 시작'],
+              ['4', 'Super Class(부모)', 'Instance Constructor'],
+              ['다시 3', 'Sub Class(자식)', '`super->constructor( )` 다음 줄부터 계속']
+            ]),
+            text('필기의 “3, 4 교차순환”은 Sub Class의 CONSTRUCTOR가 먼저 시작하고, `super->constructor( )`에서 Super Class로 갔다가 다시 돌아온다는 뜻입니다. 두 번째 Object부터는 1과 2가 실행되지 않습니다.'),
+            code('Inheritance · Constructor 실행 순서 Report', inheritanceReport)
+          ] },
+        { title: 'PROTECTED SECTION · Sub Class까지 접근 허용하기', aliases: ['PROTECTED SECTION', 'Protected Attribute'],
+          blocks: [
+            table(['선언한 위치', '자신의 Class', 'Sub Class', 'Class 밖'], [
+              ['PUBLIC SECTION', '접근 가능', '접근 가능', '접근 가능'],
+              ['PROTECTED SECTION', '접근 가능', '접근 가능', '접근 불가'],
+              ['PRIVATE SECTION', '접근 가능', '접근 불가', '접근 불가']
+            ]),
+            text('Sub Class에서 써야 하지만 밖에는 숨길 Attribute와 Method를 PROTECTED SECTION에 선언합니다. 위 Report에서 `LCL_TRUCK`이 `mv_make`를 읽을 수 있는 이유도 Super Class가 PROTECTED SECTION에 선언했기 때문입니다.')
+          ] }
+      ]
     }
   };
   const printedUnitId = (prefix, number) => prefix + '-' + String(number).padStart(2, '0');
@@ -5537,8 +5714,9 @@ gv_number = lcl_vehicle=>gv_n_o_vehicle.`;
   }
   for (const unit of bc401Units) {
     putPrintedUnit('BC401', 'O', 'ABAP Objects', bc401NotesByPage, unit,
-      unit[0] === 1 ? ['BC401 ABAP Objects'] : unit[0] === 2 ? ['LCL_VEHICLE', 'Functional Method', 'READ-ONLY Attribute'] : [],
-      unit[0] === 2 ? '12/30' : '');
+      unit[0] === 1 ? ['BC401 ABAP Objects'] : unit[0] === 2 ? ['LCL_VEHICLE', 'Functional Method', 'READ-ONLY Attribute', 'Static Constructor', 'Self Reference']
+        : unit[0] === 3 ? ['INHERITING FROM', 'super->constructor', 'PROTECTED SECTION'] : [],
+      unit[0] === 2 ? '12/30 · 12/31' : unit[0] === 3 ? '12/31' : '');
   }
 
   const unitOrder = [

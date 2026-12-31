@@ -253,6 +253,9 @@ assert.match(dec29.scheduleSummary,/New Syntax.*VALUE #\( \)/);
 const dec30=lessonsByMonth.get('2026-12').find(day=>day.date==='2026-12-30');
 assert.equal(entries.get(dec30.date).title,'BC401');
 assert.match(dec30.scheduleSummary,/BC414 Unit 6.*SNRO.*BC401 Unit 2.*CREATE OBJECT.*Functional Method.*READ-ONLY/);
+const dec31=lessonsByMonth.get('2026-12').find(day=>day.date==='2026-12-31');
+assert.equal(entries.get(dec31.date).title,'BC401');
+assert.match(dec31.scheduleSummary,/BC401 Unit 2.*CONSTRUCTOR.*CLASS_CONSTRUCTOR.*Self Reference.*Unit 3.*Inheritance.*PROTECTED SECTION/);
 for(const [ym,monthDays] of lessonsByMonth){
   lessonListeners['#scheduleMonth:change']({target:{value:ym}});
   lessonListeners['view-calendar:click']();

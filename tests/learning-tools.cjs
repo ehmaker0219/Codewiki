@@ -279,8 +279,9 @@ for (const [i, [page, lessons, exercises]] of bc414Pages.entries()) {
 for (const [term, id] of [['SAP Locking','bc414-03'], ['Cluster Tables','bc414-09'], ['Program-Controlled Program Calls','bc414-10']]) {
   assert.ok(tools.search(index, term).some(hit => hit.doc.id === id), term);
 }
-// Only the BC401 Lessons taught on 12/30 are open; everything else stays pending.
-const bc401Taught = new Set([39, 60, 71]);
+// Only the BC401 Lessons taught on 12/30 and 12/31 are open; everything else stays pending.
+const bc401Taught = new Set([39, 60, 71, 83, 95, 118]);
+const bc401Dates = { 'bc401-02': ['2026-12-30', '2026-12-31'], 'bc401-03': ['2026-12-31'] };
 const bc401Pages = [
   [1, [3,15], [27]], [37, [39,60,71,83,95], [53,67,77,87,99]], [117, [118,137,146,157], [127,141,151,161]],
   [177, [178,193,204], [183,197,207]], [227, [228,250], [237,251]], [265, [266,287,303], [277,291]],
@@ -297,7 +298,7 @@ for (const [i, [page, lessons, exercises]] of bc401Pages.entries()) {
   assert.equal(doc.categoryId, 'abap-bc401');
   assert.equal(doc.unitMeta.page, page, id);
   assert.ok(doc.sectionTabs.every(tab => Boolean(tab.pending) !== bc401Taught.has(Number(tab.page.slice(3)))), id);
-  assert.deepEqual(Array.from(doc.lessonDates), id === 'bc401-02' ? ['2026-12-30'] : [], id);
+  assert.deepEqual(Array.from(doc.lessonDates), bc401Dates[id] || [], id);
   assert.ok(doc.unitMeta.contents.every(entry => (entry.status !== '준비 중') === bc401Taught.has(entry.page)), id);
   assert.ok(JSON.stringify(docs['welcome-abap']).includes('[[' + id + '|'), id);
   assert.ok(JSON.stringify(bc401Contents[i + 1]).includes('[[' + id + '|'), id);
@@ -795,6 +796,23 @@ assert.ok(tools.search(index, 'SNRO').some(hit => hit.doc.id === 'sap-tcode-refe
 const vehicleReport = dec30.sections[3].blocks.find(b => b.label === 'LCL_VEHICLE · 전체 Report').code;
 assert.match(vehicleReport, /^REPORT zabap_f##_##\.[\s\S]*CLASS lcl_vehicle DEFINITION\.[\s\S]*CLASS lcl_vehicle IMPLEMENTATION\.[\s\S]*START-OF-SELECTION\.[\s\S]*CREATE OBJECT go_vehicle1\.[\s\S]*lcl_vehicle=>display_n_o_vehicle\.$/);
 assert.doesNotMatch(JSON.stringify(dec30), /codewiki-rich-v1|codewiki-table-v1|studyImage|수업 필기 준비 중|\[보강/);
+const dec31 = docs['lesson-2026-12-31'];
+assert.equal(dec31.title, '2026-12-31 (목)');
+assert.equal(dec31.sourceFile, '261231 목요일.md');
+assert.deepEqual(Array.from(dec31.sourceTopics), ['bc401-02', 'bc401-03']);
+for (const [term, id, i] of [['CONSTRUCTOR Method', 'bc401-02', 0], ['CLASS_CONSTRUCTOR', 'bc401-02', 1], ['me->', 'bc401-02', 2],
+  ['super->constructor', 'bc401-03', 3], ['Constructor 실행 순서', 'bc401-03', 4], ['PROTECTED SECTION', 'bc401-03', 5]]) {
+  const hits = tools.search(index, term);
+  for (const target of [docs[id], dec31]) {
+    assert.equal(hits.find(hit => hit.doc.id === target.id)?.sectionTitle, dec31.sections[i].title, term + ' in ' + target.id);
+  }
+}
+const constructorCode = dec31.sections[0].blocks.find(b => b.label === 'CONSTRUCTOR · IMPLEMENTATION에 구현').code;
+assert.match(constructorCode, /IF sy-subrc <> 0\.\s+RAISE no_vehicle\./);
+const inheritanceCode = dec31.sections[4].blocks.find(b => b.type === 'code').code;
+assert.match(inheritanceCode, /^REPORT zabap_f##_##\.[\s\S]*INHERITING FROM lcl_vehicle\.[\s\S]*super->constructor\( iv_make = iv_make \)\.[\s\S]*CREATE OBJECT go_truck/);
+assert.ok(['Ctrl + U', 'Ctrl + L'].every(key => JSON.stringify(docs['sap-gui-shortcuts']).includes(key)));
+assert.doesNotMatch(JSON.stringify(dec31), /codewiki-rich-v1|codewiki-table-v1|studyImage|수업 필기 준비 중/);
 const retrieval = docs['bc405-07'];
 assert.equal(dec23.title, '2026-12-23 (수)');
 assert.equal(dec23.sourceFile, '261223 수요일.md');

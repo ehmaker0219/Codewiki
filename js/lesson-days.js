@@ -281,6 +281,17 @@
       from('bc401-02', 'Object로 Instance Method, Class로 Static Method 호출하기'),
       from('bc401-02', 'Functional Method · RETURNING으로 값 하나 돌려받기'),
       from('bc401-02', 'Attribute 접근법 · READ-ONLY로 읽기만 허용하기')
+    ]},
+    {date: '2026-12-31', source: '261231 목요일.md',
+     scheduleSummary: 'BC401 Unit 2 · CONSTRUCTOR · CLASS_CONSTRUCTOR · Self Reference · Unit 3 · Inheritance · Constructor 실행 순서 · PROTECTED SECTION',
+     summary: '[[bc401-02|BC401 Unit 2]]에서 Object를 만들면서 값을 넣는 CONSTRUCTOR와 Class에서 한 번만 실행되는 CLASS_CONSTRUCTOR를 정리했습니다. [[bc401-03|BC401 Unit 3]]에서는 Inheritance와 Constructor 실행 순서, PROTECTED SECTION을 다룹니다. 필기의 Ctrl + U · Ctrl + L · Ctrl + N은 [[sap-gui-shortcuts|SAP GUI · ABAP 단축키]]에 있습니다.',
+     sections: [
+      from('bc401-02', 'CONSTRUCTOR로 Object를 만들면서 값 넣기'),
+      from('bc401-02', 'CLASS_CONSTRUCTOR로 Static Attribute 초기화하기'),
+      from('bc401-02', 'Self Reference · me->로 자기 Object 가리키기'),
+      from('bc401-03', 'Inheritance · super->constructor로 Super Class 초기화하기'),
+      from('bc401-03', 'Inheritance · Constructor 실행 순서 확인하기'),
+      from('bc401-03', 'PROTECTED SECTION · Sub Class까지 접근 허용하기')
     ]}
   ];
   // Dates are rebuilt from explicit source associations, including split topics.

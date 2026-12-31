@@ -11,6 +11,53 @@
       placement: "번호가 필요한 위치에서 저장하기 전에 호출하세요.",
       requirements: "<OBJECT_NAME>을 본인이 만든 Number Range Object 이름으로 바꾸세요. GV_NUMBER의 길이는 Number Length Domain에 맞추세요."
     },
+    "CONSTRUCTOR · DEFINITION에 선언": {
+      input: "선언만 추가하므로 입력값은 없습니다.",
+      expected: "IMPLEMENTATION까지 작성하면 문법 검사를 통과합니다.",
+      placement: "LCL_VEHICLE DEFINITION의 PUBLIC SECTION에 넣으세요.",
+      requirements: "앞에서 만든 LCL_VEHICLE이 필요합니다."
+    },
+    "CONSTRUCTOR · IMPLEMENTATION에 구현": {
+      input: "CREATE OBJECT에서 넘긴 IV_MAKE와 IV_MODEL을 사용합니다.",
+      expected: "SVEHICLE에 있는 차량이면 Attribute에 값이 들어가고 GV_N_O_VEHICLE이 1 늘어납니다. 없으면 no_vehicle 예외가 발생합니다.",
+      placement: "LCL_VEHICLE IMPLEMENTATION에 넣으세요.",
+      requirements: "수업 시스템의 SVEHICLE Table에 MAKE와 MODEL 필드가 있어야 합니다. SE11에서 먼저 확인하세요."
+    },
+    "CONSTRUCTOR · CREATE OBJECT에서 값 전달": {
+      input: "필기의 Audi와 i8을 넘깁니다.",
+      expected: "SVEHICLE에 같은 차량이 있으면 SY-SUBRC가 0이고 GT_VEHICLES에 한 행이 추가됩니다. 없으면 SY-SUBRC가 1이고 GO_VEHICLE1은 비어 있습니다.",
+      placement: "START-OF-SELECTION에서 기존 CREATE OBJECT go_vehicle1. 대신 넣으세요.",
+      requirements: "GO_VEHICLE1과 GT_VEHICLES 선언이 필요합니다. SE16에서 SVEHICLE에 있는 값을 확인해 넣으세요."
+    },
+    "Self Reference · me->로 Attribute 접근": {
+      input: "SET_ATTRIBUTES를 호출할 때 넘긴 IV_MAKE와 IV_MODEL을 사용합니다.",
+      expected: "Method를 호출한 Object의 MV_MAKE와 MV_MODEL에 값이 들어갑니다.",
+      placement: "LCL_VEHICLE IMPLEMENTATION의 기존 set_attributes를 바꾸세요.",
+      requirements: "me->는 Instance Method 안에서만 쓸 수 있습니다. 차량 수는 CONSTRUCTOR에서 세는 상태를 기준으로 합니다."
+    },
+    "CLASS_CONSTRUCTOR · DEFINITION에 선언": {
+      input: "선언만 추가하므로 입력값은 없습니다.",
+      expected: "IMPLEMENTATION까지 작성하면 문법 검사를 통과합니다.",
+      placement: "LCL_VEHICLE DEFINITION에 이미 있는 PUBLIC SECTION 안에 두 선언을 넣으세요.",
+      requirements: "CLASS_CONSTRUCTOR는 PUBLIC SECTION에 선언해야 합니다."
+    },
+    "CLASS_CONSTRUCTOR · IMPLEMENTATION에 구현": {
+      input: "입력값은 받을 수 없습니다.",
+      expected: "Class에 처음 접근하기 전에 GV_MAX_VEHICLE이 100이 됩니다.",
+      placement: "LCL_VEHICLE IMPLEMENTATION에 넣으세요.",
+      requirements: "GV_MAX_VEHICLE을 CLASS-DATA로 선언해야 합니다."
+    },
+    "CLASS_CONSTRUCTOR · 첫 접근으로 확인": {
+      input: "입력 화면 없이 F8로 실행합니다.",
+      expected: "100이 출력됩니다.",
+      placement: "START-OF-SELECTION에 넣으세요.",
+      requirements: "CLASS_CONSTRUCTOR 선언과 구현이 모두 필요합니다."
+    },
+    "Inheritance · Constructor 실행 순서 Report": {
+      input: "입력 화면 없이 F8로 실행합니다.",
+      expected: "1 → 2 → 3 시작 → 4 → 3 계속 순서로 다섯 줄이 출력되고 마지막 줄에 Volvo가 함께 나옵니다.",
+      requirements: "DB Table은 사용하지 않습니다. 앞의 LCL_VEHICLE Report와 별도 Program으로 만드세요."
+    },
     "LCL_VEHICLE · DEFINITION과 IMPLEMENTATION": {
       input: "Class만 작성한 상태라 입력값은 없습니다.",
       expected: "문법 검사를 통과합니다. Object를 생성해 Method를 호출하기 전에는 출력이 없습니다.",

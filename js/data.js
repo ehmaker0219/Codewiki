@@ -150,6 +150,8 @@ window.WIKI_DOCS = {
             ["Shift + F1", "Pretty Printer", "들여쓰기와 코드 형식 정리"],
             ["Ctrl + ,", "주석 처리", "선택한 코드 줄을 주석으로 전환"],
             ["Ctrl + .", "주석 해제", "선택한 코드 줄의 주석 해제"],
+            ["Ctrl + U", "대문자로 변경", "선택한 코드를 대문자로 변경"],
+            ["Ctrl + L", "소문자로 변경", "선택한 코드를 소문자로 변경"],
             ["Ctrl + Shift + F9", "Technical Settings", "SE11 Transparent Table 화면에서 Data Class · Size Category · Buffering 설정 열기"],
       ["F5", "Text Elements", "Text Element 화면으로 이동 · 해당 편집기 화면 기준"],
       ["F6", "Dictionary/Program Fields", "SE51 Screen Painter Layout Editor에서 Table · View · Program 필드를 화면에 가져오기 · [[bc405-05|ALV List에 Button 넣기]]의 상세 Screen에서 Get from Program 사용"]
@@ -169,7 +171,7 @@ window.WIKI_DOCS = {
     id: "welcome-abap", track: "abap", isHome: true, stepNum: "",
     title: "코드위키: 대문", subtitle: "BC401 · BC414 · BC405 · BC410 · BC430 · BC400 교재 중심 학습 위키",
     categoryId: "", aliases: [], tcodes: [], specs: {},
-    summary: "12월 30일에는 **BC414** [[bc414-06|SNRO에서 Number Range Object 만들기]]를 배우고 **BC401** [[bc401-02|Fundamental Object-Oriented Syntax]]를 시작했습니다. Local Class를 만들고 [[bc401-02|CREATE OBJECT로 Object 생성하고 Reference Variable에 담기]]까지 이어 보세요. DB Table의 행을 바꾸는 방법은 [[bc414-01|DB UPDATE]]·[[bc414-01|DB MODIFY]]·[[bc414-01|DB DELETE]]에 있습니다. **BC405** 수업은 Unit 1–5와 7–8까지 마쳤습니다.",
+    summary: "12월 31일에는 **BC401**에서 [[bc401-02|CONSTRUCTOR로 Object를 만들면서 값 넣기]]와 [[bc401-03|Inheritance]]를 배웠습니다. 처음이라면 [[bc401-02|CREATE OBJECT로 Object 생성하고 Reference Variable에 담기]]부터 보세요. 겹치지 않는 번호를 발급하는 방법은 [[bc414-06|SNRO에서 Number Range Object 만들기]]에 있습니다. DB Table의 행을 바꾸는 방법은 [[bc414-01|DB UPDATE]]·[[bc414-01|DB MODIFY]]·[[bc414-01|DB DELETE]]에 있습니다. **BC405** 수업은 Unit 1–5와 7–8까지 마쳤습니다.",
     sections: [
       { title: "교재 Unit별 학습 목차", blocks: [] },
       { title: "자주 찾는 문서", blocks: [

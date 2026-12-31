@@ -867,6 +867,20 @@
       ['Reference Variable 선언', 'Class 다음 · 선언부', 'TYPE REF TO 뒤에 사용할 Class 이름을 적으세요.', 'DATA … TYPE REF TO …'],
       ['Object 생성', '실행부 · Method 호출 전', '선언한 변수에 Object를 생성한 뒤 Method를 호출하세요.', 'CREATE OBJECT …']
     ], { scope: 'both' });
+  practiceGuide('bc401-02', 'CONSTRUCTOR로 Object를 만들면서 값 넣기',
+    ['CONSTRUCTOR', 'Instance Constructor', 'Object 생성과 동시에 값 넣기', 'RAISE'],
+    /^(?!.*(?:class_?constructor|static)).*constructor|(?:object|객체)(?:를)?(?:생성|만들).*(?:동시에|하면서|면서).*값/i, [
+      ['CONSTRUCTOR 선언', 'DEFINITION · PUBLIC SECTION', '받을 값은 IMPORTING, 만들지 못한 이유는 EXCEPTIONS에 적으세요.', 'METHODS constructor IMPORTING …'],
+      ['값 확인과 저장', 'IMPLEMENTATION · METHOD constructor', '조건에 맞지 않으면 RAISE로 끝내고 맞으면 Attribute에 저장하세요.', 'RAISE …'],
+      ['Object를 만들며 값 전달', '실행부 · CREATE OBJECT', 'EXPORTING으로 값을 넘기고 바로 다음에 반환 코드를 확인하세요.', 'CREATE OBJECT … EXPORTING …']
+    ], { scope: 'both' });
+  practiceGuide('bc401-02', 'CLASS_CONSTRUCTOR로 Static Attribute 초기화하기',
+    ['CLASS_CONSTRUCTOR', 'Static Constructor', 'Static Attribute 초기화'],
+    /class_?constructor|staticconstructor|staticattribute(?:를)?초기화/i, [
+      ['CLASS_CONSTRUCTOR 선언', 'DEFINITION · PUBLIC SECTION', '함께 쓸 Static Attribute와 Parameter 없는 Method를 선언하세요.', 'CLASS-METHODS …'],
+      ['처음 넣을 값 작성', 'IMPLEMENTATION · 같은 이름의 METHOD', 'Static Attribute에 처음 넣을 값을 작성하세요.'],
+      ['초기화 결과 확인', '실행부 · 첫 접근 위치', '직접 호출하지 말고 Static Attribute를 읽어 값을 확인하세요.', '…=>…']
+    ], { scope: 'both' });
 
   // Screen Program
   const pbo = 'Flow Logic · PBO';

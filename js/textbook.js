@@ -340,7 +340,7 @@
     docs['welcome-abap'].sections[0].blocks = [
       { type: 'text', paragraphs: [
         '**BC401 · ABAP Objects · 12/30 시작**',
-        '[[abap-textbook|BC401 한눈에 보기]]에서 Unit 14개와 Lesson 32개, Exercise 29개의 페이지를 확인하세요. 12/30에는 Unit 2의 [[bc401-02|LCL_VEHICLE의 DEFINITION과 IMPLEMENTATION 작성하기]]부터 Object 생성, Method 호출, Attribute 접근까지 배웠습니다. 앞서 배운 Class와 Method는 [[unit-04|ABAP 모듈화 기법]]에서 볼 수 있습니다.'
+        '[[abap-textbook|BC401 한눈에 보기]]에서 Unit 14개와 Lesson 32개, Exercise 29개의 페이지를 확인하세요. 12/30에는 Unit 2의 [[bc401-02|LCL_VEHICLE의 DEFINITION과 IMPLEMENTATION 작성하기]]부터 Object 생성, Method 호출, Attribute 접근까지 배웠습니다. 12/31에는 [[bc401-02|CONSTRUCTOR로 Object를 만들면서 값 넣기]]와 Unit 3의 [[bc401-03|Inheritance]]를 배웠습니다. 앞서 배운 Class와 Method는 [[unit-04|ABAP 모듈화 기법]]에서 볼 수 있습니다.'
       ] },
       {
         type: 'table',
